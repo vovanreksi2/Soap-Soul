@@ -53,141 +53,147 @@
         var cost = CostCalculator.RecipeCost(r, Catalog.Lookup);
 
         <div class="scroll recipe-scroll noscroll">
-            <div class="hero">
-                <label class="hero-photo" aria-label="Змінити фото">
-                    <InputFile accept="image/png,image/jpeg,image/webp" OnChange="UploadPhotoAsync" />
-                    @if (string.IsNullOrEmpty(r.PhotoUrl))
-                    {
-                        <i class="ph @Categories.LineIcon(line)"></i>
-                    }
-                    else
-                    {
-                        <div class="lighten"><div class="photo" style="background-image:url('@r.PhotoUrl')"></div></div>
-                    }
-                    <span class="badge"><i class="ph ph-camera"></i></span>
-                    @if (_uploading) { <div class="busy"><div class="spinner"></div></div> }
-                </label>
-                <div class="hero-main">
-                    @if (_editing == Field.Title)
-                    {
-                        <input @ref="_focusTarget" class="input title-input" value="@r.Name" enterkeyhint="done" aria-label="Назва рецепта"
-                               @oninput="e => _editor.Update(d => d with { Name = e.Value?.ToString() ?? string.Empty })"
-                               @onblur="EndEdit" @onkeydown="OnKey" />
-                    }
-                    else
-                    {
-                        <button type="button" class="title-btn" @onclick="() => StartEdit(Field.Title)">
-                            <span>@(string.IsNullOrWhiteSpace(r.Name) ? "Без назви" : r.Name)</span><i class="ph ph-pencil-simple"></i>
-                        </button>
-                    }
-                    <div class="metrics">
-                        <div class="metric @(_editing == Field.Weight ? "on" : "")" @onclick="() => StartEdit(Field.Weight)">
-                            <i class="ph ph-scales"></i>
-                            @if (_editing == Field.Weight)
+            <div class="recipe-layout">
+                <div class="recipe-info">
+                    <div class="hero">
+                        <label class="hero-photo" aria-label="Змінити фото">
+                            <InputFile accept="image/png,image/jpeg,image/webp" OnChange="UploadPhotoAsync" />
+                            @if (string.IsNullOrEmpty(r.PhotoUrl))
                             {
-                                <input @ref="_focusTarget" type="number" inputmode="decimal" value="@Formatting.Input(r.Weight)" aria-label="Вага"
-                                       @oninput="e => _editor.Update(d => d with { Weight = Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
+                                <i class="ph @Categories.LineIcon(line)"></i>
+                            }
+                            else
+                            {
+                                <div class="lighten"><div class="photo" style="background-image:url('@r.PhotoUrl')"></div></div>
+                            }
+                            <span class="badge"><i class="ph ph-camera"></i></span>
+                            @if (_uploading) { <div class="busy"><div class="spinner"></div></div> }
+                        </label>
+                        <div class="hero-main">
+                            @if (_editing == Field.Title)
+                            {
+                                <input @ref="_focusTarget" class="input title-input" value="@r.Name" enterkeyhint="done" aria-label="Назва рецепта"
+                                       @oninput="e => _editor.Update(d => d with { Name = e.Value?.ToString() ?? string.Empty })"
                                        @onblur="EndEdit" @onkeydown="OnKey" />
                             }
                             else
                             {
-                                <span>@Formatting.Amount(r.Weight, capUnit)</span>
+                                <button type="button" class="title-btn" @onclick="() => StartEdit(Field.Title)">
+                                    <span>@(string.IsNullOrWhiteSpace(r.Name) ? "Без назви" : r.Name)</span><i class="ph ph-pencil-simple"></i>
+                                </button>
                             }
-                        </div>
-                        <div class="metric @(_editing == Field.Time ? "on" : "")" @onclick="() => StartEdit(Field.Time)">
-                            <i class="ph ph-timer"></i>
-                            @if (_editing == Field.Time)
-                            {
-                                <input @ref="_focusTarget" type="number" inputmode="numeric" value="@r.TimeMinutes" aria-label="Час, хв"
-                                       @oninput="e => _editor.Update(d => d with { TimeMinutes = (int)Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
-                                       @onblur="EndEdit" @onkeydown="OnKey" />
-                            }
-                            else
-                            {
-                                <span>@r.TimeMinutes хв</span>
-                            }
+                            <div class="metrics">
+                                <div class="metric @(_editing == Field.Weight ? "on" : "")" @onclick="() => StartEdit(Field.Weight)">
+                                    <i class="ph ph-scales"></i>
+                                    @if (_editing == Field.Weight)
+                                    {
+                                        <input @ref="_focusTarget" type="number" inputmode="decimal" value="@Formatting.Input(r.Weight)" aria-label="Вага"
+                                               @oninput="e => _editor.Update(d => d with { Weight = Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
+                                               @onblur="EndEdit" @onkeydown="OnKey" />
+                                    }
+                                    else
+                                    {
+                                        <span>@Formatting.Amount(r.Weight, capUnit)</span>
+                                    }
+                                </div>
+                                <div class="metric @(_editing == Field.Time ? "on" : "")" @onclick="() => StartEdit(Field.Time)">
+                                    <i class="ph ph-timer"></i>
+                                    @if (_editing == Field.Time)
+                                    {
+                                        <input @ref="_focusTarget" type="number" inputmode="numeric" value="@r.TimeMinutes" aria-label="Час, хв"
+                                               @oninput="e => _editor.Update(d => d with { TimeMinutes = (int)Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
+                                               @onblur="EndEdit" @onkeydown="OnKey" />
+                                    }
+                                    else
+                                    {
+                                        <span>@r.TimeMinutes хв</span>
+                                    }
+                                </div>
+                            </div>
                         </div>
                     </div>
+
+                    <textarea class="input desc" placeholder="Опис рецепта…" aria-label="Опис" value="@r.Description"
+                              @oninput="e => _editor.Update(d => d with { Description = e.Value?.ToString() ?? string.Empty })"></textarea>
                 </div>
-            </div>
 
-            <textarea class="input desc" placeholder="Опис рецепта…" aria-label="Опис" value="@r.Description"
-                      @oninput="e => _editor.Update(d => d with { Description = e.Value?.ToString() ?? string.Empty })"></textarea>
+                <div class="recipe-parts">
+                    <div class="section-head">
+                        <h4>Склад</h4>
+                        <div class="req">
+                            <span>@(requiredDone == required.Count ? "Усе обов’язкове є" : $"Обов’язкові {requiredDone}/{required.Count}")</span>
+                            <div class="req-dots">@foreach (var s in required) {<span class="@(s.Filled ? "on" : "")"></span>}</div>
+                        </div>
+                    </div>
 
-            <div class="section-head">
-                <h4>Склад</h4>
-                <div class="req">
-                    <span>@(requiredDone == required.Count ? "Усе обов’язкове є" : $"Обов’язкові {requiredDone}/{required.Count}")</span>
-                    <div class="req-dots">@foreach (var s in required) {<span class="@(s.Filled ? "on" : "")"></span>}</div>
-                </div>
-            </div>
-
-            <div class="slots">
-                @foreach (var slot in slots.Where(s => s.Category.Required || s.Filled))
-                {
-                    var cat = slot.Category;
-                    <div class="slot @(slot.Filled ? "" : "empty")" @key="cat.Key">
-                        @if (!slot.Filled)
+                    <div class="slots">
+                        @foreach (var slot in slots.Where(s => s.Category.Required || s.Filled))
                         {
-                            <button type="button" class="slot-empty" @onclick="() => OpenPicker(cat)">
-                                <span class="icon"><i class="ph @cat.Icon"></i></span>
-                                <span class="text">
-                                    <span class="label">@cat.Label</span>
-                                    <span class="status @(cat.Required ? "required" : "")">@(cat.Required ? "Обов’язково" : "Не обрано")</span>
-                                </span>
-                                <span class="cta">Обрати<i class="ph ph-caret-right"></i></span>
-                            </button>
-                        }
-                        @foreach (var (ing, amount) in slot.Items)
-                        {
-                            <div class="item" @key="ing.Id">
-                                <Thumb Photo="@ing.PhotoUrl" Icon="@cat.Icon" OnZoom="() => _zoomed = ing" />
-                                <button type="button" class="item-main" @onclick="() => OpenPicker(cat)">
-                                    <div class="text">
-                                        <div class="item-name">@ing.Name</div>
-                                        <div class="item-caption">
-                                            @cat.Label · @Formatting.Money(CostCalculator.ItemCost(ing, amount))
-                                            @if (cat.Single) { <i class="ph ph-arrows-clockwise" aria-label="Замінити"></i> }
-                                        </div>
+                            var cat = slot.Category;
+                            <div class="slot @(slot.Filled ? "" : "empty")" @key="cat.Key">
+                                @if (!slot.Filled)
+                                {
+                                    <button type="button" class="slot-empty" @onclick="() => OpenPicker(cat)">
+                                        <span class="icon"><i class="ph @cat.Icon"></i></span>
+                                        <span class="text">
+                                            <span class="label">@cat.Label</span>
+                                            <span class="status @(cat.Required ? "required" : "")">@(cat.Required ? "Обов’язково" : "Не обрано")</span>
+                                        </span>
+                                        <span class="cta">Обрати<i class="ph ph-caret-right"></i></span>
+                                    </button>
+                                }
+                                @foreach (var (ing, amount) in slot.Items)
+                                {
+                                    <div class="item" @key="ing.Id">
+                                        <Thumb Photo="@ing.PhotoUrl" Icon="@cat.Icon" OnZoom="() => _zoomed = ing" />
+                                        <button type="button" class="item-main" @onclick="() => OpenPicker(cat)">
+                                            <div class="text">
+                                                <div class="item-name">@ing.Name</div>
+                                                <div class="item-caption">
+                                                    @cat.Label · @Formatting.Money(CostCalculator.ItemCost(ing, amount))
+                                                    @if (cat.Single) { <i class="ph ph-arrows-clockwise" aria-label="Замінити"></i> }
+                                                </div>
+                                            </div>
+                                        </button>
+                                        @if (cat.HasCapacity)
+                                        {
+                                            <span class="item-fixed">@Formatting.Amount(ing.Capacity ?? 0, capUnit)</span>
+                                        }
+                                        else
+                                        {
+                                            <Stepper Value="amount" Step="ing.Unit.Step()" Unit="@ing.Unit.Label()" Label="@($"Кількість: {ing.Name}")"
+                                                     ValueChanged="v => _editor.Update(d => d with { Items = SelectionEngine.SetAmount(d.Items, ing.Id, v) })" />
+                                        }
+                                        <button type="button" class="icon-btn remove" aria-label="Прибрати" @onclick="() => _editor.Update(d => d with { Items = SelectionEngine.Remove(d.Items, ing.Id) })">
+                                            <i class="ph ph-x"></i>
+                                        </button>
                                     </div>
-                                </button>
-                                @if (cat.HasCapacity)
-                                {
-                                    <span class="item-fixed">@Formatting.Amount(ing.Capacity ?? 0, capUnit)</span>
                                 }
-                                else
+                                @if (slot.Filled && !cat.Single)
                                 {
-                                    <Stepper Value="amount" Step="ing.Unit.Step()" Unit="@ing.Unit.Label()" Label="@($"Кількість: {ing.Name}")"
-                                             ValueChanged="v => _editor.Update(d => d with { Items = SelectionEngine.SetAmount(d.Items, ing.Id, v) })" />
+                                    <button type="button" class="add-more" @onclick="() => OpenPicker(cat)"><i class="ph ph-plus"></i>Ще @cat.Label.ToLowerInvariant()</button>
                                 }
-                                <button type="button" class="icon-btn remove" aria-label="Прибрати" @onclick="() => _editor.Update(d => d with { Items = SelectionEngine.Remove(d.Items, ing.Id) })">
-                                    <i class="ph ph-x"></i>
-                                </button>
                             </div>
                         }
-                        @if (slot.Filled && !cat.Single)
-                        {
-                            <button type="button" class="add-more" @onclick="() => OpenPicker(cat)"><i class="ph ph-plus"></i>Ще @cat.Label.ToLowerInvariant()</button>
-                        }
                     </div>
-                }
-            </div>
 
-            @{ var extras = slots.Where(s => !s.Category.Required && !s.Filled).ToList(); }
-            @if (extras.Count > 0)
-            {
-                <div class="extras-label">Додати за бажанням</div>
-                <div class="extras">
-                    @foreach (var slot in extras)
+                    @{ var extras = slots.Where(s => !s.Category.Required && !s.Filled).ToList(); }
+                    @if (extras.Count > 0)
                     {
-                        var conflict = Categories.ExclusiveWith(line, slot.Category.Key) is { } other && slots.Any(s => s.Category.Key == other && s.Filled);
-                        <button type="button" class="extra @(conflict ? "conflict" : "")" @onclick="() => OpenPicker(slot.Category)">
-                            <i class="ph ph-plus"></i>@slot.Category.Label
-                            @if (conflict) { <i class="ph ph-arrows-left-right swap" aria-label="Замінить наявне"></i> }
-                        </button>
+                        <div class="extras-label">Додати за бажанням</div>
+                        <div class="extras">
+                            @foreach (var slot in extras)
+                            {
+                                var conflict = Categories.ExclusiveWith(line, slot.Category.Key) is { } other && slots.Any(s => s.Category.Key == other && s.Filled);
+                                <button type="button" class="extra @(conflict ? "conflict" : "")" @onclick="() => OpenPicker(slot.Category)">
+                                    <i class="ph ph-plus"></i>@slot.Category.Label
+                                    @if (conflict) { <i class="ph ph-arrows-left-right swap" aria-label="Замінить наявне"></i> }
+                                </button>
+                            }
+                        </div>
                     }
                 </div>
-            }
+            </div>
         </div>
 
         <div class="costbar">

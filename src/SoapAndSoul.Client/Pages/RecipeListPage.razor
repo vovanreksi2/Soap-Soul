@@ -20,21 +20,23 @@
             <LineSwitch Current="line" Select="SwitchLine" />
         </div>
 
-        <div class="search">
-            <i class="ph ph-magnifying-glass"></i>
-            <input class="input" type="search" enterkeyhint="search" placeholder="Пошук за назвою чи описом"
-                   value="@Filters.Query" @oninput="e => Filters.Query = e.Value?.ToString() ?? string.Empty" />
-        </div>
+        <div class="list-tools">
+            <div class="search">
+                <i class="ph ph-magnifying-glass"></i>
+                <input class="input" type="search" enterkeyhint="search" placeholder="Пошук за назвою чи описом"
+                       value="@Filters.Query" @oninput="e => Filters.Query = e.Value?.ToString() ?? string.Empty" />
+            </div>
 
-        <div class="chips">
-            <button type="button" class="chip sort" @onclick="CycleSort"><i class="ph @SortIcon"></i>@SortLabel</button>
-            <button type="button" class="chip filter @(FilterIngredient is null ? "" : "on")" @onclick="() => _filterOpen = true">
-                <i class="ph ph-funnel"></i><span>@(FilterIngredient?.Name ?? "Інгредієнт")</span>
-                @if (FilterIngredient is not null)
-                {
-                    <span class="clear" role="button" aria-label="Скинути фільтр" @onclick="ClearFilter" @onclick:stopPropagation="true"><i class="ph ph-x"></i></span>
-                }
-            </button>
+            <div class="chips">
+                <button type="button" class="chip sort" @onclick="CycleSort"><i class="ph @SortIcon"></i>@SortLabel</button>
+                <button type="button" class="chip filter @(FilterIngredient is null ? "" : "on")" @onclick="() => _filterOpen = true">
+                    <i class="ph ph-funnel"></i><span>@(FilterIngredient?.Name ?? "Інгредієнт")</span>
+                    @if (FilterIngredient is not null)
+                    {
+                        <span class="clear" role="button" aria-label="Скинути фільтр" @onclick="ClearFilter" @onclick:stopPropagation="true"><i class="ph ph-x"></i></span>
+                    }
+                </button>
+            </div>
         </div>
 
         @if (_loadError)
