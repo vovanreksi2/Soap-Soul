@@ -28,6 +28,14 @@ public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeSt
     public async Task DeleteRecipeAsync(Guid id, CancellationToken ct = default) =>
         (await http.DeleteAsync($"api/recipes/{id}", ct)).EnsureSuccessStatusCode();
 
+    public async Task<RecipeDto?> GetRecipeAsync(Guid id, CancellationToken ct = default)
+    {
+        var response = await http.GetAsync($"api/recipes/{id}", ct);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<RecipeDto>(ct);
+    }
+
     public async Task<RecipeDto?> RestoreRecipeAsync(Guid id, CancellationToken ct = default)
     {
         var response = await http.PostAsync($"api/recipes/{id}/restore", null, ct);

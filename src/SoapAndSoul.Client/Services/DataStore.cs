@@ -27,6 +27,9 @@ public interface IIngredientStore
 public interface IRecipeStore
 {
     Task<IReadOnlyList<RecipeDto>> ListRecipesAsync(CosmeticLine line, CancellationToken ct = default);
+
+    /// <returns>Null when the recipe is unknown or deleted.</returns>
+    Task<RecipeDto?> GetRecipeAsync(Guid id, CancellationToken ct = default);
     Task<SaveResult<RecipeDto>> SaveRecipeAsync(RecipeDto recipe, CancellationToken ct = default);
     Task DeleteRecipeAsync(Guid id, CancellationToken ct = default);
 

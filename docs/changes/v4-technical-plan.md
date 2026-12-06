@@ -84,6 +84,8 @@ batch stepper move to stage 5, together with the brewing route they open.
   «Партію зварено» (stays open and retries with the same batch id on failure; then the toast with «Повернути»);
   brewing session service; wake lock that is requested again when the page becomes visible; «Зварити» on cards
   (hidden for empty recipes) and in the cost bar; the batch stepper removed.
+- From stage 4: «Зварити» on the recipe screen saves pending edits before opening the brewing page, and «Не обрано: …»
+  moves under it; `CatalogState` takes the recipe returned by the batch request.
 - Tests: Domain (`BrewPlan`, `BatchAmount`); UI (record + undo, ticks survive «Вийти», «Закінчилось» → «Купити»,
   failed save + retry stores one batch).
 

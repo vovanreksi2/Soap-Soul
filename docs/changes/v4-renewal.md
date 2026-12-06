@@ -12,8 +12,8 @@ the system), tests, updated documentation, a section in this file, and the owner
 |---|---|---|
 | 1 | UX/UI review of v4: consistency, clarity, simplicity | Approved |
 | 2 | Data model and API | Approved |
-| 3 | Recipe list | Waiting for approval |
-| 4 | Recipe screen | Planned |
+| 3 | Recipe list | Approved |
+| 4 | Recipe screen | Waiting for approval |
 | 5 | Brewing mode | Planned |
 | 6 | Final review: independent check for scope, over-engineering and bugs; happy-path testing | Planned |
 
@@ -181,3 +181,71 @@ New UI tests: variant (draft, no photo or batches, name selected), delete and un
 another recipe, card tag / last batch / «Немає», the recent sort and the sort cycle, the shopping list across both
 lines putting an ingredient back in stock, and the phone header fitting at 390, 360 and 320 px. Updated: card cost,
 no «Рецепт створено» toast; replaced: duplicate and delete-with-confirmation.
+
+## Stage 4 — recipe screen
+
+### What changed for the user
+
+- **«⋯» instead of the trash icon.** The menu, titled with the recipe name, offers «Створити варіант» («Копія-чернетка
+  без фото й історії варіння»; «змішування» for perfume), «Видалити» and «Скасувати». «Видалити» no longer asks first:
+  it returns to the list, where the toast offers «Повернути»; browser Back does not lead to the deleted recipe.
+  «Створити варіант» saves what is on screen, then opens the variant with its name selected, as the swipe does.
+- **Under the title**: a «Чернетка» tag (not a button) on recipes never made, or «Варили 5 дн. тому · 6 шт», worded
+  as on the card.
+- **Cost bar**: «Не обрано: екстракт, пакування» names the empty required slots (up to two lines). The batch stepper
+  stays until stage 5, which replaces it with «Зварити».
+- **Out of stock**: an item whose ingredient is not in stock says «Немає в наявності» in the warning colour, on its own
+  line.
+- **Picker**: the unlabelled stock toggle is gone. Stock is set in the ingredient form or by «Купити».
+- **Ingredient form**: «Наявність: В наявності | Немає» (was «Лише в довіднику», wrong for something bought and used
+  up); «Зберегти» instead of «Оновити»; deleting asks «„Назва“ зникне з довідника і з 2 рецептів.».
+- **Tablet**: item steppers and the remove button are 44 px from 720 px up.
+- **A new recipe left untouched is discarded**: tapping «Новий рецепт» and going back no longer leaves an empty
+  «Новий рецепт» in the list. Untouched means still named «Новий рецепт» (or blank), with no ingredients, description,
+  photo or batch, both on screen and on the server. Variants have a name, so they stay.
+- «Рецепт оновлено» is no longer shown on leaving; the save indicator already says «Збережено».
+
+### How it is built
+
+- **Domain**: `Categories.MissingRequired(recipe, lookup)` for «Не обрано», and `Formatting.LastBatch` for the
+  last-batch line (shared by the card and the screen).
+- **Client**: `RecipeActions` gained `CreateAsync` (moved from the list page) and `DiscardIfUntouchedAsync`; `DeleteAsync`
+  reports success. `IRecipeStore.GetRecipeAsync` reads one recipe for the discard check. `RecipePage` reuses its
+  instance when the id changes (a variant opens from its source): `LeaveAsync` saves the old recipe and discards it if
+  it was new and untouched, once. `RecipeEditor` keeps the server-owned fields (version, draft status, last batch,
+  creation time) when edits were made during a save, so stage 5's batches are not lost by a later save.
+- **Accessibility**: boolean ARIA states (`aria-pressed`, `aria-checked`, `aria-selected`) now render as
+  "true"/"false"; Blazor rendered `true` as an empty attribute and dropped `false`.
+- No API or database change.
+
+### Architecture review
+
+Confirmed: delete saves pending edits first, so «Повернути» brings back the latest copy, and a failed delete keeps
+the screen open; the variant flow survives the shared page instance; removing the picker toggle removed no capability;
+no API or MCP change; 44 px targets are right; no hard-coded colours. Fixed after the review:
+
+- **should-fix**: the discard judged only the screen's copy, and `DELETE` has no version check. A new recipe left open
+  on the phone and filled in on the tablet would have been deleted when the phone left it. The server's copy is now
+  read first and must be untouched and of the same version.
+- **should-fix**: leaving or deleting while a photo was uploading discarded the recipe and then showed «Цей рецепт
+  видалили на іншому пристрої». A recipe with an upload in flight is not discarded, and a finished upload is not
+  written into a deleted recipe.
+- a second route change during the async load (e.g. Back while leaving) could load the wrong recipe; only the latest
+  load continues, and nothing loads into a closed page;
+- Back after a delete or a discard opened «Рецепт не знайдено»; those navigations replace the history entry;
+- the delete toast used the unsaved name (blank while the name was invalid); it uses the saved name;
+- «Не обрано» was cut to one line on phones; out-of-stock captions wrapped badly at 320 px;
+- the voice button's `aria-pressed` had the same Blazor problem; the ingredient confirmation used «…» instead of „…“.
+
+Noted for stage 5: «Зварити» must save pending edits before opening the brewing page.
+
+### Tests
+
+`dotnet build` with 0 warnings; 158 tests green (Domain 63, API 67, UI 28). New Domain tests: `MissingRequired`
+(order, unknown ingredients, a full perfume) and `LastBatch` in both lines' words. New UI tests: «⋯» delete with undo
+from the list, undo bringing back an edit made just before the delete, the menu's variant and «Скасувати» with the
+status line, discarding an untouched new recipe (in-app back and browser Back), keeping a new recipe that was named
+and left at once or filled in elsewhere, «Не обрано» with the out-of-stock caption and the draft tag, the ingredient
+delete confirmation, and 44 px controls on a tablet. Updated: the picker test now sets stock through the form
+(«Немає» → «В наявності», «Зберегти»).
+

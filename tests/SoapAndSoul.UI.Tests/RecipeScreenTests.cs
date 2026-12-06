@@ -221,6 +221,64 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task New_recipe_survives_when_named_and_left_at_once_or_filled_in_elsewhere()
+    {
+        // Named, then left before the auto-save delay is over.
+        var name = Unique("Одразу");
+        await OpenAsync("/soap");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
+        await Expect(Page.GetByLabel("Назва рецепта")).ToBeFocusedAsync();
+        var named = Guid.Parse(new Uri(Page.Url).Segments[^1]);
+        await Page.GetByLabel("Назва рецепта").FillAsync(name);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+        await Expect(Page.Locator(".swipe", new() { HasText = name })).ToBeVisibleAsync();
+        await SavedRecipeAsync(named, r => r.Name == name);
+
+        // Still untouched here, but filled in on another device meanwhile.
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
+        await Expect(Page.GetByLabel("Назва рецепта")).ToBeFocusedAsync();
+        var other = Guid.Parse(new Uri(Page.Url).Segments[^1]);
+        var current = (await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{other}"))!;
+        await Api.SaveAsync(current with { Name = Unique("З планшета") });
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        Assert.Equal(HttpStatusCode.OK, (await Api.GetAsync($"/api/recipes/{other}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Browser_back_also_discards_an_untouched_new_recipe()
+    {
+        await OpenAsync("/soap");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
+        await Expect(Page.GetByLabel("Назва рецепта")).ToBeFocusedAsync();
+        var id = Guid.Parse(new Uri(Page.Url).Segments[^1]);
+
+        await Page.GoBackAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while ((await Api.GetAsync($"/api/recipes/{id}")).StatusCode != HttpStatusCode.NotFound)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The untouched recipe was not discarded.");
+            await Task.Delay(200);
+        }
+    }
+
+    [Fact]
+    public async Task Undo_after_deleting_brings_back_the_last_edit()
+    {
+        var recipe = await OpenNewRecipeAsync();
+
+        await Page.GetByLabel("Опис").FillAsync("Щойно дописано");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Дії з рецептом" }).ClickAsync();
+        await Dialog("Дії з рецептом").GetByRole(AriaRole.Button, new() { Name = "Видалити" }).ClickAsync();
+        await Toast($"„{recipe.Name}“ видалено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await Expect(Page.Locator(".swipe", new() { HasText = recipe.Name })).ToBeVisibleAsync();
+        await SavedRecipeAsync(recipe.Id, r => r.Description == "Щойно дописано");
+    }
+
+    [Fact]
     public async Task Cost_bar_names_the_empty_required_slots_and_items_say_what_is_out_of_stock()
     {
         var mold = await Api.SaveAsync(Mold(Unique("Форма"), capacity: 100, price: 100) with { InStock = false });
@@ -228,7 +286,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
         await Expect(Page.Locator(".costbar .missing")).ToHaveTextAsync("Не обрано: основа, колір, екстракт, пакування");
-        await Expect(Item(mold.Name).Locator(".item-caption .warn")).ToHaveTextAsync("· Немає в наявності");
+        await Expect(Item(mold.Name).Locator(".item-warn")).ToHaveTextAsync("Немає в наявності");
         await Expect(Page.Locator(".recipe-status .tag-draft")).ToHaveTextAsync("Чернетка");
     }
 
@@ -244,7 +302,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Dialog("Колір").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         await Dialog("Редагувати: колір").GetByRole(AriaRole.Button, new() { Name = "Видалити інгредієнт" }).ClickAsync();
 
-        await Expect(Dialog("Видалити інгредієнт?")).ToContainTextAsync($"«{pigment.Name}» зникне з довідника і з 2 рецептів.");
+        await Expect(Dialog("Видалити інгредієнт?")).ToContainTextAsync($"„{pigment.Name}“ зникне з довідника і з 2 рецептів.");
     }
 
     [Fact]
