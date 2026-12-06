@@ -57,4 +57,21 @@ public class ValidationTests
 
         Assert.Equal(2, errors[nameof(RecipeDto.Items)].Length);
     }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(999, true)]
+    [InlineData(0, false)]
+    [InlineData(1000, false)]
+    public void Batch_count_is_between_1_and_999(int pieces, bool valid) =>
+        Assert.Equal(valid, BatchValidator.Validate(new BatchRequest(pieces)).IsValid);
+
+    [Fact]
+    public void Next_batch_starts_from_the_last_batch_otherwise_the_recipe_count()
+    {
+        var recipe = Recipe() with { BatchSize = 6 };
+
+        Assert.Equal(6, recipe.NextBatchSize());
+        Assert.Equal(12, (recipe with { LastBatch = new RecipeBatchDto(Guid.NewGuid(), DateTimeOffset.UtcNow, 12) }).NextBatchSize());
+    }
 }

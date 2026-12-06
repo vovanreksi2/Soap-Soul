@@ -26,9 +26,7 @@ Development seeds sample data into `src/SoapAndSoul.Api/App_Data/soapandsoul.db`
 All environments seed the supplier catalog (`Data/Catalog/CatalogSeed.cs` + embedded `aromasoap.json`, `Database:SeedCatalog`;
 ids derive from the product URL, so only never-seen entries are inserted). Catalog entries are a reference
 (`InStock = false`); the picker shows "В наявності" and "Довідник" tabs, user-created ingredients start in stock. Rebuild the JSON with `python tools/aromasoap/scrape.py`.
-Migrations are applied at API startup. Temporary: `Database:ImportFrom` (production) copies the old Basic-tier
-Azure SQL database into the new free-offer one when it is empty (`Data/DatabaseImport.cs`); remove it with
-`sqlLegacyDatabase` in `infra/main.bicep` once the move is confirmed (`docs/deploy/azure.md`).
+Migrations are applied at API startup.
 
 ## Architecture
 
@@ -43,9 +41,13 @@ Azure SQL database into the new free-offer one when it is empty (`Data/DatabaseI
 - `SoapAndSoul.Data` — EF Core; provider chosen by `Database:Provider` (`Sqlite` in development and tests,
   `SqlServer` in production, migrations in `SoapAndSoul.Data.SqlServer`). Guid ids (client-generated, v7), `Version` concurrency token,
   soft delete via query filters. `Mapping.cs` maps entity ↔ DTO; recipes replace their item set from the DTO.
+  `RecipeBatch` rows record batches made; `RecipeDto.IsDraft`/`LastBatch`/`CreatedAt` are derived or server-owned
+  (`Apply` never writes them), so load `Items` and `Batches` wherever a `RecipeDto` is built (`RecipeService.Documents()`).
 - `SoapAndSoul.Api` — minimal APIs in `Features/`, thin over `Services/` (`IngredientService`, `RecipeService`
   return `SaveOutcome<T>`), which the MCP tools share. Upserts are `PUT /api/{ingredients|recipes}/{id}`;
   a stale `Version` returns `409` with the current copy. Deleting an ingredient removes it from recipes.
+  Batches: `PUT|DELETE /api/recipes/{id}/batches/{batchId}` (idempotent, never touch the recipe's `Version`);
+  `POST /api/recipes/{id}/restore` undoes a delete.
   - `Mcp/`: MCP server at `/mcp` (Streamable HTTP, stateless; `Mcp:ApiKey` bearer, or `Mcp:AllowAnonymous` in
     development; neither → off). Tools edit whole
     documents through the services and `SelectionEngine`; errors are `McpException`s with readable messages.

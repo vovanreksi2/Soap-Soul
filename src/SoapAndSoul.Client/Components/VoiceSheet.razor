@@ -14,7 +14,7 @@
     {
         <div class="sheet-hint">
             <i class="ph ph-info"></i>
-            <span>Назва, склад із кількістю, вага, час, партія, кроки. Можна диктувати частинами — додане не зітреться.</span>
+            <span>Назва, склад із кількістю, вага, час, кроки. Можна диктувати частинами — додане не зітреться.</span>
         </div>
 
         <textarea class="input voice-text" rows="6" aria-label="Продиктований текст" disabled="@_busy"
@@ -68,7 +68,6 @@
             @if (!string.IsNullOrWhiteSpace(draft.Name)) { <DraftRow Icon="ph-textbox" Label="Назва" Value="@draft.Name" /> }
             @if (draft.Weight is { } w) { <DraftRow Icon="ph-scales" Label="Вага" Value="@Formatting.Amount(w, capUnit)" /> }
             @if (draft.TimeMinutes is { } t) { <DraftRow Icon="ph-timer" Label="Час" Value="@($"{t} хв")" /> }
-            @if (draft.BatchSize is { } b) { <DraftRow Icon="ph-stack" Label="Партія" Value="@($"{b} шт")" /> }
             @if (!string.IsNullOrWhiteSpace(draft.Description)) { <DraftRow Icon="ph-note" Label="Опис" Value="@draft.Description" /> }
 
             @foreach (var item in draft.Items)
@@ -173,7 +172,7 @@
 
     private static bool IsEmpty(RecipeDraftDto d) =>
         string.IsNullOrWhiteSpace(d.Name) && string.IsNullOrWhiteSpace(d.Description) && d.Weight is null
-        && d.TimeMinutes is null && d.BatchSize is null && d.Items.Count == 0;
+        && d.TimeMinutes is null && d.Items.Count == 0;
 
     private async Task CloseAsync()
     {

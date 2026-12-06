@@ -20,7 +20,6 @@ identity. No passwords, connection secrets or storage keys exist anywhere. The o
 |---|---|---|
 | User-assigned managed identity | `id-soapandsoul` | The app's identity for SQL and Blob Storage |
 | Azure SQL server + database | `sql-soapandsoul-<hash>` / `soapandsoul-db` | Entra-only auth, free offer (serverless General Purpose, auto-pause) |
-| Previous database | `soapandsoul` on the same server | Basic tier; kept only until the move to the free database is confirmed, see [Moving to the free database](#moving-to-the-free-database) |
 | Storage account + `images` container | `stsoapandsoul<hash>` | No public access, shared keys disabled, 7-day soft delete |
 | App Service plan | `asp-soapandsoul` | Linux F1 (free); skipped when an existing plan is reused |
 | Web App | `app-soapandsoul-<hash>` | .NET 10, HTTPS only; Always On and health check `/healthz` only on B1 and higher |
@@ -37,7 +36,6 @@ The template writes these app settings; nothing is configured by hand:
 |---|---|
 | `Database__Provider` | `SqlServer` |
 | `ConnectionStrings__Default` | `Server=tcp:<server>.database.windows.net;…;Authentication=Active Directory Managed Identity;User Id=<identity client id>` |
-| `Database__ImportFrom` | the same for the previous database (temporary, see below) |
 | `Images__Provider` | `AzureBlob` |
 | `Images__BlobServiceUri` / `Images__Container` | the storage account's blob endpoint / `images` |
 | `Images__ManagedIdentityClientId` | the identity's client id |
@@ -227,17 +225,10 @@ claude mcp add --transport http soap-and-soul https://<app>.azurewebsites.net/mc
 
 ## Moving to the free database
 
-An existing database cannot be converted to the free offer, restored into it or copied with `database copy`, so the
-template creates a new `soapandsoul-db` next to the old `soapandsoul`. The first start of the app on the new database
-copies every row from the old one (`Database__ImportFrom`), keeping ids, versions, timestamps and deleted records:
-after migrations, before the catalog is seeded, and only while the new database has no ingredients and no recipes.
-The log shows `Database import: copied N ingredients and M recipes.`, later starts log that the import was skipped.
-Avoid editing recipes while that deployment runs. The old database is not changed, so rolling back means pointing
-`ConnectionStrings__Default` at it again.
-
-Once the data is confirmed, remove `sqlLegacyDatabase` and `Database__ImportFrom` from `infra/main.bicep`, delete
-`DatabaseImport` and its startup call and tests, and delete the old database by hand, since deployments are
-incremental and never delete resources:
+An existing database cannot be converted to the free offer, so the template created a new `soapandsoul-db` next to
+the old Basic-tier `soapandsoul`, and a one-time import copied the data across. The move is confirmed and the import
+code is gone; the template no longer declares the old database. Deployments are incremental and never delete
+resources, so delete the old database by hand once:
 
 ```bash
 SQL=$(az sql server list -g $RG --query "[0].name" -o tsv)

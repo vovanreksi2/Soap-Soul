@@ -18,17 +18,24 @@ public sealed record IngredientView(
     Guid Id, CosmeticLine Line, CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
     decimal PurchaseQuantity, decimal PurchasePrice, decimal? Capacity, int UsesPerItem, decimal UnitPrice, bool InStock);
 
+/// <param name="BatchSize">Pieces the next batch starts with (the last batch's count, otherwise the recipe's).</param>
+/// <param name="IsDraft">Never made yet.</param>
 public sealed record RecipeSummary(
-    Guid Id, string Name, decimal Weight, int TimeMinutes, int BatchSize, int ItemCount, decimal CostPerPiece, DateTimeOffset? UpdatedAt);
+    Guid Id, string Name, decimal Weight, int TimeMinutes, int BatchSize, int ItemCount, decimal CostPerPiece, DateTimeOffset? UpdatedAt,
+    bool IsDraft, DateTimeOffset? LastBrewedAt, int? LastBatchPieces);
 
 public sealed record RecipeItemView(Guid IngredientId, string Name, CategoryKey Category, decimal Amount, MeasureUnit Unit, decimal Cost);
 
 /// <param name="Weight">Weight of one piece, in <see cref="WeightUnit"/>.</param>
 /// <param name="MissingRequired">Labels of required categories that have no ingredient yet.</param>
+/// <param name="BatchSize">Pieces the next batch starts with (the last batch's count, otherwise the recipe's).</param>
+/// <param name="CostPerBatch">Cost of <see cref="BatchSize"/> pieces.</param>
+/// <param name="IsDraft">Never made yet.</param>
 /// <param name="Notices">What the selection rules changed while applying the last edit.</param>
 public sealed record RecipeView(
     Guid Id, CosmeticLine Line, string Name, string Description, decimal Weight, MeasureUnit WeightUnit,
     int TimeMinutes, int BatchSize, decimal CostPerPiece, decimal CostPerBatch,
+    bool IsDraft, DateTimeOffset? LastBrewedAt, int? LastBatchPieces,
     IReadOnlyList<RecipeItemView> Items, IReadOnlyList<string> MissingRequired, IReadOnlyList<string> Notices);
 
 internal static class McpViews
@@ -41,7 +48,8 @@ internal static class McpViews
             i.Capacity, i.UsesPerItem, Money(CostCalculator.UnitPrice(i)), i.InStock);
 
     public static RecipeSummary ToSummary(this RecipeDto r, Func<Guid, IngredientDto?> lookup) =>
-        new(r.Id, r.Name, r.Weight, r.TimeMinutes, r.BatchSize, r.Items.Count, Money(CostCalculator.RecipeCost(r, lookup)), r.UpdatedAt);
+        new(r.Id, r.Name, r.Weight, r.TimeMinutes, r.NextBatchSize(), r.Items.Count, Money(CostCalculator.RecipeCost(r, lookup)), r.UpdatedAt,
+            r.IsDraft, r.LastBatch?.BrewedAt, r.LastBatch?.Pieces);
 
     public static RecipeView ToView(this RecipeDto r, Func<Guid, IngredientDto?> lookup, IReadOnlyList<string>? notices = null)
     {
@@ -57,7 +65,8 @@ internal static class McpViews
             .ToList();
         var cost = CostCalculator.RecipeCost(r, lookup);
         return new RecipeView(r.Id, r.Line, r.Name, r.Description, r.Weight, Categories.CapacityUnit(r.Line),
-            r.TimeMinutes, r.BatchSize, Money(cost), Money(cost * r.BatchSize), items, missing, notices ?? []);
+            r.TimeMinutes, r.NextBatchSize(), Money(cost), Money(cost * r.NextBatchSize()),
+            r.IsDraft, r.LastBatch?.BrewedAt, r.LastBatch?.Pieces, items, missing, notices ?? []);
     }
 
     /// <summary>Unwraps a save, turning every failure into an error the assistant can read and act on.</summary>

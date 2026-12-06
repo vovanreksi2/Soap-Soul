@@ -49,7 +49,8 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var loaded = await GetAsync(recipe.Id);
-        Assert.Equal(recipe with { Name = recipe.Name.Trim(), Version = loaded.Version, UpdatedAt = loaded.UpdatedAt }, loaded with { Items = [] });
+        Assert.Equal(recipe with { Name = recipe.Name.Trim(), Version = loaded.Version, UpdatedAt = loaded.UpdatedAt, CreatedAt = loaded.CreatedAt, IsDraft = true },
+            loaded with { Items = [] });
         Assert.NotNull(loaded.UpdatedAt);
     }
 

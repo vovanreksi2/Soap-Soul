@@ -57,7 +57,6 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
             ["description"] = null,
             ["weight"] = -5,
             ["timeMinutes"] = 40,
-            ["batchSize"] = 0,
             ["items"] = new JsonArray(
                 new JsonObject { ["spokenName"] = "лаванда", ["ingredientId"] = lavender.Id.ToString(), ["category"] = "EssentialOil", ["amount"] = 15, ["unit"] = "Drop" },
                 new JsonObject { ["spokenName"] = "мед", ["ingredientId"] = Guid.NewGuid().ToString(), ["category"] = "Bottle", ["amount"] = null, ["unit"] = "Cup" }),
@@ -72,13 +71,14 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("Лавандове", draft.Name);
         Assert.Null(draft.Weight);
         Assert.Equal(40, draft.TimeMinutes);
-        Assert.Null(draft.BatchSize);
         Assert.Equal(new RecipeDraftItemDto("лаванда", lavender.Id, CategoryKey.EssentialOil, 15, MeasureUnit.Drop), draft.Items[0]);
         Assert.Equal(new RecipeDraftItemDto("мед", null, null, null, null), draft.Items[1]);
         Assert.Equal(["Не зрозуміла слово «блискітки»"], draft.Notes);
 
         Assert.Contains(lavender.Id.ToString(), llm.Last!.Prompt);
         Assert.Contains("п'ятнадцять крапель", llm.Last.Prompt);
+        // The batch size is chosen when making a batch, not dictated.
+        Assert.False(llm.Last.Schema["properties"]!.AsObject().ContainsKey("batchSize"));
     }
 
     [Fact]

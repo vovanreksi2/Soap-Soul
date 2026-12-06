@@ -27,7 +27,11 @@ public sealed record RecipeItemDto(Guid IngredientId, decimal Amount);
 
 /// <summary>A recipe saved as one document: metadata and its full composition.</summary>
 /// <param name="Weight">Weight of one piece (г for soap, мл for perfume).</param>
+/// <param name="BatchSize">Pieces of the first batch; later batches start from the last one's count.</param>
 /// <param name="Version">Optimistic-concurrency token; null when the recipe is new.</param>
+/// <param name="CreatedAt">Set by the server; ignored on input.</param>
+/// <param name="IsDraft">A new recipe that has never been made. Set by the server; ignored on input.</param>
+/// <param name="LastBatch">The most recent batch made. Set by the server; ignored on input.</param>
 public sealed record RecipeDto(
     Guid Id,
     CosmeticLine Line,
@@ -39,7 +43,25 @@ public sealed record RecipeDto(
     string? PhotoUrl,
     IReadOnlyList<RecipeItemDto> Items,
     Guid? Version = null,
-    DateTimeOffset? UpdatedAt = null);
+    DateTimeOffset? UpdatedAt = null,
+    DateTimeOffset? CreatedAt = null,
+    bool IsDraft = false,
+    RecipeBatchDto? LastBatch = null)
+{
+    /// <summary>Pieces the next batch starts with: the last batch's count, otherwise <see cref="BatchSize"/>.</summary>
+    public int NextBatchSize() => LastBatch?.Pieces ?? BatchSize;
+}
+
+/// <summary>One batch of a recipe that was made.</summary>
+/// <param name="BrewedAt">When it was recorded, set by the server.</param>
+public sealed record RecipeBatchDto(Guid Id, DateTimeOffset BrewedAt, int Pieces);
+
+/// <summary>Records a batch; the batch id is in the path, so a retried request records it once.</summary>
+public sealed record BatchRequest(int Pieces)
+{
+    public const int MinPieces = 1;
+    public const int MaxPieces = 999;
+}
 
 public sealed record ImageUploadResult(string Url);
 
@@ -67,7 +89,6 @@ public sealed record RecipeDraftDto(
     string? Description,
     decimal? Weight,
     int? TimeMinutes,
-    int? BatchSize,
     IReadOnlyList<RecipeDraftItemDto> Items,
     IReadOnlyList<string> Notes);
 

@@ -10,8 +10,8 @@ the system), tests, updated documentation, a section in this file, and the owner
 
 | Stage | Scope | Status |
 |---|---|---|
-| 1 | UX/UI review of v4: consistency, clarity, simplicity | Waiting for approval |
-| 2 | Data model and API | Planned |
+| 1 | UX/UI review of v4: consistency, clarity, simplicity | Approved |
+| 2 | Data model and API | Waiting for approval |
 | 3 | Recipe list | Planned |
 | 4 | Recipe screen | Planned |
 | 5 | Brewing mode | Planned |
@@ -53,3 +53,43 @@ Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Do
 
 No code changed in this stage. Baseline run: `dotnet build` with 0 warnings, 104 tests green
 (Domain 40, API 51, UI 13).
+
+## Stage 2 — data model and API
+
+The server side of v4, with no visible change in the app yet (the screens come in stages 3–5).
+
+### Owner decisions
+
+- The move to the free Azure SQL database is confirmed, so the one-time copy from the old database is removed.
+
+### What was done
+
+- **Batches made.** New `RecipeBatch` records (recipe, pieces, time set by the server, soft delete).
+  `PUT /api/recipes/{id}/batches/{batchId}` records one (1–999 pieces); the batch id comes from the client, so a
+  retry after a lost response records it once. `DELETE` on the same path undoes it. Both return the recipe and
+  never change its `Version`, so an open recipe editor never gets a conflict because of brewing.
+- **Drafts.** A recipe created in the app or through MCP is a draft until its first batch; undoing that batch makes
+  it a draft again. Existing recipes are not drafts. There is no switch: the server owns the flag and ignores it in
+  saved documents.
+- **Recipe document.** `RecipeDto` gains `CreatedAt`, `IsDraft` and `LastBatch` (all read-only), and
+  `NextBatchSize()`: the last batch's count, otherwise the recipe's `BatchSize`. One query helper in `RecipeService`
+  loads the composition and the batches for every response (list, get, save, conflict, restore, batches).
+- **Undo a delete.** `POST /api/recipes/{id}/restore` brings a deleted recipe back with its batches.
+- **MCP.** `list_recipes` / `get_recipe` show `isDraft`, `lastBrewedAt`, `lastBatchPieces`; `batchSize` and
+  `costPerBatch` use the next batch's count. `update_recipe` no longer takes `batchSize`; `create_recipe` keeps it as
+  the first batch's count.
+- **Voice drafts** no longer ask for or show the batch size («Партія»): it is chosen when brewing.
+- **Database.** Migration `RecipeBatches` for SQLite and SQL Server (`Recipes.IsDraft` with default `false`, table
+  `RecipeBatches`). Sample data: recipes created weeks ago with batches as in the prototype, one draft per line,
+  «Крафт-коробка» out of stock.
+- **Removed:** `DatabaseImport`, its startup call and tests, the old Basic-tier database and the `Database__ImportFrom`
+  setting in `infra/main.bicep`, and the related docs. Deployments never delete resources, so the old database has
+  to be deleted once by hand (command in [`docs/deploy/azure.md`](../deploy/azure.md#moving-to-the-free-database)).
+
+### Architecture review
+
+TBD
+
+### Tests
+
+TBD
