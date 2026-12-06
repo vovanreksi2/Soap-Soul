@@ -580,3 +580,94 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .brew-check { min-height: 68px; padding-block: 8px; }
   .brew-check .amt b { font-size: 28px; }
 }
+
+/* ── Look: lavender → rose gradient ───────────────────────────────────
+   From the v4 design's «Виразний» look. A second hue (rose) joins the accent as a soft gradient:
+   a glow behind the screens, lifted surfaces with a light edge, filled gradient primary actions,
+   richer thumbnails and selected states. Text keeps ≥ 4.5:1 on every surface here.
+   Rose is for decoration only: problems stay --color-warn. Last in the file so it wins at equal specificity. */
+:root {
+  --color-rose: oklch(0.76 0.12 350);
+  --color-rose-deep: oklch(0.40 0.10 350);
+  --grad: linear-gradient(135deg, var(--color-accent-400), var(--color-rose));
+  --grad-soft: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 26%, transparent), color-mix(in srgb, var(--color-rose) 16%, transparent));
+  --surface-lift: linear-gradient(160deg, color-mix(in srgb, var(--color-accent-400) 6%, var(--color-surface)), var(--color-surface) 70%);
+  --edge: color-mix(in srgb, var(--color-text) 8%, transparent);
+  /* Inset edges, so a parent's overflow never clips them. */
+  --lift: inset 0 0 0 1px var(--edge), inset 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent), 0 10px 24px -14px rgb(0 0 0 / .7);
+  --glow: radial-gradient(85% 60% at 0% 0%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 70%),
+    radial-gradient(70% 50% at 100% 0%, color-mix(in srgb, var(--color-rose) 11%, transparent), transparent 70%);
+  /* A rule that fades at both ends (Nocturne signature), in the gradient's two hues. */
+  --rule-grad: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-accent) 70%, transparent) 30%,
+    color-mix(in srgb, var(--color-rose) 60%, transparent) 70%, transparent);
+}
+.app { background: var(--glow), var(--color-bg); }
+
+/* Surfaces lift off the background */
+.swipe-main, .slot:not(.empty), .metric, .brew-count, .brew-row, .chip, .toast, .search .input {
+  background: var(--surface-lift); box-shadow: var(--lift); }
+.swipe { box-shadow: 0 10px 24px -14px rgb(0 0 0 / .7); }
+.swipe-main { box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent); }
+.search .input:not(:hover):not(:focus-visible) { border-color: transparent; }
+.metric.on { box-shadow: inset 0 0 0 1px var(--color-accent), var(--lift); }
+.brew-row.done { background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 14%, var(--color-bg)), color-mix(in srgb, var(--color-rose) 8%, var(--color-bg))); }
+.slot.empty { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 65%); }
+.slot-empty .icon { background: var(--grad-soft); color: var(--color-accent-300); }
+.extra { border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); background: color-mix(in srgb, var(--color-accent) 6%, transparent); }
+.app .seg { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.sheet { background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent-400) 7%, var(--color-surface)), var(--color-surface) 220px);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent), var(--shadow-lg); }
+.sheet .input { background: color-mix(in srgb, var(--color-bg) 70%, var(--color-surface)); }
+.scrim { backdrop-filter: blur(3px); }
+.hint-box { background: linear-gradient(135deg, var(--color-accent-900), color-mix(in srgb, var(--color-rose-deep) 45%, var(--color-accent-900)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+
+/* Selected states: a soft lavender → rose wash */
+.seg-btn.on, .chip.on, .pick.on, .filter-row.on, .shop-row.on { background: var(--grad-soft); }
+.chip.on { box-shadow: inset 0 0 0 1px var(--color-accent), var(--lift); }
+
+/* Primary actions: filled gradient with dark text (≥ 7.7:1 at both ends) */
+.btn-primary, .btn-primary:hover, .btn-primary:active, .bottom-cta .btn-primary {
+  background: var(--grad); color: var(--color-bg); border-color: transparent; font-weight: 600;
+  box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--color-accent) 75%, transparent); }
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-primary:active { filter: brightness(.94); }
+.btn-secondary { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+/* The repeated «Зварити» on cards stays tonal so the list does not shout. */
+.card-brew { background: var(--grad-soft); border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.card-brew i { color: var(--color-accent-200); }
+.shop-btn .count, .req-dots span.on, .brew-foot .bar span, .brew-row.done .box, .pick.on .check, .voice-mic .mic.on,
+.boot-bar span { background: var(--grad); }
+
+/* Thumbnails and photo placeholders; a real photo keeps the dark ground (it is drawn with mix-blend-mode: lighten). */
+.thumb { background: linear-gradient(145deg, var(--color-accent-900), color-mix(in srgb, var(--color-rose-deep) 35%, var(--color-neutral-900))); }
+.recipe-thumb { background: linear-gradient(145deg, var(--color-accent-700), var(--color-rose-deep)); color: var(--color-accent-100); }
+.hero-photo, .form-photo {
+  background: radial-gradient(ellipse at 30% 25%, color-mix(in srgb, var(--color-accent-500) 55%, transparent), transparent 70%),
+    linear-gradient(145deg, var(--color-accent-800), var(--color-rose-deep)); }
+.hero-photo > i { color: var(--color-accent-100); }
+.thumb:has(> .lighten), .hero-photo:has(> .lighten), .form-photo:has(> .lighten) { background: var(--color-neutral-900); }
+
+/* Gradient type for the few titles and numbers that matter */
+.list-head h3, .costbar .cost b, .brew-check .amt b {
+  background: linear-gradient(90deg, var(--color-accent-200), var(--color-rose)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.list-head h3 { background-image: linear-gradient(90deg, var(--color-text) 35%, var(--color-accent-300)); }
+.brew-row.done .amt b { background: none; color: var(--color-neutral-400); }
+
+/* Bottom bars: frosted, with the fading gradient rule on top (a background layer, so .brew-foot can stay sticky). */
+.costbar, .brew-foot { background: var(--rule-grad) top / 100% 1px no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 88%, transparent), var(--color-surface));
+  backdrop-filter: blur(14px); box-shadow: 0 -12px 30px -18px rgb(0 0 0 / .8); }
+
+@media (min-width: 560px) {
+  body { background: radial-gradient(ellipse at 20% 10%, var(--color-accent-900), transparent 55%),
+    radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--color-rose-deep) 40%, transparent), transparent 50%), var(--color-bg) fixed; }
+}
+@media (min-width: 720px) {
+  .bottom-cta .btn-primary { box-shadow: var(--shadow-md), 0 8px 22px -10px color-mix(in srgb, var(--color-accent) 75%, transparent); }
+}
+@media (hover: hover) {
+  .chip:hover:not(.on) { background: var(--surface-lift); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 16%, transparent), var(--lift); }
+  .extra:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+}
