@@ -10,9 +10,10 @@
     [Parameter, EditorRequired] public decimal Value { get; set; }
     [Parameter] public decimal Step { get; set; } = 1;
     [Parameter] public decimal Min { get; set; }
+    [Parameter] public decimal Max { get; set; } = decimal.MaxValue;
     [Parameter] public string? Unit { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public EventCallback<decimal> ValueChanged { get; set; }
 
-    private Task Set(decimal value) => ValueChanged.InvokeAsync(Math.Max(Min, value));
+    private Task Set(decimal value) => ValueChanged.InvokeAsync(Math.Clamp(value, Min, Max));
 }

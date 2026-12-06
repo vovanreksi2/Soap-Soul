@@ -14,4 +14,6 @@ public static class Lines
     public static string ListUrl(CosmeticLine line) => Slug(line);
 
     public static string RecipeUrl(CosmeticLine line, Guid id) => $"{Slug(line)}/recipes/{id}";
+
+    public static string BrewUrl(CosmeticLine line, Guid id) => RecipeUrl(line, id) + "/brew";
 }

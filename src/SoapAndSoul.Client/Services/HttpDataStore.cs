@@ -28,17 +28,21 @@ public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeSt
     public async Task DeleteRecipeAsync(Guid id, CancellationToken ct = default) =>
         (await http.DeleteAsync($"api/recipes/{id}", ct)).EnsureSuccessStatusCode();
 
-    public async Task<RecipeDto?> GetRecipeAsync(Guid id, CancellationToken ct = default)
-    {
-        var response = await http.GetAsync($"api/recipes/{id}", ct);
-        if (response.StatusCode == HttpStatusCode.NotFound) return null;
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<RecipeDto>(ct);
-    }
+    public async Task<RecipeDto?> GetRecipeAsync(Guid id, CancellationToken ct = default) =>
+        await RecipeOrNullAsync(await http.GetAsync($"api/recipes/{id}", ct), ct);
 
-    public async Task<RecipeDto?> RestoreRecipeAsync(Guid id, CancellationToken ct = default)
+    public async Task<RecipeDto?> RestoreRecipeAsync(Guid id, CancellationToken ct = default) =>
+        await RecipeOrNullAsync(await http.PostAsync($"api/recipes/{id}/restore", null, ct), ct);
+
+    public async Task<RecipeDto?> RecordBatchAsync(Guid recipeId, Guid batchId, int pieces, CancellationToken ct = default) =>
+        await RecipeOrNullAsync(await http.PutAsJsonAsync($"api/recipes/{recipeId}/batches/{batchId}", new BatchRequest(pieces), ct), ct);
+
+    public async Task<RecipeDto?> UndoBatchAsync(Guid recipeId, Guid batchId, CancellationToken ct = default) =>
+        await RecipeOrNullAsync(await http.DeleteAsync($"api/recipes/{recipeId}/batches/{batchId}", ct), ct);
+
+    /// <summary>The recipe in the response; null on 404; throws on any other failure.</summary>
+    private static async Task<RecipeDto?> RecipeOrNullAsync(HttpResponseMessage response, CancellationToken ct)
     {
-        var response = await http.PostAsync($"api/recipes/{id}/restore", null, ct);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<RecipeDto>(ct);

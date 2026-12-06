@@ -4,6 +4,7 @@
 @inject ListState ListState
 @inject ToastService Toasts
 @inject RecipeActions Actions
+@inject Brewing Brewing
 @inject NavigationManager Nav
 
 <PageTitle>Рецепти · Soap &amp; Soul</PageTitle>
@@ -74,6 +75,7 @@
                 {
                     <RecipeRow @key="recipe.Id" Recipe="recipe" Cost="cost" Missing="ShoppingList.OutOfStock(recipe, Catalog.Lookup)"
                                Open="() => Nav.NavigateTo(Lines.RecipeUrl(line, recipe.Id))"
+                               Brew="() => Brewing.Open(recipe)"
                                Variant="() => Actions.CreateVariantAsync(recipe)"
                                Delete="() => Actions.DeleteAsync(recipe)" />
                 }

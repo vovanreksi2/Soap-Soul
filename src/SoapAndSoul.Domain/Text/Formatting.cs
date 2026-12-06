@@ -36,6 +36,22 @@ public static class Formatting
         return Number(value / 1000) + (unit == MeasureUnit.Gram ? " кг" : " л");
     }
 
+    /// <summary>
+    /// What to measure for a batch: the total in large print («1,2 кг», «72 крап») and how it was worked out
+    /// («12 крап × 6 ≈ 3,6 мл»; drops also in millilitres from 1 мл).
+    /// </summary>
+    public static BatchAmountText BatchAmount(decimal perPiece, MeasureUnit unit, int pieces)
+    {
+        var total = perPiece * pieces;
+        var big = total >= 1000 && unit is MeasureUnit.Gram or MeasureUnit.Milliliter
+            ? Number(total / 1000) + (unit == MeasureUnit.Gram ? " кг" : " л")
+            : Amount(total, unit);
+        var ml = unit == MeasureUnit.Drop && total >= Units.DropsPerMilliliter
+            ? " ≈ " + Amount(total / Units.DropsPerMilliliter, MeasureUnit.Milliliter)
+            : "";
+        return new(big, $"{Amount(perPiece, unit)} × {pieces}{ml}");
+    }
+
     /// <summary>«сьогодні», «вчора», «5 дн. тому», by calendar days in <paramref name="zone"/> (daylight saving included).</summary>
     public static string DaysAgo(DateTimeOffset at, DateTimeOffset now, TimeZoneInfo zone)
     {
@@ -53,3 +69,7 @@ public static class Formatting
         ? $"{Categories.Line(recipe.Line).Words.Past} {DaysAgo(last.BrewedAt, now, zone)} · {last.Pieces} шт"
         : null;
 }
+
+/// <param name="Total">«1,2 кг».</param>
+/// <param name="Working">«200 г × 6».</param>
+public sealed record BatchAmountText(string Total, string Working);

@@ -22,6 +22,13 @@
                 </div>
             </div>
         </button>
+        @if (Recipe.Items.Count > 0)
+        {
+            var make = Categories.Line(Recipe.Line).Words.Make;
+            <button type="button" class="btn btn-primary card-brew" aria-label="@make: @Recipe.Name" title="@make" @onclick="Brew">
+                <i class="ph ph-cooking-pot"></i>
+            </button>
+        }
     </div>
     <button type="button" class="swipe-action dup" @onclick="() => Act(Variant)"><i class="ph ph-copy"></i>Варіант</button>
     <button type="button" class="swipe-action last" @onclick="() => Act(Delete)"><i class="ph ph-trash"></i>Видалити</button>
@@ -35,6 +42,8 @@
     /// <summary>The recipe's ingredients that are not in stock.</summary>
     [Parameter] public IReadOnlyList<IngredientDto> Missing { get; set; } = [];
     [Parameter] public EventCallback Open { get; set; }
+    /// <summary>«Зварити»; the button is hidden while the recipe has no ingredients.</summary>
+    [Parameter] public EventCallback Brew { get; set; }
     [Parameter] public EventCallback Variant { get; set; }
     [Parameter] public EventCallback Delete { get; set; }
 

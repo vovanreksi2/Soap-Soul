@@ -11,16 +11,27 @@ public enum SaveStatus { Saved, Pending, Saving, Invalid, Failed }
 /// Working copy of one recipe with auto-save: every change is saved about a second after the
 /// last edit, and immediately when the screen closes or the app goes to the background.
 /// </summary>
-public sealed class RecipeEditor(RecipeDto recipe, CatalogState catalog, ToastService toasts) : IDisposable
+public sealed class RecipeEditor : IDisposable
 {
     public static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(900);
+
+    private readonly CatalogState catalog;
+    private readonly ToastService toasts;
 
     private CancellationTokenSource? _debounce;
     private Task? _saving;
     private int _changeSeq;
     private int _savedSeq;
 
-    public RecipeDto Draft { get; private set; } = recipe;
+    public RecipeEditor(RecipeDto recipe, CatalogState catalog, ToastService toasts)
+    {
+        Draft = recipe;
+        this.catalog = catalog;
+        this.toasts = toasts;
+        catalog.Changed += OnCatalogChanged;
+    }
+
+    public RecipeDto Draft { get; private set; }
     public SaveStatus Status { get; private set; } = SaveStatus.Saved;
     public string? StatusMessage { get; private set; }
 
@@ -118,6 +129,18 @@ public sealed class RecipeEditor(RecipeDto recipe, CatalogState catalog, ToastSe
         LastBatch = server.LastBatch,
     };
 
+    /// <summary>
+    /// A batch recorded or undone (e.g. «Повернути» in a toast) changes only the draft status and the last batch,
+    /// never the recipe's version: take those and keep the edits.
+    /// </summary>
+    private void OnCatalogChanged()
+    {
+        if (catalog.Recipe(Line, Draft.Id) is not { } c || c.Version != Draft.Version) return;
+        if (c.IsDraft == Draft.IsDraft && c.LastBatch == Draft.LastBatch) return;
+        Draft = Draft with { IsDraft = c.IsDraft, LastBatch = c.LastBatch };
+        Changed?.Invoke();
+    }
+
     /// <summary>Takes the server's copy after a change made elsewhere (e.g. an ingredient was deleted).</summary>
     public void ReplaceFromServer(RecipeDto current)
     {
@@ -141,5 +164,9 @@ public sealed class RecipeEditor(RecipeDto recipe, CatalogState catalog, ToastSe
         Changed?.Invoke();
     }
 
-    public void Dispose() => _debounce?.Cancel();
+    public void Dispose()
+    {
+        catalog.Changed -= OnCatalogChanged;
+        _debounce?.Cancel();
+    }
 }

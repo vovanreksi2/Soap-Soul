@@ -20,6 +20,32 @@ window.soapAndSoul = {
         el?.scrollTo({ left: 0, behavior: 'smooth' });
     },
 
+    /**
+     * Keeps the screen on while brewing. The browser drops the lock when the page is hidden, so it is asked for
+     * again when the page is visible. Does nothing where the Wake Lock API is missing or refused.
+     */
+    keepAwake() {
+        let lock = null, disposed = false;
+        const request = async () => {
+            if (disposed || document.visibilityState !== 'visible' || !navigator.wakeLock) return;
+            try { lock = await navigator.wakeLock.request('screen'); } catch { lock = null; }
+            if (disposed) lock?.release().catch(() => {});
+        };
+        document.addEventListener('visibilitychange', request);
+        request();
+        return {
+            dispose() {
+                disposed = true;
+                document.removeEventListener('visibilitychange', request);
+                lock?.release().catch(() => {});
+            },
+        };
+    },
+
+    back() {
+        history.back();
+    },
+
     focus(el) {
         el?.focus();
         el?.select?.();

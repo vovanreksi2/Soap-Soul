@@ -44,10 +44,8 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".costbar .cost b")).ToHaveTextAsync("46 грн");
         await Expect(Page.Locator(".req")).ToContainTextAsync("Обов’язкові 2/5");
 
-        await Page.GetByLabel("Партія, шт").Locator("..").GetByRole(AriaRole.Button, new() { Name = "Більше" }).ClickAsync();
-        await Expect(Page.Locator(".batch-total")).ToHaveTextAsync("Партія: 92 грн · 220 г");
 
-        var saved = await SavedRecipeAsync(recipe.Id, r => r.BatchSize == 2);
+        var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Count == 2);
         Assert.Equal([new(mold.Id, 1), new(soapBase.Id, 110)], saved.Items);
         Assert.Equal(110, saved.Weight);
         await Expect(Page.Locator(".save-state")).ToHaveTextAsync("Збережено");
@@ -193,7 +191,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await menu.GetByRole(AriaRole.Button, new() { Name = "Створити варіант" }).ClickAsync();
 
         await Expect(Toast("Створено варіант")).ToBeVisibleAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+\\?new=true$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+$"));
         Assert.DoesNotContain(recipe.Id.ToString(), Page.Url);
         await Expect(Page.GetByLabel("Назва рецепта")).ToHaveValueAsync(recipe.Name + " — варіант");
         await Expect(Page.Locator(".recipe-status")).ToHaveTextAsync("Чернетка");

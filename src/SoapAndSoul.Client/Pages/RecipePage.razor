@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject IRecipeDraftService Drafts
 @inject RecipeActions Actions
+@inject Brewing Brewing
 
 <PageTitle>@(_editor?.Draft.Name ?? "Рецепт") · Soap &amp; Soul</PageTitle>
 
@@ -210,15 +211,15 @@
             <div class="cost">
                 <small>Собівартість · 1 шт</small>
                 <b>@Formatting.Money(cost)</b>
+            </div>
+            <div class="brew-wrap">
+                <button type="button" class="btn btn-primary brew-cta" disabled="@(r.Items.Count == 0)" @onclick="BrewAsync">
+                    <i class="ph ph-cooking-pot"></i>@Categories.Line(line).Words.Make
+                </button>
                 @if (missing.Count > 0)
                 {
                     <div class="missing">Не обрано: @string.Join(", ", missing.Select(c => c.Label.ToLowerInvariant()))</div>
                 }
-            </div>
-            <div class="batch">
-                <Stepper Value="r.BatchSize" Min="1" Unit="шт" Label="Партія, шт"
-                         ValueChanged="v => _editor.Update(d => d with { BatchSize = (int)Math.Max(1, Math.Round(v)) })" />
-                <div class="batch-total">Партія: <span>@Formatting.Money(cost * r.BatchSize) · @Formatting.Weight(r.Weight * r.BatchSize, line)</span></div>
             </div>
         </div>
     }
@@ -322,7 +323,12 @@
             _editor = new RecipeEditor(recipe, Catalog, Toasts);
             _editor.Changed += () => InvokeAsync(StateHasChanged);
             _isNew = isNew;
-            if (isNew) StartEdit(Field.Title);
+            if (isNew)
+            {
+                StartEdit(Field.Title);
+                // Coming back to this recipe later (e.g. from brewing) must not open the name for typing again.
+                Nav.NavigateTo(Lines.RecipeUrl(line, id), replace: true);
+            }
         }
         _voiceAvailable = await Drafts.IsAvailableAsync();
     }
@@ -455,6 +461,20 @@
             Toasts.Show("Не вдалося завантажити фото", ToastKind.Error);
         }
         finally { _uploading = false; }
+    }
+
+    /// <summary>Brewing reads the saved recipe, so the last edits are saved first.</summary>
+    private async Task BrewAsync()
+    {
+        if (_editor is null) return;
+        _editing = Field.None;
+        await _editor.FlushAsync();
+        if (_editor.IsDirty)
+        {
+            Toasts.Show("Не вдалося зберегти зміни", ToastKind.Error);
+            return;
+        }
+        Brewing.Open(_editor.Draft);
     }
 
     private void OpenMenu()
