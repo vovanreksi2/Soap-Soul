@@ -66,6 +66,8 @@ Azure SQL database into the new free-offer one when it is empty (`Data/DatabaseI
     (`VoiceSheet`: dictate → review → apply).
   - Styles: `wwwroot/css/nocturne.css` (design-system tokens, don't edit casually) + `wwwroot/css/app.css`.
     Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors.
+    Responsive: phone layout below 720px; ≥ 720px (tablet portrait) full width, card grid, sheets as centered dialogs;
+    ≥ 1024px (tablet landscape/desktop) the recipe screen splits into `.recipe-info` | `.recipe-parts` columns.
   - `InvariantGlobalization` is on: format numbers with `Domain/Text/Formatting`, sort with `UkrainianComparer`.
   - `index.html` must reference `_framework/blazor.webassembly.js` without fingerprint placeholders.
 

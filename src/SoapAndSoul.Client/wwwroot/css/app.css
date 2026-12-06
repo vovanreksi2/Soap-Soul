@@ -6,6 +6,10 @@
   --scrim: color-mix(in srgb, var(--color-neutral-900) 60%, transparent);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Horizontal page padding; on wide screens content is centered within --content-max. */
+  --gutter: 16px;
+  --content-max: 1280px;
+  --page-x: max(var(--gutter), (100% - var(--content-max)) / 2);
 }
 
 html, body { height: 100%; overscroll-behavior: none; }
@@ -354,3 +358,79 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .voice-row.warn .icon { color: var(--color-neutral-300); background: var(--color-neutral-800); }
 .voice-row.warn .value { color: var(--color-neutral-400); }
 .form-actions .btn .spinner { width: 16px; height: 16px; }
+
+/* ── Tablet and desktop ────────────────────────────────────────────────
+   Phone (< 720px): one column, as in the design.
+   Tablet portrait (≥ 720px, e.g. Galaxy Tab A11+ at 800px): full width, recipe cards in a grid,
+   sheets become centered dialogs.
+   Tablet landscape / desktop (≥ 1024px, Tab A11+ at 1280px): the recipe screen splits into
+   a details column and a composition column. */
+@media (min-width: 720px) {
+  :root { --gutter: 24px; }
+  body { background: var(--color-bg); }
+  .app { max-width: none; box-shadow: none; }
+
+  .list-scroll { padding: 12px var(--page-x) calc(110px + var(--safe-bottom)); }
+  .list-head { margin: 8px 0 18px; }
+  .list-head h3 { font-size: 32px; }
+  .list-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .list-tools .search { flex: 1; min-width: 0; margin: 0; }
+  .list-tools .chips { flex: none; max-width: 50%; margin: 0; }
+  .list-tools .chip { min-height: 44px; padding: 0 14px; }
+  .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  .swipe-main { padding: 12px; }
+  .recipe-thumb { width: 72px; height: 72px; }
+
+  /* The create button floats in the corner instead of spanning the screen. */
+  .bottom-cta { left: auto; right: var(--page-x); padding: 0 0 calc(24px + var(--safe-bottom)); background: none; }
+  .bottom-cta .btn { width: auto; padding-inline: 24px; background: var(--color-surface); box-shadow: var(--shadow-md); }
+
+  .topbar { height: 56px; padding: 0 calc(var(--page-x) - 10px); }
+  .recipe-scroll { padding: 4px var(--page-x) calc(130px + var(--safe-bottom)); }
+  .hero { gap: 20px; }
+  .hero-photo { width: 128px; height: 128px; }
+  .hero-photo > i { font-size: 44px; }
+  .title-btn span { font-size: 26px; }
+  .metrics { max-width: 360px; }
+  .metric { min-height: 40px; }
+  .desc { margin-top: 16px; }
+  .slot-empty { min-height: 60px; }
+  .item { padding: 10px 12px 10px 14px; gap: 12px; }
+  .item > .thumb { width: 48px; height: 48px; }
+  .item-name { font-size: 15px; }
+  .item-caption { font-size: 12px; }
+  .item .stepper { height: 40px; }
+  .item .stepper button { width: 36px; height: 40px; }
+  .item .stepper input { width: 56px; }
+  .item .remove { width: 40px; height: 44px; }
+  .extra { min-height: 44px; padding: 0 14px; }
+
+  .costbar { padding: 12px var(--page-x) calc(12px + max(var(--safe-bottom), 12px)); }
+  .costbar .cost b { font-size: 24px; }
+  .batch { flex-direction: row-reverse; align-items: center; gap: 16px; }
+
+  /* Bottom sheets become centered dialogs. */
+  .scrim { align-items: center; justify-content: center; padding: 24px; }
+  .sheet { width: min(560px, 100%); border-radius: 24px; animation-name: dialogIn; }
+  .sheet.full { height: min(100%, 760px); }
+  .sheet.tall { max-height: min(100%, 640px); }
+  .sheet.form { max-height: 100%; padding-bottom: 20px; }
+  .sheet-body { padding-bottom: 20px; }
+  .confirm { width: min(420px, 100%); padding-bottom: 20px; }
+  .grabber { display: none; }
+
+  .toasts { left: auto; right: var(--page-x); width: 420px; }
+}
+@keyframes dialogIn { from { transform: scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (min-width: 1024px) {
+  :root { --gutter: 32px; }
+  .recipe-layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .recipe-info { padding-top: 8px; }
+  .hero { flex-direction: column; align-items: stretch; }
+  .hero-photo { width: 100%; height: auto; aspect-ratio: 16 / 10; }
+  .hero-photo > i { font-size: 56px; }
+  .metrics { max-width: none; }
+  .desc { min-height: 96px !important; }
+  .recipe-parts > .section-head:first-child { margin-top: 8px; }
+}
