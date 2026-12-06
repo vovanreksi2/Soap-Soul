@@ -152,8 +152,32 @@ tests.
 
 ### Architecture review
 
-TBD
+Confirmed: undo is safe (the toast closes before the action runs, so a double tap restores once, and the action does
+not depend on the page), variants validate, the stock retry is correct, other screens are unaffected, and nothing in
+scope is missing or over-built. Fixed after the review:
+
+- the card inherited the design system's `.card` padding and column layout (106 px tall, and the stage 5 button would
+  have gone below); the class is gone;
+- the phone header overflowed at 360 px and below; below 380 px the line buttons show icons only (their names stay
+  for screen readers), and the title can shorten;
+- the «Купити» sheet now follows the other line when it finishes loading, keeping ticked rows;
+- on the recipe screen, phone toasts sit above the cost bar instead of overlapping it;
+- ingredients are looked up by id (the soap catalog has about a thousand entries and every card looks up its items);
+- «вчора» / «сьогодні» use the time zone's rules for the day of the batch (daylight saving);
+- undo, delete and background loading report any failure instead of showing the app's error bar; a double tap on
+  «Варіант» makes one variant, and items whose ingredient was deleted elsewhere are left out of it;
+- a stock conflict where the other copy already has the wanted value is not retried;
+- the technical plan's "adding a line" checklist now names the MCP parameter descriptions.
+
+Noted for stage 4: discarding an untouched new recipe must keep the rule "unnamed and without ingredients", or new
+variants (which also open with `?new=true`) would be discarded.
 
 ### Tests
 
-TBD
+`dotnet build` with 0 warnings; 147 tests green (Domain 60, API 67, UI 20). New Domain tests: one definition per line
+with its words and an unknown line throwing, the shopping list (sections, badge count, order, recipe names, empty,
+out-of-stock items of a recipe), «Нещодавні» order, and calendar days including midnight and the autumn clock change.
+New UI tests: variant (draft, no photo or batches, name selected), delete and undo from the toast, undo after opening
+another recipe, card tag / last batch / «Немає», the recent sort and the sort cycle, the shopping list across both
+lines putting an ingredient back in stock, and the phone header fitting at 390, 360 and 320 px. Updated: card cost,
+no «Рецепт створено» toast; replaced: duplicate and delete-with-confirmation.

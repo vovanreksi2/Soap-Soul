@@ -1,7 +1,7 @@
 @inject IJSRuntime JS
 @* Swipe left to reveal «Варіант» and «Видалити» (CSS scroll-snap, no gesture code). *@
 <div class="swipe noscroll" @ref="_row">
-    <div class="swipe-main card">
+    <div class="swipe-main">
         <button type="button" class="card-main" @onclick="Open">
             <Thumb Class="recipe-thumb" Photo="@Recipe.PhotoUrl" Icon="@Categories.LineIcon(Recipe.Line)" />
             <div class="row-text">
@@ -17,7 +17,7 @@
                     <span class="row-cost">@Formatting.Money(Cost) / шт</span>
                     @if (Missing.Count > 0)
                     {
-                        <span class="warn"><i class="ph ph-warning-circle"></i>Немає: @string.Join(", ", Missing.Select(i => i.Name))</span>
+                        <span class="warn"><i class="ph ph-warning-circle"></i><span>Немає: @string.Join(", ", Missing.Select(i => i.Name))</span></span>
                     }
                 </div>
             </div>
@@ -40,7 +40,7 @@
 
     /// <summary>«Варили 5 дн. тому · 6 шт» once a batch was made, otherwise the description.</summary>
     private string SecondLine => Recipe.LastBatch is { } last
-        ? $"{Categories.Line(Recipe.Line).Words.Past} {Formatting.DaysAgo(last.BrewedAt, DateTimeOffset.Now)} · {last.Pieces} шт"
+        ? $"{Categories.Line(Recipe.Line).Words.Past} {Formatting.DaysAgo(last.BrewedAt, DateTimeOffset.UtcNow, TimeZoneInfo.Local)} · {last.Pieces} шт"
         : string.IsNullOrWhiteSpace(Recipe.Description) ? "Без опису" : Recipe.Description;
 
     private async Task Act(EventCallback action)

@@ -2,8 +2,8 @@
     @foreach (var line in Lines.All)
     {
         <button type="button" class="seg-btn @(line == Current ? "on" : "")" aria-pressed="@(line == Current)"
-                @onclick="() => Select.InvokeAsync(line)">
-            <i class="ph @Categories.LineIcon(line)"></i>@Categories.LineLabel(line)
+                aria-label="@Categories.LineLabel(line)" @onclick="() => Select.InvokeAsync(line)">
+            <i class="ph @Categories.LineIcon(line)"></i><span class="seg-label">@Categories.LineLabel(line)</span>
         </button>
     }
 </div>

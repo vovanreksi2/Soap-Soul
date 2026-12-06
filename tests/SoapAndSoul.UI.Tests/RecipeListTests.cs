@@ -192,6 +192,37 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Expect(Dialog("Купити").GetByRole(AriaRole.Checkbox, new() { Name = box.Name })).ToHaveCountAsync(0);
     }
 
+    [Theory]
+    [InlineData(390)]
+    [InlineData(360)]
+    [InlineData(320)]
+    public async Task Phone_header_fits_the_title_the_shopping_button_and_both_lines(int width)
+    {
+        await Page.SetViewportSizeAsync(width, 780);
+        await OpenAsync("/soap");
+
+        var head = Page.Locator(".list-head");
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Парфуми" })).ToBeVisibleAsync();
+        var size = await head.EvaluateAsync<int[]>("e => [e.scrollWidth, e.clientWidth]");
+        Assert.True(size[0] <= size[1], $"The header overflows at {width}px: {size[0]} > {size[1]}.");
+    }
+
+    [Fact]
+    public async Task Undo_still_works_after_opening_another_recipe()
+    {
+        var gone = await Api.SaveAsync(Recipe(Unique("Повернеться")));
+        var other = await Api.SaveAsync(Recipe(Unique("Інший")));
+        await OpenAsync("/soap");
+
+        await Row(gone.Name).GetByRole(AriaRole.Button, new() { Name = "Видалити" }).ClickAsync();
+        await Row(other.Name).Locator(".card-main").ClickAsync();
+        await Expect(Page.Locator(".title-btn")).ToHaveTextAsync(other.Name);
+        await Toast($"„{gone.Name}“ видалено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+        await Expect(Row(gone.Name)).ToBeVisibleAsync();
+    }
+
     private async Task RecordBatchAsync(Guid recipeId, int pieces) =>
         (await Api.PutAsJsonAsync($"/api/recipes/{recipeId}/batches/{Guid.CreateVersion7()}", new BatchRequest(pieces))).EnsureSuccessStatusCode();
 }

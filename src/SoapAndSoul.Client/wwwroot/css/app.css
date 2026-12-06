@@ -86,8 +86,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
 /* ── Recipe list ───────────────────────────────────────────────────── */
 .list-scroll { padding: 4px 16px calc(110px + var(--safe-bottom)); }
-.list-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 14px; }
-.list-head h3 { margin: 0; font-size: 28px; }
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 14px; }
+.list-head h3 { min-width: 0; margin: 0; font-size: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .search { position: relative; margin-bottom: 10px; }
 .search > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--color-neutral-500); }
 .search .input { min-height: 44px; padding-left: 36px; font-size: 16px; }
@@ -127,7 +127,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   box-shadow: inset 0 0 0 1px var(--color-neutral-700); }
 .row-meta { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; color: var(--color-neutral-500); margin-top: 2px; }
 .row-cost { flex: none; font-size: 13px; font-weight: 500; color: var(--color-accent-300); }
-.row-meta .warn { color: var(--color-warn); display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-meta .warn { color: var(--color-warn); display: flex; align-items: center; gap: 4px; min-width: 0; }
+.row-meta .warn span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-meta .warn i { flex: none; font-size: 14px; }
 
 .list-actions { display: flex; align-items: center; gap: 8px; }
@@ -141,6 +142,11 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .shop-btn { width: 44px; padding: 0; }
   .shop-btn .shop-label { display: none; }
   .shop-btn .count { position: absolute; top: -4px; right: -4px; }
+}
+/* Narrow phones: the line buttons keep only their icons (the label stays as aria-label). */
+@media (max-width: 379.98px) {
+  .list-head .seg-btn { min-width: 44px; min-height: 40px; padding: 0 10px; }
+  .list-head .seg-label { display: none; }
 }
 
 .bottom-cta { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 16px calc(16px + var(--safe-bottom));
@@ -343,6 +349,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 /* Phone: at the bottom, above the floating button and the cost bar, where the thumb reaches «Повернути». */
 .toasts { position: absolute; bottom: calc(96px + var(--safe-bottom)); left: 12px; right: 12px; display: flex; flex-direction: column;
   align-items: center; gap: 6px; pointer-events: none; z-index: 30; }
+/* The recipe screen's cost bar is taller than the floating button. */
+@media (max-width: 719.98px) { .app:has(.costbar) .toasts { bottom: calc(128px + var(--safe-bottom)); } }
 .toast { max-width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--radius-md);
   background: var(--color-surface); box-shadow: var(--shadow-md); font-size: 13px; animation: toastIn .2s ease-out; }
 .toast i { font-size: 16px; color: var(--color-accent); }

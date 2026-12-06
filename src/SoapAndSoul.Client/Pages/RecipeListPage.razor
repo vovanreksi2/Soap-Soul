@@ -148,7 +148,7 @@
     private async Task LoadQuietlyAsync(CosmeticLine line)
     {
         try { await Catalog.EnsureLoadedAsync(line); }
-        catch (HttpRequestException) { } // the badge just misses that line until it is opened
+        catch (Exception) { } // nothing to show: the badge just misses that line until it is opened
     }
 
     private List<(RecipeDto Recipe, decimal Cost)> Shown(CosmeticLine line)

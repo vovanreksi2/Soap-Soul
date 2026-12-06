@@ -35,10 +35,10 @@ public static class Formatting
         return Number(value / 1000) + (unit == MeasureUnit.Gram ? " кг" : " л");
     }
 
-    /// <summary>«сьогодні», «вчора», «5 дн. тому», by calendar days in the time zone of <paramref name="now"/>.</summary>
-    public static string DaysAgo(DateTimeOffset at, DateTimeOffset now)
+    /// <summary>«сьогодні», «вчора», «5 дн. тому», by calendar days in <paramref name="zone"/> (daylight saving included).</summary>
+    public static string DaysAgo(DateTimeOffset at, DateTimeOffset now, TimeZoneInfo zone)
     {
-        var days = (now.Date - at.ToOffset(now.Offset).Date).Days;
+        var days = (TimeZoneInfo.ConvertTime(now, zone).Date - TimeZoneInfo.ConvertTime(at, zone).Date).Days;
         return days switch
         {
             <= 0 => "сьогодні",

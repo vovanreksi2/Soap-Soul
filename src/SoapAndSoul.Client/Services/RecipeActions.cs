@@ -13,14 +13,25 @@ public sealed class RecipeActions(CatalogState catalog, ToastService toasts, Nav
 {
     private const string VariantSuffix = " — варіант";
 
+    private bool _creating;
+
     /// <summary>A draft copy without the photo and the batch history; opens it with the name ready to change.</summary>
     public async Task CreateVariantAsync(RecipeDto source)
+    {
+        if (_creating) return; // a double tap makes one variant
+        _creating = true;
+        try { await CreateAsync(source); }
+        finally { _creating = false; }
+    }
+
+    private async Task CreateAsync(RecipeDto source)
     {
         var name = source.Name.Trim();
         var max = RecipeValidator.MaxNameLength - VariantSuffix.Length;
         if (name.Length > max) name = name[..max].TrimEnd();
         var variant = new RecipeDto(Guid.CreateVersion7(), source.Line, name + VariantSuffix, source.Description,
-            source.Weight, source.TimeMinutes, source.NextBatchSize(), PhotoUrl: null, source.Items);
+            source.Weight, source.TimeMinutes, source.NextBatchSize(), PhotoUrl: null,
+            [.. source.Items.Where(i => catalog.Ingredient(i.IngredientId) is not null)]);
 
         if (await catalog.SaveRecipeAsync(variant) is not SaveResult<RecipeDto>.Saved)
         {
@@ -38,7 +49,7 @@ public sealed class RecipeActions(CatalogState catalog, ToastService toasts, Nav
         {
             await catalog.DeleteRecipeAsync(recipe);
         }
-        catch (HttpRequestException)
+        catch (Exception) // offline, timeout: the recipe stays in the list
         {
             toasts.Show("Не вдалося видалити", ToastKind.Error);
             return;
@@ -52,7 +63,7 @@ public sealed class RecipeActions(CatalogState catalog, ToastService toasts, Nav
         {
             if (await catalog.RestoreRecipeAsync(recipe) is not null) return;
         }
-        catch (HttpRequestException)
+        catch (Exception) // runs from a toast, after the page may be gone: report, never throw
         {
         }
         toasts.Show("Не вдалося повернути рецепт", ToastKind.Error);

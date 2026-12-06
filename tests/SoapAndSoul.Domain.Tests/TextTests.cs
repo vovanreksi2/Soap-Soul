@@ -34,6 +34,8 @@ public class TextTests
         Assert.Equal(["Гарбуз", "Ґудзик", "Євкаліпт", "Жасмин", "Ірис", "Їжак", "Яблуко"], sorted);
     }
 
+    private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Helsinki"); // same rules as Kyiv
+
     [Theory]
     [InlineData("2026-03-10T09:00:00+02:00", "сьогодні")]
     [InlineData("2026-03-09T23:50:00+02:00", "вчора")]      // ten minutes before midnight is yesterday
@@ -42,5 +44,14 @@ public class TextTests
     [InlineData("2026-03-05T12:00:00+02:00", "5 дн. тому")]
     [InlineData("2026-03-11T08:00:00+02:00", "сьогодні")]   // a clock slightly ahead is not "in the future"
     public void Days_ago_counts_local_calendar_days(string at, string expected) =>
-        Assert.Equal(expected, Formatting.DaysAgo(DateTimeOffset.Parse(at), DateTimeOffset.Parse("2026-03-10T00:10:00+02:00")));
+        Assert.Equal(expected, Formatting.DaysAgo(DateTimeOffset.Parse(at), DateTimeOffset.Parse("2026-03-10T00:10:00+02:00"), Kyiv));
+
+    [Fact]
+    public void Days_ago_uses_the_offset_of_the_day_it_happened()
+    {
+        // Clocks go back at 04:00 on 25 October: 00:30 that night was still summer time (+03:00).
+        var justAfterMidnight = DateTimeOffset.Parse("2026-10-25T00:30:00+03:00");
+
+        Assert.Equal("сьогодні", Formatting.DaysAgo(justAfterMidnight, DateTimeOffset.Parse("2026-10-25T12:00:00+02:00"), Kyiv));
+    }
 }

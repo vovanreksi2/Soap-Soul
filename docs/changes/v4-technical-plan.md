@@ -95,7 +95,9 @@ Not part of v4. After the stage 3 refactor a new line needs:
   to 32 characters, so no migration;
 - one `LineDefinition` entry in `Categories.Lines` (slug, label, icon, base category, capacity unit and its form label,
   words, categories);
+- the MCP parameter descriptions that name the lines («Product line: Soap or Perfume.» in `Mcp/IngredientTools.cs`
+  and `Mcp/RecipeTools.cs`);
 - optionally sample data (`SeedData.cs`; the supplier catalog has soap only) and tests;
-- a check of the phone list header, which must fit three line buttons.
+- a check of the phone list header with three line buttons (below 380px they already show icons only).
 
 Pairing rules such as soap's fragrance-versus-essential-oil exclusion (`Categories.ExclusiveWith`) stay separate.

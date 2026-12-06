@@ -17,6 +17,9 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     private readonly Dictionary<CosmeticLine, LineData> _lines = Lines.All.ToDictionary(l => l, _ => new LineData());
 
+    /// <summary>Ingredients of every loaded line by id: costs and stock are looked up per row on every render.</summary>
+    private readonly Dictionary<Guid, IngredientDto> _ingredientsById = [];
+
     public event Action? Changed;
 
     public Task EnsureLoadedAsync(CosmeticLine line, bool force = false)
@@ -30,7 +33,9 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     {
         var i = ingredients.ListIngredientsAsync(line);
         var r = recipes.ListRecipesAsync(line);
+        foreach (var old in data.Ingredients) _ingredientsById.Remove(old.Id);
         data.Ingredients = [.. await i];
+        foreach (var ingredient in data.Ingredients) _ingredientsById[ingredient.Id] = ingredient;
         data.Recipes = [.. await r];
         Changed?.Invoke();
     }
@@ -38,22 +43,26 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     public IReadOnlyList<IngredientDto> Ingredients(CosmeticLine line) => _lines[line].Ingredients;
     public IReadOnlyList<RecipeDto> Recipes(CosmeticLine line) => _lines[line].Recipes;
 
-    public IngredientDto? Ingredient(Guid id) =>
-        _lines.Values.SelectMany(l => l.Ingredients).FirstOrDefault(i => i.Id == id);
+    public IngredientDto? Ingredient(Guid id) => _ingredientsById.GetValueOrDefault(id);
 
     public RecipeDto? Recipe(CosmeticLine line, Guid id) => _lines[line].Recipes.FirstOrDefault(r => r.Id == id);
 
     public Func<Guid, IngredientDto?> Lookup => Ingredient;
 
     /// <summary>«Купити» over every line loaded so far (load the others with <see cref="EnsureLoadedAsync"/>).</summary>
-    public ShoppingList Shopping() => ShoppingList.Build(
-        _lines.Values.SelectMany(l => l.Ingredients),
+    /// <param name="keepListed">Ingredients to list even if they are back in stock (ticked in the open sheet).</param>
+    public ShoppingList Shopping(IReadOnlySet<Guid>? keepListed = null) => ShoppingList.Build(
+        _ingredientsById.Values.Select(i => keepListed?.Contains(i.Id) == true ? i with { InStock = false } : i),
         [.. _lines.Values.SelectMany(l => l.Recipes)]);
 
     public async Task<SaveResult<IngredientDto>> SaveIngredientAsync(IngredientDto dto)
     {
         var result = await ingredients.SaveIngredientAsync(dto);
-        if (Returned(result) is { } saved) Replace(_lines[dto.Line].Ingredients, saved, i => i.Id);
+        if (Returned(result) is { } saved)
+        {
+            _ingredientsById[saved.Id] = saved;
+            Replace(_lines[dto.Line].Ingredients, saved, i => i.Id);
+        }
         return result;
     }
 
@@ -63,6 +72,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         await ingredients.DeleteIngredientAsync(dto.Id);
         var data = _lines[dto.Line];
         data.Ingredients.RemoveAll(i => i.Id == dto.Id);
+        _ingredientsById.Remove(dto.Id);
         data.Recipes = [.. await recipes.ListRecipesAsync(dto.Line)];
         Changed?.Invoke();
     }
@@ -81,6 +91,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
                 case SaveResult<IngredientDto>.Saved:
                     return true;
                 case SaveResult<IngredientDto>.Conflict conflict:
+                    if (conflict.Current.InStock == inStock) return true;
                     current = conflict.Current;
                     break;
                 default:

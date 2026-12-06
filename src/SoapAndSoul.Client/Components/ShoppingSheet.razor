@@ -1,3 +1,4 @@
+@implements IDisposable
 @inject CatalogState Catalog
 @inject ToastService Toasts
 @* «Купити»: out-of-stock ingredients that recipes use. Ticked rows stay until the sheet closes, so unticking is the undo. *@
@@ -30,8 +31,23 @@
 
     private ShoppingList _list = new([], []);
     private readonly HashSet<Guid> _saving = [];
+    /// <summary>Rows ticked while the sheet is open stay listed, so unticking is the undo.</summary>
+    private readonly HashSet<Guid> _ticked = [];
 
-    protected override void OnInitialized() => _list = Catalog.Shopping();
+    protected override void OnInitialized()
+    {
+        _list = Catalog.Shopping();
+        // The other line may still be loading when the sheet opens.
+        Catalog.Changed += OnCatalogChanged;
+    }
+
+    private void OnCatalogChanged() => InvokeAsync(() =>
+    {
+        _list = Catalog.Shopping(_ticked);
+        StateHasChanged();
+    });
+
+    public void Dispose() => Catalog.Changed -= OnCatalogChanged;
 
     private RenderFragment Section(string? label, IReadOnlyList<ShoppingItem> items) => __builder =>
     {
@@ -59,6 +75,7 @@
 
     private async Task ToggleAsync(IngredientDto ingredient, bool inStock)
     {
+        _ticked.Add(ingredient.Id);
         _saving.Add(ingredient.Id);
         try
         {
