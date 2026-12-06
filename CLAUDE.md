@@ -79,7 +79,7 @@ Migrations are applied at API startup.
     «Зварити» on the recipe screen flushes the editor first: brewing reads the saved recipe from `CatalogState`.
   - Styles: `wwwroot/css/nocturne.css` (design-system tokens, don't edit casually) + `wwwroot/css/app.css`.
     Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors (`--color-warn` for problems such as
-    «Немає: …», never the accent). Toasts sit at the bottom on phones and top-right from 720px (on the brewing page, above its footer at every width).
+    «Немає: …», never the accent). Toasts sit at the bottom, clear of the header controls: centred above the floating button or cost bar on phones, bottom-left from 720px, above the footer on the brewing page.
     Responsive: phone layout below 720px; ≥ 720px (tablet portrait) full width, card grid, sheets as centered dialogs;
     ≥ 1024px (tablet landscape/desktop) the recipe screen splits into `.recipe-info` | `.recipe-parts` columns.
   - `InvariantGlobalization` is on: format numbers with `Domain/Text/Formatting`, sort with `UkrainianComparer`.

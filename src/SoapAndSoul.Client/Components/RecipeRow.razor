@@ -7,12 +7,15 @@
             <div class="row-text">
                 <div class="row-title">
                     <span class="row-name">@Recipe.Name</span>
+                </div>
+                @* The tag sits on the second line, so the name keeps its width («… — варіант» stays readable). *@
+                <div class="row-desc">
                     @if (Recipe.IsDraft)
                     {
                         <span class="tag-draft">Чернетка</span>
                     }
+                    <span class="text">@SecondLine</span>
                 </div>
-                <div class="row-desc">@SecondLine</div>
                 <div class="row-meta">
                     <span class="row-cost">@Formatting.Money(Cost) / шт</span>
                     @if (Missing.Count > 0)
