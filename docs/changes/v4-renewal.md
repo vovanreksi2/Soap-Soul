@@ -14,8 +14,8 @@ the system), tests, updated documentation, a section in this file, and the owner
 | 2 | Data model and API | Approved |
 | 3 | Recipe list | Approved |
 | 4 | Recipe screen | Approved |
-| 5 | Brewing mode | Done; awaiting the owner's approval together with stage 6 |
-| 6 | Final review: independent check for scope, over-engineering and bugs; happy-path testing | Done; awaiting the owner's approval |
+| 5 | Brewing mode | Approved |
+| 6 | Final review: independent check for scope, over-engineering and bugs; happy-path testing | Approved |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
