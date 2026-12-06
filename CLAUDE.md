@@ -25,7 +25,8 @@ on a Kestrel port and drives Chromium via Playwright (`HEADED=1` to watch); it l
 Development seeds sample data into `src/SoapAndSoul.Api/App_Data/soapandsoul.db` (delete it to reset).
 All environments seed the supplier catalog (`Data/Catalog/CatalogSeed.cs` + embedded `aromasoap.json`, `Database:SeedCatalog`;
 ids derive from the product URL, so only never-seen entries are inserted). Catalog entries are a reference
-(`InStock = false`); the picker shows "В наявності" and "Довідник" tabs, user-created ingredients start in stock. Rebuild the JSON with `python tools/aromasoap/scrape.py`.
+(`InStock = false`); the picker shows "В наявності" and "Довідник" tabs (stock is set in the ingredient form and by
+«Купити», not in the picker), user-created ingredients start in stock. Rebuild the JSON with `python tools/aromasoap/scrape.py`.
 Migrations are applied at API startup.
 
 ## Architecture
@@ -64,11 +65,13 @@ Migrations are applied at API startup.
 - `SoapAndSoul.Client` — Blazor WASM PWA.
   - `Services/`: `IRecipeStore`/`IIngredientStore`/`IImageStore`/`IRecipeDraftService` (HTTP implementation now; keep UI on these
     interfaces so an offline store can be added), `ToastService` (optional action such as «Повернути»), `RecipeActions`
-    (variant, delete with undo; app-lifetime, so undo survives navigation), `PhotoUploader` (resizes in browser),
+    (new recipe, variant, delete with undo, discarding an untouched new recipe; app-lifetime, so undo survives navigation), `PhotoUploader` (resizes in browser),
     `ISpeechRecognizer` (Web Speech API in `js/app.js`, on-device when the browser allows).
   - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
     (working copy + debounced auto-save + conflict handling).
-  - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots and bottom sheets
+  - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots, a «⋯» menu and bottom sheets (the page
+    instance is reused when the id changes, e.g. after «Створити варіант»: `LeaveAsync` flushes the old editor and
+    discards an untouched new recipe via `RecipeActions`)
     (`VoiceSheet`: dictate → review → apply).
   - Styles: `wwwroot/css/nocturne.css` (design-system tokens, don't edit casually) + `wwwroot/css/app.css`.
     Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors (`--color-warn` for problems such as
@@ -76,6 +79,8 @@ Migrations are applied at API startup.
     Responsive: phone layout below 720px; ≥ 720px (tablet portrait) full width, card grid, sheets as centered dialogs;
     ≥ 1024px (tablet landscape/desktop) the recipe screen splits into `.recipe-info` | `.recipe-parts` columns.
   - `InvariantGlobalization` is on: format numbers with `Domain/Text/Formatting`, sort with `UkrainianComparer`.
+  - Boolean ARIA states must be strings (`aria-pressed="@(on ? "true" : "false")"`): Blazor renders a `bool` attribute
+    as present-and-empty or omits it.
   - `index.html` must reference `_framework/blazor.webassembly.js` without fingerprint placeholders.
 
 Deployment: `infra/main.bicep` (App Service + Azure SQL + Blob Storage + Key Vault, one user-assigned managed identity)

@@ -125,11 +125,15 @@ The move to v4 is done in stages, described in [`docs/changes/v4-renewal.md`](do
 - Required slots: soap — Mold, Base, Color, Extract, Packaging; perfume — Bottle, Base, Fragrance.
 - **Lines** (soap, perfume) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,
   categories and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували»).
-- **Stock**: one flag per ingredient («В наявності»). «Купити» lists out-of-stock ingredients that recipes use, across
-  both lines; what only drafts use is listed separately and does not count in the badge. Ticking «Куплено» puts it
-  back in stock.
+- **Stock**: one flag per ingredient, set in the ingredient form («Наявність: В наявності | Немає») and by «Купити».
+  «Купити» lists out-of-stock ingredients that recipes use, across both lines; what only drafts use is listed
+  separately and does not count in the badge. Ticking «Куплено» puts it back in stock. On the recipe screen such an
+  item says «Немає в наявності».
 - **Recipe list**: «Нещодавні» (the newer of the last batch and the creation time) → «За назвою» → «Дешевші спершу».
   Swipe a card for «Варіант» (a draft copy without the photo and batches) and «Видалити» (undo from the toast).
+- **Recipe screen**: «⋯» offers the same «Створити варіант» and «Видалити» (back to the list, undo from the toast).
+  The cost bar names the empty required slots («Не обрано: …»). A new recipe left untouched (still «Новий рецепт»,
+  nothing added) is discarded on leaving. Deleting an ingredient asks first and says how many recipes lose it.
 
 ## Architecture decisions
 
