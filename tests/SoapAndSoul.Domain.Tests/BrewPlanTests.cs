@@ -1,0 +1,54 @@
+using SoapAndSoul.Domain.Brewing;
+using SoapAndSoul.Domain.Catalog;
+using SoapAndSoul.Domain.Contracts;
+using SoapAndSoul.Domain.Text;
+using static SoapAndSoul.Domain.Tests.TestData;
+
+namespace SoapAndSoul.Domain.Tests;
+
+public class BrewPlanTests
+{
+    [Fact]
+    public void Checklist_follows_the_slots_and_leaves_the_mold_to_the_count_band()
+    {
+        var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, capacity: 84, uses: 100);
+        var soapBase = Ing(CategoryKey.SoapBase, MeasureUnit.Gram);
+        var pigment = Ing(CategoryKey.Pigment, MeasureUnit.Drop);
+        var box = Ing(CategoryKey.Packaging, MeasureUnit.Piece);
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "Мило", "", 84, 0, 6, null,
+            [new(box.Id, 1), new(pigment.Id, 3), new(Guid.NewGuid(), 5), new(soapBase.Id, 84), new(mold.Id, 1)]);
+
+        var plan = BrewPlan.For(recipe, Lookup(mold, soapBase, pigment, box));
+
+        Assert.Equal([soapBase.Id, pigment.Id, box.Id], plan.Checklist.Select(i => i.Ingredient.Id));
+        Assert.Equal([84m, 3m, 1m], plan.Checklist.Select(i => i.PerPiece));
+        Assert.Equal(mold.Id, Assert.Single(plan.Reusable).Ingredient.Id);
+    }
+
+    [Fact]
+    public void Bottles_are_used_up_so_they_stay_in_the_checklist()
+    {
+        var bottle = Ing(CategoryKey.Bottle, MeasureUnit.Piece, capacity: 10, line: CosmeticLine.Perfume);
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Perfume, "Парфум", "", 10, 0, 6, null, [new(bottle.Id, 1)]);
+
+        var plan = BrewPlan.For(recipe, Lookup(bottle));
+
+        Assert.Single(plan.Checklist);
+        Assert.Empty(plan.Reusable);
+    }
+
+    [Theory]
+    [InlineData(200, MeasureUnit.Gram, 6, "1,2 кг", "200 г × 6")]
+    [InlineData(84, MeasureUnit.Gram, 6, "504 г", "84 г × 6")]
+    [InlineData(250, MeasureUnit.Milliliter, 4, "1 л", "250 мл × 4")]
+    [InlineData(12, MeasureUnit.Drop, 6, "72 крап", "12 крап × 6 ≈ 3,6 мл")]
+    [InlineData(3, MeasureUnit.Drop, 6, "18 крап", "3 крап × 6")]
+    [InlineData(1, MeasureUnit.Piece, 12, "12 шт", "1 шт × 12")]
+    public void Batch_amount_shows_the_total_and_how_it_adds_up(double perPiece, MeasureUnit unit, int pieces, string total, string working)
+    {
+        var amount = Formatting.BatchAmount((decimal)perPiece, unit, pieces);
+
+        Assert.Equal(total, amount.Total);
+        Assert.Equal(working, amount.Working);
+    }
+}

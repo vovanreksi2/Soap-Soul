@@ -39,6 +39,7 @@ Migrations are applied at API startup.
   - `Selection/`: rule chain run when an ingredient is added (`SingleInCategoryRule` → `ExclusiveAromaRule` →
     `CapacityRule` → `BaseFollowsCapacityRule` → `DefaultAmountRule`). Add behavior as a new `ISelectionRule`.
   - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`.
+  - `Brewing/BrewPlan.cs`: what a batch involves; `Amortized` categories (the mold) are not on the checklist.
   - `Validation/`: used by the API before saving and by the client before auto-save.
   - `Drafts/RecipeDraftApplier.cs`: merges a voice draft into a recipe through the selection rules (ml ↔ drops via `Units.Convert`).
   - `Contracts/Dtos.cs`: wire format. Enums serialize as strings.
@@ -65,17 +66,20 @@ Migrations are applied at API startup.
 - `SoapAndSoul.Client` — Blazor WASM PWA.
   - `Services/`: `IRecipeStore`/`IIngredientStore`/`IImageStore`/`IRecipeDraftService` (HTTP implementation now; keep UI on these
     interfaces so an offline store can be added), `ToastService` (optional action such as «Повернути»), `RecipeActions`
-    (new recipe, variant, delete with undo, discarding an untouched new recipe; app-lifetime, so undo survives navigation), `PhotoUploader` (resizes in browser),
+    (new recipe, variant, delete with undo, discarding an untouched new recipe; app-lifetime, so undo survives navigation),
+    `Brewing` (opens the brewing page, keeps a session per recipe in memory, records the batch with undo), `PhotoUploader` (resizes in browser),
     `ISpeechRecognizer` (Web Speech API in `js/app.js`, on-device when the browser allows).
   - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
     (working copy + debounced auto-save + conflict handling).
   - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots, a «⋯» menu and bottom sheets (the page
     instance is reused when the id changes, e.g. after «Створити варіант»: `LeaveAsync` flushes the old editor and
     discards an untouched new recipe via `RecipeActions`)
-    (`VoiceSheet`: dictate → review → apply).
+    (`VoiceSheet`: dictate → review → apply); `/{line}/recipes/{id}/brew` brewing (`BrewPage`, checklist from
+    `Domain/Brewing/BrewPlan`; amounts via `Formatting.BatchAmount`; wake lock via `soapAndSoul.keepAwake`).
+    «Зварити» on the recipe screen flushes the editor first: brewing reads the saved recipe from `CatalogState`.
   - Styles: `wwwroot/css/nocturne.css` (design-system tokens, don't edit casually) + `wwwroot/css/app.css`.
     Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors (`--color-warn` for problems such as
-    «Немає: …», never the accent). Toasts sit at the bottom on phones and top-right from 720px.
+    «Немає: …», never the accent). Toasts sit at the bottom on phones and top-right from 720px (on the brewing page, above its footer at every width).
     Responsive: phone layout below 720px; ≥ 720px (tablet portrait) full width, card grid, sheets as centered dialogs;
     ≥ 1024px (tablet landscape/desktop) the recipe screen splits into `.recipe-info` | `.recipe-parts` columns.
   - `InvariantGlobalization` is on: format numbers with `Domain/Text/Formatting`, sort with `UkrainianComparer`.

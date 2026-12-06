@@ -129,6 +129,30 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         return restored;
     }
 
+    /// <summary>Records a batch; the list then shows it (last batch, draft status, «Нещодавні» order).</summary>
+    /// <returns>The recipe; null when it was deleted meanwhile (it leaves the list).</returns>
+    public async Task<RecipeDto?> RecordBatchAsync(RecipeDto recipe, Guid batchId, int pieces) =>
+        Take(recipe, await recipes.RecordBatchAsync(recipe.Id, batchId, pieces));
+
+    /// <summary>Undoes a recorded batch.</summary>
+    /// <returns>The recipe; null when it was deleted meanwhile.</returns>
+    public async Task<RecipeDto?> UndoBatchAsync(RecipeDto recipe, Guid batchId) =>
+        Take(recipe, await recipes.UndoBatchAsync(recipe.Id, batchId));
+
+    private RecipeDto? Take(RecipeDto recipe, RecipeDto? current)
+    {
+        var list = _lines[recipe.Line].Recipes;
+        if (current is not null && list.FirstOrDefault(r => r.Id == recipe.Id) is { } known
+            && known.Version != current.Version && known.UpdatedAt > current.UpdatedAt)
+        {
+            // A save overtook this slow batch request: keep the newer content, take only what the batch changed.
+            Replace(list, known with { IsDraft = current.IsDraft, LastBatch = current.LastBatch }, r => r.Id);
+        }
+        else if (current is not null) Replace(list, current, r => r.Id);
+        else if (list.RemoveAll(r => r.Id == recipe.Id) > 0) Changed?.Invoke();
+        return current;
+    }
+
     /// <summary>The server's copy after a save: the saved value, or the current one on a conflict.</summary>
     private static T? Returned<T>(SaveResult<T> result) where T : class => result switch
     {

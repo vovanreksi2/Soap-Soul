@@ -29,7 +29,7 @@
             @if (_supported)
             {
                 <button type="button" class="mic @(Speech.IsListening ? "on" : "")" disabled="@_busy" @onclick="ToggleAsync"
-                        aria-label="@(Speech.IsListening ? "Зупинити запис" : "Говорити")" aria-pressed="@Speech.IsListening">
+                        aria-label="@(Speech.IsListening ? "Зупинити запис" : "Говорити")" aria-pressed="@(Speech.IsListening ? "true" : "false")">
                     <i class="ph @(Speech.IsListening ? "ph-stop" : "ph-microphone")"></i>
                 </button>
                 <span class="voice-status">

@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject IRecipeDraftService Drafts
 @inject RecipeActions Actions
+@inject Brewing Brewing
 
 <PageTitle>@(_editor?.Draft.Name ?? "Рецепт") · Soap &amp; Soul</PageTitle>
 
@@ -159,10 +160,10 @@
                                             <div class="text">
                                                 <div class="item-name">@ing.Name</div>
                                                 <div class="item-caption">
-                                                    <span>@cat.Label · @Formatting.Money(CostCalculator.ItemCost(ing, amount))</span>
-                                                    @if (!ing.InStock) { <span class="warn">· Немає в наявності</span> }
+                                                    @cat.Label · @Formatting.Money(CostCalculator.ItemCost(ing, amount))
                                                     @if (cat.Single) { <i class="ph ph-arrows-clockwise" aria-label="Замінити"></i> }
                                                 </div>
+                                                @if (!ing.InStock) { <div class="item-warn">Немає в наявності</div> }
                                             </div>
                                         </button>
                                         @if (cat.HasCapacity)
@@ -210,15 +211,15 @@
             <div class="cost">
                 <small>Собівартість · 1 шт</small>
                 <b>@Formatting.Money(cost)</b>
+            </div>
+            <div class="brew-wrap">
+                <button type="button" class="btn btn-primary brew-cta" disabled="@(BrewPlan.For(r, Catalog.Lookup).Checklist.Count == 0)" @onclick="BrewAsync">
+                    <i class="ph ph-cooking-pot"></i>@Categories.Line(line).Words.Make
+                </button>
                 @if (missing.Count > 0)
                 {
                     <div class="missing">Не обрано: @string.Join(", ", missing.Select(c => c.Label.ToLowerInvariant()))</div>
                 }
-            </div>
-            <div class="batch">
-                <Stepper Value="r.BatchSize" Min="1" Unit="шт" Label="Партія, шт"
-                         ValueChanged="v => _editor.Update(d => d with { BatchSize = (int)Math.Max(1, Math.Round(v)) })" />
-                <div class="batch-total">Партія: <span>@Formatting.Money(cost * r.BatchSize) · @Formatting.Weight(r.Weight * r.BatchSize, line)</span></div>
             </div>
         </div>
     }
@@ -280,7 +281,10 @@
     private bool _uploading;
     private bool _menu;
     private bool _isNew; // of the recipe being edited, which can differ from IsNew while the route changes
-    private bool _left;
+    private bool _left; // the editor's recipe was saved and possibly discarded or deleted: do not touch it again
+    private bool _deleted;
+    private int _load;
+    private bool _disposed;
     private bool _voice;
     private bool _voiceAvailable;
     private Field _editing;
@@ -295,10 +299,14 @@
     protected override async Task OnParametersSetAsync()
     {
         _line = Lines.FromSlug(LineSlug);
-        if (_line is not { } line || _editor?.Draft.Id == Id) return;
+        if (_line is not { } line || _editor?.Draft.Id == Id && !_left) return;
+        // Parameters can change again while this awaits (e.g. browser Back): only the latest call goes on.
+        var load = ++_load;
+        var (id, isNew) = (Id, IsNew);
         if (_editor is not null) await LeaveAsync(); // the same page opens another recipe, e.g. a new variant
+        if (load != _load || _disposed) return;
         _editor = null;
-        _left = false;
+        _left = _deleted = false;
         _menu = false;
         _picker = null;
         _form = null;
@@ -307,14 +315,16 @@
         _loading = true;
         try { await Catalog.EnsureLoadedAsync(line); }
         catch (HttpRequestException) { Toasts.Show("Немає з’єднання з сервером", ToastKind.Error); }
+        if (load != _load || _disposed) return;
         _loading = false;
 
-        if (Catalog.Recipe(line, Id) is { } recipe)
+        if (Catalog.Recipe(line, id) is { } recipe)
         {
             _editor = new RecipeEditor(recipe, Catalog, Toasts);
             _editor.Changed += () => InvokeAsync(StateHasChanged);
-            _isNew = IsNew;
-            if (IsNew) StartEdit(Field.Title);
+            _isNew = isNew;
+            // Only right after it was created: coming back later (e.g. from brewing) must not open the name again.
+            if (isNew && Actions.TakeJustCreated(id)) StartEdit(Field.Title);
         }
         _voiceAvailable = await Drafts.IsAvailableAsync();
     }
@@ -434,18 +444,33 @@
 
     private async Task UploadPhotoAsync(InputFileChangeEventArgs e)
     {
-        if (_editor is null) return;
+        if (_editor is not { } editor) return;
         _uploading = true;
         try
         {
             var url = await Photos.UploadAsync(e.File);
-            _editor.Update(d => d with { PhotoUrl = url });
+            // Still saved if she left meanwhile (the editor saves after it is disposed), but not into a deleted recipe.
+            if (!_deleted) editor.Update(d => d with { PhotoUrl = url });
         }
         catch (Exception)
         {
             Toasts.Show("Не вдалося завантажити фото", ToastKind.Error);
         }
         finally { _uploading = false; }
+    }
+
+    /// <summary>Brewing reads the saved recipe, so the last edits are saved first.</summary>
+    private async Task BrewAsync()
+    {
+        if (_editor is null) return;
+        _editing = Field.None;
+        await _editor.FlushAsync();
+        if (_editor.IsDirty)
+        {
+            Toasts.Show("Не вдалося зберегти зміни", ToastKind.Error);
+            return;
+        }
+        Brewing.Open(_editor.Draft);
     }
 
     private void OpenMenu()
@@ -469,29 +494,34 @@
         _menu = false;
         await _editor.FlushAsync(); // so «Повернути» brings back the latest edits
         if (!await Actions.DeleteAsync(_editor.Draft)) return;
-        _left = true;
+        _left = _deleted = true;
         _editor.Dispose();
-        Nav.NavigateTo(Lines.ListUrl(_editor.Line));
+        Nav.NavigateTo(Lines.ListUrl(_editor.Line), replace: true); // Back must not lead to the deleted recipe
     }
 
     private async Task BackAsync()
     {
-        if (_isNew) await LeaveAsync(); // so the list never shows a new recipe that is about to be discarded
-        Nav.NavigateTo(Lines.ListUrl(_line ?? CosmeticLine.Soap));
+        // Leave before navigating, so the list never shows a new recipe that is about to be discarded.
+        var discarded = _isNew && await LeaveAsync();
+        Nav.NavigateTo(Lines.ListUrl(_line ?? CosmeticLine.Soap), replace: discarded);
     }
 
     /// <summary>Saves what is pending, and drops a new recipe that was left untouched. Runs once per recipe.</summary>
-    private async Task LeaveAsync()
+    /// <returns>True when the recipe was discarded.</returns>
+    private async Task<bool> LeaveAsync()
     {
-        if (_editor is not { } editor || _left) return;
+        if (_editor is not { } editor || _left) return false;
         _left = true;
         await editor.FlushAsync();
-        if (_isNew) await Actions.DiscardIfUntouchedAsync(editor.Draft);
+        // A photo still uploading will land in the recipe, so it is not untouched.
+        var discarded = _isNew && !_uploading && await Actions.DiscardIfUntouchedAsync(editor.Draft);
         editor.Dispose();
+        return discarded;
     }
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         if (_hiddenHook is not null)
         {
             try { await _hiddenHook.InvokeVoidAsync("dispose"); await _hiddenHook.DisposeAsync(); }

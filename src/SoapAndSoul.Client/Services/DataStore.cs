@@ -27,12 +27,23 @@ public interface IIngredientStore
 public interface IRecipeStore
 {
     Task<IReadOnlyList<RecipeDto>> ListRecipesAsync(CosmeticLine line, CancellationToken ct = default);
+
+    /// <returns>Null when the recipe is unknown or deleted.</returns>
+    Task<RecipeDto?> GetRecipeAsync(Guid id, CancellationToken ct = default);
     Task<SaveResult<RecipeDto>> SaveRecipeAsync(RecipeDto recipe, CancellationToken ct = default);
     Task DeleteRecipeAsync(Guid id, CancellationToken ct = default);
 
     /// <summary>Undoes a delete.</summary>
     /// <returns>The restored recipe; null when the server does not know it.</returns>
     Task<RecipeDto?> RestoreRecipeAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Records a batch made now. Sending the same batch id again records it once.</summary>
+    /// <returns>The recipe with its new last batch; null when the recipe is gone.</returns>
+    Task<RecipeDto?> RecordBatchAsync(Guid recipeId, Guid batchId, int pieces, CancellationToken ct = default);
+
+    /// <summary>Undoes a recorded batch.</summary>
+    /// <returns>The recipe; null when the recipe is gone.</returns>
+    Task<RecipeDto?> UndoBatchAsync(Guid recipeId, Guid batchId, CancellationToken ct = default);
 }
 
 public interface IImageStore

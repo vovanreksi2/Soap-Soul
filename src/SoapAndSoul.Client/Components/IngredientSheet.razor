@@ -192,7 +192,7 @@
     {
         var used = Catalog.Recipes(Line).Count(r => r.Items.Any(i => i.IngredientId == ingredient.Id));
         var recipes = used % 10 == 1 && used % 100 != 11 ? "рецепта" : "рецептів";
-        return used == 0 ? $"«{ingredient.Name}» зникне з довідника." : $"«{ingredient.Name}» зникне з довідника і з {used} {recipes}.";
+        return used == 0 ? $"„{ingredient.Name}“ зникне з довідника." : $"„{ingredient.Name}“ зникне з довідника і з {used} {recipes}.";
     }
 
     private static string UnitIcon(MeasureUnit unit) => unit switch

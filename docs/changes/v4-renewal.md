@@ -12,9 +12,9 @@ the system), tests, updated documentation, a section in this file, and the owner
 |---|---|---|
 | 1 | UX/UI review of v4: consistency, clarity, simplicity | Approved |
 | 2 | Data model and API | Approved |
-| 3 | Recipe list | Waiting for approval |
-| 4 | Recipe screen | Planned |
-| 5 | Brewing mode | Planned |
+| 3 | Recipe list | Approved |
+| 4 | Recipe screen | Approved |
+| 5 | Brewing mode | Done; approval together with stage 6 (owner's request) |
 | 6 | Final review: independent check for scope, over-engineering and bugs; happy-path testing | Planned |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
@@ -181,3 +181,146 @@ New UI tests: variant (draft, no photo or batches, name selected), delete and un
 another recipe, card tag / last batch / «Немає», the recent sort and the sort cycle, the shopping list across both
 lines putting an ingredient back in stock, and the phone header fitting at 390, 360 and 320 px. Updated: card cost,
 no «Рецепт створено» toast; replaced: duplicate and delete-with-confirmation.
+
+## Stage 4 — recipe screen
+
+### What changed for the user
+
+- **«⋯» instead of the trash icon.** The menu, titled with the recipe name, offers «Створити варіант» («Копія-чернетка
+  без фото й історії варіння»; «змішування» for perfume), «Видалити» and «Скасувати». «Видалити» no longer asks first:
+  it returns to the list, where the toast offers «Повернути»; browser Back does not lead to the deleted recipe.
+  «Створити варіант» saves what is on screen, then opens the variant with its name selected, as the swipe does.
+- **Under the title**: a «Чернетка» tag (not a button) on recipes never made, or «Варили 5 дн. тому · 6 шт», worded
+  as on the card.
+- **Cost bar**: «Не обрано: екстракт, пакування» names the empty required slots (up to two lines). The batch stepper
+  stayed until stage 5, which replaced it with «Зварити».
+- **Out of stock**: an item whose ingredient is not in stock says «Немає в наявності» in the warning colour, on its own
+  line.
+- **Picker**: the unlabelled stock toggle is gone. Stock is set in the ingredient form or by «Купити».
+- **Ingredient form**: «Наявність: В наявності | Немає» (was «Лише в довіднику», wrong for something bought and used
+  up); «Зберегти» instead of «Оновити»; deleting asks «„Назва“ зникне з довідника і з 2 рецептів.».
+- **Tablet**: item steppers and the remove button are 44 px from 720 px up.
+- **A new recipe left untouched is discarded**: tapping «Новий рецепт» and going back no longer leaves an empty
+  «Новий рецепт» in the list. Untouched means still named «Новий рецепт» (or blank), with no ingredients, description,
+  photo or batch, both on screen and on the server. Variants have a name, so they stay.
+- «Рецепт оновлено» is no longer shown on leaving; the save indicator already says «Збережено».
+
+### How it is built
+
+- **Domain**: `Categories.MissingRequired(recipe, lookup)` for «Не обрано», and `Formatting.LastBatch` for the
+  last-batch line (shared by the card and the screen).
+- **Client**: `RecipeActions` gained `CreateAsync` (moved from the list page) and `DiscardIfUntouchedAsync`; `DeleteAsync`
+  reports success. `IRecipeStore.GetRecipeAsync` reads one recipe for the discard check. `RecipePage` reuses its
+  instance when the id changes (a variant opens from its source): `LeaveAsync` saves the old recipe and discards it if
+  it was new and untouched, once. `RecipeEditor` keeps the server-owned fields (version, draft status, last batch,
+  creation time) when edits were made during a save, so stage 5's batches are not lost by a later save.
+- **Accessibility**: boolean ARIA states (`aria-pressed`, `aria-checked`, `aria-selected`) now render as
+  "true"/"false"; Blazor rendered `true` as an empty attribute and dropped `false`.
+- No API or database change.
+
+### Architecture review
+
+Confirmed: delete saves pending edits first, so «Повернути» brings back the latest copy, and a failed delete keeps
+the screen open; the variant flow survives the shared page instance; removing the picker toggle removed no capability;
+no API or MCP change; 44 px targets are right; no hard-coded colours. Fixed after the review:
+
+- **should-fix**: the discard judged only the screen's copy, and `DELETE` has no version check. A new recipe left open
+  on the phone and filled in on the tablet would have been deleted when the phone left it. The server's copy is now
+  read first and must be untouched and of the same version.
+- **should-fix**: leaving or deleting while a photo was uploading discarded the recipe and then showed «Цей рецепт
+  видалили на іншому пристрої». A recipe with an upload in flight is not discarded, and a finished upload is not
+  written into a deleted recipe.
+- a second route change during the async load (e.g. Back while leaving) could load the wrong recipe; only the latest
+  load continues, and nothing loads into a closed page;
+- Back after a delete or a discard opened «Рецепт не знайдено»; those navigations replace the history entry;
+- the delete toast used the unsaved name (blank while the name was invalid); it uses the saved name;
+- «Не обрано» was cut to one line on phones; out-of-stock captions wrapped badly at 320 px;
+- the voice button's `aria-pressed` had the same Blazor problem; the ingredient confirmation used «…» instead of „…“.
+
+Noted for stage 5: «Зварити» must save pending edits before opening the brewing page.
+
+### Tests
+
+`dotnet build` with 0 warnings; 158 tests green (Domain 63, API 67, UI 28). New Domain tests: `MissingRequired`
+(order, unknown ingredients, a full perfume) and `LastBatch` in both lines' words. New UI tests: «⋯» delete with undo
+from the list, undo bringing back an edit made just before the delete, the menu's variant and «Скасувати» with the
+status line, discarding an untouched new recipe (in-app back and browser Back), keeping a new recipe that was named
+and left at once or filled in elsewhere, «Не обрано» with the out-of-stock caption and the draft tag, the ingredient
+delete confirmation, and 44 px controls on a tablet. Updated: the picker test now sets stock through the form
+(«Немає» → «В наявності», «Зберегти»).
+
+## Stage 5 — brewing mode
+
+The owner asked for stages 5 and 6 to run without a stop in between, with one approval after stage 6.
+
+### What changed for the user
+
+- **«Зварити»** (perfume «Змішати») is on every card that has something to add, and on the recipe screen's cost bar,
+  where it replaces the batch stepper; «Не обрано: …» moved under it. On the card it is an icon (the label is read
+  out by screen readers): a labelled button cut the recipe names short in the tablet's two- and three-column grids.
+  A recipe with nothing on the checklist (empty, or only a mold) has no «Зварити».
+- **The brewing screen** has its own address, so the Android Back gesture works:
+  - «Вийти» (56 px) and the heading «Варіння» («Змішування») with the recipe name; no «Екран не згасне» label, but
+    the screen stays on;
+  - «Скільки штук» (56 px stepper, starts from the last batch's count, 1–999), «Разом 504 г» and «Собівартість партії»;
+  - the mold in the count band («Форма: Прямокутник · по 84 г на штуку»): it is reused, so it is not ticked off and
+    never «Закінчилось»; bottles stay on the checklist because they are used up;
+  - one row per ingredient in slot order: tick it when added; the amount for the whole batch in large print and how it
+    adds up («12 крап × 6 ≈ 3,6 мл»); «Немає в наявності» on items not in stock;
+  - «Закінчилось» (cart icon, constant label, pressed state in the accent colour) marks the ingredient out of stock,
+    so it goes to «Купити»; pressed again, it is back. No toast: the row shows it.
+  - «Додано 2 з 5» / «Усе додано» with a progress bar, and «Партію зварено» («Партію змішано»).
+- **Nothing is lost**: the count and the ticks are kept per recipe until the batch is recorded (in memory, for 12 h),
+  so «Вийти», Back or opening another recipe lose nothing. A changed count is not saved to the recipe unless a batch
+  is recorded.
+- **Recording**: the button shows a spinner. If saving fails («Не вдалося записати партію»), the screen stays and the
+  next tap sends the same batch, which the server records once. On success the screen closes and the toast says
+  «Партію записано: 6 шт» with «Повернути», which removes the batch (the draft tag and the order come back) and
+  brings back the count and ticks.
+- Toasts on the brewing screen sit above its footer at every width, clear of the title and the count band.
+
+### How it is built
+
+- **Domain**: `Brewing/BrewPlan` (checklist in slot order; `Amortized` categories go to the count band; deleted
+  ingredients are left out) and `Formatting.BatchAmount` (g → кг and мл → л from 1000; drops also in мл from 1 мл).
+- **Client**: `Services/Brewing` keeps the sessions, records the batch (`CatalogState.RecordBatchAsync`, which puts the
+  returned recipe in the list) and owns the undo, so «Повернути» works after the page is gone. `Pages/BrewPage` reads
+  the recipe from `CatalogState` on every render (stock and deletions elsewhere show at once) and does the
+  navigation. The wake lock (`soapAndSoul.keepAwake` in `app.js`) is asked for again when the page becomes visible.
+  `RecipeEditor` follows `CatalogState.Changed` for the draft status and last batch only, when the version is the
+  same, so an undo from the toast shows on an open recipe without touching its edits. «Зварити» on the recipe screen
+  saves pending edits first and stays if they cannot be saved. `Stepper` gained `Max`.
+- No API or database change: the batch endpoints are from stage 2.
+
+### Architecture review
+
+Confirmed: errors from the batch endpoints are handled (404 → the recipe leaves the list; network, 400 and server
+errors keep the screen for a retry with the same id); the editor's subscription is released on every path and never
+overwrites edits; the page releases its subscription and the wake lock; nothing is left of the batch stepper in the
+client, MCP or tests; every planned item is built. Fixed after the review:
+
+- **medium**: a slow «Партію зварено» followed by Back or «Вийти» moved her again when the answer came (back in
+  history from the list, or over the recipe she was now editing), and a second tap in the gap before the page closed
+  could navigate twice. Navigation now belongs to the page, happens once, and not after the page is gone; the toast
+  still appears.
+- **low–medium**: a slow batch answer could replace a newer copy of the recipe in the list (edited meanwhile); the newer
+  content is kept and only the draft status and last batch are taken.
+- **low–medium**: dropping `?new=true` from the address (so coming back from brewing did not open the name for
+  typing) also lost the discard of an untouched new recipe after a reload. The address keeps it; the name opens for
+  typing only right after the recipe was created.
+- **low**: the wake lock could be asked for twice and one never released; «Зварити» showed for a recipe with only a
+  mold; «Повернути» on a deleted recipe said nothing, and an older toast's «Повернути» could bring back a session over
+  a newer batch; a typed count above 999 stayed on screen while 999 would be recorded; the toast jumped from above
+  the brewing footer to the next page's position (now shown after the page has changed).
+
+### Tests
+
+`dotnet build` with 0 warnings; 174 tests green (Domain 71, API 67, UI 36). New Domain tests: `BrewPlan` (slot order,
+the mold in the band, deleted ingredients, bottles on the checklist) and `BatchAmount` (кг, л, drops with мл, pieces).
+New UI tests: brewing from the card with count, totals, ticks, record, the card's last batch and undo bringing back
+the draft and the session; «Зварити» in the cost bar saving the last edit first, and «Вийти» keeping the count and
+ticks without saving them; «Закінчилось» there and back with the mold in the band, and «Вийти» to the recipe when
+opened by address; a lost response with a retry recording one batch; a slow record after leaving not moving her;
+the count limit; no «Зварити» for empty and mold-only recipes; perfume words; a reloaded new recipe still discarded.
+Updated: the first recipe-screen test no longer uses the batch stepper.
+

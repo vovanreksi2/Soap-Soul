@@ -84,8 +84,17 @@ batch stepper move to stage 5, together with the brewing route they open.
   «Партію зварено» (stays open and retries with the same batch id on failure; then the toast with «Повернути»);
   brewing session service; wake lock that is requested again when the page becomes visible; «Зварити» on cards
   (hidden for empty recipes) and in the cost bar; the batch stepper removed.
+- From stage 4: «Зварити» on the recipe screen saves pending edits before opening the brewing page, and «Не обрано: …»
+  moves under it; `CatalogState` takes the recipe returned by the batch request.
 - Tests: Domain (`BrewPlan`, `BatchAmount`); UI (record + undo, ticks survive «Вийти», «Закінчилось» → «Купити»,
   failed save + retry stores one batch).
+- As built: the session service is `Client/Services/Brewing.cs` (it also records the batch and owns the undo, so
+  «Повернути» works after the page is gone; undo brings the session back under a new batch id). «Вийти» goes back in
+  history only when the app opened the page (`Brewing.Open`); opened by its address, it goes to the recipe. The card's
+  «Зварити» is icon-only at every width (a label cut the names short in the tablet grids) and shows only when the
+  checklist would not be empty. A new recipe opens its name for typing only right after it was created
+  (`RecipeActions.TakeJustCreated`), so coming back from brewing does not open it again; `?new=true` stays in the
+  address for the discard. The page, not the service, navigates after a batch is recorded.
 
 ## Adding a cosmetic line later (e.g. candles)
 
