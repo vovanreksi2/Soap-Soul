@@ -114,7 +114,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .card-main:active { background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
 /* Icon only (the label is the aria-label): a labelled button would cut the names short in the two- and three-column grids. */
 .card-brew { flex: none; width: 48px; min-height: 48px; padding: 0; margin-right: 10px; }
-.card-brew i { font-size: 22px; }
+.card-brew i { font-size: 22px; color: var(--color-accent-300); }
 .swipe-action { flex: none; width: 84px; border: 0; cursor: pointer; font-size: 12px; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; background: transparent; color: var(--color-neutral-300); }
 .swipe-action i { font-size: 22px; }
@@ -564,7 +564,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .metrics { max-width: none; }
   .desc { min-height: 96px !important; }
   .recipe-parts > .section-head:first-child { margin-top: 8px; }
-  /* Landscape tablet (1280×800): about 7 rows fit under the one-line band. */
+  /* Landscape tablet (1280×800): about 6 rows fit under the count band. */
   .brew-check { min-height: 68px; padding-block: 8px; }
   .brew-check .amt b { font-size: 28px; }
 }

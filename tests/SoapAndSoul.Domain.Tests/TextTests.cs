@@ -23,9 +23,13 @@ public class TextTests
     public void Numbers_use_ukrainian_format(double value, string expected) =>
         Assert.Equal(expected, Formatting.Number((decimal)value));
 
-    [Fact]
-    public void Batch_weight_switches_to_kilograms() =>
-        Assert.Equal("1,2 кг", Formatting.Weight(1200, CosmeticLine.Soap));
+    [Theory]
+    [InlineData(1200, CosmeticLine.Soap, "1,2 кг")]
+    [InlineData(12600, CosmeticLine.Soap, "12,6 кг")]
+    [InlineData(156.4, CosmeticLine.Soap, "156,4 г")]
+    [InlineData(1500, CosmeticLine.Perfume, "1,5 л")]
+    public void Batch_weight_switches_to_kilograms_and_keeps_a_decimal(double value, CosmeticLine line, string expected) =>
+        Assert.Equal(expected, Formatting.Weight((decimal)value, line));
 
     [Fact]
     public void Ukrainian_letters_sort_in_alphabet_order()

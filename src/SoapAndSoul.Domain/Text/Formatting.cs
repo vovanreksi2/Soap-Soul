@@ -29,11 +29,18 @@ public static class Formatting
     public static string Input(decimal n) => n.ToString("0.##", CultureInfo.InvariantCulture);
 
     /// <summary>Batch weight: switches to кг / л from 1000.</summary>
-    public static string Weight(decimal value, CosmeticLine line)
+    public static string Weight(decimal value, CosmeticLine line) => Measured(value, Categories.CapacityUnit(line));
+
+    /// <summary>
+    /// A quantity someone will weigh out: г / мл switch to кг / л from 1000, and a decimal is kept from 10 as well
+    /// («17,5 г», «12,6 кг»), where <see cref="Number"/> would round it away.
+    /// </summary>
+    private static string Measured(decimal value, MeasureUnit unit)
     {
-        var unit = Categories.CapacityUnit(line);
-        if (value < 1000) return Number(value) + " " + unit.Label();
-        return Number(value / 1000) + (unit == MeasureUnit.Gram ? " кг" : " л");
+        var large = value >= 1000 && unit is MeasureUnit.Gram or MeasureUnit.Milliliter;
+        var n = large ? value / 1000 : value;
+        var text = Math.Round(n, Math.Abs(n) < 10 ? 2 : 1, MidpointRounding.AwayFromZero).ToString("#,0.##", Uk);
+        return text + " " + (large ? (unit == MeasureUnit.Gram ? "кг" : "л") : unit.Label());
     }
 
     /// <summary>
@@ -43,13 +50,10 @@ public static class Formatting
     public static BatchAmountText BatchAmount(decimal perPiece, MeasureUnit unit, int pieces)
     {
         var total = perPiece * pieces;
-        var big = total >= 1000 && unit is MeasureUnit.Gram or MeasureUnit.Milliliter
-            ? Number(total / 1000) + (unit == MeasureUnit.Gram ? " кг" : " л")
-            : Amount(total, unit);
         var ml = unit == MeasureUnit.Drop && total >= Units.DropsPerMilliliter
             ? " ≈ " + Amount(total / Units.DropsPerMilliliter, MeasureUnit.Milliliter)
             : "";
-        return new(big, $"{Amount(perPiece, unit)} × {pieces}{ml}");
+        return new(Measured(total, unit), $"{Amount(perPiece, unit)} × {pieces}{ml}");
     }
 
     /// <summary>«сьогодні», «вчора», «5 дн. тому», by calendar days in <paramref name="zone"/> (daylight saving included).</summary>

@@ -44,6 +44,8 @@ public class BrewPlanTests
     [InlineData(12, MeasureUnit.Drop, 6, "72 крап", "12 крап × 6 ≈ 3,6 мл")]
     [InlineData(3, MeasureUnit.Drop, 6, "18 крап", "3 крап × 6")]
     [InlineData(1, MeasureUnit.Piece, 12, "12 шт", "1 шт × 12")]
+    [InlineData(84, MeasureUnit.Gram, 150, "12,6 кг", "84 г × 150")]   // not «13 кг»: 400 g off
+    [InlineData(2.5, MeasureUnit.Gram, 7, "17,5 г", "2,5 г × 7")]
     public void Batch_amount_shows_the_total_and_how_it_adds_up(double perPiece, MeasureUnit unit, int pieces, string total, string working)
     {
         var amount = Formatting.BatchAmount((decimal)perPiece, unit, pieces);

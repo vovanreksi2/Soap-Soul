@@ -39,8 +39,6 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
     /// <summary>Recipes whose brewing screen is being opened from within the app (taken by the page as it loads).</summary>
     private readonly HashSet<Guid> _opening = [];
 
-    private bool _recording;
-
     public void Open(RecipeDto recipe)
     {
         _opening.Add(recipe.Id);
@@ -79,11 +77,9 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
         finally { nav.LocationChanged -= OnChanged; }
     }
 
-    /// <summary>Records the batch. On failure the error is shown and the session is kept for a retry (same batch id).</summary>
+    /// <summary>Records the batch (the page lets one attempt run at a time). On failure the error is shown and the session is kept for a retry (same batch id).</summary>
     public async Task<BrewOutcome> RecordAsync(RecipeDto recipe, BrewSession session)
     {
-        if (_recording) return BrewOutcome.Failed; // a double tap records once
-        _recording = true;
         try
         {
             if (await catalog.RecordBatchAsync(recipe, session.BatchId, session.Pieces) is null)
@@ -98,7 +94,6 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
             toasts.Show("Не вдалося записати партію", ToastKind.Error);
             return BrewOutcome.Failed;
         }
-        finally { _recording = false; }
 
         if (_sessions.TryGetValue(recipe.Id, out var current) && current == session) _sessions.Remove(recipe.Id);
         _lastRecorded[recipe.Id] = session.BatchId;

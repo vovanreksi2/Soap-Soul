@@ -133,7 +133,7 @@ The move to v4 is done in stages, described in [`docs/changes/v4-renewal.md`](do
   Swipe a card for «Варіант» (a draft copy without the photo and batches) and «Видалити» (undo from the toast).
 - **Recipe screen**: «⋯» offers the same «Створити варіант» and «Видалити» (back to the list, undo from the toast).
   The cost bar names the empty required slots («Не обрано: …»). A new recipe left untouched (still «Новий рецепт»,
-  nothing added) is discarded on leaving. Deleting an ingredient asks first and says how many recipes lose it.
+  nothing added or filled in) is discarded on leaving. Deleting an ingredient asks first and says how many recipes lose it.
 - **Brewing** («Зварити», perfume «Змішати») from the card or the cost bar opens `/{line}/recipes/{id}/brew`: the
   number of pieces (starts from the last batch), totals for the batch, the mold in the count band (reusable, so not
   on the checklist), and one row per ingredient with the amount for the whole batch. «Закінчилось» marks an
