@@ -91,8 +91,10 @@ batch stepper move to stage 5, together with the brewing route they open.
 - As built: the session service is `Client/Services/Brewing.cs` (it also records the batch and owns the undo, so
   «Повернути» works after the page is gone; undo brings the session back under a new batch id). «Вийти» goes back in
   history only when the app opened the page (`Brewing.Open`); opened by its address, it goes to the recipe. The card's
-  «Зварити» is icon-only at every width (a label cut the names short in the tablet grids). A new recipe's `?new=true`
-  is dropped from the address once loaded, so coming back from brewing does not open the name for typing again.
+  «Зварити» is icon-only at every width (a label cut the names short in the tablet grids) and shows only when the
+  checklist would not be empty. A new recipe opens its name for typing only right after it was created
+  (`RecipeActions.TakeJustCreated`), so coming back from brewing does not open it again; `?new=true` stays in the
+  address for the discard. The page, not the service, navigates after a batch is recorded.
 
 ## Adding a cosmetic line later (e.g. candles)
 

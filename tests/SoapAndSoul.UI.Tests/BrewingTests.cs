@@ -159,15 +159,57 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task A_batch_recorded_after_leaving_does_not_move_her_and_still_offers_undo()
+    {
+        var (_, recipe) = await RecipeWithPigmentAsync("Повільно");
+        await Page.RouteAsync("**/api/recipes/*/batches/*", async route =>
+        {
+            await Task.Delay(1500);
+            await route.ContinueAsync();
+        });
+        await OpenAsync("/soap");
+        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
+
+        await Finish.ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Вийти" }).ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await Row(recipe.Name).Locator(".card-main").ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
+
+        await Expect(Toast("Партію записано: 1 шт")).ToBeVisibleAsync();
+        await Page.WaitForTimeoutAsync(500);
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
+        await Expect(Page.Locator(".recipe-status .last-batch")).ToContainTextAsync("Варили сьогодні · 1 шт");
+    }
+
+    [Fact]
+    public async Task The_count_shows_what_will_be_recorded()
+    {
+        var (_, recipe) = await RecipeWithPigmentAsync("Велика партія");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+
+        await Count.FillAsync("999");
+        await Count.PressAsync("Tab");
+        await Expect(Count).ToHaveValueAsync("999");
+        await Count.FillAsync("1500");
+        await Count.PressAsync("Tab");
+
+        await Expect(Count).ToHaveValueAsync("999");
+    }
+
+    [Fact]
     public async Task Empty_recipes_cannot_be_brewed_and_perfume_is_mixed()
     {
         var empty = await Api.SaveAsync(Recipe(Unique("Порожній")));
+        var mold = await Api.SaveAsync(Mold(Unique("Лише форма")));
+        var moldOnly = await Api.SaveAsync(Recipe(Unique("Тільки форма"), new RecipeItemDto(mold.Id, 1)));
         var bottle = await Api.SaveAsync(Bottle(Unique("Ролер"), volume: 10));
         var perfume = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Аромат"), new RecipeItemDto(bottle.Id, 1)));
 
         await OpenAsync("/soap");
         await Expect(Row(empty.Name)).ToBeVisibleAsync();
         await Expect(Row(empty.Name).Locator(".card-brew")).ToHaveCountAsync(0);
+        await Expect(Row(moldOnly.Name).Locator(".card-brew")).ToHaveCountAsync(0); // nothing to add: the mold is reused
         await OpenAsync($"/soap/recipes/{empty.Id}");
         await Expect(Page.Locator(".costbar").GetByRole(AriaRole.Button, new() { Name = "Зварити" })).ToBeDisabledAsync();
 

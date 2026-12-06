@@ -68,7 +68,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
 
         await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+\\?new=true$"));
         var title = Page.GetByLabel("Назва рецепта");
         await Expect(title).ToBeFocusedAsync();
         await title.FillAsync(name);
@@ -93,7 +93,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Варіант" }).ClickAsync();
 
         await Expect(Toast("Створено варіант")).ToBeVisibleAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+\\?new=true$"));
         var title = Page.GetByLabel("Назва рецепта");
         await Expect(title).ToBeFocusedAsync();
         await Expect(title).ToHaveValueAsync(recipe.Name + " — варіант");

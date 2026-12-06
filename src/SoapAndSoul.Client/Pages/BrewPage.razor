@@ -36,7 +36,7 @@
         var added = plan.Checklist.Count(i => session.Added.Contains(i.Ingredient.Id));
 
         <div class="brew-top">
-            <button type="button" class="btn btn-ghost brew-exit" @onclick="() => Brewing.LeaveAsync(recipe)"><i class="ph ph-x"></i>Вийти</button>
+            <button type="button" class="btn btn-ghost brew-exit" @onclick="() => LeaveAsync(recipe)"><i class="ph ph-x"></i>Вийти</button>
             <div class="brew-title"><small>@words.Session</small><b>@recipe.Name</b></div>
         </div>
 
@@ -116,6 +116,9 @@
     private BrewSession? _session;
     private bool _finishing;
     private readonly HashSet<Guid> _stockSaving = [];
+    private bool _openedInApp;
+    private bool _leaving;
+    private bool _wakeLockRequested;
     private IJSObjectReference? _wakeLock;
     private bool _disposed;
 
@@ -129,6 +132,8 @@
         _line = Lines.FromSlug(LineSlug);
         if (_line is not { } line) return;
         _session = null;
+        _finishing = _leaving = false;
+        _openedInApp = Brewing.TakeOpenedInApp(Id);
         _loading = true;
         try { await Catalog.EnsureLoadedAsync(line); }
         catch (HttpRequestException) { Toasts.Show("Немає з’єднання з сервером", ToastKind.Error); }
@@ -138,7 +143,8 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_session is null || _wakeLock is not null || _disposed) return;
+        if (_session is null || _wakeLockRequested || _disposed) return;
+        _wakeLockRequested = true; // before the await: a render meanwhile must not ask twice
         _wakeLock = await JS.InvokeAsync<IJSObjectReference>("soapAndSoul.keepAwake");
         if (_disposed) await ReleaseWakeLockAsync();
     }
@@ -161,11 +167,33 @@
         finally { _stockSaving.Remove(ingredient.Id); }
     }
 
+    /// <summary>Once per visit: a second tap, or a finish arriving after «Вийти», does not navigate again.</summary>
+    private async Task LeaveAsync(RecipeDto recipe)
+    {
+        if (_leaving || _disposed) return;
+        _leaving = true;
+        await Brewing.LeaveAsync(recipe, _openedInApp);
+    }
+
     private async Task FinishAsync(RecipeDto recipe, BrewSession session)
     {
+        if (_finishing) return;
         _finishing = true;
-        try { await Brewing.FinishAsync(recipe, session); }
-        finally { _finishing = false; }
+        var outcome = await Brewing.RecordAsync(recipe, session);
+        switch (outcome)
+        {
+            case BrewOutcome.Failed:
+                _finishing = false; // ready to try again
+                break;
+            case BrewOutcome.Recorded:
+                await LeaveAsync(recipe); // stays disabled: the batch is recorded
+                Brewing.ShowRecorded(recipe, session);
+                break;
+            case BrewOutcome.RecipeGone when !_disposed && !_leaving:
+                _leaving = true;
+                Nav.NavigateTo(Lines.ListUrl(recipe.Line), replace: true);
+                break;
+        }
     }
 
     private void OnCatalogChanged() => InvokeAsync(StateHasChanged);

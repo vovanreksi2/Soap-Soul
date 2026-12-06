@@ -16,6 +16,18 @@ public sealed class RecipeActions(CatalogState catalog, IRecipeStore store, Toas
     private const string VariantSuffix = " — варіант";
 
     private bool _creating;
+    private Guid? _justCreated;
+
+    /// <summary>
+    /// True once for a recipe this app has just created, so its screen opens the name for typing. The address keeps
+    /// <c>?new=true</c> (it survives a reload, for the discard) but returning to it later must not open the name again.
+    /// </summary>
+    public bool TakeJustCreated(Guid id)
+    {
+        if (_justCreated != id) return false;
+        _justCreated = null;
+        return true;
+    }
 
     /// <summary>An empty recipe, opened with the name ready to type.</summary>
     /// <returns>False when it could not be created.</returns>
@@ -27,6 +39,7 @@ public sealed class RecipeActions(CatalogState catalog, IRecipeStore store, Toas
             toasts.Show("Не вдалося створити рецепт", ToastKind.Error);
             return false;
         }
+        _justCreated = recipe.Id;
         nav.NavigateTo(Lines.RecipeUrl(line, recipe.Id) + "?new=true");
         return true;
     }
@@ -82,6 +95,7 @@ public sealed class RecipeActions(CatalogState catalog, IRecipeStore store, Toas
             return;
         }
         toasts.Show("Створено варіант");
+        _justCreated = variant.Id;
         nav.NavigateTo(Lines.RecipeUrl(variant.Line, variant.Id) + "?new=true");
     }
 

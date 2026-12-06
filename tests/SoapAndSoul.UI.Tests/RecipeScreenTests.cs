@@ -191,7 +191,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await menu.GetByRole(AriaRole.Button, new() { Name = "Створити варіант" }).ClickAsync();
 
         await Expect(Toast("Створено варіант")).ToBeVisibleAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+$"));
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+\\?new=true$"));
         Assert.DoesNotContain(recipe.Id.ToString(), Page.Url);
         await Expect(Page.GetByLabel("Назва рецепта")).ToHaveValueAsync(recipe.Name + " — варіант");
         await Expect(Page.Locator(".recipe-status")).ToHaveTextAsync("Чернетка");
@@ -215,6 +215,22 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
 
         await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
         await Expect(Page.Locator(".swipe", new() { HasText = "Новий рецепт" })).ToHaveCountAsync(0);
+        Assert.Equal(HttpStatusCode.NotFound, (await Api.GetAsync($"/api/recipes/{id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task New_recipe_reloaded_is_still_discarded_and_does_not_open_its_name_again()
+    {
+        await OpenAsync("/soap");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
+        await Expect(Page.GetByLabel("Назва рецепта")).ToBeFocusedAsync();
+        var id = Guid.Parse(new Uri(Page.Url).Segments[^1]);
+
+        await Page.ReloadAsync(); // e.g. Android closed the app in the background
+
+        await Expect(Page.Locator(".title-btn")).ToHaveTextAsync("Новий рецепт");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
         Assert.Equal(HttpStatusCode.NotFound, (await Api.GetAsync($"/api/recipes/{id}")).StatusCode);
     }
 

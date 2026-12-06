@@ -213,7 +213,7 @@
                 <b>@Formatting.Money(cost)</b>
             </div>
             <div class="brew-wrap">
-                <button type="button" class="btn btn-primary brew-cta" disabled="@(r.Items.Count == 0)" @onclick="BrewAsync">
+                <button type="button" class="btn btn-primary brew-cta" disabled="@(BrewPlan.For(r, Catalog.Lookup).Checklist.Count == 0)" @onclick="BrewAsync">
                     <i class="ph ph-cooking-pot"></i>@Categories.Line(line).Words.Make
                 </button>
                 @if (missing.Count > 0)
@@ -323,12 +323,8 @@
             _editor = new RecipeEditor(recipe, Catalog, Toasts);
             _editor.Changed += () => InvokeAsync(StateHasChanged);
             _isNew = isNew;
-            if (isNew)
-            {
-                StartEdit(Field.Title);
-                // Coming back to this recipe later (e.g. from brewing) must not open the name for typing again.
-                Nav.NavigateTo(Lines.RecipeUrl(line, id), replace: true);
-            }
+            // Only right after it was created: coming back later (e.g. from brewing) must not open the name again.
+            if (isNew && Actions.TakeJustCreated(id)) StartEdit(Field.Title);
         }
         _voiceAvailable = await Drafts.IsAvailableAsync();
     }

@@ -19,9 +19,12 @@ public sealed class BrewSession(Guid recipeId, Guid batchId, int pieces, DateTim
     public HashSet<Guid> Added { get; } = [];
 }
 
+public enum BrewOutcome { Failed, Recorded, RecipeGone }
+
 /// <summary>
 /// Brewing («Зварити»): opens the brewing screen, keeps one session per recipe in memory and records the batch.
-/// Lives as long as the app, so «Повернути» in the toast works after the brewing screen is gone.
+/// Lives as long as the app, so «Повернути» in the toast works after the brewing screen is gone. Navigation stays
+/// with the page: a response that arrives after she left must not move her.
 /// </summary>
 public sealed class Brewing(CatalogState catalog, ToastService toasts, NavigationManager nav, IJSRuntime js)
 {
@@ -30,16 +33,22 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
 
     private readonly Dictionary<Guid, BrewSession> _sessions = [];
 
-    /// <summary>Recipes whose brewing screen was opened from within the app, so leaving it can go back in history.</summary>
-    private readonly HashSet<Guid> _openedHere = [];
+    /// <summary>The last batch recorded per recipe, so an older toast's «Повернути» does not bring back its session.</summary>
+    private readonly Dictionary<Guid, Guid> _lastRecorded = [];
+
+    /// <summary>Recipes whose brewing screen is being opened from within the app (taken by the page as it loads).</summary>
+    private readonly HashSet<Guid> _opening = [];
 
     private bool _recording;
 
     public void Open(RecipeDto recipe)
     {
-        _openedHere.Add(recipe.Id);
+        _opening.Add(recipe.Id);
         nav.NavigateTo(Lines.BrewUrl(recipe.Line, recipe.Id));
     }
+
+    /// <summary>True once after <see cref="Open"/>: the page came from within the app, so leaving can go back in history.</summary>
+    public bool TakeOpenedInApp(Guid recipeId) => _opening.Remove(recipeId);
 
     /// <summary>The session in progress, or a new one starting from the last batch's count.</summary>
     public BrewSession SessionFor(RecipeDto recipe)
@@ -51,17 +60,29 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
     }
 
     /// <summary>Back to where the brewing screen was opened from; to the recipe when it was opened by its address.</summary>
-    public async Task LeaveAsync(RecipeDto recipe)
+    public async Task LeaveAsync(RecipeDto recipe, bool openedInApp)
     {
-        if (_openedHere.Remove(recipe.Id)) await js.InvokeVoidAsync("soapAndSoul.back");
-        else nav.NavigateTo(Lines.RecipeUrl(recipe.Line, recipe.Id), replace: true);
+        if (!openedInApp)
+        {
+            nav.NavigateTo(Lines.RecipeUrl(recipe.Line, recipe.Id), replace: true);
+            return;
+        }
+        // Wait for the previous page, so what is shown next (the toast) is placed for that page.
+        var left = new TaskCompletionSource();
+        void OnChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => left.TrySetResult();
+        nav.LocationChanged += OnChanged;
+        try
+        {
+            await js.InvokeVoidAsync("soapAndSoul.back");
+            await Task.WhenAny(left.Task, Task.Delay(1000));
+        }
+        finally { nav.LocationChanged -= OnChanged; }
     }
 
-    /// <summary>Records the batch and leaves; the toast offers «Повернути».</summary>
-    /// <returns>False when it could not be recorded: the screen stays, ready to try again.</returns>
-    public async Task<bool> FinishAsync(RecipeDto recipe, BrewSession session)
+    /// <summary>Records the batch. On failure the error is shown and the session is kept for a retry (same batch id).</summary>
+    public async Task<BrewOutcome> RecordAsync(RecipeDto recipe, BrewSession session)
     {
-        if (_recording) return false; // a double tap records once
+        if (_recording) return BrewOutcome.Failed; // a double tap records once
         _recording = true;
         try
         {
@@ -69,38 +90,44 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
             {
                 _sessions.Remove(recipe.Id);
                 toasts.Show("Цей рецепт видалили на іншому пристрої", ToastKind.Error);
-                _openedHere.Remove(recipe.Id);
-                nav.NavigateTo(Lines.ListUrl(recipe.Line), replace: true);
-                return true;
+                return BrewOutcome.RecipeGone;
             }
         }
         catch (Exception) // offline, timeout, server error: nothing is lost, the same batch id is sent again
         {
             toasts.Show("Не вдалося записати партію", ToastKind.Error);
-            return false;
+            return BrewOutcome.Failed;
         }
         finally { _recording = false; }
 
-        _sessions.Remove(recipe.Id);
-        toasts.Show($"Партію записано: {session.Pieces} шт", ToastKind.Ok,
-            new ToastAction("Повернути", () => UndoAsync(recipe, session)));
-        await LeaveAsync(recipe);
-        return true;
+        if (_sessions.TryGetValue(recipe.Id, out var current) && current == session) _sessions.Remove(recipe.Id);
+        _lastRecorded[recipe.Id] = session.BatchId;
+        return BrewOutcome.Recorded;
     }
 
-    /// <summary>Removes the batch and brings the session back (count and ticks), under a new batch id.</summary>
+    /// <summary>«Партію записано: N шт» with «Повернути»; shown once the brewing screen is gone.</summary>
+    public void ShowRecorded(RecipeDto recipe, BrewSession session) =>
+        toasts.Show($"Партію записано: {session.Pieces} шт", ToastKind.Ok,
+            new ToastAction("Повернути", () => UndoAsync(recipe, session)));
+
+    /// <summary>Removes the batch and, if it was the last one recorded, brings the session back under a new batch id.</summary>
     private async Task UndoAsync(RecipeDto recipe, BrewSession session)
     {
         try
         {
-            if (await catalog.UndoBatchAsync(recipe, session.BatchId) is null) return; // the recipe is gone
+            if (await catalog.UndoBatchAsync(recipe, session.BatchId) is null)
+            {
+                toasts.Show("Цей рецепт видалили на іншому пристрої", ToastKind.Error);
+                return;
+            }
         }
         catch (Exception) // runs from a toast, after the page may be gone: report, never throw
         {
             toasts.Show("Не вдалося повернути", ToastKind.Error);
             return;
         }
-        if (_sessions.ContainsKey(recipe.Id)) return; // a new batch was started meanwhile
+        if (_lastRecorded.GetValueOrDefault(recipe.Id) != session.BatchId || _sessions.ContainsKey(recipe.Id)) return;
+        _lastRecorded.Remove(recipe.Id);
         var restored = new BrewSession(recipe.Id, Guid.CreateVersion7(), session.Pieces, session.StartedAt);
         restored.Added.UnionWith(session.Added);
         _sessions[recipe.Id] = restored;

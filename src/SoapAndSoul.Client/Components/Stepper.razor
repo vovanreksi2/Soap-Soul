@@ -1,6 +1,6 @@
 <div class="stepper">
     <button type="button" aria-label="Менше" @onclick="() => Set(Value - Step)"><i class="ph ph-minus"></i></button>
-    <input type="number" inputmode="decimal" value="@Formatting.Input(Value)" aria-label="@Label"
+    <input @key="_typed" type="number" inputmode="decimal" value="@Formatting.Input(Value)" aria-label="@Label"
            @onchange="e => Set(Parse.Decimal(e.Value) ?? Min)" />
     <span class="unit">@Unit</span>
     <button type="button" aria-label="Більше" @onclick="() => Set(Value + Step)"><i class="ph ph-plus"></i></button>
@@ -15,5 +15,13 @@
     [Parameter] public string? Label { get; set; }
     [Parameter] public EventCallback<decimal> ValueChanged { get; set; }
 
-    private Task Set(decimal value) => ValueChanged.InvokeAsync(Math.Clamp(value, Min, Max));
+    /// <summary>Changes when a typed value is clamped, so the input shows the value kept even if it did not change.</summary>
+    private int _typed;
+
+    private Task Set(decimal value)
+    {
+        var kept = Math.Clamp(value, Min, Max);
+        if (kept != value) _typed++;
+        return ValueChanged.InvokeAsync(kept);
+    }
 }

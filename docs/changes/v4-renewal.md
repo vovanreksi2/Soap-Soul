@@ -13,8 +13,8 @@ the system), tests, updated documentation, a section in this file, and the owner
 | 1 | UX/UI review of v4: consistency, clarity, simplicity | Approved |
 | 2 | Data model and API | Approved |
 | 3 | Recipe list | Approved |
-| 4 | Recipe screen | Waiting for approval |
-| 5 | Brewing mode | Planned |
+| 4 | Recipe screen | Approved |
+| 5 | Brewing mode | Done; approval together with stage 6 (owner's request) |
 | 6 | Final review: independent check for scope, over-engineering and bugs; happy-path testing | Planned |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
@@ -193,7 +193,7 @@ no «Рецепт створено» toast; replaced: duplicate and delete-with-
 - **Under the title**: a «Чернетка» tag (not a button) on recipes never made, or «Варили 5 дн. тому · 6 шт», worded
   as on the card.
 - **Cost bar**: «Не обрано: екстракт, пакування» names the empty required slots (up to two lines). The batch stepper
-  stays until stage 5, which replaces it with «Зварити».
+  stayed until stage 5, which replaced it with «Зварити».
 - **Out of stock**: an item whose ingredient is not in stock says «Немає в наявності» in the warning colour, on its own
   line.
 - **Picker**: the unlabelled stock toggle is gone. Stock is set in the ingredient form or by «Купити».
@@ -248,4 +248,79 @@ status line, discarding an untouched new recipe (in-app back and browser Back), 
 and left at once or filled in elsewhere, «Не обрано» with the out-of-stock caption and the draft tag, the ingredient
 delete confirmation, and 44 px controls on a tablet. Updated: the picker test now sets stock through the form
 («Немає» → «В наявності», «Зберегти»).
+
+## Stage 5 — brewing mode
+
+The owner asked for stages 5 and 6 to run without a stop in between, with one approval after stage 6.
+
+### What changed for the user
+
+- **«Зварити»** (perfume «Змішати») is on every card that has something to add, and on the recipe screen's cost bar,
+  where it replaces the batch stepper; «Не обрано: …» moved under it. On the card it is an icon (the label is read
+  out by screen readers): a labelled button cut the recipe names short in the tablet's two- and three-column grids.
+  A recipe with nothing on the checklist (empty, or only a mold) has no «Зварити».
+- **The brewing screen** has its own address, so the Android Back gesture works:
+  - «Вийти» (56 px) and the heading «Варіння» («Змішування») with the recipe name; no «Екран не згасне» label, but
+    the screen stays on;
+  - «Скільки штук» (56 px stepper, starts from the last batch's count, 1–999), «Разом 504 г» and «Собівартість партії»;
+  - the mold in the count band («Форма: Прямокутник · по 84 г на штуку»): it is reused, so it is not ticked off and
+    never «Закінчилось»; bottles stay on the checklist because they are used up;
+  - one row per ingredient in slot order: tick it when added; the amount for the whole batch in large print and how it
+    adds up («12 крап × 6 ≈ 3,6 мл»); «Немає в наявності» on items not in stock;
+  - «Закінчилось» (cart icon, constant label, pressed state in the accent colour) marks the ingredient out of stock,
+    so it goes to «Купити»; pressed again, it is back. No toast: the row shows it.
+  - «Додано 2 з 5» / «Усе додано» with a progress bar, and «Партію зварено» («Партію змішано»).
+- **Nothing is lost**: the count and the ticks are kept per recipe until the batch is recorded (in memory, for 12 h),
+  so «Вийти», Back or opening another recipe lose nothing. A changed count is not saved to the recipe unless a batch
+  is recorded.
+- **Recording**: the button shows a spinner. If saving fails («Не вдалося записати партію»), the screen stays and the
+  next tap sends the same batch, which the server records once. On success the screen closes and the toast says
+  «Партію записано: 6 шт» with «Повернути», which removes the batch (the draft tag and the order come back) and
+  brings back the count and ticks.
+- Toasts on the brewing screen sit above its footer at every width, clear of the title and the count band.
+
+### How it is built
+
+- **Domain**: `Brewing/BrewPlan` (checklist in slot order; `Amortized` categories go to the count band; deleted
+  ingredients are left out) and `Formatting.BatchAmount` (g → кг and мл → л from 1000; drops also in мл from 1 мл).
+- **Client**: `Services/Brewing` keeps the sessions, records the batch (`CatalogState.RecordBatchAsync`, which puts the
+  returned recipe in the list) and owns the undo, so «Повернути» works after the page is gone. `Pages/BrewPage` reads
+  the recipe from `CatalogState` on every render (stock and deletions elsewhere show at once) and does the
+  navigation. The wake lock (`soapAndSoul.keepAwake` in `app.js`) is asked for again when the page becomes visible.
+  `RecipeEditor` follows `CatalogState.Changed` for the draft status and last batch only, when the version is the
+  same, so an undo from the toast shows on an open recipe without touching its edits. «Зварити» on the recipe screen
+  saves pending edits first and stays if they cannot be saved. `Stepper` gained `Max`.
+- No API or database change: the batch endpoints are from stage 2.
+
+### Architecture review
+
+Confirmed: errors from the batch endpoints are handled (404 → the recipe leaves the list; network, 400 and server
+errors keep the screen for a retry with the same id); the editor's subscription is released on every path and never
+overwrites edits; the page releases its subscription and the wake lock; nothing is left of the batch stepper in the
+client, MCP or tests; every planned item is built. Fixed after the review:
+
+- **medium**: a slow «Партію зварено» followed by Back or «Вийти» moved her again when the answer came (back in
+  history from the list, or over the recipe she was now editing), and a second tap in the gap before the page closed
+  could navigate twice. Navigation now belongs to the page, happens once, and not after the page is gone; the toast
+  still appears.
+- **low–medium**: a slow batch answer could replace a newer copy of the recipe in the list (edited meanwhile); the newer
+  content is kept and only the draft status and last batch are taken.
+- **low–medium**: dropping `?new=true` from the address (so coming back from brewing did not open the name for
+  typing) also lost the discard of an untouched new recipe after a reload. The address keeps it; the name opens for
+  typing only right after the recipe was created.
+- **low**: the wake lock could be asked for twice and one never released; «Зварити» showed for a recipe with only a
+  mold; «Повернути» on a deleted recipe said nothing, and an older toast's «Повернути» could bring back a session over
+  a newer batch; a typed count above 999 stayed on screen while 999 would be recorded; the toast jumped from above
+  the brewing footer to the next page's position (now shown after the page has changed).
+
+### Tests
+
+`dotnet build` with 0 warnings; 174 tests green (Domain 71, API 67, UI 36). New Domain tests: `BrewPlan` (slot order,
+the mold in the band, deleted ingredients, bottles on the checklist) and `BatchAmount` (кг, л, drops with мл, pieces).
+New UI tests: brewing from the card with count, totals, ticks, record, the card's last batch and undo bringing back
+the draft and the session; «Зварити» in the cost bar saving the last edit first, and «Вийти» keeping the count and
+ticks without saving them; «Закінчилось» there and back with the mold in the band, and «Вийти» to the recipe when
+opened by address; a lost response with a retry recording one batch; a slow record after leaving not moving her;
+the count limit; no «Зварити» for empty and mold-only recipes; perfume words; a reloaded new recipe still discarded.
+Updated: the first recipe-screen test no longer uses the batch stepper.
 

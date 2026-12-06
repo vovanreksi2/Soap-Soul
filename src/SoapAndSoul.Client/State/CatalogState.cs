@@ -141,8 +141,15 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     private RecipeDto? Take(RecipeDto recipe, RecipeDto? current)
     {
-        if (current is not null) Replace(_lines[recipe.Line].Recipes, current, r => r.Id);
-        else if (_lines[recipe.Line].Recipes.RemoveAll(r => r.Id == recipe.Id) > 0) Changed?.Invoke();
+        var list = _lines[recipe.Line].Recipes;
+        if (current is not null && list.FirstOrDefault(r => r.Id == recipe.Id) is { } known
+            && known.Version != current.Version && known.UpdatedAt > current.UpdatedAt)
+        {
+            // A save overtook this slow batch request: keep the newer content, take only what the batch changed.
+            Replace(list, known with { IsDraft = current.IsDraft, LastBatch = current.LastBatch }, r => r.Id);
+        }
+        else if (current is not null) Replace(list, current, r => r.Id);
+        else if (list.RemoveAll(r => r.Id == recipe.Id) > 0) Changed?.Invoke();
         return current;
     }
 

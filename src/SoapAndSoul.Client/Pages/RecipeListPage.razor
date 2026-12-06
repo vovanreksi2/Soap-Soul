@@ -75,7 +75,7 @@
                 {
                     <RecipeRow @key="recipe.Id" Recipe="recipe" Cost="cost" Missing="ShoppingList.OutOfStock(recipe, Catalog.Lookup)"
                                Open="() => Nav.NavigateTo(Lines.RecipeUrl(line, recipe.Id))"
-                               Brew="() => Brewing.Open(recipe)"
+                               Brew="() => Brewing.Open(recipe)" CanBrew="BrewPlan.For(recipe, Catalog.Lookup).Checklist.Count > 0"
                                Variant="() => Actions.CreateVariantAsync(recipe)"
                                Delete="() => Actions.DeleteAsync(recipe)" />
                 }
