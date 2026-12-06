@@ -29,6 +29,10 @@ public interface IRecipeStore
     Task<IReadOnlyList<RecipeDto>> ListRecipesAsync(CosmeticLine line, CancellationToken ct = default);
     Task<SaveResult<RecipeDto>> SaveRecipeAsync(RecipeDto recipe, CancellationToken ct = default);
     Task DeleteRecipeAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Undoes a delete.</summary>
+    /// <returns>The restored recipe; null when the server does not know it.</returns>
+    Task<RecipeDto?> RestoreRecipeAsync(Guid id, CancellationToken ct = default);
 }
 
 public interface IImageStore

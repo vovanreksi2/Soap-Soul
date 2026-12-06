@@ -3,6 +3,7 @@
 @inject CatalogState Catalog
 @inject ListState ListState
 @inject ToastService Toasts
+@inject RecipeActions Actions
 @inject NavigationManager Nav
 
 <PageTitle>Рецепти · Soap &amp; Soul</PageTitle>
@@ -17,7 +18,18 @@
     <div class="scroll list-scroll noscroll">
         <div class="list-head">
             <h3>Рецепти</h3>
-            <LineSwitch Current="line" Select="SwitchLine" />
+            <div class="list-actions">
+                @{ var toBuy = Catalog.Shopping().Count; }
+                <button type="button" class="btn btn-secondary shop-btn" aria-label="@(toBuy > 0 ? $"Купити: {toBuy}" : "Купити")"
+                        @onclick="() => _shopOpen = true">
+                    <i class="ph ph-shopping-cart"></i><span class="shop-label">Купити</span>
+                    @if (toBuy > 0)
+                    {
+                        <span class="count">@toBuy</span>
+                    }
+                </button>
+                <LineSwitch Current="line" Select="SwitchLine" />
+            </div>
         </div>
 
         <div class="list-tools">
@@ -60,10 +72,10 @@
             <div class="rows">
                 @foreach (var (recipe, cost) in shown)
                 {
-                    <RecipeRow @key="recipe.Id" Recipe="recipe" Cost="cost"
+                    <RecipeRow @key="recipe.Id" Recipe="recipe" Cost="cost" Missing="ShoppingList.OutOfStock(recipe, Catalog.Lookup)"
                                Open="() => Nav.NavigateTo(Lines.RecipeUrl(line, recipe.Id))"
-                               Duplicate="() => DuplicateAsync(recipe)"
-                               Delete="() => _confirmDelete = recipe" />
+                               Variant="() => Actions.CreateVariantAsync(recipe)"
+                               Delete="() => Actions.DeleteAsync(recipe)" />
                 }
             </div>
         }
@@ -80,10 +92,9 @@
                  Pick="PickFilter" OnClose="() => _filterOpen = false" />
 }
 
-@if (_confirmDelete is { } toDelete)
+@if (_shopOpen)
 {
-    <ConfirmSheet Title="Видалити рецепт?" Message="@($"«{toDelete.Name}» зникне зі списку.")"
-                  OnConfirm="() => DeleteAsync(toDelete)" OnCancel="() => _confirmDelete = null" />
+    <ShoppingSheet OnClose="() => _shopOpen = false" />
 }
 
 @code {
@@ -94,23 +105,23 @@
     private bool _loadError;
     private bool _filterOpen;
     private bool _creating;
-    private RecipeDto? _confirmDelete;
+    private bool _shopOpen;
 
     private ListState.Filters Filters => ListState.For(_line ?? CosmeticLine.Soap);
     private IngredientDto? FilterIngredient => Filters.IngredientId is { } id ? Catalog.Ingredient(id) : null;
 
     private string SortLabel => Filters.Sort switch
     {
+        RecipeSort.Name => "За назвою",
         RecipeSort.Cheapest => "Дешевші спершу",
-        RecipeSort.Priciest => "Дорожчі спершу",
-        _ => "За назвою",
+        _ => "Нещодавні",
     };
 
     private string SortIcon => Filters.Sort switch
     {
+        RecipeSort.Name => "ph-sort-ascending",
         RecipeSort.Cheapest => "ph-arrow-up",
-        RecipeSort.Priciest => "ph-arrow-down",
-        _ => "ph-sort-ascending",
+        _ => "ph-clock-counter-clockwise",
     };
 
     protected override void OnInitialized() => Catalog.Changed += OnCatalogChanged;
@@ -130,6 +141,14 @@
         try { await Catalog.EnsureLoadedAsync(line, force); }
         catch (HttpRequestException) { _loadError = true; }
         finally { _loading = false; }
+        // «Купити» covers every line; the others load after this one is on screen.
+        foreach (var other in Lines.All.Where(l => l != line)) _ = LoadQuietlyAsync(other);
+    }
+
+    private async Task LoadQuietlyAsync(CosmeticLine line)
+    {
+        try { await Catalog.EnsureLoadedAsync(line); }
+        catch (HttpRequestException) { } // the badge just misses that line until it is opened
     }
 
     private List<(RecipeDto Recipe, decimal Cost)> Shown(CosmeticLine line)
@@ -140,9 +159,9 @@
             .Select(r => (Recipe: r, Cost: CostCalculator.RecipeCost(r, Catalog.Lookup)));
         return (Filters.Sort switch
         {
-            RecipeSort.Cheapest => rows.OrderBy(x => x.Cost),
-            RecipeSort.Priciest => rows.OrderByDescending(x => x.Cost),
-            _ => rows.OrderBy(x => x.Recipe.Name, UkrainianComparer.Instance),
+            RecipeSort.Name => rows.OrderBy(x => x.Recipe.Name, UkrainianComparer.Instance),
+            RecipeSort.Cheapest => rows.OrderBy(x => x.Cost).ThenBy(x => x.Recipe.Name, UkrainianComparer.Instance),
+            _ => rows.OrderByDescending(x => x.Recipe.RecentAt()).ThenBy(x => x.Recipe.Name, UkrainianComparer.Instance),
         }).ToList();
     }
 
@@ -153,9 +172,9 @@
 
     private void CycleSort() => Filters.Sort = Filters.Sort switch
     {
+        RecipeSort.Recent => RecipeSort.Name,
         RecipeSort.Name => RecipeSort.Cheapest,
-        RecipeSort.Cheapest => RecipeSort.Priciest,
-        _ => RecipeSort.Name,
+        _ => RecipeSort.Recent,
     };
 
     private void PickFilter(Guid? id)
@@ -173,34 +192,8 @@
         var recipe = new RecipeDto(Guid.CreateVersion7(), line, "Новий рецепт", "", 0, 0, 1, null, []);
         var result = await Catalog.SaveRecipeAsync(recipe);
         _creating = false;
-        if (result is SaveResult<RecipeDto>.Saved)
-        {
-            Toasts.Show("Рецепт створено");
-            Nav.NavigateTo(Lines.RecipeUrl(line, recipe.Id) + "?new=true");
-        }
+        if (result is SaveResult<RecipeDto>.Saved) Nav.NavigateTo(Lines.RecipeUrl(line, recipe.Id) + "?new=true");
         else Toasts.Show("Не вдалося створити рецепт", ToastKind.Error);
-    }
-
-    private async Task DuplicateAsync(RecipeDto source)
-    {
-        var copy = source with { Id = Guid.CreateVersion7(), Name = source.Name + " (копія)", Version = null, UpdatedAt = null };
-        var result = await Catalog.SaveRecipeAsync(copy);
-        Toasts.Show(result is SaveResult<RecipeDto>.Saved ? "Рецепт продубльовано" : "Не вдалося продублювати",
-            result is SaveResult<RecipeDto>.Saved ? ToastKind.Ok : ToastKind.Error);
-    }
-
-    private async Task DeleteAsync(RecipeDto recipe)
-    {
-        try
-        {
-            await Catalog.DeleteRecipeAsync(recipe);
-            Toasts.Show("Рецепт видалено", ToastKind.Deleted);
-        }
-        catch (HttpRequestException)
-        {
-            Toasts.Show("Не вдалося видалити", ToastKind.Error);
-        }
-        _confirmDelete = null;
     }
 
     private void OnCatalogChanged() => InvokeAsync(StateHasChanged);

@@ -34,4 +34,16 @@ public static class Formatting
         if (value < 1000) return Number(value) + " " + unit.Label();
         return Number(value / 1000) + (unit == MeasureUnit.Gram ? " кг" : " л");
     }
+
+    /// <summary>«сьогодні», «вчора», «5 дн. тому», by calendar days in the time zone of <paramref name="now"/>.</summary>
+    public static string DaysAgo(DateTimeOffset at, DateTimeOffset now)
+    {
+        var days = (now.Date - at.ToOffset(now.Offset).Date).Days;
+        return days switch
+        {
+            <= 0 => "сьогодні",
+            1 => "вчора",
+            _ => $"{days} дн. тому",
+        };
+    }
 }

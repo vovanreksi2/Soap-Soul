@@ -5,16 +5,11 @@ namespace SoapAndSoul.Client.State;
 /// <summary>URL segments for the cosmetic lines: /soap, /perfume.</summary>
 public static class Lines
 {
-    public static readonly CosmeticLine[] All = [CosmeticLine.Soap, CosmeticLine.Perfume];
+    public static readonly CosmeticLine[] All = [.. Categories.Lines.Select(l => l.Line)];
 
-    public static string Slug(CosmeticLine line) => line == CosmeticLine.Soap ? "soap" : "perfume";
+    public static string Slug(CosmeticLine line) => Categories.Line(line).Slug;
 
-    public static CosmeticLine? FromSlug(string? slug) => slug switch
-    {
-        "soap" => CosmeticLine.Soap,
-        "perfume" => CosmeticLine.Perfume,
-        _ => null,
-    };
+    public static CosmeticLine? FromSlug(string? slug) => Categories.Lines.FirstOrDefault(l => l.Slug == slug)?.Line;
 
     public static string ListUrl(CosmeticLine line) => Slug(line);
 

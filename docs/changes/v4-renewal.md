@@ -11,8 +11,8 @@ the system), tests, updated documentation, a section in this file, and the owner
 | Stage | Scope | Status |
 |---|---|---|
 | 1 | UX/UI review of v4: consistency, clarity, simplicity | Approved |
-| 2 | Data model and API | Waiting for approval |
-| 3 | Recipe list | Planned |
+| 2 | Data model and API | Approved |
+| 3 | Recipe list | Waiting for approval |
 | 4 | Recipe screen | Planned |
 | 5 | Brewing mode | Planned |
 | 6 | Final review: independent check for scope, over-engineering and bugs; happy-path testing | Planned |
@@ -112,3 +112,48 @@ recipe's batch and for an empty id, 404 for unknown and deleted recipes, conflic
 out-of-stock ingredient), MCP views (draft, last batch, cost per batch) and `update_recipe` without `batchSize`,
 `BatchValidator` and `NextBatchSize()`; draft builder tests check the schema has no `batchSize`. Removed: the import
 tests.
+
+## Stage 3 — recipe list
+
+### What changed for the user
+
+- **Cards** show what matters for brewing: a «Чернетка» tag on recipes never made; «Варили 5 дн. тому · 6 шт»
+  («Змішували …» for perfume) once a batch exists, otherwise the description; the cost per piece; and «Немає: …» in
+  the warning colour when an ingredient is out of stock. The component count and weight were dropped from the card.
+- **Sort**: «Нещодавні» is the default (the newer of the last batch and the creation time, so a new variant is at the
+  top), then «За назвою», then «Дешевші спершу». «Дорожчі спершу» is gone.
+- **Swipe** keeps its two actions. «Дублювати» became **«Варіант»**: a draft copy named «… — варіант», without the
+  photo and batch history, that opens at once with the name selected; the toast says «Створено варіант».
+- **Delete** no longer asks first: the recipe disappears and the toast «„Назва“ видалено» offers **«Повернути»** for
+  8 seconds (the recipe screen keeps its confirmation until stage 4).
+- **«Купити»** in the list header (an icon with a count on phones): out-of-stock ingredients that recipes use, from
+  both lines, with the names of those recipes. Ingredients only drafts use are listed under «Лише для чернеток» and are
+  not counted. Ticking «Куплено» puts an ingredient back in stock; ticked rows stay until the sheet is closed, so
+  unticking undoes it.
+- **Toasts** with an action are larger (44 px button) and stay 8 s; on phones all toasts appear at the bottom, above
+  the «Новий рецепт» button, where the thumb reaches them. «Рецепт створено» is no longer shown.
+- The voice hint lists «опис» again.
+
+### How it is built
+
+- **One definition per line** (`LineDefinition` in `Categories.Lines`): slug, label, icon, base category, capacity
+  unit and its form label, categories, and the words for making a batch. Everything that used to say "soap, otherwise
+  perfume" reads it, and an unknown line throws instead of silently getting perfume values. Adding candles later is
+  the enum value plus one entry (see the technical plan).
+- **Domain**: `Formatting.DaysAgo` (local calendar days: 23:50 yesterday is «вчора»), `RecipeDto.RecentAt()`, and
+  `ShoppingList` (`Build`, `Count` for the badge, `OutOfStock` for a recipe). The list and the sheet compute them from
+  the cached catalog; nothing new is stored.
+- **Client**: `RecipeActions` (variant; delete with undo through `POST /api/recipes/{id}/restore`) lives for the whole
+  app, so «Повернути» works after leaving the page. `ToastService` takes an optional action.
+  `CatalogState.SetInStockAsync` retries once on a conflict. The other line is loaded in the background after the
+  first one is on screen, for the «Купити» count.
+- **Styles**: `--color-warn` replaces three hard-coded colours; the card's main button sits inside the swipe row so
+  the stage 5 «Зварити» button can be its sibling, not nested.
+
+### Architecture review
+
+TBD
+
+### Tests
+
+TBD

@@ -31,7 +31,10 @@ Migrations are applied at API startup.
 ## Architecture
 
 - `SoapAndSoul.Domain` — shared by client and server; must stay free of EF/ASP.NET/Blazor references.
-  - `Catalog/Categories.cs`: fixed categories per line (Soap/Perfume) with flags `Single`, `HasCapacity`, `Amortized`, `Required`.
+  - `Catalog/Categories.cs`: one `LineDefinition` per line in `Categories.Lines` (slug, label, icon, base, capacity unit,
+    per-line words such as «Зварити»/«Змішати», categories) — never branch on "soap, otherwise perfume"; categories carry
+    flags `Single`, `HasCapacity`, `Amortized`, `Required`.
+  - `Shopping/ShoppingList.cs`: «Купити» and «Немає: …», derived from `InStock` and the draft status.
   - `Selection/`: rule chain run when an ingredient is added (`SingleInCategoryRule` → `ExclusiveAromaRule` →
     `CapacityRule` → `BaseFollowsCapacityRule` → `DefaultAmountRule`). Add behavior as a new `ISelectionRule`.
   - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`.
@@ -60,14 +63,16 @@ Migrations are applied at API startup.
   Client files are served by `MapStaticAssets()`; do not re-add `UseBlazorFrameworkFiles()` (it breaks `_framework` routing).
 - `SoapAndSoul.Client` — Blazor WASM PWA.
   - `Services/`: `IRecipeStore`/`IIngredientStore`/`IImageStore`/`IRecipeDraftService` (HTTP implementation now; keep UI on these
-    interfaces so an offline store can be added), `ToastService`, `PhotoUploader` (resizes in browser),
+    interfaces so an offline store can be added), `ToastService` (optional action such as «Повернути»), `RecipeActions`
+    (variant, delete with undo; app-lifetime, so undo survives navigation), `PhotoUploader` (resizes in browser),
     `ISpeechRecognizer` (Web Speech API in `js/app.js`, on-device when the browser allows).
-  - `State/`: `CatalogState` (cached data per line), `ListState` (search/sort/filter), `RecipeEditor`
+  - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
     (working copy + debounced auto-save + conflict handling).
   - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots and bottom sheets
     (`VoiceSheet`: dictate → review → apply).
   - Styles: `wwwroot/css/nocturne.css` (design-system tokens, don't edit casually) + `wwwroot/css/app.css`.
-    Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors.
+    Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors (`--color-warn` for problems such as
+    «Немає: …», never the accent). Toasts sit at the bottom on phones and top-right from 720px.
     Responsive: phone layout below 720px; ≥ 720px (tablet portrait) full width, card grid, sheets as centered dialogs;
     ≥ 1024px (tablet landscape/desktop) the recipe screen splits into `.recipe-info` | `.recipe-parts` columns.
   - `InvariantGlobalization` is on: format numbers with `Domain/Text/Formatting`, sort with `UkrainianComparer`.

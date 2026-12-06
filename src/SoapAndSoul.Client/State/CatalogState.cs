@@ -1,6 +1,7 @@
 using SoapAndSoul.Client.Services;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
+using SoapAndSoul.Domain.Shopping;
 
 namespace SoapAndSoul.Client.State;
 
@@ -44,6 +45,11 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     public Func<Guid, IngredientDto?> Lookup => Ingredient;
 
+    /// <summary>«Купити» over every line loaded so far (load the others with <see cref="EnsureLoadedAsync"/>).</summary>
+    public ShoppingList Shopping() => ShoppingList.Build(
+        _lines.Values.SelectMany(l => l.Ingredients),
+        [.. _lines.Values.SelectMany(l => l.Recipes)]);
+
     public async Task<SaveResult<IngredientDto>> SaveIngredientAsync(IngredientDto dto)
     {
         var result = await ingredients.SaveIngredientAsync(dto);
@@ -59,6 +65,29 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         data.Ingredients.RemoveAll(i => i.Id == dto.Id);
         data.Recipes = [.. await recipes.ListRecipesAsync(dto.Line)];
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Sets the stock flag. If the ingredient was changed elsewhere meanwhile, sets it on that copy instead, once.
+    /// </summary>
+    /// <returns>False when it could not be saved.</returns>
+    public async Task<bool> SetInStockAsync(IngredientDto ingredient, bool inStock)
+    {
+        var current = Ingredient(ingredient.Id) ?? ingredient;
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            switch (await SaveIngredientAsync(current with { InStock = inStock }))
+            {
+                case SaveResult<IngredientDto>.Saved:
+                    return true;
+                case SaveResult<IngredientDto>.Conflict conflict:
+                    current = conflict.Current;
+                    break;
+                default:
+                    return false;
+            }
+        }
+        return false;
     }
 
     public async Task<SaveResult<RecipeDto>> SaveRecipeAsync(RecipeDto dto)
@@ -78,6 +107,15 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         await recipes.DeleteRecipeAsync(dto.Id);
         _lines[dto.Line].Recipes.RemoveAll(r => r.Id == dto.Id);
         Changed?.Invoke();
+    }
+
+    /// <summary>Undoes a delete.</summary>
+    /// <returns>Null when the server no longer knows the recipe.</returns>
+    public async Task<RecipeDto?> RestoreRecipeAsync(RecipeDto dto)
+    {
+        var restored = await recipes.RestoreRecipeAsync(dto.Id);
+        if (restored is not null) Replace(_lines[dto.Line].Recipes, restored, r => r.Id);
+        return restored;
     }
 
     /// <summary>The server's copy after a save: the saved value, or the current one on a conflict.</summary>

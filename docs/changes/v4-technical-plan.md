@@ -93,7 +93,8 @@ Not part of v4. After the stage 3 refactor a new line needs:
 
 - a `CosmeticLine` value and its `CategoryKey` values (`Domain/Catalog/Enums.cs`); both are stored as strings of up
   to 32 characters, so no migration;
-- one `LineDefinition` entry (slug, label, icon, base category, capacity unit, words, categories);
+- one `LineDefinition` entry in `Categories.Lines` (slug, label, icon, base category, capacity unit and its form label,
+  words, categories);
 - optionally sample data (`SeedData.cs`; the supplier catalog has soap only) and tests;
 - a check of the phone list header, which must fit three line buttons.
 

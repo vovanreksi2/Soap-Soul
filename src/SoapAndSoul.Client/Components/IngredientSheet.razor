@@ -134,7 +134,7 @@
     private MeasureUnit PortionUnit => Category.HasCapacity ? Categories.CapacityUnit(Line) : _unit;
 
     private string PortionLabel => Category.HasCapacity
-        ? (Line == CosmeticLine.Soap ? "Вага мила (г)" : "Об’єм флакона (мл)")
+        ? Categories.Line(Line).CapacityLabel
         : "Типова порція на рецепт";
 
     protected override void OnInitialized()

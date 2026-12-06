@@ -18,6 +18,7 @@ builder.Services.AddTransient<ISpeechRecognizer, BrowserSpeechRecognizer>();
 builder.Services.AddScoped<CatalogState>();
 builder.Services.AddScoped<ListState>();
 builder.Services.AddScoped<ToastService>();
+builder.Services.AddScoped<RecipeActions>();
 builder.Services.AddScoped<PhotoUploader>();
 
 await builder.Build().RunAsync();

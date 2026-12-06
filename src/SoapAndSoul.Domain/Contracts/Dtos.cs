@@ -50,6 +50,13 @@ public sealed record RecipeDto(
 {
     /// <summary>Pieces the next batch starts with: the last batch's count, otherwise <see cref="BatchSize"/>.</summary>
     public int NextBatchSize() => LastBatch?.Pieces ?? BatchSize;
+
+    /// <summary>For the «Нещодавні» sort: the last batch, or when the recipe was created if that is newer.</summary>
+    public DateTimeOffset RecentAt()
+    {
+        var created = CreatedAt ?? DateTimeOffset.MinValue;
+        return LastBatch is { } last && last.BrewedAt > created ? last.BrewedAt : created;
+    }
 }
 
 /// <summary>One batch of a recipe that was made.</summary>

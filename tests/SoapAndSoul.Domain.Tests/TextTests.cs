@@ -33,4 +33,14 @@ public class TextTests
         var sorted = names.OrderBy(n => n, UkrainianComparer.Instance).ToArray();
         Assert.Equal(["Гарбуз", "Ґудзик", "Євкаліпт", "Жасмин", "Ірис", "Їжак", "Яблуко"], sorted);
     }
+
+    [Theory]
+    [InlineData("2026-03-10T09:00:00+02:00", "сьогодні")]
+    [InlineData("2026-03-09T23:50:00+02:00", "вчора")]      // ten minutes before midnight is yesterday
+    [InlineData("2026-03-09T21:30:00+00:00", "вчора")]      // 23:30 local
+    [InlineData("2026-03-09T22:30:00+00:00", "сьогодні")]   // 00:30 local
+    [InlineData("2026-03-05T12:00:00+02:00", "5 дн. тому")]
+    [InlineData("2026-03-11T08:00:00+02:00", "сьогодні")]   // a clock slightly ahead is not "in the future"
+    public void Days_ago_counts_local_calendar_days(string at, string expected) =>
+        Assert.Equal(expected, Formatting.DaysAgo(DateTimeOffset.Parse(at), DateTimeOffset.Parse("2026-03-10T00:10:00+02:00")));
 }

@@ -123,6 +123,13 @@ The move to v4 is done in stages, described in [`docs/changes/v4-renewal.md`](do
 - **Essential oils and fragrances** cannot be combined in soap: selecting one removes the other.
 - New ingredients are added with their default portion.
 - Required slots: soap — Mold, Base, Color, Extract, Packaging; perfume — Bottle, Base, Fragrance.
+- **Lines** (soap, perfume) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,
+  categories and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували»).
+- **Stock**: one flag per ingredient («В наявності»). «Купити» lists out-of-stock ingredients that recipes use, across
+  both lines; what only drafts use is listed separately and does not count in the badge. Ticking «Куплено» puts it
+  back in stock.
+- **Recipe list**: «Нещодавні» (the newer of the last batch and the creation time) → «За назвою» → «Дешевші спершу».
+  Swipe a card for «Варіант» (a draft copy without the photo and batches) and «Видалити» (undo from the toast).
 
 ## Architecture decisions
 

@@ -2,7 +2,7 @@ using static SoapAndSoul.Domain.Catalog.MeasureUnit;
 
 namespace SoapAndSoul.Domain.Catalog;
 
-/// <summary>The fixed set of ingredient categories per cosmetic line, in display order.</summary>
+/// <summary>The cosmetic lines and the fixed set of ingredient categories of each, in display order.</summary>
 public static class Categories
 {
     public const int DefaultMoldUses = 100;
@@ -37,12 +37,19 @@ public static class Categories
             "Можна кілька."),
     ];
 
-    public static IReadOnlyList<CategoryDefinition> For(CosmeticLine line) => line switch
-    {
-        CosmeticLine.Soap => Soap,
-        CosmeticLine.Perfume => Perfume,
-        _ => throw new ArgumentOutOfRangeException(nameof(line), line, null),
-    };
+    /// <summary>Every line, in display order. Adding a line (e.g. candles) means one more entry here.</summary>
+    public static readonly IReadOnlyList<LineDefinition> Lines =
+    [
+        new(CosmeticLine.Soap, "soap", "Мило", "ph-hand-soap", CategoryKey.SoapBase, Gram, "Вага мила (г)",
+            new("Зварити", "Варіння", "Варили", "Партію зварено"), Soap),
+        new(CosmeticLine.Perfume, "perfume", "Парфуми", "ph-sparkle", CategoryKey.PerfumeBase, Milliliter, "Об’єм флакона (мл)",
+            new("Змішати", "Змішування", "Змішували", "Партію змішано"), Perfume),
+    ];
+
+    public static LineDefinition Line(CosmeticLine line) =>
+        Lines.FirstOrDefault(l => l.Line == line) ?? throw new ArgumentOutOfRangeException(nameof(line), line, null);
+
+    public static IReadOnlyList<CategoryDefinition> For(CosmeticLine line) => Line(line).Categories;
 
     public static CategoryDefinition? Find(CosmeticLine line, CategoryKey key) =>
         For(line).FirstOrDefault(c => c.Key == key);
@@ -50,12 +57,10 @@ public static class Categories
     public static CategoryDefinition Get(CosmeticLine line, CategoryKey key) =>
         Find(line, key) ?? throw new ArgumentException($"Category {key} does not exist in line {line}.", nameof(key));
 
-    public static CategoryKey BaseOf(CosmeticLine line) =>
-        line == CosmeticLine.Soap ? CategoryKey.SoapBase : CategoryKey.PerfumeBase;
+    public static CategoryKey BaseOf(CosmeticLine line) => Line(line).Base;
 
     /// <summary>Unit of the recipe weight and of mold/bottle capacity.</summary>
-    public static MeasureUnit CapacityUnit(CosmeticLine line) =>
-        line == CosmeticLine.Soap ? Gram : Milliliter;
+    public static MeasureUnit CapacityUnit(CosmeticLine line) => Line(line).CapacityUnit;
 
     /// <summary>Categories that cannot be combined with <paramref name="key"/> in one recipe.</summary>
     public static CategoryKey? ExclusiveWith(CosmeticLine line, CategoryKey key) => (line, key) switch
@@ -65,7 +70,7 @@ public static class Categories
         _ => null,
     };
 
-    public static string LineIcon(CosmeticLine line) => line == CosmeticLine.Soap ? "ph-hand-soap" : "ph-sparkle";
+    public static string LineIcon(CosmeticLine line) => Line(line).Icon;
 
-    public static string LineLabel(CosmeticLine line) => line == CosmeticLine.Soap ? "Мило" : "Парфуми";
+    public static string LineLabel(CosmeticLine line) => Line(line).Label;
 }
