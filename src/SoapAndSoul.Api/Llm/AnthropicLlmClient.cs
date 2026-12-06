@@ -43,7 +43,7 @@ internal sealed class AnthropicLlmClient(LlmOptions options, ILogger<AnthropicLl
                     Effort = ToEffort(options.Effort),
                     Format = new BetaJsonOutputFormat { Schema = ToSchema(request.Schema) },
                 },
-                Messages = [new() { Role = Role.User, Content = request.Prompt }],
+                Messages = [new BetaUserMessageParam(request.Prompt)],
             }, ct);
         }
         catch (AnthropicRateLimitException e)
