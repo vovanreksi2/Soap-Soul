@@ -88,6 +88,11 @@ batch stepper move to stage 5, together with the brewing route they open.
   moves under it; `CatalogState` takes the recipe returned by the batch request.
 - Tests: Domain (`BrewPlan`, `BatchAmount`); UI (record + undo, ticks survive «Вийти», «Закінчилось» → «Купити»,
   failed save + retry stores one batch).
+- As built: the session service is `Client/Services/Brewing.cs` (it also records the batch and owns the undo, so
+  «Повернути» works after the page is gone; undo brings the session back under a new batch id). «Вийти» goes back in
+  history only when the app opened the page (`Brewing.Open`); opened by its address, it goes to the recipe. The card's
+  «Зварити» is icon-only at every width (a label cut the names short in the tablet grids). A new recipe's `?new=true`
+  is dropped from the address once loaded, so coming back from brewing does not open the name for typing again.
 
 ## Adding a cosmetic line later (e.g. candles)
 
