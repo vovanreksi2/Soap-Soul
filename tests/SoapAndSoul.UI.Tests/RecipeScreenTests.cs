@@ -260,6 +260,26 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task New_recipe_with_only_its_time_set_is_kept()
+    {
+        await OpenAsync("/soap");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
+        await Expect(Page.GetByLabel("Назва рецепта")).ToBeFocusedAsync();
+        var id = Guid.Parse(new Uri(Page.Url).Segments[^1]);
+        await Page.GetByLabel("Назва рецепта").PressAsync("Escape");
+        await Page.Locator(".metric", new() { HasText = "хв" }).ClickAsync();
+        await Page.GetByLabel("Час, хв").FillAsync("40");
+        await Page.GetByLabel("Час, хв").PressAsync("Enter");
+        await Expect(Page.Locator(".metric", new() { HasText = "хв" })).ToHaveTextAsync("40 хв");
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await SavedRecipeAsync(id, r => r.TimeMinutes == 40);
+        await Api.DeleteAsync($"/api/recipes/{id}"); // a «Новий рецепт» left in the list would confuse the other tests
+    }
+
+    [Fact]
     public async Task Browser_back_also_discards_an_untouched_new_recipe()
     {
         await OpenAsync("/soap");

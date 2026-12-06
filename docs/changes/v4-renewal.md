@@ -14,8 +14,8 @@ the system), tests, updated documentation, a section in this file, and the owner
 | 2 | Data model and API | Approved |
 | 3 | Recipe list | Approved |
 | 4 | Recipe screen | Approved |
-| 5 | Brewing mode | Done; approval together with stage 6 (owner's request) |
-| 6 | Final review: independent check for scope, over-engineering and bugs; happy-path testing | Planned |
+| 5 | Brewing mode | Approved |
+| 6 | Final review: independent check for scope, over-engineering and bugs; happy-path testing | Approved |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
@@ -324,3 +324,64 @@ opened by address; a lost response with a retry recording one batch; a slow reco
 the count limit; no «Зварити» for empty and mold-only recipes; perfume words; a reloaded new recipe still discarded.
 Updated: the first recipe-screen test no longer uses the batch stepper.
 
+## Stage 6 — final review and happy-path testing
+
+Two independent agents checked the whole renewal (`f5f5e02..` the end of stage 5), neither of them the one that built
+it: a reviewer read the diff against the v4 prototype, the UX review and the owner's decisions, looking for missing
+or extra scope, over-engineering and bugs; a tester ran the happy paths in Chromium on a phone (390×844), a narrow
+phone (320×640) and a tablet in both orientations (800×1280, 1280×800).
+
+### Review: verdict
+
+Nothing high or medium. Every owner decision is respected (swipe kept, no «⋯» on cards, no draft switch, no chooser,
+«Варіант» without photo or batches, candles not built); `DatabaseImport`, «Дорожчі спершу» and the picker's stock
+toggle are gone without leftovers; both migrations match; batches never touch the recipe's `Version`; MCP and voice
+drafts carry the new fields; ARIA states are strings; no horizontal overflow at any of the four sizes. Fixed:
+
+- **Card «Зварити» is a secondary button** (accent icon), as the UX review asked: «Новий рецепт» stays the only
+  primary button on the list.
+- **Amounts to weigh out keep a decimal**: from 10 the shared number format drops decimals, so 84 г × 150 showed
+  «13 кг» (400 g off) and 2,5 г × 7 «18 г». Batch amounts and «Разом» now read «12,6 кг» and «17,5 г»; one helper does
+  the г/мл → кг/л switch for both.
+- **A new recipe with only its time or weight set is kept** on leaving (it was discarded as untouched).
+- **Brewing** lost a recording flag that repeated the page's own guard and the idempotent `PUT`.
+- The landscape tablet note («about 7 rows») was wrong: about 6 rows fit under the count band.
+
+### Happy paths: results
+
+All eight paths pass where they were run: brewing from a card with undo; «Новий рецепт» through the slots to the
+first batch («Чернетка» cleared); variant by swipe and by «⋯»; delete with «Повернути» surviving a reload;
+«Закінчилось» → «Купити» → «Куплено»; perfume words; resuming brewing after «Вийти» and browser Back; search, sort
+and filter. Fixed from the findings:
+
+- **Toasts no longer cover controls on tablets**: from 720px they sat top-right, over «Купити», the line switch,
+  «Збережено» and «⋯» while «Повернути» was on offer. They now sit bottom-left (above the cost bar on the recipe
+  screen), clear of the floating «Новий рецепт».
+- **Variant names are readable in the list**: «Чернетка» moved from beside the name to the second line, so
+  «… — варіант» is no longer cut off.
+- **Brewing on a short phone** (320×640) showed about two rows under the count band and clipped names behind the
+  amounts. Below 700px of height the count band scrolls away with the list (the footer stays), and below 380px of
+  width the amount goes under the name.
+
+Not changed, for the owner to decide (none is a regression of this renewal):
+
+- Item steppers move by 5 г / 5 мл (since the PWA rewrite): a 1 г pigment cannot be nudged by one; typing works.
+- «Разом» and the weight metric are the mold capacity × pieces, as in v4; when the amounts add up to more than the
+  mold nothing warns about it.
+- «Партію зварено» records with rows unticked, and «Зварити» stays on with a required slot empty («Не обрано: …» is
+  shown); undo is there.
+- An edit made less than about a second before the tab is closed can be lost (the flush on hide works; a closed tab
+  cancels the request). The brewing session lives in memory, so a reload loses the ticks (the count comes back from
+  the last batch).
+- An untouched variant is kept, unlike an untouched new recipe (it has a name of its own).
+- Some tablet targets are under 44 px (line switch 36 px, title rename, picker tabs 40 px); the 320px recipe screen
+  wraps long ingredient names onto several lines.
+- `GET /api/recipes` without `?line=` shows a 500 page in development only (minimal APIs throw on a missing parameter
+  there); production returns 400.
+
+### Tests
+
+`dotnet build` with 0 warnings; 180 tests green (Domain 76, API 67, UI 37). New: `BatchAmount` and `Weight` keep a
+decimal (12,6 кг, 17,5 г, 156,4 г, 1,5 л); a new recipe with only its time set survives leaving. Toast placement,
+the draft tag and the short-phone brewing layout were checked on screenshots at 390×844, 320×640, 800×1280 and
+1280×800.
