@@ -21,4 +21,15 @@ Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Do
 
 ## Stage 1 — UX/UI review
 
-_To be filled in when the stage is complete._
+### Owner decisions
+
+- The recipe list keeps the swipe actions; there is no «⋯» on list cards (the recipe screen gets «⋯»).
+- Per-line vocabulary: soap «Зварити / Варіння / Варили / Партію зварено», perfume «Змішати / Змішування /
+  Змішували / Партію змішано». Kept in one place so a future line (e.g. candles) adds its own words there.
+- No manual draft switch: «Чернетка» is cleared by the first recorded batch only.
+- No «Новий рецепт» chooser sheet: «Новий рецепт» creates an empty recipe; variants come from the swipe «Варіант»
+  and from «⋯» → «Створити варіант» on the recipe screen.
+- The «Дорожчі спершу» sort is dropped; «Дублювати» becomes «Варіант» (a draft copy named «… — варіант», without the
+  photo and batch history).
+
+_The rest of this section is filled in when the stage is complete._
