@@ -107,10 +107,12 @@ One-time Azure and GitHub setup: [docs/deploy/azure.md](docs/deploy/azure.md).
 | `SoapAndSoul.Data` | EF Core: entities, `SoapAndSoulDbContext`, SQLite migrations, supplier catalog, sample data. |
 | `SoapAndSoul.Data.SqlServer` | SQL Server (Azure SQL) setup and migrations, used in production. |
 | `SoapAndSoul.Api` | ASP.NET Core Minimal API (`/api/...`) and MCP server (`/mcp`); also serves the client. Photos go to local disk or Azure Blob Storage (`IImageStorage`); language models behind `ILlmClient`. |
-| `SoapAndSoul.Client` | Blazor WebAssembly PWA implementing the design in `docs/design/soap-and-soul-mobile-v2.html`. |
+| `SoapAndSoul.Client` | Blazor WebAssembly PWA implementing the design in `docs/design/` (v4 prototype with the agreed changes from the UX review). |
 | `tests/*` | xUnit: rules and calculations (Domain), API integration tests on an in-memory SQLite database (Api), Playwright browser tests of the main flows (UI; `HEADED=1` shows the browser). |
 
-Design reference: `docs/design/` (v2 prototype, Nocturne design system guide, design discussion).
+Design reference: `docs/design/` — `soap-and-soul-v4.html` (the target prototype), `v4-ux-review.md` (agreed changes to it),
+`soap-and-soul-mobile-v2.html` (earlier prototype), Nocturne design system guide, design discussion.
+The move to v4 is done in stages, described in [`docs/changes/v4-renewal.md`](docs/changes/v4-renewal.md).
 
 ## Domain rules
 
