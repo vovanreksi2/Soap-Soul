@@ -1,3 +1,4 @@
+using SoapAndSoul.Domain.Contracts;
 using static SoapAndSoul.Domain.Catalog.MeasureUnit;
 
 namespace SoapAndSoul.Domain.Catalog;
@@ -69,6 +70,14 @@ public static class Categories
         (CosmeticLine.Soap, CategoryKey.EssentialOil) => CategoryKey.Fragrance,
         _ => null,
     };
+
+    /// <summary>Required categories the recipe has nothing in, in slot order («Не обрано: …»).</summary>
+    /// <param name="lookup">Resolves the recipe's ingredients; unknown ones count as nothing.</param>
+    public static IReadOnlyList<CategoryDefinition> MissingRequired(RecipeDto recipe, Func<Guid, IngredientDto?> lookup)
+    {
+        var filled = recipe.Items.Select(i => lookup(i.IngredientId)?.Category).OfType<CategoryKey>().ToHashSet();
+        return [.. For(recipe.Line).Where(c => c.Required && !filled.Contains(c.Key))];
+    }
 
     public static string LineIcon(CosmeticLine line) => Line(line).Icon;
 

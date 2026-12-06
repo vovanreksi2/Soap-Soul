@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using SoapAndSoul.Client.State;
+using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
 using SoapAndSoul.Domain.Validation;
 
@@ -11,9 +12,37 @@ namespace SoapAndSoul.Client.Services;
 /// </summary>
 public sealed class RecipeActions(CatalogState catalog, ToastService toasts, NavigationManager nav)
 {
+    private const string NewName = "Новий рецепт";
     private const string VariantSuffix = " — варіант";
 
     private bool _creating;
+
+    /// <summary>An empty recipe, opened with the name ready to type.</summary>
+    /// <returns>False when it could not be created.</returns>
+    public async Task<bool> CreateAsync(CosmeticLine line)
+    {
+        var recipe = new RecipeDto(Guid.CreateVersion7(), line, NewName, "", 0, 0, 1, null, []);
+        if (await catalog.SaveRecipeAsync(recipe) is not SaveResult<RecipeDto>.Saved)
+        {
+            toasts.Show("Не вдалося створити рецепт", ToastKind.Error);
+            return false;
+        }
+        nav.NavigateTo(Lines.RecipeUrl(line, recipe.Id) + "?new=true");
+        return true;
+    }
+
+    /// <summary>
+    /// A new recipe left as it was created (no name of its own, nothing added) would only clutter the list, so it is
+    /// deleted quietly. A variant has a name and ingredients, so it stays.
+    /// </summary>
+    public async Task DiscardIfUntouchedAsync(RecipeDto recipe)
+    {
+        var untouched = (string.IsNullOrWhiteSpace(recipe.Name) || recipe.Name.Trim() == NewName)
+            && recipe.Items.Count == 0 && string.IsNullOrWhiteSpace(recipe.Description) && recipe.PhotoUrl is null;
+        if (!untouched) return;
+        try { await catalog.DeleteRecipeAsync(recipe); }
+        catch (Exception) { } // offline: it stays in the list, which is harmless
+    }
 
     /// <summary>A draft copy without the photo and the batch history; opens it with the name ready to change.</summary>
     public async Task CreateVariantAsync(RecipeDto source)
@@ -43,7 +72,8 @@ public sealed class RecipeActions(CatalogState catalog, ToastService toasts, Nav
     }
 
     /// <summary>Deletes at once; the toast offers to bring the recipe back.</summary>
-    public async Task DeleteAsync(RecipeDto recipe)
+    /// <returns>False when it could not be deleted (the recipe stays).</returns>
+    public async Task<bool> DeleteAsync(RecipeDto recipe)
     {
         try
         {
@@ -52,9 +82,10 @@ public sealed class RecipeActions(CatalogState catalog, ToastService toasts, Nav
         catch (Exception) // offline, timeout: the recipe stays in the list
         {
             toasts.Show("Не вдалося видалити", ToastKind.Error);
-            return;
+            return false;
         }
         toasts.Show($"„{recipe.Name}“ видалено", ToastKind.Deleted, new ToastAction("Повернути", () => RestoreAsync(recipe)));
+        return true;
     }
 
     private async Task RestoreAsync(RecipeDto recipe)

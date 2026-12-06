@@ -88,10 +88,15 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(ownedRow).ToBeVisibleAsync();
         await Expect(referenceRow).ToHaveCountAsync(0);
 
-        // Marking a catalog entry as owned moves it into the stock tab.
+        // Stock is set in the ingredient form, not in the picker; it moves the entry into the stock tab.
         await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
-        await referenceRow.GetByRole(AriaRole.Button, new() { Name = "В наявності" }).ClickAsync();
-        await Expect(referenceRow.Locator(".stock.on")).ToBeVisibleAsync();
+        await Expect(referenceRow.GetByRole(AriaRole.Button)).ToHaveCountAsync(1); // only «Редагувати»
+        await referenceRow.GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        var form = Dialog($"Редагувати: колір");
+        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Немає" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await form.GetByRole(AriaRole.Button, new() { Name = "В наявності" }).ClickAsync();
+        await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
         Assert.True((await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Single(i => i.Id == reference.Id).InStock);
         await picker.GetByRole(AriaRole.Tab, new() { Name = "В наявності" }).ClickAsync();
         await Expect(referenceRow).ToBeVisibleAsync();
@@ -153,18 +158,112 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Deleting_the_recipe_returns_to_the_list()
+    public async Task Deleting_from_the_menu_returns_to_the_list_with_undo()
     {
         var recipe = await OpenNewRecipeAsync();
 
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Видалити рецепт" }).ClickAsync();
-        await Dialog("Видалити рецепт?").GetByRole(AriaRole.Button, new() { Name = "Видалити" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Дії з рецептом" }).ClickAsync();
+        await Dialog("Дії з рецептом").GetByRole(AriaRole.Button, new() { Name = "Видалити" }).ClickAsync();
 
         await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
-        await Expect(Toast("Рецепт видалено")).ToBeVisibleAsync();
         await Expect(Page.Locator(".swipe", new() { HasText = recipe.Name })).ToHaveCountAsync(0);
         Assert.Equal(HttpStatusCode.NotFound, (await Api.GetAsync($"/api/recipes/{recipe.Id}")).StatusCode);
+
+        await Toast($"„{recipe.Name}“ видалено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Expect(Page.Locator(".swipe", new() { HasText = recipe.Name })).ToBeVisibleAsync();
     }
+
+    [Fact]
+    public async Task Menu_creates_a_variant_and_can_be_cancelled()
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Основний")));
+        await RecordBatchAsync(recipe.Id, 6);
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Expect(Page.Locator(".recipe-status")).ToHaveTextAsync("Варили сьогодні · 6 шт");
+        await Expect(Page.Locator(".recipe-status .tag-draft")).ToHaveCountAsync(0);
+
+        var more = Page.GetByRole(AriaRole.Button, new() { Name = "Дії з рецептом" });
+        await more.ClickAsync();
+        await Dialog("Дії з рецептом").GetByRole(AriaRole.Button, new() { Name = "Скасувати" }).ClickAsync();
+        await Expect(Dialog("Дії з рецептом")).ToHaveCountAsync(0);
+
+        await more.ClickAsync();
+        var menu = Dialog("Дії з рецептом");
+        await Expect(menu).ToContainTextAsync("Копія-чернетка без фото й історії варіння");
+        await menu.GetByRole(AriaRole.Button, new() { Name = "Створити варіант" }).ClickAsync();
+
+        await Expect(Toast("Створено варіант")).ToBeVisibleAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+\\?new=true$"));
+        Assert.DoesNotContain(recipe.Id.ToString(), Page.Url);
+        await Expect(Page.GetByLabel("Назва рецепта")).ToHaveValueAsync(recipe.Name + " — варіант");
+        await Expect(Page.Locator(".recipe-status")).ToHaveTextAsync("Чернетка");
+
+        // Leaving the variant keeps it: it has a name of its own.
+        var variantId = Guid.Parse(new Uri(Page.Url).Segments[^1]);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+        await Expect(Page.Locator(".swipe", new() { HasText = recipe.Name + " — варіант" })).ToBeVisibleAsync();
+        Assert.Equal(HttpStatusCode.OK, (await Api.GetAsync($"/api/recipes/{variantId}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Untouched_new_recipe_is_discarded_on_leaving()
+    {
+        await OpenAsync("/soap");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
+        await Expect(Page.GetByLabel("Назва рецепта")).ToBeFocusedAsync();
+        var id = Guid.Parse(new Uri(Page.Url).Segments[^1]);
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await Expect(Page.Locator(".swipe", new() { HasText = "Новий рецепт" })).ToHaveCountAsync(0);
+        Assert.Equal(HttpStatusCode.NotFound, (await Api.GetAsync($"/api/recipes/{id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cost_bar_names_the_empty_required_slots_and_items_say_what_is_out_of_stock()
+    {
+        var mold = await Api.SaveAsync(Mold(Unique("Форма"), capacity: 100, price: 100) with { InStock = false });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Неповний"), new RecipeItemDto(mold.Id, 1)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Expect(Page.Locator(".costbar .missing")).ToHaveTextAsync("Не обрано: основа, колір, екстракт, пакування");
+        await Expect(Item(mold.Name).Locator(".item-caption .warn")).ToHaveTextAsync("· Немає в наявності");
+        await Expect(Page.Locator(".recipe-status .tag-draft")).ToHaveTextAsync("Чернетка");
+    }
+
+    [Fact]
+    public async Task Ingredient_delete_names_how_many_recipes_lose_it()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Індиго")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Синє"), new RecipeItemDto(pigment.Id, 2)));
+        await Api.SaveAsync(Recipe(Unique("Теж синє"), new RecipeItemDto(pigment.Id, 2)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Item(pigment.Name).Locator(".item-main").ClickAsync();
+        await Dialog("Колір").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        await Dialog("Редагувати: колір").GetByRole(AriaRole.Button, new() { Name = "Видалити інгредієнт" }).ClickAsync();
+
+        await Expect(Dialog("Видалити інгредієнт?")).ToContainTextAsync($"«{pigment.Name}» зникне з довідника і з 2 рецептів.");
+    }
+
+    [Fact]
+    public async Task Item_controls_are_44px_on_a_tablet()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Бузок")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Планшет"), new RecipeItemDto(pigment.Id, 2)));
+        await Page.SetViewportSizeAsync(800, 1280);
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        foreach (var name in new[] { "Менше", "Більше", "Прибрати" })
+        {
+            var box = (await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = name }).BoundingBoxAsync())!;
+            Assert.True(box.Width >= 44 && box.Height >= 44, $"«{name}» is {box.Width}×{box.Height}.");
+        }
+    }
+
+    private async Task RecordBatchAsync(Guid recipeId, int pieces) =>
+        (await Api.PutAsJsonAsync($"/api/recipes/{recipeId}/batches/{Guid.CreateVersion7()}", new BatchRequest(pieces))).EnsureSuccessStatusCode();
 
     [Fact]
     public async Task Unknown_recipe_shows_a_way_back()

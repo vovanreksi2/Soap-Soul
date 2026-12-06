@@ -160,8 +160,11 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .topbar .back i { font-size: 18px; }
 .save-state { font-size: 12px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 4px; }
 .save-state.error { color: var(--color-warn); }
-.topbar .trash { width: 44px; height: 44px; border: 0; color: var(--color-neutral-300); }
-.topbar .trash i { font-size: 20px; }
+.topbar .more { width: 44px; height: 44px; border: 0; color: var(--color-neutral-300); }
+.topbar .more i { font-size: 22px; }
+.recipe-status { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 2px; font-size: 12px; color: var(--color-neutral-400); }
+.last-batch { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.last-batch i { flex: none; font-size: 14px; }
 
 .recipe-scroll { padding: 0 16px calc(130px + var(--safe-bottom)); }
 .hero { display: flex; gap: 12px; align-items: center; }
@@ -218,7 +221,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .item > .thumb { width: 40px; height: 40px; border-radius: var(--radius-sm); font-size: 18px; margin-right: 2px; }
 .item-main .text { flex: 1; min-width: 0; }
 .item-name { font-size: 14px; font-weight: 500; line-height: 1.25; }
-.item-caption { font-size: 11px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 4px; }
+.item-caption { font-size: 11px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.item-caption .warn { color: var(--color-warn); }
 .item-caption i { font-size: 12px; color: var(--color-accent-300); }
 .item-fixed { font-size: 13px; color: var(--color-neutral-400); white-space: nowrap; }
 .item .stepper { height: 36px; }
@@ -242,6 +246,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .costbar .cost { flex: 1; min-width: 0; }
 .costbar .cost small { display: block; font-size: 11px; color: var(--color-neutral-400); }
 .costbar .cost b { font-size: 22px; font-weight: 500; color: var(--color-accent-200); }
+.costbar .missing { font-size: 12px; color: var(--color-neutral-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .batch { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .batch .stepper { height: 40px; box-shadow: inset 0 0 0 1px var(--color-accent-700); }
 .batch .stepper button { width: 40px; height: 40px; font-size: 16px; }
@@ -277,8 +282,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .pick .name { font-size: 14px; font-weight: 500; line-height: 1.25; }
 .pick .price { font-size: 12px; color: var(--color-neutral-500); }
 .pick .edit { width: 36px; height: 44px; font-size: 16px; }
-.pick .stock { width: 32px; height: 44px; font-size: 18px; color: var(--color-neutral-700); }
-.pick .stock.on { color: var(--color-accent); }
 .pick-tabs { display: flex; flex: none; }
 .pick-tabs .seg-btn { flex: 1; min-height: 40px; }
 .pick-tabs .count { font-size: 11px; color: var(--color-neutral-500); }
@@ -333,6 +336,13 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
 .confirm { padding: 14px 16px calc(16px + max(var(--safe-bottom), 18px)); gap: 12px; }
 .confirm p { margin: 0; font-size: 14px; color: var(--color-neutral-300); }
+.menu { gap: 8px; }
+.menu .btn { min-height: 48px; margin-top: 4px; font-size: 15px; }
+.menu-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 12px; border: 0;
+  border-radius: var(--radius-md); background: var(--color-bg); color: var(--color-text); cursor: pointer; text-align: left; font-size: 15px; }
+.menu-btn > i { flex: none; font-size: 20px; color: var(--color-accent-300); }
+.menu-btn.danger > i { color: var(--color-neutral-300); }
+.menu-btn small { display: block; font-size: 12px; color: var(--color-neutral-500); }
 
 /* ── Photo viewer ──────────────────────────────────────────────────── */
 .viewer { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -379,6 +389,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 @media (hover: hover) {
   .pick:hover:not(.on), .filter-row:hover:not(.on) { background: color-mix(in srgb, var(--color-text) 5%, var(--color-bg)); }
   .chip:hover, .extra:hover { background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); }
+  .menu-btn:hover { background: color-mix(in srgb, var(--color-text) 5%, var(--color-bg)); }
   .icon-btn:hover { color: var(--color-accent-300); }
 }
 
@@ -447,10 +458,10 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .item > .thumb { width: 48px; height: 48px; }
   .item-name { font-size: 15px; }
   .item-caption { font-size: 12px; }
-  .item .stepper { height: 40px; }
-  .item .stepper button { width: 36px; height: 40px; }
+  .item .stepper { height: 44px; }
+  .item .stepper button { width: 44px; height: 44px; }
   .item .stepper input { width: 56px; }
-  .item .remove { width: 40px; height: 44px; }
+  .item .remove { width: 44px; height: 44px; }
   .extra { min-height: 44px; padding: 0 14px; }
 
   .costbar { padding: 12px var(--page-x) calc(12px + max(var(--safe-bottom), 12px)); }

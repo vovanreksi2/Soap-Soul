@@ -1,4 +1,5 @@
 using SoapAndSoul.Domain.Catalog;
+using SoapAndSoul.Domain.Contracts;
 using SoapAndSoul.Domain.Text;
 
 namespace SoapAndSoul.Domain.Tests;
@@ -53,5 +54,18 @@ public class TextTests
         var justAfterMidnight = DateTimeOffset.Parse("2026-10-25T00:30:00+03:00");
 
         Assert.Equal("сьогодні", Formatting.DaysAgo(justAfterMidnight, DateTimeOffset.Parse("2026-10-25T12:00:00+02:00"), Kyiv));
+    }
+
+    [Fact]
+    public void Last_batch_is_told_in_the_line_words()
+    {
+        var now = DateTimeOffset.Parse("2026-03-10T12:00:00+02:00");
+        var soap = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "Мило", "", 100, 0, 1, null, [],
+            LastBatch: new RecipeBatchDto(Guid.NewGuid(), now.AddDays(-5), 6));
+        var perfume = soap with { Line = CosmeticLine.Perfume, LastBatch = new RecipeBatchDto(Guid.NewGuid(), now.AddDays(-1), 3) };
+
+        Assert.Equal("Варили 5 дн. тому · 6 шт", Formatting.LastBatch(soap, now, Kyiv));
+        Assert.Equal("Змішували вчора · 3 шт", Formatting.LastBatch(perfume, now, Kyiv));
+        Assert.Null(Formatting.LastBatch(soap with { LastBatch = null }, now, Kyiv));
     }
 }

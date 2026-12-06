@@ -187,13 +187,10 @@
 
     private async Task CreateAsync()
     {
-        if (_line is not { } line) return;
+        if (_line is not { } line || _creating) return;
         _creating = true;
-        var recipe = new RecipeDto(Guid.CreateVersion7(), line, "Новий рецепт", "", 0, 0, 1, null, []);
-        var result = await Catalog.SaveRecipeAsync(recipe);
-        _creating = false;
-        if (result is SaveResult<RecipeDto>.Saved) Nav.NavigateTo(Lines.RecipeUrl(line, recipe.Id) + "?new=true");
-        else Toasts.Show("Не вдалося створити рецепт", ToastKind.Error);
+        try { await Actions.CreateAsync(line); }
+        finally { _creating = false; }
     }
 
     private void OnCatalogChanged() => InvokeAsync(StateHasChanged);

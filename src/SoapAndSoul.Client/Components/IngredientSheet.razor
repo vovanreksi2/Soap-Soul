@@ -84,11 +84,11 @@
     <div class="field">
         <label>Наявність</label>
         <div class="seg units">
-            <button type="button" class="seg-btn @(_inStock ? "on" : "")" aria-pressed="@_inStock" @onclick="() => _inStock = true">
+            <button type="button" class="seg-btn @(_inStock ? "on" : "")" aria-pressed="@(_inStock ? "true" : "false")" @onclick="() => _inStock = true">
                 <i class="ph ph-package"></i>В наявності
             </button>
-            <button type="button" class="seg-btn @(_inStock ? "" : "on")" aria-pressed="@(!_inStock)" @onclick="() => _inStock = false">
-                <i class="ph ph-books"></i>Лише в довіднику
+            <button type="button" class="seg-btn @(_inStock ? "" : "on")" aria-pressed="@(_inStock ? "false" : "true")" @onclick="() => _inStock = false">
+                <i class="ph ph-minus-circle"></i>Немає
             </button>
         </div>
     </div>
@@ -97,13 +97,13 @@
 
     <div class="form-actions">
         <button type="button" class="btn btn-secondary" @onclick="OnClose">Скасувати</button>
-        <button type="button" class="btn btn-primary" disabled="@(!Build().Valid || _saving || _uploading)" @onclick="SubmitAsync">@(Existing is null ? "Додати" : "Оновити")</button>
+        <button type="button" class="btn btn-primary" disabled="@(!Build().Valid || _saving || _uploading)" @onclick="SubmitAsync">@(Existing is null ? "Додати" : "Зберегти")</button>
     </div>
 </Sheet>
 
 @if (_confirmDelete && Existing is not null)
 {
-    <ConfirmSheet Title="Видалити інгредієнт?" Message="@($"«{Existing.Name}» зникне з каталогу й з усіх рецептів.")"
+    <ConfirmSheet Title="Видалити інгредієнт?" Message="@DeleteMessage(Existing)"
                   OnConfirm="DeleteAsync" OnCancel="() => _confirmDelete = false" />
 }
 
@@ -185,6 +185,14 @@
             if (Category.Amortized && dto.UsesPerItem > 1) text += $" · у рецепт: {Formatting.Money(CostCalculator.UnitPrice(dto))}";
             return text;
         }
+    }
+
+    /// <summary>«Зникне з довідника і з 2 рецептів»: deleting also takes it out of every recipe, so say how many.</summary>
+    private string DeleteMessage(IngredientDto ingredient)
+    {
+        var used = Catalog.Recipes(Line).Count(r => r.Items.Any(i => i.IngredientId == ingredient.Id));
+        var recipes = used % 10 == 1 && used % 100 != 11 ? "рецепта" : "рецептів";
+        return used == 0 ? $"«{ingredient.Name}» зникне з довідника." : $"«{ingredient.Name}» зникне з довідника і з {used} {recipes}.";
     }
 
     private static string UnitIcon(MeasureUnit unit) => unit switch

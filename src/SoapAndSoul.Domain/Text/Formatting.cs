@@ -1,5 +1,6 @@
 using System.Globalization;
 using SoapAndSoul.Domain.Catalog;
+using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Domain.Text;
 
@@ -46,4 +47,9 @@ public static class Formatting
             _ => $"{days} дн. тому",
         };
     }
+
+    /// <summary>«Варили 5 дн. тому · 6 шт» (in the line's words), or null before the first batch.</summary>
+    public static string? LastBatch(RecipeDto recipe, DateTimeOffset now, TimeZoneInfo zone) => recipe.LastBatch is { } last
+        ? $"{Categories.Line(recipe.Line).Words.Past} {DaysAgo(last.BrewedAt, now, zone)} · {last.Pieces} шт"
+        : null;
 }

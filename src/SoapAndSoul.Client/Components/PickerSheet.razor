@@ -1,5 +1,5 @@
 @* Full-height sheet with the ingredients of one category: what the user has in stock, or the whole reference catalog.
-   Tap toggles; single-choice categories close after a pick. *@
+   Tap toggles; single-choice categories close after a pick. Stock is set in the ingredient form and by «Купити». *@
 <Sheet Variant="full" Label="@Category.Label" OnClose="OnClose">
     <div class="sheet-head">
         <div class="grabber"></div>
@@ -10,10 +10,10 @@
         </div>
         <div class="sheet-hint"><i class="ph ph-info"></i><span>@Category.Hint</span></div>
         <div class="seg pick-tabs" role="tablist">
-            <button type="button" role="tab" class="seg-btn @(_all ? "" : "on")" aria-selected="@(!_all)" @onclick="() => _all = false">
+            <button type="button" role="tab" class="seg-btn @(_all ? "" : "on")" aria-selected="@(_all ? "false" : "true")" @onclick="() => _all = false">
                 <i class="ph ph-package"></i>В наявності<span class="count">@InStock.Count()</span>
             </button>
-            <button type="button" role="tab" class="seg-btn @(_all ? "on" : "")" aria-selected="@_all" @onclick="() => _all = true">
+            <button type="button" role="tab" class="seg-btn @(_all ? "on" : "")" aria-selected="@(_all ? "true" : "false")" @onclick="() => _all = true">
                 <i class="ph ph-books"></i>Довідник<span class="count">@Options.Count</span>
             </button>
         </div>
@@ -36,18 +36,13 @@
         @* Catalog categories hold hundreds of items: render only the visible rows (64px + 6px gap). *@
         <Virtualize Items="Matches" Context="ing" ItemSize="70">
             @{ var selected = Selected.Contains(ing.Id); }
-            <div class="pick @(selected ? "on" : "")" role="checkbox" aria-checked="@selected" tabindex="0"
+            <div class="pick @(selected ? "on" : "")" role="checkbox" aria-checked="@(selected ? "true" : "false")" tabindex="0"
                  @onclick="() => Toggle.InvokeAsync(ing)">
                 <Thumb Photo="@ing.PhotoUrl" Icon="@Category.Icon" OnZoom="() => _viewing = ing" />
                 <div class="text">
                     <div class="name">@ing.Name</div>
                     <div class="price">@PriceText(ing)</div>
                 </div>
-                <button type="button" class="icon-btn stock @(ing.InStock ? "on" : "")" aria-pressed="@ing.InStock"
-                        aria-label="В наявності" title="@(ing.InStock ? "Є в наявності" : "Позначити як наявне")"
-                        @onclick="() => ToggleStock.InvokeAsync(ing)" @onclick:stopPropagation="true">
-                    <i class="ph ph-package"></i>
-                </button>
                 <button type="button" class="icon-btn edit" aria-label="Редагувати" @onclick="() => Edit.InvokeAsync(ing)" @onclick:stopPropagation="true">
                     <i class="ph ph-pencil-simple"></i>
                 </button>
@@ -68,7 +63,6 @@
     [Parameter, EditorRequired] public IReadOnlyList<IngredientDto> Options { get; set; } = [];
     [Parameter, EditorRequired] public IReadOnlySet<Guid> Selected { get; set; } = new HashSet<Guid>();
     [Parameter] public EventCallback<IngredientDto> Toggle { get; set; }
-    [Parameter] public EventCallback<IngredientDto> ToggleStock { get; set; }
     [Parameter] public EventCallback<IngredientDto> Edit { get; set; }
     [Parameter] public EventCallback Add { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
