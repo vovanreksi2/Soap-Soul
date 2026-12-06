@@ -38,6 +38,17 @@ public class HostTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains(recipes!, r => r.Name == "Лавандове мило");
         Assert.Contains(perfumes!, r => r.Name == "Нічний жасмин");
         Assert.All(recipes!, r => Assert.NotEmpty(r.Items));
+        // Each line has made recipes and one draft; creation times differ, so «Нещодавні» has no ties.
+        foreach (var line in new[] { recipes!, perfumes! })
+        {
+            Assert.Single(line, r => r.IsDraft);
+            Assert.Contains(line, r => r.LastBatch is not null);
+            Assert.Equal(line.Count, line.Select(r => r.CreatedAt).Distinct().Count());
+            Assert.All(line, r => Assert.True(r.LastBatch is null || r.LastBatch.BrewedAt > r.CreatedAt));
+        }
+        Assert.Equal(12, recipes!.Single(r => r.Name == "Лавандове мило").NextBatchSize());
+        var soapIngredients = await http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap");
+        Assert.False(soapIngredients!.Single(i => i.Name == "Крафт-коробка").InStock);
         // The database of this class's own factory is separate and stays empty.
         Assert.False(await factory.WithDbAsync(db => db.Recipes.AnyAsync(r => r.Name == "Лавандове мило")));
     }

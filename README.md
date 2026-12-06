@@ -43,8 +43,8 @@ assistant such as Claude can work with the same data as the app. Tools:
 |---|---|
 | `list_categories` | Categories of a line with their rules (units, required, single, capacity, amortized). |
 | `list_ingredients`, `create_ingredient`, `update_ingredient`, `delete_ingredient` | The ingredient catalog; results include the unit price. |
-| `list_recipes`, `get_recipe` | Recipes with cost per piece and per batch, item costs, missing required categories. |
-| `create_recipe`, `update_recipe`, `delete_recipe` | Recipe fields. |
+| `list_recipes`, `get_recipe` | Recipes with cost per piece and per batch, item costs, missing required categories, draft status and the last batch made. |
+| `create_recipe`, `update_recipe`, `delete_recipe` | Recipe fields. A new recipe is a draft until a batch is made in the app. |
 | `add_recipe_ingredient`, `set_recipe_ingredient_amount`, `remove_recipe_ingredient` | Composition, through the same selection rules as the app (one mold, base follows the mold, fragrances vs essential oils). |
 
 Connect Claude Code to a local instance:
@@ -66,7 +66,7 @@ On the recipe screen, the microphone button opens a sheet where the recipe can b
    engine is used. The text stays editable, and the keyboard's own dictation works too. The engine sits behind
    `ISpeechRecognizer`, so it can be replaced (e.g. Whisper in WebAssembly).
 2. **Text → draft on the server.** `POST /api/recipe-drafts` sends the text and the line's catalog to a language
-   model, which returns a structured draft: name, description, weight, time, batch, and ingredients matched to
+   model, which returns a structured draft: name, description, weight, time, and ingredients matched to
    catalog ids with the dictated amounts. The server keeps only ids from that catalog.
 3. **Review → apply on the client.** The user sees the draft, then `RecipeDraftApplier` (Domain) merges it through
    the selection rules; ml ↔ drops are converted. Dictation adds to the recipe, so it can be done in parts.
@@ -107,10 +107,12 @@ One-time Azure and GitHub setup: [docs/deploy/azure.md](docs/deploy/azure.md).
 | `SoapAndSoul.Data` | EF Core: entities, `SoapAndSoulDbContext`, SQLite migrations, supplier catalog, sample data. |
 | `SoapAndSoul.Data.SqlServer` | SQL Server (Azure SQL) setup and migrations, used in production. |
 | `SoapAndSoul.Api` | ASP.NET Core Minimal API (`/api/...`) and MCP server (`/mcp`); also serves the client. Photos go to local disk or Azure Blob Storage (`IImageStorage`); language models behind `ILlmClient`. |
-| `SoapAndSoul.Client` | Blazor WebAssembly PWA implementing the design in `docs/design/soap-and-soul-mobile-v2.html`. |
+| `SoapAndSoul.Client` | Blazor WebAssembly PWA implementing the design in `docs/design/` (v4 prototype with the agreed changes from the UX review). |
 | `tests/*` | xUnit: rules and calculations (Domain), API integration tests on an in-memory SQLite database (Api), Playwright browser tests of the main flows (UI; `HEADED=1` shows the browser). |
 
-Design reference: `docs/design/` (v2 prototype, Nocturne design system guide, design discussion).
+Design reference: `docs/design/` — `soap-and-soul-v4.html` (the target prototype), `v4-ux-review.md` (agreed changes to it),
+`soap-and-soul-mobile-v2.html` (earlier prototype), Nocturne design system guide, design discussion.
+The move to v4 is done in stages, described in [`docs/changes/v4-renewal.md`](docs/changes/v4-renewal.md).
 
 ## Domain rules
 
@@ -121,10 +123,25 @@ Design reference: `docs/design/` (v2 prototype, Nocturne design system guide, de
 - **Essential oils and fragrances** cannot be combined in soap: selecting one removes the other.
 - New ingredients are added with their default portion.
 - Required slots: soap — Mold, Base, Color, Extract, Packaging; perfume — Bottle, Base, Fragrance.
+- **Lines** (soap, perfume) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,
+  categories and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували»).
+- **Stock**: one flag per ingredient, set in the ingredient form («Наявність: В наявності | Немає») and by «Купити».
+  «Купити» lists out-of-stock ingredients that recipes use, across both lines; what only drafts use is listed
+  separately and does not count in the badge. Ticking «Куплено» puts it back in stock. On the recipe screen such an
+  item says «Немає в наявності».
+- **Recipe list**: «Нещодавні» (the newer of the last batch and the creation time) → «За назвою» → «Дешевші спершу».
+  Swipe a card for «Варіант» (a draft copy without the photo and batches) and «Видалити» (undo from the toast).
+- **Recipe screen**: «⋯» offers the same «Створити варіант» and «Видалити» (back to the list, undo from the toast).
+  The cost bar names the empty required slots («Не обрано: …»). A new recipe left untouched (still «Новий рецепт»,
+  nothing added) is discarded on leaving. Deleting an ingredient asks first and says how many recipes lose it.
 
 ## Architecture decisions
 
 - **A recipe is saved as a whole document** (`PUT /api/recipes/{id}`) with its full composition.
+- **Batches made are separate records** (`PUT /api/recipes/{id}/batches/{batchId}`, undo with `DELETE`): recording one
+  never changes the recipe's `Version`, and a retry with the same batch id records it once. A new recipe is a draft
+  until its first batch; the last batch's count is the next batch's default. A deleted recipe can be brought back
+  with `POST /api/recipes/{id}/restore`.
 - **Auto-save**: ~1 s after the last change, and immediately when leaving the screen or backgrounding the app.
 - **IDs are Guid v7, generated by the client.** Every record has a `Version` (optimistic concurrency; a conflict
   returns `409` with the current copy) and supports soft delete. This prepares the ground for offline mode.

@@ -41,8 +41,7 @@ public sealed class RecipeDraftBuilder(ILlmClient llm, IngredientService ingredi
 
         Recipe fields: fill only what the user actually said and leave the rest null. name and description
         stay in Ukrainian, cleaned of filler words; description holds preparation steps or notes, not the
-        ingredient list. weight is the weight of one piece, timeMinutes the preparation time, batchSize
-        the number of pieces made at once.
+        ingredient list. weight is the weight of one piece and timeMinutes the preparation time.
 
         notes: short remarks in Ukrainian about anything you could not interpret; an empty list otherwise.
         """;
@@ -93,7 +92,6 @@ public sealed class RecipeDraftBuilder(ILlmClient llm, IngredientService ingredi
             ("description", Nullable(Type("string"))),
             ("weight", Nullable(Type("number"))),
             ("timeMinutes", Nullable(Type("integer"))),
-            ("batchSize", Nullable(Type("integer"))),
             ("items", new JsonObject { ["type"] = "array", ["items"] = item }),
             ("notes", new JsonObject { ["type"] = "array", ["items"] = Type("string") }));
     }
@@ -124,7 +122,6 @@ public sealed class RecipeDraftBuilder(ILlmClient llm, IngredientService ingredi
             Clip(raw.Description, RecipeValidator.MaxDescriptionLength),
             raw.Weight is > 0 ? raw.Weight : null,
             raw.TimeMinutes is >= 0 ? raw.TimeMinutes : null,
-            raw.BatchSize is >= 1 ? raw.BatchSize : null,
             items,
             (raw.Notes ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToList());
     }
@@ -144,7 +141,7 @@ public sealed class RecipeDraftBuilder(ILlmClient llm, IngredientService ingredi
     }
 
     internal sealed record RawDraft(
-        string? Name, string? Description, decimal? Weight, int? TimeMinutes, int? BatchSize,
+        string? Name, string? Description, decimal? Weight, int? TimeMinutes,
         List<RawItem>? Items, List<string>? Notes);
 
     internal sealed record RawItem(string? SpokenName, string? IngredientId, string? Category, decimal? Amount, string? Unit);

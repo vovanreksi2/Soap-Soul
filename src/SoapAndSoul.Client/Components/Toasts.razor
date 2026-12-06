@@ -4,7 +4,13 @@
 <div class="toasts" aria-live="polite">
     @foreach (var t in Service.Toasts)
     {
-        <div class="toast @t.CssClass" @key="t.Id"><i class="ph @t.Icon"></i>@t.Text</div>
+        <div class="toast @t.CssClass" @key="t.Id">
+            <i class="ph @t.Icon"></i><span class="toast-text">@t.Text</span>
+            @if (t.Action is { } action)
+            {
+                <button type="button" class="btn btn-ghost toast-action" @onclick="() => Service.RunAsync(t)">@action.Label</button>
+            }
+        </div>
     }
 </div>
 

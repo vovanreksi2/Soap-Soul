@@ -10,6 +10,7 @@ namespace SoapAndSoul.Data;
 /// <summary>
 /// Sample recipes for a fresh development database. Soap recipes use the supplier catalog
 /// (<see cref="CatalogSeed"/>); the categories it lacks and the perfume line get sample ingredients.
+/// Each line has made recipes with batches, one draft, and the soap line one ingredient that ran out.
 /// </summary>
 public static class SeedData
 {
@@ -23,11 +24,11 @@ public static class SeedData
         var ids = new Dictionary<string, Guid>();
 
         void I(string key, CosmeticLine line, CategoryKey cat, string name, MeasureUnit unit, decimal typical,
-            decimal qty, decimal price, decimal? capacity = null, int uses = 1) =>
+            decimal qty, decimal price, decimal? capacity = null, int uses = 1, bool inStock = true) =>
             ingredients[key] = new Ingredient
             {
                 Id = Guid.CreateVersion7(), Line = line, Category = cat, Name = name, Unit = unit, TypicalAmount = typical,
-                PurchaseQuantity = qty, PurchasePrice = price, Capacity = capacity, UsesPerItem = uses,
+                PurchaseQuantity = qty, PurchasePrice = price, Capacity = capacity, UsesPerItem = uses, InStock = inStock,
                 CreatedAt = now, UpdatedAt = now, Version = Guid.NewGuid(),
             };
 
@@ -48,7 +49,7 @@ public static class SeedData
         I("e2", S, EssentialOil, "Апельсин солодкий", Drop, 14, 10, 120);
         I("e3", S, EssentialOil, "Евкаліпт", Drop, 10, 10, 140);
         I("t1", S, Tools, "Рукавички", Piece, 1, 100, 250);
-        I("o1", S, Packaging, "Крафт-коробка", Piece, 1, 50, 400);
+        I("o1", S, Packaging, "Крафт-коробка", Piece, 1, 50, 400, inStock: false);
         I("o2", S, Packaging, "Етикетка", Piece, 1, 100, 250);
         I("v1", P, Bottle, "Флакон-спрей 30 мл", Piece, 1, 1, 45, 30);
         I("v2", P, Bottle, "Роллер 10 мл", Piece, 1, 1, 22, 10);
@@ -59,16 +60,26 @@ public static class SeedData
         I("pf3", P, Fragrance, "Кедр атласький", Drop, 8, 10, 160);
         I("pf4", P, Fragrance, "Білий мускус", Drop, 15, 10, 200);
 
-        Recipe R(CosmeticLine line, string name, string desc, decimal weight, int time, params (string Key, decimal Amount)[] items)
+        DateTimeOffset DaysAgo(double days) => now.AddDays(-days);
+
+        // created: days ago. batches: (days ago, pieces); none makes a draft. Distinct times keep «Нещодавні» stable.
+        Recipe R(CosmeticLine line, string name, string desc, decimal weight, int time, double created, (double Days, int Pieces)[] batches,
+            params (string Key, decimal Amount)[] items)
         {
             var r = new Recipe
             {
                 Id = Guid.CreateVersion7(), Line = line, Name = name, Description = desc, Weight = weight, TimeMinutes = time,
-                BatchSize = 1, CreatedAt = now, UpdatedAt = now, Version = Guid.NewGuid(),
+                BatchSize = 6, IsDraft = batches.Length == 0,
+                CreatedAt = DaysAgo(created), UpdatedAt = DaysAgo(created), Version = Guid.NewGuid(),
             };
             r.Items = items.Select((x, i) => new RecipeItem
             {
                 RecipeId = r.Id, IngredientId = ids.TryGetValue(x.Key, out var id) ? id : ingredients[x.Key].Id, Amount = x.Amount, Position = i,
+            }).ToList();
+            r.Batches = batches.Select(b => new RecipeBatch
+            {
+                Id = Guid.CreateVersion7(), RecipeId = r.Id, Pieces = b.Pieces,
+                CreatedAt = DaysAgo(b.Days), UpdatedAt = DaysAgo(b.Days), Version = Guid.NewGuid(),
             }).ToList();
             return r;
         }
@@ -80,17 +91,17 @@ public static class SeedData
         db.Ingredients.AddRange(ingredients.Values);
         db.Recipes.AddRange(
             R(S, "Лавандове мило", "Ніжне біле мило з французькою лавандою та фіолетовими розводами.", 71, 40,
-                ("m1", 1), ("b1", 71), ("e1", 12), ("p1", 3), ("o1", 1)),
+                60, [(2, 12), (14, 8)], ("m1", 1), ("b1", 71), ("e1", 12), ("p1", 3), ("o1", 1)),
             R(S, "Кавовий брусок-скраб", "Скрабуюче мило з меленою кавою — для рук після кухні.", 84, 35,
-                ("m2", 1), ("b2", 84), ("f2", 15), ("o2", 1)),
+                59, [(5, 6), (26, 6)], ("m2", 1), ("b2", 84), ("f2", 15), ("o2", 1)),
             R(S, "Цитрусовий ранок", "Прозоре мило з апельсином і мідними іскрами.", 54, 30,
-                ("m3", 1), ("b2", 54), ("e2", 14), ("p2", 1)),
+                3, [], ("m3", 1), ("b2", 54), ("e2", 14), ("p2", 1)),
             R(S, "Ромашка для малюків", "Без запашки, на козячому молоці з екстрактом ромашки.", 84, 45,
-                ("m2", 1), ("b3", 84), ("x1", 3), ("o1", 1)),
+                58, [(20, 6)], ("m2", 1), ("b3", 84), ("x1", 3), ("o1", 1)),
             R(P, "Нічний жасмин", "Густий квітковий шлейф з мускусом.", 30, 20,
-                ("v1", 1), ("pb1", 30), ("pf1", 40), ("pf4", 15)),
+                60, [(9, 4)], ("v1", 1), ("pb1", 30), ("pf1", 40), ("pf4", 15)),
             R(P, "Бергамот і кедр", "Свіжий деревний роллер на жожобі.", 10, 15,
-                ("v2", 1), ("pb2", 10), ("pf2", 12), ("pf3", 8)));
+                4, [], ("v2", 1), ("pb2", 10), ("pf2", 12), ("pf3", 8)));
         await db.SaveChangesAsync(ct);
     }
 }

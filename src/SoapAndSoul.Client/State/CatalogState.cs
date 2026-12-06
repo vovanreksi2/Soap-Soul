@@ -1,6 +1,7 @@
 using SoapAndSoul.Client.Services;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
+using SoapAndSoul.Domain.Shopping;
 
 namespace SoapAndSoul.Client.State;
 
@@ -16,6 +17,9 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     private readonly Dictionary<CosmeticLine, LineData> _lines = Lines.All.ToDictionary(l => l, _ => new LineData());
 
+    /// <summary>Ingredients of every loaded line by id: costs and stock are looked up per row on every render.</summary>
+    private readonly Dictionary<Guid, IngredientDto> _ingredientsById = [];
+
     public event Action? Changed;
 
     public Task EnsureLoadedAsync(CosmeticLine line, bool force = false)
@@ -29,7 +33,9 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     {
         var i = ingredients.ListIngredientsAsync(line);
         var r = recipes.ListRecipesAsync(line);
+        foreach (var old in data.Ingredients) _ingredientsById.Remove(old.Id);
         data.Ingredients = [.. await i];
+        foreach (var ingredient in data.Ingredients) _ingredientsById[ingredient.Id] = ingredient;
         data.Recipes = [.. await r];
         Changed?.Invoke();
     }
@@ -37,17 +43,26 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     public IReadOnlyList<IngredientDto> Ingredients(CosmeticLine line) => _lines[line].Ingredients;
     public IReadOnlyList<RecipeDto> Recipes(CosmeticLine line) => _lines[line].Recipes;
 
-    public IngredientDto? Ingredient(Guid id) =>
-        _lines.Values.SelectMany(l => l.Ingredients).FirstOrDefault(i => i.Id == id);
+    public IngredientDto? Ingredient(Guid id) => _ingredientsById.GetValueOrDefault(id);
 
     public RecipeDto? Recipe(CosmeticLine line, Guid id) => _lines[line].Recipes.FirstOrDefault(r => r.Id == id);
 
     public Func<Guid, IngredientDto?> Lookup => Ingredient;
 
+    /// <summary>«Купити» over every line loaded so far (load the others with <see cref="EnsureLoadedAsync"/>).</summary>
+    /// <param name="keepListed">Ingredients to list even if they are back in stock (ticked in the open sheet).</param>
+    public ShoppingList Shopping(IReadOnlySet<Guid>? keepListed = null) => ShoppingList.Build(
+        _ingredientsById.Values.Select(i => keepListed?.Contains(i.Id) == true ? i with { InStock = false } : i),
+        [.. _lines.Values.SelectMany(l => l.Recipes)]);
+
     public async Task<SaveResult<IngredientDto>> SaveIngredientAsync(IngredientDto dto)
     {
         var result = await ingredients.SaveIngredientAsync(dto);
-        if (Returned(result) is { } saved) Replace(_lines[dto.Line].Ingredients, saved, i => i.Id);
+        if (Returned(result) is { } saved)
+        {
+            _ingredientsById[saved.Id] = saved;
+            Replace(_lines[dto.Line].Ingredients, saved, i => i.Id);
+        }
         return result;
     }
 
@@ -57,8 +72,33 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         await ingredients.DeleteIngredientAsync(dto.Id);
         var data = _lines[dto.Line];
         data.Ingredients.RemoveAll(i => i.Id == dto.Id);
+        _ingredientsById.Remove(dto.Id);
         data.Recipes = [.. await recipes.ListRecipesAsync(dto.Line)];
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Sets the stock flag. If the ingredient was changed elsewhere meanwhile, sets it on that copy instead, once.
+    /// </summary>
+    /// <returns>False when it could not be saved.</returns>
+    public async Task<bool> SetInStockAsync(IngredientDto ingredient, bool inStock)
+    {
+        var current = Ingredient(ingredient.Id) ?? ingredient;
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            switch (await SaveIngredientAsync(current with { InStock = inStock }))
+            {
+                case SaveResult<IngredientDto>.Saved:
+                    return true;
+                case SaveResult<IngredientDto>.Conflict conflict:
+                    if (conflict.Current.InStock == inStock) return true;
+                    current = conflict.Current;
+                    break;
+                default:
+                    return false;
+            }
+        }
+        return false;
     }
 
     public async Task<SaveResult<RecipeDto>> SaveRecipeAsync(RecipeDto dto)
@@ -78,6 +118,15 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         await recipes.DeleteRecipeAsync(dto.Id);
         _lines[dto.Line].Recipes.RemoveAll(r => r.Id == dto.Id);
         Changed?.Invoke();
+    }
+
+    /// <summary>Undoes a delete.</summary>
+    /// <returns>Null when the server no longer knows the recipe.</returns>
+    public async Task<RecipeDto?> RestoreRecipeAsync(RecipeDto dto)
+    {
+        var restored = await recipes.RestoreRecipeAsync(dto.Id);
+        if (restored is not null) Replace(_lines[dto.Line].Recipes, restored, r => r.Id);
+        return restored;
     }
 
     /// <summary>The server's copy after a save: the saved value, or the current one on a conflict.</summary>

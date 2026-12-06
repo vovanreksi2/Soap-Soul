@@ -1,5 +1,6 @@
 using System.Globalization;
 using SoapAndSoul.Domain.Catalog;
+using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Domain.Text;
 
@@ -34,4 +35,21 @@ public static class Formatting
         if (value < 1000) return Number(value) + " " + unit.Label();
         return Number(value / 1000) + (unit == MeasureUnit.Gram ? " кг" : " л");
     }
+
+    /// <summary>«сьогодні», «вчора», «5 дн. тому», by calendar days in <paramref name="zone"/> (daylight saving included).</summary>
+    public static string DaysAgo(DateTimeOffset at, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var days = (TimeZoneInfo.ConvertTime(now, zone).Date - TimeZoneInfo.ConvertTime(at, zone).Date).Days;
+        return days switch
+        {
+            <= 0 => "сьогодні",
+            1 => "вчора",
+            _ => $"{days} дн. тому",
+        };
+    }
+
+    /// <summary>«Варили 5 дн. тому · 6 шт» (in the line's words), or null before the first batch.</summary>
+    public static string? LastBatch(RecipeDto recipe, DateTimeOffset now, TimeZoneInfo zone) => recipe.LastBatch is { } last
+        ? $"{Categories.Line(recipe.Line).Words.Past} {DaysAgo(last.BrewedAt, now, zone)} · {last.Pieces} шт"
+        : null;
 }

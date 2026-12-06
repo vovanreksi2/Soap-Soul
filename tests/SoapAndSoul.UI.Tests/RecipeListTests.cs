@@ -42,8 +42,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await OpenAsync("/soap");
 
         // 110 г × 0,40 грн + 200 грн / 100 використань
-        await Expect(Row(recipe.Name).Locator(".row-cost b")).ToHaveTextAsync("46 грн");
-        await Expect(Row(recipe.Name).Locator(".row-meta")).ToContainTextAsync("2 комп.");
+        await Expect(Row(recipe.Name).Locator(".row-cost")).ToHaveTextAsync("46 грн / шт");
     }
 
     [Fact]
@@ -70,7 +69,6 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
 
         await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+\\?new=true$"));
-        await Expect(Toast("Рецепт створено")).ToBeVisibleAsync();
         var title = Page.GetByLabel("Назва рецепта");
         await Expect(title).ToBeFocusedAsync();
         await title.FillAsync(name);
@@ -86,32 +84,145 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Duplicate_adds_a_copy_to_the_list()
+    public async Task Variant_is_a_draft_copy_that_opens_with_its_name_selected()
     {
-        var recipe = await Api.SaveAsync(Recipe(Unique("Оригінал")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Оригінал")) with { PhotoUrl = "/icon-192.png" });
+        await RecordBatchAsync(recipe.Id, 6);
         await OpenAsync("/soap");
 
-        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Дублювати" }).ClickAsync();
+        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Варіант" }).ClickAsync();
 
-        await Expect(Toast("Рецепт продубльовано")).ToBeVisibleAsync();
-        await Expect(Row(recipe.Name + " (копія)")).ToBeVisibleAsync();
-        var list = await Api.GetFromJsonAsync<List<RecipeDto>>("/api/recipes?line=Soap");
-        Assert.Contains(list!, r => r.Name == recipe.Name + " (копія)");
+        await Expect(Toast("Створено варіант")).ToBeVisibleAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+\\?new=true$"));
+        var title = Page.GetByLabel("Назва рецепта");
+        await Expect(title).ToBeFocusedAsync();
+        await Expect(title).ToHaveValueAsync(recipe.Name + " — варіант");
+        var variant = await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{new Uri(Page.Url).Segments[^1]}");
+        Assert.True(variant!.IsDraft);
+        Assert.Null(variant.PhotoUrl);
+        Assert.Null(variant.LastBatch);
+        Assert.Equal(6, variant.BatchSize);
     }
 
     [Fact]
-    public async Task Delete_from_the_list_asks_first_and_removes_the_recipe()
+    public async Task Delete_can_be_undone_from_the_toast()
     {
         var recipe = await Api.SaveAsync(Recipe(Unique("Зайве")));
         await OpenAsync("/soap");
 
         await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Видалити" }).ClickAsync();
-        var confirm = Dialog("Видалити рецепт?");
-        await Expect(confirm).ToContainTextAsync(recipe.Name);
-        await confirm.GetByRole(AriaRole.Button, new() { Name = "Видалити" }).ClickAsync();
 
-        await Expect(Toast("Рецепт видалено")).ToBeVisibleAsync();
         await Expect(Row(recipe.Name)).ToHaveCountAsync(0);
+        var toast = Toast($"„{recipe.Name}“ видалено");
+        await Expect(toast).ToBeVisibleAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await Api.GetAsync($"/api/recipes/{recipe.Id}")).StatusCode);
+
+        await toast.GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await Expect(Row(recipe.Name)).ToBeVisibleAsync();
+        Assert.Equal(HttpStatusCode.OK, (await Api.GetAsync($"/api/recipes/{recipe.Id}")).StatusCode);
     }
+
+    [Fact]
+    public async Task Card_shows_the_draft_tag_the_last_batch_and_what_is_missing()
+    {
+        var mica = await Api.SaveAsync(Pigment(Unique("Слюда")) with { InStock = false });
+        var draft = await Api.SaveAsync(Recipe(Unique("Спроба"), new RecipeItemDto(mica.Id, 1)));
+        var made = await Api.SaveAsync(Recipe(Unique("Зварене")));
+        await RecordBatchAsync(made.Id, 8);
+
+        await OpenAsync("/soap");
+
+        await Expect(Row(draft.Name).Locator(".tag-draft")).ToHaveTextAsync("Чернетка");
+        await Expect(Row(draft.Name).Locator(".row-meta .warn")).ToHaveTextAsync($"Немає: {mica.Name}");
+        await Expect(Row(made.Name).Locator(".tag-draft")).ToHaveCountAsync(0);
+        await Expect(Row(made.Name).Locator(".row-desc")).ToHaveTextAsync("Варили сьогодні · 8 шт");
+    }
+
+    [Fact]
+    public async Task Recent_sort_puts_the_last_made_recipe_first_then_cycles()
+    {
+        var suffix = Unique("");
+        var older = await Api.SaveAsync(Recipe("Я давнє" + suffix));
+        var newer = await Api.SaveAsync(Recipe("А нове" + suffix));
+        await OpenAsync("/soap");
+        var names = Page.Locator(".swipe .row-name");
+
+        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync("Нещодавні");
+        await Expect(names.Filter(new() { HasText = suffix }).First).ToHaveTextAsync(newer.Name);
+
+        await RecordBatchAsync(older.Id, 6);
+        await OpenAsync("/soap");
+        await Expect(names.Filter(new() { HasText = suffix }).First).ToHaveTextAsync(older.Name);
+
+        await Page.Locator(".chip.sort").ClickAsync();
+        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync("За назвою");
+        await Expect(names.Filter(new() { HasText = suffix }).First).ToHaveTextAsync(newer.Name);
+        await Page.Locator(".chip.sort").ClickAsync();
+        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync("Дешевші спершу");
+        await Page.Locator(".chip.sort").ClickAsync();
+        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync("Нещодавні");
+    }
+
+    [Fact]
+    public async Task Shopping_list_puts_a_bought_ingredient_back_in_stock()
+    {
+        var box = await Api.SaveAsync(Pigment(Unique("Коробка")) with { InStock = false });
+        var perfumeOil = await Api.SaveAsync(Fragrance(CosmeticLine.Perfume, Unique("Олія")) with { InStock = false });
+        var soap = await Api.SaveAsync(Recipe(Unique("Мило з коробкою"), new RecipeItemDto(box.Id, 1)));
+        var perfume = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Парфум з олією"), new RecipeItemDto(perfumeOil.Id, 10)));
+        await RecordBatchAsync(soap.Id, 6);
+        await OpenAsync("/soap");
+
+        await Expect(Page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Купити: \\d+$") })).ToBeVisibleAsync();
+        await Page.Locator(".shop-btn").ClickAsync();
+        var sheet = Dialog("Купити");
+        var boxRow = sheet.GetByRole(AriaRole.Checkbox, new() { Name = box.Name });
+        await Expect(boxRow).ToContainTextAsync(soap.Name);
+        // The perfume line is loaded in the background, so its draft shows up too.
+        await Expect(sheet.GetByRole(AriaRole.Checkbox, new() { Name = perfumeOil.Name })).ToContainTextAsync(perfume.Name);
+
+        await boxRow.ClickAsync();
+
+        await Expect(boxRow).ToHaveAttributeAsync("aria-checked", "true");
+        var soapIngredients = await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap");
+        Assert.True(soapIngredients!.Single(i => i.Id == box.Id).InStock);
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+        await Page.Locator(".shop-btn").ClickAsync();
+        await Expect(Dialog("Купити").GetByRole(AriaRole.Checkbox, new() { Name = box.Name })).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData(390)]
+    [InlineData(360)]
+    [InlineData(320)]
+    public async Task Phone_header_fits_the_title_the_shopping_button_and_both_lines(int width)
+    {
+        await Page.SetViewportSizeAsync(width, 780);
+        await OpenAsync("/soap");
+
+        var head = Page.Locator(".list-head");
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Парфуми" })).ToBeVisibleAsync();
+        var size = await head.EvaluateAsync<int[]>("e => [e.scrollWidth, e.clientWidth]");
+        Assert.True(size[0] <= size[1], $"The header overflows at {width}px: {size[0]} > {size[1]}.");
+    }
+
+    [Fact]
+    public async Task Undo_still_works_after_opening_another_recipe()
+    {
+        var gone = await Api.SaveAsync(Recipe(Unique("Повернеться")));
+        var other = await Api.SaveAsync(Recipe(Unique("Інший")));
+        await OpenAsync("/soap");
+
+        await Row(gone.Name).GetByRole(AriaRole.Button, new() { Name = "Видалити" }).ClickAsync();
+        await Row(other.Name).Locator(".card-main").ClickAsync();
+        await Expect(Page.Locator(".title-btn")).ToHaveTextAsync(other.Name);
+        await Toast($"„{gone.Name}“ видалено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+        await Expect(Row(gone.Name)).ToBeVisibleAsync();
+    }
+
+    private async Task RecordBatchAsync(Guid recipeId, int pieces) =>
+        (await Api.PutAsJsonAsync($"/api/recipes/{recipeId}/batches/{Guid.CreateVersion7()}", new BatchRequest(pieces))).EnsureSuccessStatusCode();
 }

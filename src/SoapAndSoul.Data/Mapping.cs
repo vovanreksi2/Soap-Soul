@@ -24,12 +24,24 @@ public static class Mapping
         e.InStock = d.InStock;
     }
 
-    public static RecipeDto ToDto(this Recipe e) => new(
-        e.Id, e.Line, e.Name, e.Description, e.Weight, e.TimeMinutes, e.BatchSize, e.PhotoUrl,
-        e.Items.OrderBy(i => i.Position).Select(i => new RecipeItemDto(i.IngredientId, i.Amount)).ToList(),
-        e.Version, e.UpdatedAt);
+    /// <summary>Needs <see cref="Recipe.Items"/> and <see cref="Recipe.Batches"/> loaded.</summary>
+    public static RecipeDto ToDto(this Recipe e)
+    {
+        // Deleted batches are skipped here too, in case a caller loaded them with IgnoreQueryFilters.
+        // Picked in memory because SQLite cannot order by DateTimeOffset.
+        var last = e.Batches.Where(b => !b.IsDeleted).MaxBy(b => b.CreatedAt);
+        return new(
+            e.Id, e.Line, e.Name, e.Description, e.Weight, e.TimeMinutes, e.BatchSize, e.PhotoUrl,
+            e.Items.OrderBy(i => i.Position).Select(i => new RecipeItemDto(i.IngredientId, i.Amount)).ToList(),
+            e.Version, e.UpdatedAt, e.CreatedAt,
+            IsDraft: e.IsDraft && last is null,
+            LastBatch: last is null ? null : new RecipeBatchDto(last.Id, last.CreatedAt, last.Pieces));
+    }
 
-    /// <summary>Copies scalar fields and replaces the composition with the document's items.</summary>
+    /// <summary>
+    /// Copies the fields the user edits and replaces the composition with the document's items.
+    /// Server-owned fields (draft flag, batches, timestamps) are never taken from the document.
+    /// </summary>
     public static void Apply(this Recipe e, RecipeDto d)
     {
         e.Name = d.Name.Trim();

@@ -79,3 +79,14 @@ public static class RecipeValidator
         return e;
     }
 }
+
+public static class BatchValidator
+{
+    public static ValidationErrors Validate(BatchRequest b)
+    {
+        var e = new ValidationErrors();
+        if (b.Pieces is < BatchRequest.MinPieces or > BatchRequest.MaxPieces)
+            e.Add(nameof(b.Pieces), $"Кількість — від {BatchRequest.MinPieces} до {BatchRequest.MaxPieces} шт.");
+        return e;
+    }
+}

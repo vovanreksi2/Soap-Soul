@@ -55,7 +55,6 @@ public static class RecipeDraftApplier
             Description = MergeDescription(recipe.Description, draft.Description),
             Weight = weight,
             TimeMinutes = draft.TimeMinutes is >= 0 and var t ? t : recipe.TimeMinutes,
-            BatchSize = draft.BatchSize is >= 1 and var b ? b : recipe.BatchSize,
             Items = items,
         };
         return new DraftApplication(updated, notices, unmatched);

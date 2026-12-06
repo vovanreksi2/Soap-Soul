@@ -20,26 +20,6 @@ internal static class Database
         builder.Services.AddDbContext<SoapAndSoulDbContext>(o => configure(o));
     }
 
-    /// <summary>
-    /// Copies the database named by <c>Database:ImportFrom</c> (a connection string for the same provider) into
-    /// the app's database if that is still empty. Runs after migrations and before any seeding.
-    /// </summary>
-    public static async Task ImportIfConfiguredAsync(this WebApplication app, SoapAndSoulDbContext target)
-    {
-        if (app.Configuration["Database:ImportFrom"] is not { Length: > 0 } sourceConnectionString) return;
-
-        var options = new DbContextOptionsBuilder<SoapAndSoulDbContext>();
-        Options(app.Configuration, app.Environment.ContentRootPath, sourceConnectionString)(options);
-        await using var source = new SoapAndSoulDbContext(options.Options);
-
-        var result = await DatabaseImport.CopyIfEmptyAsync(source, target);
-        if (result is null)
-            app.Logger.LogInformation("Database import skipped: the database already has data.");
-        else
-            app.Logger.LogInformation("Database import: copied {Ingredients} ingredients and {Recipes} recipes.",
-                result.Ingredients, result.Recipes);
-    }
-
     private static Action<DbContextOptionsBuilder> Options(IConfiguration configuration, string contentRoot, string connectionString)
     {
         switch (configuration.GetValue("Database:Provider", DatabaseProvider.Sqlite))

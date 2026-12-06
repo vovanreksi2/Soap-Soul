@@ -24,9 +24,6 @@ public sealed class RecipeEditor(RecipeDto recipe, CatalogState catalog, ToastSe
     public SaveStatus Status { get; private set; } = SaveStatus.Saved;
     public string? StatusMessage { get; private set; }
 
-    /// <summary>True once anything was saved; the list shows "Рецепт оновлено" on return.</summary>
-    public bool SavedAnything { get; private set; }
-
     public bool IsDirty => _changeSeq != _savedSeq;
 
     public CosmeticLine Line => Draft.Line;
@@ -84,9 +81,8 @@ public sealed class RecipeEditor(RecipeDto recipe, CatalogState catalog, ToastSe
         {
             case SaveResult<RecipeDto>.Saved { Value: var saved }:
                 _savedSeq = seq;
-                SavedAnything = true;
-                // Keep edits made while the request was in flight; take the new version token.
-                Draft = ReferenceEquals(Draft, snapshot) ? saved : Draft with { Version = saved.Version, UpdatedAt = saved.UpdatedAt };
+                // Keep edits made while the request was in flight; take what only the server sets.
+                Draft = ReferenceEquals(Draft, snapshot) ? saved : WithServerFields(Draft, saved);
                 SetStatus(IsDirty ? SaveStatus.Pending : SaveStatus.Saved);
                 break;
             case SaveResult<RecipeDto>.Conflict { Current: var current }:
@@ -108,6 +104,19 @@ public sealed class RecipeEditor(RecipeDto recipe, CatalogState catalog, ToastSe
                 break;
         }
     }
+
+    /// <summary>
+    /// Takes what the server owns (version, draft status, last batch) from <paramref name="server"/> and keeps the
+    /// edits of <paramref name="local"/>.
+    /// </summary>
+    private static RecipeDto WithServerFields(RecipeDto local, RecipeDto server) => local with
+    {
+        Version = server.Version,
+        UpdatedAt = server.UpdatedAt,
+        CreatedAt = server.CreatedAt,
+        IsDraft = server.IsDraft,
+        LastBatch = server.LastBatch,
+    };
 
     /// <summary>Takes the server's copy after a change made elsewhere (e.g. an ingredient was deleted).</summary>
     public void ReplaceFromServer(RecipeDto current)

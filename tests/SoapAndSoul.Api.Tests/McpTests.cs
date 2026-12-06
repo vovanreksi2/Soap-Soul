@@ -1,7 +1,9 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Api.Tests;
 
@@ -66,6 +68,43 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(110, baseItem.GetProperty("amount").GetDecimal());
         Assert.Equal(46, view.GetProperty("costPerPiece").GetDecimal()); // 110 г × 0,40 + 200 / 100
         Assert.Contains("Колір", view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
+    }
+
+    [Fact]
+    public async Task Recipe_views_show_drafts_and_the_last_batch()
+    {
+        await using var mcp = await ConnectAsync();
+        var oil = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Soap", ["category"] = "EssentialOil", ["name"] = "Олія MCP партія", ["purchasePrice"] = 200, ["purchaseQuantity"] = 10, ["typicalAmount"] = 10,
+        });
+        var recipe = await Call(mcp, "create_recipe", new() { ["line"] = "Soap", ["name"] = "Партія MCP", ["batchSize"] = 3 });
+        var id = recipe.GetProperty("id").GetString()!;
+        Assert.True(recipe.GetProperty("isDraft").GetBoolean());
+        Assert.Equal(3, recipe.GetProperty("batchSize").GetInt32());
+        await Call(mcp, "add_recipe_ingredient", new() { ["recipeId"] = id, ["ingredientId"] = oil.GetProperty("id").GetString(), ["amount"] = 10 });
+
+        var res = await factory.CreateClient().PutAsJsonAsync($"/api/recipes/{id}/batches/{Guid.CreateVersion7()}", new BatchRequest(5));
+        res.EnsureSuccessStatusCode();
+        var view = await Call(mcp, "get_recipe", new() { ["id"] = id });
+
+        Assert.False(view.GetProperty("isDraft").GetBoolean());
+        Assert.Equal(5, view.GetProperty("lastBatchPieces").GetInt32());
+        Assert.Equal(5, view.GetProperty("batchSize").GetInt32());
+        Assert.Equal(view.GetProperty("costPerPiece").GetDecimal() * 5, view.GetProperty("costPerBatch").GetDecimal());
+        var summary = (await Call(mcp, "list_recipes", new() { ["line"] = "Soap", ["search"] = "Партія MCP" })).EnumerateArray().Single();
+        Assert.False(summary.GetProperty("isDraft").GetBoolean());
+        Assert.Equal(JsonValueKind.String, summary.GetProperty("lastBrewedAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task Update_recipe_no_longer_takes_a_batch_size()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var tool = (await mcp.ListToolsAsync()).Single(t => t.Name == "update_recipe");
+
+        Assert.False(tool.JsonSchema.GetProperty("properties").TryGetProperty("batchSize", out _));
     }
 
     [Fact]

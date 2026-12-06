@@ -2,7 +2,8 @@ using SoapAndSoul.Domain.Catalog;
 
 namespace SoapAndSoul.Client.State;
 
-public enum RecipeSort { Name, Cheapest, Priciest }
+/// <summary>«Нещодавні» → «За назвою» → «Дешевші спершу».</summary>
+public enum RecipeSort { Recent, Name, Cheapest }
 
 /// <summary>Search, sort and filter of the recipe list, kept per line while the app is open.</summary>
 public sealed class ListState
@@ -10,7 +11,7 @@ public sealed class ListState
     public sealed class Filters
     {
         public string Query { get; set; } = "";
-        public RecipeSort Sort { get; set; } = RecipeSort.Name;
+        public RecipeSort Sort { get; set; } = RecipeSort.Recent;
         public Guid? IngredientId { get; set; }
     }
 

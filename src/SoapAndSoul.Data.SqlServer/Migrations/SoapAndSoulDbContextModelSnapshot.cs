@@ -17,7 +17,7 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -114,6 +114,9 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsDraft")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Line")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -149,6 +152,38 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
                     b.ToTable("Recipes");
                 });
 
+            modelBuilder.Entity("SoapAndSoul.Data.Entities.RecipeBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Pieces")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("RecipeBatches");
+                });
+
             modelBuilder.Entity("SoapAndSoul.Data.Entities.RecipeItem", b =>
                 {
                     b.Property<Guid>("RecipeId")
@@ -169,6 +204,15 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
                     b.HasIndex("IngredientId");
 
                     b.ToTable("RecipeItems");
+                });
+
+            modelBuilder.Entity("SoapAndSoul.Data.Entities.RecipeBatch", b =>
+                {
+                    b.HasOne("SoapAndSoul.Data.Entities.Recipe", null)
+                        .WithMany("Batches")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SoapAndSoul.Data.Entities.RecipeItem", b =>
@@ -192,6 +236,8 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
 
             modelBuilder.Entity("SoapAndSoul.Data.Entities.Recipe", b =>
                 {
+                    b.Navigation("Batches");
+
                     b.Navigation("Items");
                 });
 #pragma warning restore 612, 618

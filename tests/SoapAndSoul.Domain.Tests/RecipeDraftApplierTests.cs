@@ -10,7 +10,7 @@ public class RecipeDraftApplierTests
     private static RecipeDto Recipe(params RecipeItemDto[] items) =>
         new(Guid.NewGuid(), CosmeticLine.Soap, "Без назви", "", 0, 0, 1, null, items);
 
-    private static RecipeDraftDto Draft(params RecipeDraftItemDto[] items) => new(null, null, null, null, null, items, []);
+    private static RecipeDraftDto Draft(params RecipeDraftItemDto[] items) => new(null, null, null, null, items, []);
 
     private static RecipeDraftItemDto Item(IngredientDto? ing, decimal? amount = null, MeasureUnit? unit = null, string spoken = "щось") =>
         new(spoken, ing?.Id, ing?.Category, amount, unit);
@@ -75,7 +75,7 @@ public class RecipeDraftApplierTests
     public void Only_dictated_fields_change_and_description_is_appended()
     {
         var recipe = Recipe() with { Name = "Лаванда", Description = "Крок 1.", TimeMinutes = 30, BatchSize = 2 };
-        var draft = new RecipeDraftDto(null, "Крок 2.", null, 45, null, [], []);
+        var draft = new RecipeDraftDto(null, "Крок 2.", null, 45, [], []);
 
         var result = RecipeDraftApplier.Apply(recipe, draft, Lookup()).Recipe;
 

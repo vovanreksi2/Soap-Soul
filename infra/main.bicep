@@ -82,21 +82,6 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
   }
 }
 
-// The previous Basic-tier database, kept unchanged until the move to the free one is confirmed: it is the import
-// source (Database__ImportFrom) and the rollback. Remove it, the setting and DatabaseImport together.
-resource sqlLegacyDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
-  parent: sqlServer
-  name: name
-  location: location
-  sku: {
-    name: 'Basic'
-    tier: 'Basic'
-  }
-  properties: {
-    requestedBackupStorageRedundancy: 'Local'
-  }
-}
-
 func sqlConnectionString(server string, database string, identityClientId string) string =>
   'Server=tcp:${server},1433;Database=${database};Authentication=Active Directory Managed Identity;User Id=${identityClientId};Encrypt=True;Connect Timeout=60'
 
@@ -226,10 +211,6 @@ resource webApp 'Microsoft.Web/sites@2024-04-01' = {
         {
           name: 'ConnectionStrings__Default'
           value: sqlConnectionString(sqlServer.properties.fullyQualifiedDomainName, sqlDatabase.name, identity.properties.clientId)
-        }
-        {
-          name: 'Database__ImportFrom'
-          value: sqlConnectionString(sqlServer.properties.fullyQualifiedDomainName, sqlLegacyDatabase.name, identity.properties.clientId)
         }
         { name: 'Images__Provider', value: 'AzureBlob' }
         { name: 'Images__BlobServiceUri', value: storage.properties.primaryEndpoints.blob }

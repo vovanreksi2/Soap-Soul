@@ -6,6 +6,7 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject IRecipeDraftService Drafts
+@inject RecipeActions Actions
 
 <PageTitle>@(_editor?.Draft.Name ?? "Рецепт") · Soap &amp; Soul</PageTitle>
 
@@ -26,7 +27,7 @@
                 {
                     <button type="button" class="btn btn-icon btn-secondary voice-btn" aria-label="Продиктувати" @onclick="OpenVoice"><i class="ph ph-microphone"></i></button>
                 }
-                <button type="button" class="btn btn-icon btn-secondary trash" aria-label="Видалити рецепт" @onclick="() => _confirmDelete = true"><i class="ph ph-trash"></i></button>
+                <button type="button" class="btn btn-icon btn-secondary more" aria-label="Дії з рецептом" @onclick="OpenMenu"><i class="ph ph-dots-three"></i></button>
             </div>
         }
     </div>
@@ -49,8 +50,9 @@
         var capUnit = Categories.CapacityUnit(line);
         var slots = BuildSlots(line, r);
         var required = slots.Where(s => s.Category.Required).ToList();
-        var requiredDone = required.Count(s => s.Filled);
+        var missing = Categories.MissingRequired(r, Catalog.Lookup);
         var cost = CostCalculator.RecipeCost(r, Catalog.Lookup);
+        var lastBatch = Formatting.LastBatch(r, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
 
         <div class="scroll recipe-scroll noscroll">
             <div class="recipe-layout">
@@ -81,6 +83,13 @@
                                 <button type="button" class="title-btn" @onclick="() => StartEdit(Field.Title)">
                                     <span>@(string.IsNullOrWhiteSpace(r.Name) ? "Без назви" : r.Name)</span><i class="ph ph-pencil-simple"></i>
                                 </button>
+                            }
+                            @if (r.IsDraft || lastBatch is not null)
+                            {
+                                <div class="recipe-status">
+                                    @if (r.IsDraft) { <span class="tag-draft">Чернетка</span> }
+                                    @if (lastBatch is not null) { <span class="last-batch"><i class="ph ph-clock-counter-clockwise"></i>@lastBatch</span> }
+                                </div>
                             }
                             <div class="metrics">
                                 <div class="metric @(_editing == Field.Weight ? "on" : "")" @onclick="() => StartEdit(Field.Weight)">
@@ -121,7 +130,7 @@
                     <div class="section-head">
                         <h4>Склад</h4>
                         <div class="req">
-                            <span>@(requiredDone == required.Count ? "Усе обов’язкове є" : $"Обов’язкові {requiredDone}/{required.Count}")</span>
+                            <span>@(missing.Count == 0 ? "Усе обов’язкове є" : $"Обов’язкові {required.Count - missing.Count}/{required.Count}")</span>
                             <div class="req-dots">@foreach (var s in required) {<span class="@(s.Filled ? "on" : "")"></span>}</div>
                         </div>
                     </div>
@@ -150,7 +159,8 @@
                                             <div class="text">
                                                 <div class="item-name">@ing.Name</div>
                                                 <div class="item-caption">
-                                                    @cat.Label · @Formatting.Money(CostCalculator.ItemCost(ing, amount))
+                                                    <span>@cat.Label · @Formatting.Money(CostCalculator.ItemCost(ing, amount))</span>
+                                                    @if (!ing.InStock) { <span class="warn">· Немає в наявності</span> }
                                                     @if (cat.Single) { <i class="ph ph-arrows-clockwise" aria-label="Замінити"></i> }
                                                 </div>
                                             </div>
@@ -200,6 +210,10 @@
             <div class="cost">
                 <small>Собівартість · 1 шт</small>
                 <b>@Formatting.Money(cost)</b>
+                @if (missing.Count > 0)
+                {
+                    <div class="missing">Не обрано: @string.Join(", ", missing.Select(c => c.Label.ToLowerInvariant()))</div>
+                }
             </div>
             <div class="batch">
                 <Stepper Value="r.BatchSize" Min="1" Unit="шт" Label="Партія, шт"
@@ -215,7 +229,7 @@
     <PickerSheet Category="pickerCat"
                  Options="Catalog.Ingredients(line).Where(i => i.Category == pickerCat.Key).ToList()"
                  Selected="_editor.Draft.Items.Select(i => i.IngredientId).ToHashSet()"
-                 Toggle="ToggleAsync" ToggleStock="ToggleStockAsync" Edit="ing => _form = (pickerCat, ing)" Add="() => _form = (pickerCat, null)"
+                 Toggle="ToggleAsync" Edit="ing => _form = (pickerCat, ing)" Add="() => _form = (pickerCat, null)"
                  OnClose="() => _picker = null" />
 }
 
@@ -235,10 +249,17 @@
     <VoiceSheet Line="line" OnApply="ApplyDraft" OnClose="() => _voice = false" />
 }
 
-@if (_confirmDelete && _editor is not null)
+@if (_menu && _editor is not null)
 {
-    <ConfirmSheet Title="Видалити рецепт?" Message="@($"«{_editor.Draft.Name}» зникне зі списку.")"
-                  OnConfirm="DeleteRecipeAsync" OnCancel="() => _confirmDelete = false" />
+    <Sheet Variant="form" Class="confirm menu" Top="true" Label="Дії з рецептом" OnClose="() => _menu = false">
+        <div class="grabber"></div>
+        <div class="dialog-title">@(string.IsNullOrWhiteSpace(_editor.Draft.Name) ? "Без назви" : _editor.Draft.Name)</div>
+        <button type="button" class="menu-btn" @onclick="CreateVariantAsync">
+            <i class="ph ph-copy"></i><span>Створити варіант<small>Копія-чернетка без фото й історії @Categories.Line(line).Words.Session.ToLowerInvariant()</small></span>
+        </button>
+        <button type="button" class="menu-btn danger" @onclick="DeleteRecipeAsync"><i class="ph ph-trash"></i><span>Видалити</span></button>
+        <button type="button" class="btn btn-secondary" @onclick="() => _menu = false">Скасувати</button>
+    </Sheet>
 }
 
 @code {
@@ -257,8 +278,9 @@
     private RecipeEditor? _editor;
     private bool _loading = true;
     private bool _uploading;
-    private bool _confirmDelete;
-    private bool _deleted;
+    private bool _menu;
+    private bool _isNew; // of the recipe being edited, which can differ from IsNew while the route changes
+    private bool _left;
     private bool _voice;
     private bool _voiceAvailable;
     private Field _editing;
@@ -274,6 +296,14 @@
     {
         _line = Lines.FromSlug(LineSlug);
         if (_line is not { } line || _editor?.Draft.Id == Id) return;
+        if (_editor is not null) await LeaveAsync(); // the same page opens another recipe, e.g. a new variant
+        _editor = null;
+        _left = false;
+        _menu = false;
+        _picker = null;
+        _form = null;
+        _voice = false;
+        _editing = Field.None;
         _loading = true;
         try { await Catalog.EnsureLoadedAsync(line); }
         catch (HttpRequestException) { Toasts.Show("Немає з’єднання з сервером", ToastKind.Error); }
@@ -283,6 +313,7 @@
         {
             _editor = new RecipeEditor(recipe, Catalog, Toasts);
             _editor.Changed += () => InvokeAsync(StateHasChanged);
+            _isNew = IsNew;
             if (IsNew) StartEdit(Field.Title);
         }
         _voiceAvailable = await Drafts.IsAvailableAsync();
@@ -352,26 +383,6 @@
         }
     }
 
-    private async Task ToggleStockAsync(IngredientDto ingredient)
-    {
-        var result = await Catalog.SaveIngredientAsync(ingredient with { InStock = !ingredient.InStock });
-        switch (result)
-        {
-            case SaveResult<IngredientDto>.Conflict:
-                Toasts.Show("Інгредієнт змінили на іншому пристрої — спробуйте ще раз", ToastKind.Info);
-                break;
-            case SaveResult<IngredientDto>.Missing:
-                Toasts.Show("Інгредієнт уже видалено", ToastKind.Error);
-                break;
-            case SaveResult<IngredientDto>.Failed { Message: var message }:
-                Toasts.Show(message, ToastKind.Error);
-                break;
-            case SaveResult<IngredientDto>.Invalid:
-                Toasts.Show("Спершу виправте дані інгредієнта", ToastKind.Error);
-                break;
-        }
-    }
-
     private void OpenVoice()
     {
         _editing = Field.None;
@@ -437,24 +448,47 @@
         finally { _uploading = false; }
     }
 
+    private void OpenMenu()
+    {
+        _editing = Field.None;
+        _menu = true;
+    }
+
+    private async Task CreateVariantAsync()
+    {
+        if (_editor is null) return;
+        _menu = false;
+        await _editor.FlushAsync(); // the variant copies what is on screen
+        await Actions.CreateVariantAsync(_editor.Draft);
+    }
+
+    /// <summary>Deletes at once and returns to the list, where the toast offers «Повернути».</summary>
     private async Task DeleteRecipeAsync()
     {
         if (_editor is null) return;
-        try
-        {
-            await Catalog.DeleteRecipeAsync(_editor.Draft);
-        }
-        catch (HttpRequestException)
-        {
-            Toasts.Show("Не вдалося видалити", ToastKind.Error);
-            return;
-        }
-        _deleted = true;
-        Toasts.Show("Рецепт видалено", ToastKind.Deleted);
+        _menu = false;
+        await _editor.FlushAsync(); // so «Повернути» brings back the latest edits
+        if (!await Actions.DeleteAsync(_editor.Draft)) return;
+        _left = true;
+        _editor.Dispose();
         Nav.NavigateTo(Lines.ListUrl(_editor.Line));
     }
 
-    private void BackAsync() => Nav.NavigateTo(Lines.ListUrl(_line ?? CosmeticLine.Soap));
+    private async Task BackAsync()
+    {
+        if (_isNew) await LeaveAsync(); // so the list never shows a new recipe that is about to be discarded
+        Nav.NavigateTo(Lines.ListUrl(_line ?? CosmeticLine.Soap));
+    }
+
+    /// <summary>Saves what is pending, and drops a new recipe that was left untouched. Runs once per recipe.</summary>
+    private async Task LeaveAsync()
+    {
+        if (_editor is not { } editor || _left) return;
+        _left = true;
+        await editor.FlushAsync();
+        if (_isNew) await Actions.DiscardIfUntouchedAsync(editor.Draft);
+        editor.Dispose();
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -464,9 +498,6 @@
             catch (JSDisconnectedException) { }
         }
         _selfRef?.Dispose();
-        if (_editor is null || _deleted) return;
-        await _editor.FlushAsync();
-        if (_editor.SavedAnything) Toasts.Show("Рецепт оновлено");
-        _editor.Dispose();
+        await LeaveAsync();
     }
 }

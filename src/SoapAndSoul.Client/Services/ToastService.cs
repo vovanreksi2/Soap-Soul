@@ -2,7 +2,10 @@ namespace SoapAndSoul.Client.Services;
 
 public enum ToastKind { Ok, Deleted, Info, Error }
 
-public sealed record Toast(Guid Id, string Text, ToastKind Kind)
+/// <summary>A button in a toast, such as «Повернути».</summary>
+public sealed record ToastAction(string Label, Func<Task> Run);
+
+public sealed record Toast(Guid Id, string Text, ToastKind Kind, ToastAction? Action = null)
 {
     public string Icon => Kind switch
     {
@@ -21,26 +24,44 @@ public sealed record Toast(Guid Id, string Text, ToastKind Kind)
     };
 }
 
-/// <summary>Short auto-dismissing notifications shown at the top of the screen.</summary>
+/// <summary>
+/// Short auto-dismissing notifications (top right on tablets, at the bottom on phones). A toast with an action stays
+/// 8 s, long enough to reach «Повернути». Actions must not depend on the page that showed the toast.
+/// </summary>
 public sealed class ToastService
 {
+    private const int ActionMs = 8000, ErrorMs = 4000, DefaultMs = 2200;
+
     private readonly List<Toast> _toasts = [];
 
     public IReadOnlyList<Toast> Toasts => _toasts;
     public event Action? Changed;
 
-    public void Show(string text, ToastKind kind = ToastKind.Ok)
+    public void Show(string text, ToastKind kind = ToastKind.Ok, ToastAction? action = null)
     {
-        var toast = new Toast(Guid.NewGuid(), text, kind);
+        var toast = new Toast(Guid.NewGuid(), text, kind, action);
         _toasts.Add(toast);
         Changed?.Invoke();
-        _ = RemoveLaterAsync(toast, kind == ToastKind.Error ? 4000 : 2200);
+        _ = RemoveLaterAsync(toast, action is not null ? ActionMs : kind == ToastKind.Error ? ErrorMs : DefaultMs);
+    }
+
+    /// <summary>Closes the toast and runs its action once.</summary>
+    public async Task RunAsync(Toast toast)
+    {
+        if (toast.Action is null || !Remove(toast)) return;
+        await toast.Action.Run();
     }
 
     private async Task RemoveLaterAsync(Toast toast, int delayMs)
     {
         await Task.Delay(delayMs);
-        _toasts.Remove(toast);
+        Remove(toast);
+    }
+
+    private bool Remove(Toast toast)
+    {
+        if (!_toasts.Remove(toast)) return false;
         Changed?.Invoke();
+        return true;
     }
 }

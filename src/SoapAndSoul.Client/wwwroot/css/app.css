@@ -3,6 +3,8 @@
 
 :root {
   --tint: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  /* Problems that need attention (out of stock, errors); never the accent, which means emphasis. */
+  --color-warn: oklch(0.82 0.11 80);
   --scrim: color-mix(in srgb, var(--color-neutral-900) 60%, transparent);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -84,8 +86,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
 /* ── Recipe list ───────────────────────────────────────────────────── */
 .list-scroll { padding: 4px 16px calc(110px + var(--safe-bottom)); }
-.list-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 14px; }
-.list-head h3 { margin: 0; font-size: 28px; }
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 14px; }
+.list-head h3 { min-width: 0; margin: 0; font-size: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .search { position: relative; margin-bottom: 10px; }
 .search > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--color-neutral-500); }
 .search .input { min-height: 44px; padding-left: 36px; font-size: 16px; }
@@ -104,9 +106,12 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .rows { display: flex; flex-direction: column; gap: 8px; }
 
 .swipe { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: var(--radius-lg); }
-.swipe-main { flex: none; width: 100%; scroll-snap-align: start; display: flex; align-items: center; gap: 12px; padding: 10px;
-  border: 0; cursor: pointer; text-align: left; background: var(--color-surface); border-radius: var(--radius-lg); }
-.swipe-main:active { background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
+.swipe-main { flex: none; width: 100%; scroll-snap-align: start; display: flex; align-items: center;
+  background: var(--color-surface); border-radius: var(--radius-lg); }
+/* The card's main button; later siblings (such as «Зварити») sit next to it, never inside it. */
+.card-main { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 10px;
+  border: 0; border-radius: inherit; cursor: pointer; text-align: left; font: inherit; color: inherit; background: none; }
+.card-main:active { background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
 .swipe-action { flex: none; width: 84px; border: 0; cursor: pointer; font-size: 12px; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; background: transparent; color: var(--color-neutral-300); }
 .swipe-action i { font-size: 22px; }
@@ -117,10 +122,32 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row-name { font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-desc { font-size: 12px; color: var(--color-neutral-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row-meta { display: flex; gap: 10px; font-size: 12px; color: var(--color-neutral-500); margin-top: 2px; }
-.row-cost { flex: none; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.row-cost b { font-size: 15px; font-weight: 500; color: var(--color-accent-300); }
-.row-cost small { font-size: 11px; color: var(--color-neutral-500); }
+.row-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tag-draft { flex: none; padding: 1px 8px; border-radius: 999px; font-size: 11px; color: var(--color-neutral-300);
+  box-shadow: inset 0 0 0 1px var(--color-neutral-700); }
+.row-meta { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; color: var(--color-neutral-500); margin-top: 2px; }
+.row-cost { flex: none; font-size: 13px; font-weight: 500; color: var(--color-accent-300); }
+.row-meta .warn { color: var(--color-warn); display: flex; align-items: center; gap: 4px; min-width: 0; }
+.row-meta .warn span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-meta .warn i { flex: none; font-size: 14px; }
+
+.list-actions { display: flex; align-items: center; gap: 8px; }
+.shop-btn { position: relative; flex: none; min-height: 44px; min-width: 44px; padding: 0 12px; }
+.shop-btn i { font-size: 20px; }
+.shop-btn .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center;
+  font-size: 11px; font-weight: 600; background: var(--color-accent); color: var(--color-bg); }
+/* Phone: the header holds the title, «Купити» and both lines, so «Купити» is an icon with the count as a badge. */
+@media (max-width: 719.98px) {
+  .list-head h3 { font-size: 24px; }
+  .shop-btn { width: 44px; padding: 0; }
+  .shop-btn .shop-label { display: none; }
+  .shop-btn .count { position: absolute; top: -4px; right: -4px; }
+}
+/* Narrow phones: the line buttons keep only their icons (the label stays as aria-label). */
+@media (max-width: 379.98px) {
+  .list-head .seg-btn { min-width: 44px; min-height: 40px; padding: 0 10px; }
+  .list-head .seg-label { display: none; }
+}
 
 .bottom-cta { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 16px calc(16px + var(--safe-bottom));
   background: linear-gradient(to top, var(--color-bg) 60%, transparent); }
@@ -132,9 +159,12 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .topbar .back { min-height: 44px; padding: 0 10px; font-size: 15px; }
 .topbar .back i { font-size: 18px; }
 .save-state { font-size: 12px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 4px; }
-.save-state.error { color: oklch(0.82 0.11 80); }
-.topbar .trash { width: 44px; height: 44px; border: 0; color: var(--color-neutral-300); }
-.topbar .trash i { font-size: 20px; }
+.save-state.error { color: var(--color-warn); }
+.topbar .more { width: 44px; height: 44px; border: 0; color: var(--color-neutral-300); }
+.topbar .more i { font-size: 22px; }
+.recipe-status { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 2px; font-size: 12px; color: var(--color-neutral-400); }
+.last-batch { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.last-batch i { flex: none; font-size: 14px; }
 
 .recipe-scroll { padding: 0 16px calc(130px + var(--safe-bottom)); }
 .hero { display: flex; gap: 12px; align-items: center; }
@@ -191,7 +221,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .item > .thumb { width: 40px; height: 40px; border-radius: var(--radius-sm); font-size: 18px; margin-right: 2px; }
 .item-main .text { flex: 1; min-width: 0; }
 .item-name { font-size: 14px; font-weight: 500; line-height: 1.25; }
-.item-caption { font-size: 11px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 4px; }
+.item-caption { font-size: 11px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.item-caption .warn { color: var(--color-warn); }
 .item-caption i { font-size: 12px; color: var(--color-accent-300); }
 .item-fixed { font-size: 13px; color: var(--color-neutral-400); white-space: nowrap; }
 .item .stepper { height: 36px; }
@@ -215,6 +246,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .costbar .cost { flex: 1; min-width: 0; }
 .costbar .cost small { display: block; font-size: 11px; color: var(--color-neutral-400); }
 .costbar .cost b { font-size: 22px; font-weight: 500; color: var(--color-accent-200); }
+.costbar .missing { font-size: 12px; color: var(--color-neutral-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .batch { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .batch .stepper { height: 40px; box-shadow: inset 0 0 0 1px var(--color-accent-700); }
 .batch .stepper button { width: 40px; height: 40px; font-size: 16px; }
@@ -250,8 +282,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .pick .name { font-size: 14px; font-weight: 500; line-height: 1.25; }
 .pick .price { font-size: 12px; color: var(--color-neutral-500); }
 .pick .edit { width: 36px; height: 44px; font-size: 16px; }
-.pick .stock { width: 32px; height: 44px; font-size: 18px; color: var(--color-neutral-700); }
-.pick .stock.on { color: var(--color-accent); }
 .pick-tabs { display: flex; flex: none; }
 .pick-tabs .seg-btn { flex: 1; min-height: 40px; }
 .pick-tabs .count { font-size: 11px; color: var(--color-neutral-500); }
@@ -297,7 +327,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .units { display: flex; }
 .units .seg-btn { flex: 1; min-height: 44px; font-size: 14px; }
 .units .seg-btn i { font-size: 18px; }
-.field-error { font-size: 12px; color: oklch(0.82 0.11 80); margin-top: 4px; }
+.field-error { font-size: 12px; color: var(--color-warn); margin-top: 4px; }
 .hint-box { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-md);
   background: var(--color-accent-900); font-size: 13px; color: var(--color-accent-200); }
 .hint-box i { font-size: 16px; color: var(--color-accent); }
@@ -306,6 +336,13 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
 .confirm { padding: 14px 16px calc(16px + max(var(--safe-bottom), 18px)); gap: 12px; }
 .confirm p { margin: 0; font-size: 14px; color: var(--color-neutral-300); }
+.menu { gap: 8px; }
+.menu .btn { min-height: 48px; margin-top: 4px; font-size: 15px; }
+.menu-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 12px; border: 0;
+  border-radius: var(--radius-md); background: var(--color-bg); color: var(--color-text); cursor: pointer; text-align: left; font-size: 15px; }
+.menu-btn > i { flex: none; font-size: 20px; color: var(--color-accent-300); }
+.menu-btn.danger > i { color: var(--color-neutral-300); }
+.menu-btn small { display: block; font-size: 12px; color: var(--color-neutral-500); }
 
 /* ── Photo viewer ──────────────────────────────────────────────────── */
 .viewer { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -319,18 +356,40 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   color: var(--color-neutral-200); }
 
 /* ── Toasts ────────────────────────────────────────────────────────── */
-.toasts { position: absolute; top: calc(8px + var(--safe-top)); left: 12px; right: 12px; display: flex; flex-direction: column;
-  gap: 6px; pointer-events: none; z-index: 30; }
-.toast { align-self: flex-end; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--radius-md);
+/* Phone: at the bottom, above the floating button and the cost bar, where the thumb reaches «Повернути». */
+.toasts { position: absolute; bottom: calc(96px + var(--safe-bottom)); left: 12px; right: 12px; display: flex; flex-direction: column;
+  align-items: center; gap: 6px; pointer-events: none; z-index: 30; }
+/* The recipe screen's cost bar is taller than the floating button. */
+@media (max-width: 719.98px) { .app:has(.costbar) .toasts { bottom: calc(128px + var(--safe-bottom)); } }
+.toast { max-width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--radius-md);
   background: var(--color-surface); box-shadow: var(--shadow-md); font-size: 13px; animation: toastIn .2s ease-out; }
 .toast i { font-size: 16px; color: var(--color-accent); }
-.toast.del i, .toast.error i { color: oklch(0.82 0.11 80); }
+.toast.del i, .toast.error i { color: var(--color-warn); }
 .toast.info i { color: var(--color-accent-300); }
+.toast-text { min-width: 0; }
+.toast-action { flex: none; min-height: 44px; padding: 0 10px; margin: -10px -8px -10px 4px; font-size: 14px;
+  color: var(--color-accent-300); pointer-events: auto; }
+
+/* ── Shopping list «Купити» ────────────────────────────────────────── */
+.shop-group { margin: 12px 2px 6px; font-size: 12px; color: var(--color-neutral-500); }
+.shop-group:first-child { margin-top: 4px; }
+.shop-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-bottom: 6px; padding: 8px 12px;
+  border: 0; border-radius: var(--radius-md); background: var(--color-bg); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.shop-row > i { flex: none; font-size: 20px; color: var(--color-accent-400); }
+.shop-row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.shop-row .name { font-size: 14px; font-weight: 500; }
+.shop-row small { font-size: 12px; color: var(--color-neutral-500); }
+.shop-row .bought { flex: none; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-neutral-400); }
+.shop-row .bought i { font-size: 22px; }
+.shop-row.on { background: var(--tint); }
+.shop-row.on .bought { color: var(--color-accent-300); }
+.shop-row.on .name { text-decoration: line-through; color: var(--color-neutral-400); }
 
 /* Hover only where there is a mouse (tablet/desktop), so taps don't leave sticky highlights. */
 @media (hover: hover) {
   .pick:hover:not(.on), .filter-row:hover:not(.on) { background: color-mix(in srgb, var(--color-text) 5%, var(--color-bg)); }
   .chip:hover, .extra:hover { background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); }
+  .menu-btn:hover { background: color-mix(in srgb, var(--color-text) 5%, var(--color-bg)); }
   .icon-btn:hover { color: var(--color-accent-300); }
 }
 
@@ -378,7 +437,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .list-tools .chips { flex: none; max-width: 50%; margin: 0; }
   .list-tools .chip { min-height: 44px; padding: 0 14px; }
   .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
-  .swipe-main { padding: 12px; }
+  .card-main { padding: 12px; }
   .recipe-thumb { width: 72px; height: 72px; }
 
   /* The create button floats in the corner instead of spanning the screen. */
@@ -399,10 +458,10 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .item > .thumb { width: 48px; height: 48px; }
   .item-name { font-size: 15px; }
   .item-caption { font-size: 12px; }
-  .item .stepper { height: 40px; }
-  .item .stepper button { width: 36px; height: 40px; }
+  .item .stepper { height: 44px; }
+  .item .stepper button { width: 44px; height: 44px; }
   .item .stepper input { width: 56px; }
-  .item .remove { width: 40px; height: 44px; }
+  .item .remove { width: 44px; height: 44px; }
   .extra { min-height: 44px; padding: 0 14px; }
 
   .costbar { padding: 12px var(--page-x) calc(12px + max(var(--safe-bottom), 12px)); }
@@ -419,7 +478,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .confirm { width: min(420px, 100%); padding-bottom: 20px; }
   .grabber { display: none; }
 
-  .toasts { left: auto; right: var(--page-x); width: 420px; }
+  .toasts { top: calc(8px + var(--safe-top)); bottom: auto; left: auto; right: var(--page-x); width: 420px; align-items: flex-end; }
 }
 @keyframes dialogIn { from { transform: scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
 

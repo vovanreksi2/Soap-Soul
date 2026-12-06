@@ -42,13 +42,13 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
     }
 
     [McpServerTool(Name = "create_recipe")]
-    [Description("Creates an empty recipe. Add ingredients with add_recipe_ingredient.")]
+    [Description("Creates an empty recipe; it is a draft until a batch is made in the app. Add ingredients with add_recipe_ingredient.")]
     public async Task<RecipeView> CreateRecipe(
         [Description("Product line: Soap or Perfume.")] CosmeticLine line,
         [Description("Name in Ukrainian.")] string name,
         [Description("Preparation steps or notes.")] string? description = null,
         [Description("Preparation time, minutes.")] int? timeMinutes = null,
-        [Description("Pieces made at once (default 1).")] int? batchSize = null,
+        [Description("Pieces of the first batch (default 1); later batches start from the last one's count.")] int? batchSize = null,
         [Description("Weight of one piece (g for soap, ml for perfume); a mold or bottle sets it automatically.")] decimal? weight = null,
         CancellationToken ct = default)
     {
@@ -66,7 +66,6 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         [Description("New description (replaces the old one).")] string? description = null,
         [Description("Weight of one piece.")] decimal? weight = null,
         [Description("Preparation time, minutes.")] int? timeMinutes = null,
-        [Description("Pieces made at once.")] int? batchSize = null,
         CancellationToken ct = default) =>
         await EditAsync(id, (r, _) => (r with
         {
@@ -74,7 +73,6 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
             Description = description ?? r.Description,
             Weight = weight ?? r.Weight,
             TimeMinutes = timeMinutes ?? r.TimeMinutes,
-            BatchSize = batchSize ?? r.BatchSize,
         }, []), ct);
 
     [McpServerTool(Name = "add_recipe_ingredient")]

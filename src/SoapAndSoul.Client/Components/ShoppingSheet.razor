@@ -1,0 +1,89 @@
+@implements IDisposable
+@inject CatalogState Catalog
+@inject ToastService Toasts
+@* «Купити»: out-of-stock ingredients that recipes use. Ticked rows stay until the sheet closes, so unticking is the undo. *@
+<Sheet Variant="tall" Top="true" Label="Купити" OnClose="OnClose">
+    <div class="sheet-head">
+        <div class="grabber"></div>
+        <div class="sheet-title-row">
+            <i class="ph ph-shopping-cart"></i>
+            <div class="dialog-title">Купити</div>
+            <button type="button" class="btn btn-ghost" @onclick="OnClose">Готово</button>
+        </div>
+        <div class="sheet-hint"><i class="ph ph-info"></i><span>Інгредієнти з ваших рецептів, яких немає в наявності. Позначте куплене — воно повернеться в наявність.</span></div>
+    </div>
+    <div class="sheet-body noscroll">
+        @if (_list.IsEmpty)
+        {
+            <div class="empty-note">Усе потрібне є в наявності.</div>
+        }
+        else
+        {
+            var split = _list.ForRecipes.Count > 0 && _list.DraftsOnly.Count > 0;
+            @Section(split ? "Для рецептів" : null, _list.ForRecipes)
+            @Section(split ? "Лише для чернеток" : null, _list.DraftsOnly)
+        }
+    </div>
+</Sheet>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ShoppingList _list = new([], []);
+    private readonly HashSet<Guid> _saving = [];
+    /// <summary>Rows ticked while the sheet is open stay listed, so unticking is the undo.</summary>
+    private readonly HashSet<Guid> _ticked = [];
+
+    protected override void OnInitialized()
+    {
+        _list = Catalog.Shopping();
+        // The other line may still be loading when the sheet opens.
+        Catalog.Changed += OnCatalogChanged;
+    }
+
+    private void OnCatalogChanged() => InvokeAsync(() =>
+    {
+        _list = Catalog.Shopping(_ticked);
+        StateHasChanged();
+    });
+
+    public void Dispose() => Catalog.Changed -= OnCatalogChanged;
+
+    private RenderFragment Section(string? label, IReadOnlyList<ShoppingItem> items) => __builder =>
+    {
+        if (items.Count == 0) return;
+        if (label is not null)
+        {
+            <div class="shop-group">@label</div>
+        }
+        foreach (var item in items)
+        {
+            var ingredient = item.Ingredient;
+            var bought = Catalog.Ingredient(ingredient.Id)?.InStock == true;
+            var category = Categories.Get(ingredient.Line, ingredient.Category);
+            <button type="button" role="checkbox" aria-checked="@(bought ? "true" : "false")" class="shop-row @(bought ? "on" : "")"
+                    disabled="@_saving.Contains(ingredient.Id)" @key="ingredient.Id" @onclick="() => ToggleAsync(ingredient, !bought)">
+                <i class="ph @category.Icon"></i>
+                <span class="text">
+                    <span class="name">@ingredient.Name</span>
+                    <small>@category.Label · @string.Join(", ", item.UsedIn)</small>
+                </span>
+                <span class="bought"><i class="ph @(bought ? "ph-check-square" : "ph-square")"></i>Куплено</span>
+            </button>
+        }
+    };
+
+    private async Task ToggleAsync(IngredientDto ingredient, bool inStock)
+    {
+        _ticked.Add(ingredient.Id);
+        _saving.Add(ingredient.Id);
+        try
+        {
+            if (!await Catalog.SetInStockAsync(ingredient, inStock)) Toasts.Show("Не вдалося зберегти", ToastKind.Error);
+        }
+        finally
+        {
+            _saving.Remove(ingredient.Id);
+        }
+    }
+}

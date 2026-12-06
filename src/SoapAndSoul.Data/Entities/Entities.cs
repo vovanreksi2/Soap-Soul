@@ -39,9 +39,20 @@ public class Recipe : TrackedEntity
     public string Description { get; set; } = "";
     public decimal Weight { get; set; }
     public int TimeMinutes { get; set; }
+    /// <summary>Pieces of the first batch; later batches start from the last one's count.</summary>
     public int BatchSize { get; set; } = 1;
     public string? PhotoUrl { get; set; }
+    /// <summary>Set when the recipe is created; a recipe with a batch is never shown as a draft.</summary>
+    public bool IsDraft { get; set; }
     public List<RecipeItem> Items { get; set; } = [];
+    public List<RecipeBatch> Batches { get; set; } = [];
+}
+
+/// <summary>A batch that was made. <see cref="TrackedEntity.CreatedAt"/> is when; undo soft-deletes it.</summary>
+public class RecipeBatch : TrackedEntity
+{
+    public Guid RecipeId { get; set; }
+    public int Pieces { get; set; }
 }
 
 public class RecipeItem

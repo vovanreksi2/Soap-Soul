@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soap and Soul v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-b58ed520-62d7-45ef-bb0f-68f1677f0c94/styles.css">
+<script src="_ds/nocturne-b58ed520-62d7-45ef-bb0f-68f1677f0c94/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<style>
+body { margin: 0; background: var(--color-bg); }
+.device { position: relative; flex: none; overflow: hidden; container: app / inline-size; background: var(--color-bg); box-shadow: var(--shadow-lg), 0 0 0 8px var(--color-neutral-900), 0 0 0 9px var(--color-neutral-800); }
+.app { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text); }
+.statusbar { flex: none; display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.home-ind { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--color-neutral-300); z-index: 45; pointer-events: none; }
+/* Soap & Soul — app layer on top of Nocturne (css/nocturne.css). Values follow the
+   "Soap and Soul Mobile v2" design; colors, radii and shadows come from Nocturne tokens. */
+
+.app {
+  --tint: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --scrim: color-mix(in srgb, var(--color-neutral-900) 60%, transparent);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Horizontal page padding; on wide screens content is centered within --content-max. */
+  --gutter: 16px;
+  --content-max: 1280px;
+  --page-x: max(var(--gutter), (100% - var(--content-max)) / 2);
+}
+
+button { font: inherit; color: inherit; }
+a { color: var(--color-accent); }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.noscroll { scrollbar-width: none; }
+.noscroll::-webkit-scrollbar { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bootBar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+.screen, .scrim, .toasts { --page-x: max(var(--gutter), (100% - var(--content-max)) / 2); }
+.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+.center-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  padding: 24px; text-align: center; color: var(--color-neutral-400); font-size: 14px; }
+.spinner { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--color-neutral-800);
+  border-top-color: var(--color-accent); animation: spin .8s linear infinite; }
+
+/* ── Shared bits ───────────────────────────────────────────────────── */
+.seg-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; font-size: 13px;
+  border: 0; cursor: pointer; background: transparent; color: var(--color-neutral-300); }
+.seg-btn i { font-size: 15px; }
+.seg-btn.on { background: var(--tint); color: var(--color-accent-300); box-shadow: inset 0 0 0 1px var(--color-accent); }
+
+.thumb { flex: none; overflow: hidden; display: grid; place-items: center; color: var(--color-accent-400);
+  background: var(--color-neutral-900); }
+.thumb > .lighten { width: 100%; height: 100%; }
+.thumb .photo { width: 100%; height: 100%; background-size: cover; background-position: center; }
+button.thumb { border: 0; padding: 0; cursor: zoom-in; }
+
+.stepper { display: flex; align-items: center; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--color-neutral-700); }
+.stepper button { border: 0; background: none; color: var(--color-accent); cursor: pointer; display: grid; place-items: center; }
+.stepper button:active { color: var(--color-accent-400); }
+.stepper input { padding: 0; text-align: center; background: none; border: 0; outline: 0; color: var(--color-text);
+  font: inherit; font-weight: 500; min-width: 0; }
+.stepper .unit { font-size: 11px; color: var(--color-neutral-400); }
+
+.icon-btn { border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--color-neutral-500); }
+.icon-btn:active { color: var(--color-accent-400); }
+
+/* ── Recipe list ───────────────────────────────────────────────────── */
+.list-scroll { padding: 4px 16px calc(110px + var(--safe-bottom)); }
+.list-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 14px; }
+.list-head h3 { margin: 0; font-size: 28px; }
+.search { position: relative; margin-bottom: 10px; }
+.search > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--color-neutral-500); }
+.search .input { min-height: 44px; padding-left: 36px; font-size: 16px; }
+.chips { display: flex; gap: 8px; margin-bottom: 14px; }
+.chip { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 0;
+  cursor: pointer; font-size: 13px; background: var(--color-surface); color: var(--color-neutral-300);
+  box-shadow: inset 0 0 0 1px var(--color-neutral-800); }
+.chip i { font-size: 15px; flex: none; }
+.chip.sort { flex: none; white-space: nowrap; }
+.chip.filter { flex: 0 1 auto; min-width: 0; }
+.chip.filter > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.on { background: var(--tint); color: var(--color-accent-200); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.chip .clear { display: grid; place-items: center; width: 20px; height: 20px; margin-right: -4px; flex: none; }
+.chip .clear i { font-size: 13px; }
+.empty-note { padding: 40px 8px; color: var(--color-neutral-400); font-size: 14px; }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+
+.swipe { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: var(--radius-lg); }
+.swipe-main { flex: none; width: 100%; scroll-snap-align: start; display: flex; align-items: center; gap: 12px; padding: 10px;
+  border: 0; cursor: pointer; text-align: left; background: var(--color-surface); border-radius: var(--radius-lg); }
+.swipe-main:active { background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
+.swipe-action { flex: none; width: 84px; border: 0; cursor: pointer; font-size: 12px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px; background: transparent; color: var(--color-neutral-300); }
+.swipe-action i { font-size: 22px; }
+.swipe-action.dup { color: var(--color-accent-300); }
+.swipe-action.last { scroll-snap-align: end; }
+.recipe-thumb { width: 64px; height: 64px; border-radius: var(--radius-md); font-size: 24px; color: var(--color-accent-300);
+  background: linear-gradient(145deg, var(--color-accent-800), var(--color-neutral-900)); }
+.row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.row-name { font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-desc { font-size: 12px; color: var(--color-neutral-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-meta { display: flex; gap: 10px; font-size: 12px; color: var(--color-neutral-500); margin-top: 2px; }
+.row-cost { flex: none; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.row-cost b { font-size: 15px; font-weight: 500; color: var(--color-accent-300); }
+.row-cost small { font-size: 11px; color: var(--color-neutral-500); }
+
+.bottom-cta { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 16px calc(16px + var(--safe-bottom));
+  background: linear-gradient(to top, var(--color-bg) 60%, transparent); }
+.bottom-cta .btn { width: 100%; min-height: 50px; font-size: 15px; background: var(--color-bg); }
+.bottom-cta .btn i { font-size: 18px; }
+
+/* ── Recipe ────────────────────────────────────────────────────────── */
+.topbar { height: 48px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
+.topbar .back { min-height: 44px; padding: 0 10px; font-size: 15px; }
+.topbar .back i { font-size: 18px; }
+.save-state { font-size: 12px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 4px; }
+.save-state.error { color: oklch(0.82 0.11 80); }
+.topbar .trash { width: 44px; height: 44px; border: 0; color: var(--color-neutral-300); }
+.topbar .trash i { font-size: 20px; }
+
+.recipe-scroll { padding: 0 16px calc(130px + var(--safe-bottom)); }
+.hero { display: flex; gap: 12px; align-items: center; }
+.hero-photo { position: relative; width: 88px; height: 88px; flex: none; border-radius: var(--radius-lg); overflow: hidden;
+  cursor: pointer; display: grid; place-items: center; box-shadow: var(--shadow-sm);
+  background: radial-gradient(ellipse at 30% 30%, var(--color-accent-800), var(--color-neutral-900) 75%); }
+.hero-photo > .lighten { position: absolute; inset: 0; }
+.hero-photo > .lighten .photo { width: 100%; height: 100%; background-size: cover; background-position: center; }
+.hero-photo > i { font-size: 32px; color: var(--color-accent-400); }
+.hero-photo .badge { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 14px; background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+.hero-photo input[type=file] { display: none; }
+.hero-photo .busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--color-bg) 55%, transparent); }
+.hero-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.title-btn { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; cursor: text; text-align: left; }
+.title-btn span { font-size: 22px; font-weight: 500; line-height: 1.15; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.title-btn i { font-size: 15px; color: var(--color-neutral-500); flex: none; }
+.title-input { font-size: 21px !important; font-weight: 500; min-height: 40px; padding: 2px 8px !important; }
+.metrics { display: flex; gap: 6px; }
+.metric { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--radius-md);
+  background: var(--color-surface); cursor: text; min-height: 36px; font-size: 14px; font-weight: 500; }
+.metric.on { box-shadow: inset 0 0 0 1px var(--color-accent); }
+.metric > i { color: var(--color-neutral-400); font-weight: 400; }
+.metric input { width: 100%; min-width: 0; background: none; border: 0; outline: 0; color: var(--color-text); font: inherit; }
+.desc { margin-top: 12px; min-height: 56px !important; font-size: 14px !important; line-height: 1.5; color: var(--color-neutral-300) !important;
+  background: transparent !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px var(--color-neutral-800);
+  resize: none !important; field-sizing: content; }
+
+.section-head { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 10px; }
+.section-head h4 { margin: 0; font-size: 20px; }
+.req { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-neutral-400); }
+.req-dots { display: flex; gap: 3px; }
+.req-dots span { width: 14px; height: 4px; border-radius: 2px; background: var(--color-neutral-700); }
+.req-dots span.on { background: var(--color-accent); }
+
+.slots { display: flex; flex-direction: column; gap: 8px; }
+.slot { border-radius: var(--radius-lg); overflow: hidden; background: var(--color-surface); border: 1px solid transparent; }
+.slot.empty { background: transparent; border: 1px dashed var(--color-accent-700); }
+.slot-empty { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 56px; border: 0;
+  background: none; cursor: pointer; text-align: left; }
+.slot-empty .icon { width: 36px; height: 36px; flex: none; border-radius: var(--radius-md); display: grid; place-items: center;
+  background: var(--color-neutral-900); color: var(--color-neutral-500); font-size: 18px; }
+.slot-empty .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.slot-empty .label { font-size: 15px; font-weight: 500; }
+.slot-empty .status { font-size: 12px; color: var(--color-neutral-500); }
+.slot-empty .status.required { color: var(--color-accent-300); }
+.slot-empty .cta { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--color-accent-300); }
+.slot-empty .cta i { font-size: 16px; }
+
+.item { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; }
+.item + .item { box-shadow: inset 0 1px 0 var(--color-neutral-800); }
+.item-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0;
+  cursor: pointer; text-align: left; }
+.item > .thumb { width: 40px; height: 40px; border-radius: var(--radius-sm); font-size: 18px; margin-right: 2px; }
+.item-main .text { flex: 1; min-width: 0; }
+.item-name { font-size: 14px; font-weight: 500; line-height: 1.25; }
+.item-caption { font-size: 11px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 4px; }
+.item-caption i { font-size: 12px; color: var(--color-accent-300); }
+.item-fixed { font-size: 13px; color: var(--color-neutral-400); white-space: nowrap; }
+.item .stepper { height: 36px; }
+.item .stepper button { width: 28px; height: 36px; font-size: 14px; }
+.item .stepper input { width: 48px; font-size: 14px; }
+.item .remove { width: 32px; height: 40px; flex: none; font-size: 16px; margin-right: -6px; }
+.add-more { width: 100%; display: flex; align-items: center; gap: 6px; padding: 0 12px; min-height: 40px; border: 0; background: none;
+  cursor: pointer; font-size: 13px; color: var(--color-accent-300); box-shadow: inset 0 1px 0 var(--color-neutral-800); }
+.add-more i { font-size: 14px; }
+
+.extras-label { margin-top: 16px; font-size: 12px; color: var(--color-neutral-500); }
+.extras { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.extra { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px;
+  border: 1px dashed var(--color-neutral-700); background: none; cursor: pointer; font-size: 13px; color: var(--color-neutral-300); }
+.extra.conflict { color: var(--color-neutral-500); }
+.extra > i:first-child { font-size: 14px; color: var(--color-accent); }
+.extra .swap { font-size: 13px; color: var(--color-neutral-500); }
+
+.costbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + max(var(--safe-bottom), 18px));
+  display: flex; align-items: center; gap: 12px; background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-neutral-800); z-index: 5; }
+.costbar .cost { flex: 1; min-width: 0; }
+.costbar .cost small { display: block; font-size: 11px; color: var(--color-neutral-400); }
+.costbar .cost b { font-size: 22px; font-weight: 500; color: var(--color-accent-200); }
+.batch { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.batch .stepper { height: 40px; box-shadow: inset 0 0 0 1px var(--color-accent-700); }
+.batch .stepper button { width: 40px; height: 40px; font-size: 16px; }
+.batch .stepper input { width: 36px; font-size: 15px; }
+.batch .stepper .unit { font-size: 12px; }
+.batch-total { font-size: 12px; color: var(--color-neutral-400); }
+.batch-total span { color: var(--color-text); }
+
+/* ── Bottom sheets ─────────────────────────────────────────────────── */
+.scrim { position: absolute; inset: 0; z-index: 20; background: var(--scrim); display: flex; align-items: flex-end; }
+.scrim.top { z-index: 25; }
+.sheet { width: 100%; display: flex; flex-direction: column; border-radius: 24px 24px 0 0; background: var(--color-surface);
+  box-shadow: var(--shadow-lg); animation: sheetUp .22s ease-out; }
+.sheet.full { height: calc(100% - 56px); }
+.sheet.tall { max-height: 78%; }
+.sheet.form { max-height: 90%; overflow-y: auto; padding: 10px 16px calc(16px + max(var(--safe-bottom), 18px)); gap: 14px; }
+.sheet-head { flex: none; padding: 10px 16px 8px; display: flex; flex-direction: column; gap: 10px; }
+.grabber { width: 36px; height: 4px; border-radius: 2px; background: var(--color-neutral-700); align-self: center; flex: none; }
+.sheet-title-row { display: flex; align-items: center; gap: 10px; }
+.sheet-title-row > i { font-size: 22px; color: var(--color-accent); }
+.sheet-title-row .dialog-title { flex: 1; }
+.sheet-title-row .btn-ghost { min-height: 40px; padding: 0 10px; }
+.sheet-hint { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; color: var(--color-neutral-400); }
+.sheet-hint i { font-size: 14px; color: var(--color-accent); margin-top: 1px; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px calc(16px + max(var(--safe-bottom), 18px));
+  display: flex; flex-direction: column; gap: 6px; }
+
+.pick { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--radius-md); cursor: pointer;
+  background: var(--color-bg); border: 0; width: 100%; text-align: left; }
+.pick.on { background: var(--tint); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.pick .thumb { width: 48px; height: 48px; border-radius: var(--radius-sm); font-size: 20px; }
+.pick .text { flex: 1; min-width: 0; }
+.pick .name { font-size: 14px; font-weight: 500; line-height: 1.25; }
+.pick .price { font-size: 12px; color: var(--color-neutral-500); }
+.pick .edit { width: 36px; height: 44px; font-size: 16px; }
+.pick .stock { width: 32px; height: 44px; font-size: 18px; color: var(--color-neutral-700); }
+.pick .stock.on { color: var(--color-accent); }
+.pick-tabs { display: flex; flex: none; }
+.pick-tabs .seg-btn { flex: 1; min-height: 40px; }
+.pick-tabs .count { font-size: 11px; color: var(--color-neutral-500); }
+.pick-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 16px; text-align: center;
+  font-size: 14px; color: var(--color-neutral-400); }
+.check { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 14px;
+  color: var(--color-bg); box-shadow: inset 0 0 0 1.5px var(--color-neutral-600); }
+.pick.on .check { background: var(--color-accent); box-shadow: none; }
+.pick-add { display: flex; align-items: center; gap: 12px; padding: 8px; min-height: 64px; border-radius: var(--radius-md);
+  border: 1px dashed var(--color-neutral-700); background: none; cursor: pointer; font-size: 14px; color: var(--color-neutral-300); }
+.pick-add span { width: 48px; height: 48px; display: grid; place-items: center; font-size: 20px; color: var(--color-accent); }
+.pick-search { position: relative; }
+.pick-search > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--color-neutral-500); }
+.pick-search .input { min-height: 40px; padding-left: 36px; font-size: 16px; background: var(--color-bg); }
+
+.filter-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; min-height: 48px; border-radius: var(--radius-md);
+  border: 0; cursor: pointer; text-align: left; background: transparent; width: 100%; }
+.filter-row.on { background: var(--tint); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.filter-row > i { font-size: 18px; color: var(--color-accent-400); }
+.filter-row .name { flex: 1; min-width: 0; font-size: 14px; }
+.filter-row small { font-size: 12px; color: var(--color-neutral-500); }
+
+/* Ingredient form */
+.form-head { display: flex; align-items: center; justify-content: space-between; }
+.form-head .btn-icon { width: 44px; height: 44px; color: var(--color-neutral-300); }
+.form-head .btn-icon i { font-size: 20px; }
+.form-top { display: flex; gap: 12px; align-items: stretch; }
+.form-photo { width: 96px; height: 96px; flex: none; position: relative; border-radius: var(--radius-md); overflow: hidden; cursor: pointer;
+  display: grid; place-items: center; color: var(--color-accent-400); box-shadow: var(--shadow-sm);
+  background: radial-gradient(ellipse at 35% 30%, var(--color-accent-900), var(--color-neutral-900) 80%); }
+.form-photo input[type=file] { display: none; }
+.form-photo > .lighten { position: absolute; inset: 0; }
+.form-photo > .lighten .photo { width: 100%; height: 100%; background-size: cover; background-position: center; }
+.form-photo .label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--color-neutral-200); }
+.form-photo .label i { font-size: 22px; }
+.form-name { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.sheet .input { min-height: 44px; font-size: 16px; }
+.suffixed { position: relative; flex: 1; }
+.suffixed .input { padding-right: 48px; }
+.suffixed > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--color-neutral-400); pointer-events: none; }
+.purchase { display: flex; align-items: center; gap: 8px; }
+.purchase > .times { color: var(--color-neutral-500); }
+.units { display: flex; }
+.units .seg-btn { flex: 1; min-height: 44px; font-size: 14px; }
+.units .seg-btn i { font-size: 18px; }
+.field-error { font-size: 12px; color: oklch(0.82 0.11 80); margin-top: 4px; }
+.hint-box { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-md);
+  background: var(--color-accent-900); font-size: 13px; color: var(--color-accent-200); }
+.hint-box i { font-size: 16px; color: var(--color-accent); }
+.form-actions { display: flex; gap: 8px; margin-top: 4px; }
+.form-actions .btn { flex: 1; min-height: 48px; font-size: 15px; }
+
+.confirm { padding: 14px 16px calc(16px + max(var(--safe-bottom), 18px)); gap: 12px; }
+.confirm p { margin: 0; font-size: 14px; color: var(--color-neutral-300); }
+
+/* ── Photo viewer ──────────────────────────────────────────────────── */
+.viewer { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: calc(56px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));
+  background: color-mix(in srgb, var(--color-bg) 90%, transparent);
+  backdrop-filter: blur(6px); cursor: zoom-out; animation: toastIn .18s ease-out; outline: none; }
+.viewer img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: var(--radius-md);
+  background-size: cover; background-position: center; box-shadow: var(--shadow-lg); }
+.viewer-caption { font-size: 14px; color: var(--color-neutral-200); text-align: center; }
+.viewer-close { position: absolute; top: calc(8px + var(--safe-top)); right: 8px; width: 44px; height: 44px; font-size: 22px;
+  color: var(--color-neutral-200); }
+
+/* ── Toasts ────────────────────────────────────────────────────────── */
+.toasts { position: absolute; top: calc(8px + var(--safe-top)); left: 12px; right: 12px; display: flex; flex-direction: column;
+  gap: 6px; pointer-events: none; z-index: 38; }
+.toast { align-self: flex-end; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--radius-md);
+  background: var(--color-surface); box-shadow: var(--shadow-md); font-size: 13px; animation: toastIn .2s ease-out; }
+.toast i { font-size: 16px; color: var(--color-accent); }
+.toast.del i, .toast.error i { color: oklch(0.82 0.11 80); }
+.toast.info i { color: var(--color-accent-300); }
+.toasts .toast { pointer-events: auto; }
+.toast-undo { min-height: 32px; padding: 0 8px; margin: -6px -6px -6px 4px; font-size: 13px; color: var(--color-accent-300); }
+
+/* Hover only where there is a mouse (tablet/desktop), so taps don't leave sticky highlights. */
+@media (hover: hover) {
+  .pick:hover:not(.on), .filter-row:hover:not(.on) { background: color-mix(in srgb, var(--color-text) 5%, var(--color-bg)); }
+  .chip:hover, .extra:hover { background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); }
+  .icon-btn:hover { color: var(--color-accent-300); }
+}
+
+/* Voice input */
+.topbar .voice-btn { width: 44px; height: 44px; border: 0; color: var(--color-neutral-300); }
+.topbar .voice-btn i { font-size: 20px; }
+.voice-text { resize: vertical; min-height: 120px; line-height: 1.5; font-family: inherit; }
+.voice-interim { margin-top: -6px; font-size: 14px; color: var(--color-neutral-500); font-style: italic; }
+.voice-mic { display: flex; align-items: center; gap: 12px; }
+.voice-mic .mic { width: 56px; height: 56px; flex: none; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  font-size: 24px; background: var(--tint); color: var(--color-accent-300); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.voice-mic .mic.on { background: var(--color-accent); color: var(--color-bg); animation: micPulse 1.4s ease-in-out infinite; }
+.voice-mic .mic:disabled { opacity: .5; }
+.voice-status { font-size: 13px; color: var(--color-neutral-400); }
+@keyframes micPulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .voice-mic .mic.on { animation: none; } }
+.voice-preview { display: flex; flex-direction: column; gap: 8px; }
+.voice-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-bg); }
+.voice-row .icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md);
+  font-size: 18px; color: var(--color-accent-300); background: var(--tint); }
+.voice-row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.voice-row .label { font-size: 11px; color: var(--color-neutral-500); }
+.voice-row .value { font-size: 14px; color: var(--color-text); overflow-wrap: anywhere; white-space: pre-line; }
+.voice-row .extra { flex: none; font-size: 13px; color: var(--color-accent-300); }
+.voice-row.warn .icon { color: var(--color-neutral-300); background: var(--color-neutral-800); }
+.voice-row.warn .value { color: var(--color-neutral-400); }
+.form-actions .btn .spinner { width: 16px; height: 16px; }
+
+/* ── v4: cards, status, brewing, shopping ──────────────────────────── */
+.list-actions { display: flex; align-items: center; gap: 8px; }
+.shop-btn { position: relative; min-height: 40px; }
+.shop-btn .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center;
+  font-size: 11px; font-weight: 600; background: var(--color-accent); color: var(--color-bg); }
+.card { display: flex; align-items: stretch; border-radius: var(--radius-lg); background: var(--color-surface); overflow: hidden; }
+.card-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px; border: 0; cursor: pointer;
+  text-align: left; background: none; }
+.card-main:active { background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
+.card-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 6px;
+  padding: 10px 10px 10px 0; }
+.card-side .btn { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.card-side .more { width: 40px; height: 32px; font-size: 20px; }
+.row-meta .warn, .item-caption.warn, .brew-row .warn { color: var(--color-accent-200); }
+.badge-draft { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px;
+  color: var(--color-neutral-300); box-shadow: inset 0 0 0 1px var(--color-neutral-700); }
+.badge-tested { color: var(--color-accent-200); box-shadow: inset 0 0 0 1px var(--color-accent-700); }
+.row-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.row-title .row-name { min-width: 0; }
+.status-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;
+  border: 0; border-radius: 999px; cursor: pointer; font-size: 12px; background: none; color: var(--color-neutral-300);
+  box-shadow: inset 0 0 0 1px var(--color-neutral-700); }
+.status-btn.on { color: var(--color-accent-200); background: var(--tint); box-shadow: inset 0 0 0 1px var(--color-accent-700); }
+.status-btn i { font-size: 14px; }
+.last-brew { font-size: 12px; color: var(--color-neutral-400); display: flex; align-items: center; gap: 6px; }
+.costbar .brew-cta { min-height: 52px; padding: 0 22px; font-size: 16px; }
+.costbar .brew-cta i { font-size: 20px; }
+.costbar .missing { font-size: 12px; color: var(--color-neutral-400); text-align: right; }
+.brew-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+/* Action / start sheets */
+.menu-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 12px; border: 0;
+  border-radius: var(--radius-md); background: var(--color-bg); cursor: pointer; text-align: left; font-size: 15px; }
+.menu-btn i { font-size: 20px; color: var(--color-accent-300); }
+.menu-btn.danger i { color: var(--color-neutral-300); }
+.menu-btn small { display: block; font-size: 12px; color: var(--color-neutral-500); }
+.start-label { margin: 10px 2px 2px; font-size: 12px; color: var(--color-neutral-500); }
+
+/* Brewing mode: full screen over the app */
+.brew { position: absolute; inset: 0; z-index: 35; display: flex; flex-direction: column; background: var(--color-bg); animation: toastIn .18s ease-out; }
+.brew-top { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(8px + var(--safe-top)) 16px 8px; }
+.brew-top .title { flex: 1; min-width: 0; }
+.brew-top .title small { display: block; font-size: 12px; color: var(--color-accent-300); letter-spacing: .06em; text-transform: uppercase; }
+.brew-top .title b { display: block; font-size: 22px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brew-top .wake { font-size: 12px; color: var(--color-neutral-400); display: flex; align-items: center; gap: 4px; }
+.brew-count { flex: none; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 4px 16px 12px; padding: 12px 16px;
+  border-radius: var(--radius-lg); background: var(--color-surface); }
+.brew-count .label { font-size: 13px; color: var(--color-neutral-400); }
+.brew-count .stepper { height: 56px; box-shadow: inset 0 0 0 1px var(--color-accent-700); }
+.brew-count .stepper button { width: 56px; height: 56px; font-size: 22px; }
+.brew-count .stepper input { width: 64px; font-size: 26px; }
+.brew-count .stepper .unit { font-size: 14px; padding-right: 4px; }
+.brew-count .totals { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 2px; text-align: right; font-size: 13px; color: var(--color-neutral-400); }
+.brew-count .totals b { font-size: 18px; font-weight: 500; color: var(--color-text); }
+.brew-alert { margin: 0 16px 12px; }
+.brew-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; display: grid; gap: 8px; align-content: start; }
+.brew-row { display: flex; align-items: center; gap: 4px; border-radius: var(--radius-lg); background: var(--color-surface); }
+.brew-row.done { background: color-mix(in srgb, var(--color-accent) 8%, var(--color-bg)); }
+.brew-check { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px 8px 14px 14px; min-height: 76px;
+  border: 0; background: none; cursor: pointer; text-align: left; }
+.brew-check .box { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; font-size: 20px;
+  color: var(--color-bg); box-shadow: inset 0 0 0 2px var(--color-neutral-600); }
+.brew-row.done .box { background: var(--color-accent); box-shadow: none; }
+.brew-check .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.brew-check .cat { font-size: 12px; color: var(--color-neutral-500); }
+.brew-check .name { font-size: 16px; font-weight: 500; line-height: 1.25; }
+.brew-row.done .name { color: var(--color-neutral-400); text-decoration: line-through; }
+.brew-check .amt { flex: none; text-align: right; display: flex; flex-direction: column; gap: 2px; }
+.brew-check .amt b { font-size: 28px; font-weight: 500; letter-spacing: -.01em; color: var(--color-accent-200); white-space: nowrap; }
+.brew-row.done .amt b { color: var(--color-neutral-400); }
+.brew-check .amt small { font-size: 12px; color: var(--color-neutral-500); white-space: nowrap; }
+.ranout-btn { flex: none; align-self: stretch; width: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; border: 0; background: none; cursor: pointer; font-size: 11px; line-height: 1.2; color: var(--color-neutral-400);
+  box-shadow: inset 1px 0 0 var(--color-neutral-800); }
+.ranout-btn i { font-size: 20px; }
+.ranout-btn.on { color: var(--color-accent-200); }
+.brew-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 16px calc(12px + max(var(--safe-bottom), 18px));
+  background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-neutral-800); }
+.brew-foot .progress { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-neutral-400); }
+.brew-foot .bar { height: 6px; border-radius: 3px; background: var(--color-neutral-800); overflow: hidden; }
+.brew-foot .bar span { display: block; height: 100%; background: var(--color-accent); transition: width .2s; }
+.brew-foot .btn { min-height: 52px; padding: 0 24px; font-size: 16px; }
+
+/* Shopping list */
+.shop-row { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; min-height: 60px; border-radius: var(--radius-md); background: var(--color-bg); }
+.shop-row > i { font-size: 20px; color: var(--color-accent-400); }
+.shop-row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.shop-row .name { font-size: 14px; font-weight: 500; }
+.shop-row small { font-size: 12px; color: var(--color-neutral-500); }
+.shop-row .btn { min-height: 40px; padding: 0 12px; font-size: 13px; }
+.shop-group { margin: 8px 2px 2px; font-size: 12px; color: var(--color-neutral-500); }
+
+/* ── Tablet and desktop ────────────────────────────────────────────────
+   Phone (< 720px): one column, as in the design.
+   Tablet portrait (≥ 720px, e.g. Galaxy Tab A11+ at 800px): full width, recipe cards in a grid,
+   sheets become centered dialogs.
+   Tablet landscape / desktop (≥ 1024px, Tab A11+ at 1280px): the recipe screen splits into
+   a details column and a composition column. */
+@container app (min-width: 720px) {
+  .screen, .scrim, .toasts { --gutter: 24px; }
+
+  .list-scroll { padding: 12px var(--page-x) calc(110px + var(--safe-bottom)); }
+  .list-head { margin: 8px 0 18px; }
+  .list-head h3 { font-size: 32px; }
+  .list-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .list-tools .search { flex: 1; min-width: 0; margin: 0; }
+  .list-tools .chips { flex: none; max-width: 50%; margin: 0; }
+  .list-tools .chip { min-height: 44px; padding: 0 14px; }
+  .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  .swipe-main { padding: 12px; }
+  .recipe-thumb { width: 72px; height: 72px; }
+
+  /* The create button floats in the corner instead of spanning the screen. */
+  .bottom-cta { left: auto; right: var(--page-x); padding: 0 0 calc(24px + var(--safe-bottom)); background: none; }
+  .bottom-cta .btn { width: auto; padding-inline: 24px; background: var(--color-surface); box-shadow: var(--shadow-md); }
+
+  .topbar { height: 56px; padding: 0 calc(var(--page-x) - 10px); }
+  .recipe-scroll { padding: 4px var(--page-x) calc(130px + var(--safe-bottom)); }
+  .hero { gap: 20px; }
+  .hero-photo { width: 128px; height: 128px; }
+  .hero-photo > i { font-size: 44px; }
+  .title-btn span { font-size: 26px; }
+  .metrics { max-width: 360px; }
+  .metric { min-height: 40px; }
+  .desc { margin-top: 16px; }
+  .slot-empty { min-height: 60px; }
+  .item { padding: 10px 12px 10px 14px; gap: 12px; }
+  .item > .thumb { width: 48px; height: 48px; }
+  .item-name { font-size: 15px; }
+  .item-caption { font-size: 12px; }
+  .item .stepper { height: 40px; }
+  .item .stepper button { width: 36px; height: 40px; }
+  .item .stepper input { width: 56px; }
+  .item .remove { width: 40px; height: 44px; }
+  .extra { min-height: 44px; padding: 0 14px; }
+
+  .costbar { padding: 12px var(--page-x) calc(12px + max(var(--safe-bottom), 12px)); }
+  .costbar .cost b { font-size: 24px; }
+  .batch { flex-direction: row-reverse; align-items: center; gap: 16px; }
+
+  /* Bottom sheets become centered dialogs. */
+  .scrim { align-items: center; justify-content: center; padding: 24px; }
+  .sheet { width: min(560px, 100%); border-radius: 24px; animation-name: dialogIn; }
+  .sheet.full { height: min(100%, 760px); }
+  .sheet.tall { max-height: min(100%, 640px); }
+  .sheet.form { max-height: 100%; padding-bottom: 20px; }
+  .sheet-body { padding-bottom: 20px; }
+  .confirm { width: min(420px, 100%); padding-bottom: 20px; }
+  .grabber { display: none; }
+
+  .toasts { left: auto; right: var(--page-x); width: 420px; }
+
+  .card-main { padding: 12px; }
+  .brew-top { padding-inline: var(--page-x); }
+  .brew-count { margin-inline: var(--page-x); }
+  .brew-alert { margin-inline: var(--page-x); }
+  .brew-list { padding-inline: var(--page-x); }
+  .brew-foot { padding-inline: var(--page-x); }
+  .brew-check .amt b { font-size: 32px; }
+}
+@keyframes dialogIn { from { transform: scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@container app (min-width: 1024px) {
+  .screen, .scrim, .toasts { --gutter: 32px; }
+  .recipe-layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .recipe-info { padding-top: 8px; }
+  .hero { flex-direction: column; align-items: stretch; }
+  .hero-photo { width: 100%; height: auto; aspect-ratio: 16 / 10; }
+  .hero-photo > i { font-size: 56px; }
+  .metrics { max-width: none; }
+  .desc { min-height: 96px !important; }
+  .recipe-parts > .section-head:first-child { margin-top: 8px; }
+  .brew-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;justify-content:center;padding:40px 24px;background:radial-gradient(ellipse at 20% 10%, var(--color-accent-900), var(--color-bg) 55%);font-family:var(--font-body);color:var(--color-text)">
+  <div style="max-width:300px;display:flex;flex-direction:column;gap:12px;padding-top:24px">
+    <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-accent)">Прототип · v4 · під сценарії</div>
+    <h2 style="margin:0;font-size:32px">Soap &amp; Soul</h2>
+    <p style="margin:0;font-size:14px;color:var(--color-neutral-400);text-wrap:pretty">Побудовано навколо двох сценаріїв: зварити партію і придумати новий рецепт. Основний пристрій — планшет у майстерні.</p>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+      <div style="font-size:12px;color:var(--color-neutral-500)">Пристрій</div>
+      <div class="seg" style="display:flex">
+        <sc-for list="{{ devices }}" as="d" hint-placeholder-count="3">
+          <button type="button" class="seg-btn {{ d.cls }}" aria-pressed="{{ d.on }}" onClick="{{ d.pick }}" style="flex:1"><i class="ph {{ d.icon }}"></i>{{ d.label }}</button>
+        </sc-for>
+      </div>
+      <div style="font-size:12px;color:var(--color-neutral-500)">{{ deviceNote }}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--color-neutral-300);margin-top:8px">
+      <div style="display:flex;gap:8px"><i class="ph ph-cooking-pot" style="font-size:16px;color:var(--color-accent)" aria-hidden="true"></i><span>«Зварити»: кількість штук → кількості на всю партію великими цифрами, галочки «додано», екран не гасне</span></div>
+      <div style="display:flex;gap:8px"><i class="ph ph-check-circle" style="font-size:16px;color:var(--color-accent)" aria-hidden="true"></i><span>«Готово» записує партію; перша партія робить чернетку перевіреним рецептом</span></div>
+      <div style="display:flex;gap:8px"><i class="ph ph-copy" style="font-size:16px;color:var(--color-accent)" aria-hidden="true"></i><span>Новий рецепт — з нуля або на основі наявного</span></div>
+      <div style="display:flex;gap:8px"><i class="ph ph-shopping-cart" style="font-size:16px;color:var(--color-accent)" aria-hidden="true"></i><span>«Закінчилось» під час варіння → інгредієнт у списку покупок; рецепти показують, чого немає</span></div>
+      <div style="display:flex;gap:8px"><i class="ph ph-clock-counter-clockwise" style="font-size:16px;color:var(--color-accent)" aria-hidden="true"></i><span>Список: нещодавно зварені нагорі, позначки «Чернетка» і «Немає: …»</span></div>
+      <div style="display:flex;gap:8px"><i class="ph ph-dots-three-outline" style="font-size:16px;color:var(--color-accent)" aria-hidden="true"></i><span>Дублювати й видалити — у меню «⋯», видалення можна скасувати</span></div>
+    </div>
+  </div>
+
+  <div class="device" style="width:{{ devW }}px;height:{{ devH }}px;border-radius:{{ devRadius }}px">
+  <div class="app" style="--safe-bottom:{{ safeBottom }}px">
+    <div class="statusbar" style="height:{{ statusH }}px;padding:{{ statusPad }};font-size:{{ statusFont }}px">
+      <span>9:41</span>
+      <div style="display:flex;gap:6px" aria-hidden="true"><i class="ph ph-wifi-high"></i><i class="ph ph-battery-full"></i></div>
+    </div>
+
+    <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+      <div class="screen">
+        <div class="scroll list-scroll noscroll">
+          <div class="list-head">
+            <h3>Рецепти</h3>
+            <div class="list-actions">
+            <button type="button" class="btn btn-secondary shop-btn" aria-label="Купити: {{ shopCount }}" onClick="{{ openShop }}"><i class="ph ph-shopping-cart"></i>Купити<sc-if value="{{ hasShop }}"><span class="count">{{ shopCount }}</span></sc-if></button>
+            <div class="seg">
+              <sc-for list="{{ lines }}" as="l" hint-placeholder-count="2">
+                <button type="button" class="seg-btn {{ l.cls }}" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}"><i class="ph {{ l.icon }}"></i>{{ l.label }}</button>
+              </sc-for>
+            </div>
+            </div>
+          </div>
+          <div class="list-tools">
+            <div class="search">
+              <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+              <input class="input" type="search" aria-label="Пошук" placeholder="Пошук за назвою чи описом" value="{{ query }}" onChange="{{ onQuery }}">
+            </div>
+            <div class="chips">
+              <button type="button" class="chip sort" onClick="{{ cycleSort }}"><i class="ph {{ sortIcon }}"></i>{{ sortLabel }}</button>
+              <button type="button" class="chip filter {{ filterCls }}" onClick="{{ openFilter }}"><i class="ph ph-funnel"></i><span>{{ filterLabel }}</span>
+                <sc-if value="{{ hasFilter }}"><span class="clear" aria-label="Скинути фільтр" onClick="{{ clearFilter }}"><i class="ph ph-x"></i></span></sc-if>
+              </button>
+            </div>
+          </div>
+          <sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}">
+            <div class="empty-note">{{ emptyText }}</div>
+          </sc-if>
+          <div class="rows">
+            <sc-for list="{{ recipeRows }}" as="r" hint-placeholder-count="4">
+              <div class="card">
+                <button type="button" class="card-main" onClick="{{ r.open }}">
+                  <div class="thumb recipe-thumb">
+                    <sc-if value="{{ r.hasPhoto }}"><div class="lighten"><div class="photo" style="background-image:url({{ r.photo }})"></div></div></sc-if>
+                    <sc-if value="{{ r.noPhoto }}"><i class="ph {{ r.icon }}"></i></sc-if>
+                  </div>
+                  <div class="row-text">
+                    <div class="row-title"><span class="row-name">{{ r.name }}</span><sc-if value="{{ r.draft }}"><span class="badge-draft">Чернетка</span></sc-if></div>
+                    <div class="row-desc">{{ r.lastText }}</div>
+                    <div class="row-meta">
+                      <span>{{ r.costText }} / шт</span>
+                      <sc-if value="{{ r.hasMissing }}"><span class="warn"><i class="ph ph-warning-circle"></i> {{ r.missingText }}</span></sc-if>
+                    </div>
+                  </div>
+                </button>
+                <div class="card-side">
+                  <button type="button" class="icon-btn more" aria-label="Дії: {{ r.name }}" onClick="{{ r.menu }}"><i class="ph ph-dots-three"></i></button>
+                  <button type="button" class="btn btn-primary" onClick="{{ r.brew }}"><i class="ph ph-cooking-pot"></i>Зварити</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div class="bottom-cta">
+          <button type="button" class="btn btn-primary" onClick="{{ newRecipe }}"><i class="ph ph-plus"></i>Новий рецепт</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isRecipe }}" hint-placeholder-val="{{ false }}">
+      <div class="screen">
+        <div class="topbar">
+          <button type="button" class="btn btn-ghost back" onClick="{{ backToList }}"><i class="ph ph-caret-left"></i>Рецепти</button>
+          <div style="display:flex;align-items:center;gap:4px">
+            <span class="save-state" style="padding:0 4px"><i class="ph {{ saveIcon }}"></i>{{ saveText }}</span>
+            <button type="button" class="btn btn-icon btn-secondary voice-btn" aria-label="Продиктувати" onClick="{{ openVoice }}"><i class="ph ph-microphone"></i></button>
+            <button type="button" class="btn btn-icon btn-secondary trash" aria-label="Дії з рецептом" onClick="{{ menuCurrent }}"><i class="ph ph-dots-three"></i></button>
+          </div>
+        </div>
+        <div class="scroll recipe-scroll noscroll">
+          <div class="recipe-layout">
+            <div class="recipe-info">
+              <div class="hero">
+                <label class="hero-photo" aria-label="Змінити фото">
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange="{{ onRecipePhoto }}">
+                  <sc-if value="{{ rHasPhoto }}"><div class="lighten"><div class="photo" style="background-image:url({{ rPhoto }})"></div></div></sc-if>
+                  <sc-if value="{{ rNoPhoto }}"><i class="ph {{ lineIcon }}"></i></sc-if>
+                  <span class="badge"><i class="ph ph-camera"></i></span>
+                </label>
+                <div class="hero-main">
+                  <sc-if value="{{ editingTitle }}">
+                    <input class="input title-input" aria-label="Назва рецепта" autoFocus="{{ true }}" value="{{ rName }}" onChange="{{ onTitle }}" onBlur="{{ endEdit }}" onKeyDown="{{ editKey }}">
+                  </sc-if>
+                  <sc-if value="{{ notEditingTitle }}">
+                    <button type="button" class="title-btn" onClick="{{ startTitle }}"><span>{{ rNameShown }}</span><i class="ph ph-pencil-simple"></i></button>
+                  </sc-if>
+                  <button type="button" class="status-btn {{ statusCls }}" aria-pressed="{{ rTested }}" onClick="{{ toggleTested }}"><i class="ph {{ statusIcon }}"></i>{{ statusText }}</button>
+                  <div class="metrics">
+                    <div class="metric {{ weightCls }}" onClick="{{ editWeight }}">
+                      <i class="ph ph-scales"></i>
+                      <sc-if value="{{ editingWeight }}"><input type="number" aria-label="Вага" autoFocus="{{ true }}" value="{{ rWeight }}" onChange="{{ onWeight }}" onBlur="{{ endEdit }}" onKeyDown="{{ editKey }}"></sc-if>
+                      <sc-if value="{{ notEditingWeight }}"><span>{{ rWeight }} {{ capUnit }}</span></sc-if>
+                    </div>
+                    <div class="metric {{ timeCls }}" onClick="{{ editTime }}">
+                      <i class="ph ph-timer"></i>
+                      <sc-if value="{{ editingTime }}"><input type="number" aria-label="Час, хв" autoFocus="{{ true }}" value="{{ rTime }}" onChange="{{ onTime }}" onBlur="{{ endEdit }}" onKeyDown="{{ editKey }}"></sc-if>
+                      <sc-if value="{{ notEditingTime }}"><span>{{ rTime }} хв</span></sc-if>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="last-brew" style="margin-top:12px"><i class="ph ph-clock-counter-clockwise"></i>{{ rLastText }}</div>
+              <textarea class="input desc" aria-label="Опис" placeholder="Опис рецепта…" value="{{ rDesc }}" onChange="{{ onDesc }}"></textarea>
+            </div>
+
+            <div class="recipe-parts">
+              <div class="section-head">
+                <h4>Склад</h4>
+                <div class="req">
+                  <span>{{ reqText }}</span>
+                  <div class="req-dots"><sc-for list="{{ reqDots }}" as="d" hint-placeholder-count="5"><span class="{{ d.cls }}"></span></sc-for></div>
+                </div>
+              </div>
+              <div class="slots">
+                <sc-for list="{{ mainSlots }}" as="s" hint-placeholder-count="5">
+                  <div class="slot {{ s.cls }}">
+                    <sc-if value="{{ s.empty }}">
+                      <button type="button" class="slot-empty" onClick="{{ s.open }}">
+                        <span class="icon"><i class="ph {{ s.icon }}"></i></span>
+                        <span class="text"><span class="label">{{ s.label }}</span><span class="status {{ s.statusCls }}">{{ s.status }}</span></span>
+                        <span class="cta">Обрати<i class="ph ph-caret-right"></i></span>
+                      </button>
+                    </sc-if>
+                    <sc-for list="{{ s.items }}" as="it" hint-placeholder-count="0">
+                      <div class="item">
+                        <sc-if value="{{ it.hasPhoto }}"><button type="button" class="thumb" aria-label="Переглянути фото" onClick="{{ it.zoom }}"><div class="lighten"><div class="photo" style="background-image:url({{ it.photo }})"></div></div></button></sc-if>
+                        <sc-if value="{{ it.noPhoto }}"><div class="thumb"><i class="ph {{ s.icon }}"></i></div></sc-if>
+                        <button type="button" class="item-main" onClick="{{ s.open }}">
+                          <div class="text">
+                            <div class="item-name">{{ it.name }}</div>
+                            <div class="item-caption {{ it.captionCls }}">{{ it.caption }}<sc-if value="{{ s.single }}"><i class="ph ph-arrows-clockwise" aria-label="Замінити"></i></sc-if></div>
+                          </div>
+                        </button>
+                        <sc-if value="{{ it.fixed }}"><span class="item-fixed">{{ it.fixedText }}</span></sc-if>
+                        <sc-if value="{{ it.adjustable }}">
+                          <div class="stepper">
+                            <button type="button" aria-label="Менше" onClick="{{ it.minus }}"><i class="ph ph-minus"></i></button>
+                            <input type="number" aria-label="Кількість: {{ it.name }}" value="{{ it.amount }}" onChange="{{ it.onAmt }}">
+                            <span class="unit">{{ it.unit }}</span>
+                            <button type="button" aria-label="Більше" onClick="{{ it.plus }}"><i class="ph ph-plus"></i></button>
+                          </div>
+                        </sc-if>
+                        <button type="button" class="icon-btn remove" aria-label="Прибрати" onClick="{{ it.remove }}"><i class="ph ph-x"></i></button>
+                      </div>
+                    </sc-for>
+                    <sc-if value="{{ s.canAddMore }}">
+                      <button type="button" class="add-more" onClick="{{ s.open }}"><i class="ph ph-plus"></i>{{ s.addMoreLabel }}</button>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+              <sc-if value="{{ hasExtra }}">
+                <div class="extras-label">Додати за бажанням</div>
+                <div class="extras">
+                  <sc-for list="{{ extraSlots }}" as="s" hint-placeholder-count="2">
+                    <button type="button" class="extra {{ s.conflictCls }}" onClick="{{ s.open }}"><i class="ph ph-plus"></i>{{ s.label }}<sc-if value="{{ s.conflict }}"><i class="ph ph-arrows-left-right swap" aria-label="Замінить наявне"></i></sc-if></button>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </div>
+        <div class="costbar">
+          <div class="cost"><small>Собівартість · 1 шт</small><b>{{ costText }}</b></div>
+          <div class="brew-wrap">
+            <button type="button" class="btn btn-primary brew-cta" disabled="{{ brewDisabled }}" onClick="{{ brewCurrent }}"><i class="ph ph-cooking-pot"></i>Зварити</button>
+            <sc-if value="{{ hasReqMissing }}"><div class="missing">{{ brewMissing }}</div></sc-if>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <div class="toasts">
+      <sc-for list="{{ toasts }}" as="t" hint-placeholder-count="0">
+        <div class="toast {{ t.kind }}"><i class="ph {{ t.icon }}"></i>{{ t.text }}<sc-if value="{{ t.hasUndo }}"><button type="button" class="btn btn-ghost toast-undo" onClick="{{ t.undo }}">Повернути</button></sc-if></div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ pickOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="scrim" onClick="{{ closePick }}">
+        <div class="sheet full" role="dialog" aria-modal="true" aria-label="{{ pickTitle }}" onClick="{{ stopProp }}">
+          <div class="sheet-head">
+            <div class="grabber"></div>
+            <div class="sheet-title-row">
+              <i class="ph {{ pickIcon }}"></i>
+              <div class="dialog-title">{{ pickTitle }}</div>
+              <button type="button" class="btn btn-ghost" onClick="{{ closePick }}">Готово</button>
+            </div>
+            <div class="sheet-hint"><i class="ph ph-info"></i><span>{{ pickHint }}</span></div>
+            <div class="seg pick-tabs" role="tablist">
+              <button type="button" role="tab" class="seg-btn {{ tabStockCls }}" aria-selected="{{ tabStockOn }}" onClick="{{ showStock }}"><i class="ph ph-package"></i>В наявності<span class="count">{{ stockCount }}</span></button>
+              <button type="button" role="tab" class="seg-btn {{ tabAllCls }}" aria-selected="{{ tabAllOn }}" onClick="{{ showAll }}"><i class="ph ph-books"></i>Довідник<span class="count">{{ allCount }}</span></button>
+            </div>
+            <div class="pick-search">
+              <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+              <input class="input" type="search" aria-label="Пошук" placeholder="Пошук" value="{{ pickQuery }}" onChange="{{ onPickQuery }}">
+            </div>
+          </div>
+          <div class="sheet-body noscroll">
+            <sc-if value="{{ pickEmpty }}" hint-placeholder-val="{{ false }}">
+              <div class="pick-empty">
+                <span>{{ pickEmptyText }}</span>
+                <button type="button" class="btn btn-secondary" onClick="{{ showAll }}"><i class="ph ph-books"></i>Шукати в довіднику</button>
+              </div>
+            </sc-if>
+            <sc-for list="{{ pickRows }}" as="p" hint-placeholder-count="4">
+              <div class="pick {{ p.cls }}" role="checkbox" aria-checked="{{ p.selected }}" tabindex="0" onClick="{{ p.toggle }}">
+                <sc-if value="{{ p.hasPhoto }}"><button type="button" class="thumb" aria-label="Переглянути фото" onClick="{{ p.zoom }}"><div class="lighten"><div class="photo" style="background-image:url({{ p.photo }})"></div></div></button></sc-if>
+                <sc-if value="{{ p.noPhoto }}"><div class="thumb"><i class="ph {{ pickIcon }}"></i></div></sc-if>
+                <div class="text"><div class="name">{{ p.name }}</div><div class="price">{{ p.priceText }}</div><sc-if value="{{ p.outOfStock }}"><div class="price">Немає в наявності</div></sc-if></div>
+                <button type="button" class="icon-btn edit" aria-label="Редагувати" onClick="{{ p.edit }}"><i class="ph ph-pencil-simple"></i></button>
+                <span class="check"><sc-if value="{{ p.selected }}"><i class="ph ph-check"></i></sc-if></span>
+              </div>
+            </sc-for>
+            <button type="button" class="pick-add" onClick="{{ pickAdd }}"><span><i class="ph ph-plus"></i></span>{{ pickAddLabel }}</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ filterOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="scrim" onClick="{{ closeFilter }}">
+        <div class="sheet tall" role="dialog" aria-modal="true" aria-label="Рецепти з інгредієнтом" onClick="{{ stopProp }}">
+          <div class="sheet-head">
+            <div class="grabber"></div>
+            <div class="sheet-title-row">
+              <div class="dialog-title">Рецепти з інгредієнтом</div>
+              <sc-if value="{{ hasFilter }}"><button type="button" class="btn btn-ghost" onClick="{{ clearFilter }}">Скинути</button></sc-if>
+            </div>
+          </div>
+          <div class="sheet-body noscroll" style="gap:4px">
+            <sc-if value="{{ filterEmpty }}" hint-placeholder-val="{{ false }}"><div class="empty-note" style="padding:16px 4px">У рецептах ще немає інгредієнтів.</div></sc-if>
+            <sc-for list="{{ filterRows }}" as="f" hint-placeholder-count="5">
+              <button type="button" class="filter-row {{ f.cls }}" onClick="{{ f.pick }}"><i class="ph {{ f.icon }}"></i><span class="name">{{ f.name }}</span><small>{{ f.usedText }}</small></button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="scrim top" onClick="{{ closeSheet }}">
+        <div class="sheet form noscroll" role="dialog" aria-modal="true" aria-label="{{ sheetTitle }}" onClick="{{ stopProp }}">
+          <div class="grabber"></div>
+          <div class="form-head">
+            <div class="dialog-title">{{ sheetTitle }}</div>
+            <sc-if value="{{ isEdit }}"><button type="button" class="btn btn-icon" aria-label="Видалити інгредієнт" onClick="{{ askDelIng }}"><i class="ph ph-trash"></i></button></sc-if>
+          </div>
+          <div class="form-top">
+            <label class="form-photo">
+              <input type="file" accept="image/png,image/jpeg,image/webp" onChange="{{ onFormPhoto }}">
+              <sc-if value="{{ fHasPhoto }}"><div class="lighten"><div class="photo" style="background-image:url({{ fPhoto }})"></div></div></sc-if>
+              <div class="label"><i class="ph ph-camera"></i><span>Фото</span></div>
+            </label>
+            <div class="field form-name">
+              <label for="ing-name">Назва</label>
+              <input id="ing-name" class="input" placeholder="Напр. Лаванда французька" value="{{ fName }}" onChange="{{ onFName }}">
+            </div>
+          </div>
+          <sc-if value="{{ hasUnits }}">
+            <div class="field">
+              <label>Одиниця виміру</label>
+              <div class="seg units">
+                <sc-for list="{{ unitOpts }}" as="u" hint-placeholder-count="2">
+                  <button type="button" class="seg-btn {{ u.cls }}" onClick="{{ u.pick }}"><i class="ph {{ u.icon }}"></i>{{ u.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+          <div class="field">
+            <label for="ing-portion">{{ portionLabel }}</label>
+            <div class="suffixed">
+              <input id="ing-portion" class="input" type="number" placeholder="0" value="{{ fTypical }}" onChange="{{ onFTypical }}">
+              <span>{{ portionUnit }}</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Покупка</label>
+            <div class="purchase">
+              <div class="suffixed"><input class="input" type="number" aria-label="Кількість" placeholder="0" value="{{ fBuyQty }}" onChange="{{ onFBuyQty }}"><span>{{ buyUnit }}</span></div>
+              <span class="times">×</span>
+              <div class="suffixed"><input class="input" type="number" aria-label="Ціна" placeholder="0" value="{{ fBuyPrice }}" onChange="{{ onFBuyPrice }}"><span>грн</span></div>
+            </div>
+          </div>
+          <sc-if value="{{ amortized }}">
+            <div class="field">
+              <label for="ing-uses">Використань однієї форми</label>
+              <div class="suffixed"><input id="ing-uses" class="input" type="number" placeholder="100" value="{{ fUses }}" onChange="{{ onFUses }}"><span>разів</span></div>
+            </div>
+          </sc-if>
+          <div class="field">
+            <label>Наявність</label>
+            <div class="seg units">
+              <button type="button" class="seg-btn {{ fStockCls }}" aria-pressed="{{ fInStock }}" onClick="{{ setInStock }}"><i class="ph ph-package"></i>В наявності</button>
+              <button type="button" class="seg-btn {{ fCatalogCls }}" aria-pressed="{{ fCatalogOnly }}" onClick="{{ setCatalogOnly }}"><i class="ph ph-books"></i>Лише в довіднику</button>
+            </div>
+          </div>
+          <div class="hint-box"><i class="ph ph-lightbulb"></i><span>{{ hintText }}</span></div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" onClick="{{ closeSheet }}">Скасувати</button>
+            <button type="button" class="btn btn-primary" disabled="{{ submitDisabled }}" onClick="{{ submitIng }}">{{ submitLabel }}</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ voiceOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="scrim top" onClick="{{ closeVoice }}">
+        <div class="sheet form voice noscroll" role="dialog" aria-modal="true" aria-label="Голосовий ввід" onClick="{{ stopProp }}">
+          <div class="grabber"></div>
+          <div class="form-head"><div class="dialog-title">{{ voiceTitle }}</div></div>
+          <sc-if value="{{ voiceDictate }}">
+            <div class="sheet-hint"><i class="ph ph-info"></i><span>Назва, склад із кількістю, вага, час. Можна диктувати частинами — додане не зітреться.</span></div>
+            <textarea class="input voice-text" rows="6" aria-label="Продиктований текст" disabled="{{ voiceBusy }}" placeholder="Напр.: лавандове мило, форма овал, основа, двадцять крапель лаванди, готується сорок хвилин" value="{{ voiceText }}" onChange="{{ onVoiceText }}"></textarea>
+            <sc-if value="{{ hasInterim }}"><div class="voice-interim">{{ voiceInterim }}…</div></sc-if>
+            <div class="voice-mic">
+              <button type="button" class="mic {{ micCls }}" disabled="{{ voiceBusy }}" aria-label="{{ micLabel }}" aria-pressed="{{ listening }}" onClick="{{ toggleMic }}"><i class="ph {{ micIcon }}"></i></button>
+              <span class="voice-status">{{ voiceStatus }}</span>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" onClick="{{ closeVoice }}">Скасувати</button>
+              <button type="button" class="btn btn-primary" disabled="{{ parseDisabled }}" onClick="{{ parseVoice }}">
+                <sc-if value="{{ voiceBusy }}"><div class="spinner"></div></sc-if>
+                <sc-if value="{{ voiceIdle }}"><i class="ph ph-magic-wand"></i></sc-if>Розібрати
+              </button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ voiceReview }}">
+            <div class="voice-preview">
+              <sc-for list="{{ draftRows }}" as="d" hint-placeholder-count="4">
+                <div class="voice-row {{ d.cls }}">
+                  <span class="icon"><i class="ph {{ d.icon }}"></i></span>
+                  <span class="text"><span class="label">{{ d.label }}</span><span class="value">{{ d.value }}</span></span>
+                  <sc-if value="{{ d.hasExtra }}"><span class="extra">{{ d.extra }}</span></sc-if>
+                </div>
+              </sc-for>
+              <sc-if value="{{ draftEmpty }}"><div class="empty-note">Нічого не вдалося розпізнати. Змініть текст і спробуйте ще раз.</div></sc-if>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" onClick="{{ editVoiceText }}"><i class="ph ph-pencil-simple"></i>Змінити текст</button>
+              <button type="button" class="btn btn-primary" disabled="{{ draftEmpty }}" onClick="{{ applyDraft }}"><i class="ph ph-check"></i>Додати</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ confirmOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="scrim top" style="z-index:28" onClick="{{ cancelConfirm }}">
+        <div class="sheet form confirm" role="dialog" aria-modal="true" aria-label="{{ confirmTitle }}" onClick="{{ stopProp }}">
+          <div class="grabber"></div>
+          <div class="dialog-title">{{ confirmTitle }}</div>
+          <p>{{ confirmText }}</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" onClick="{{ cancelConfirm }}">Скасувати</button>
+            <button type="button" class="btn btn-primary" onClick="{{ doConfirm }}"><i class="ph ph-trash"></i>Видалити</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="scrim top" onClick="{{ closeMenu }}">
+        <div class="sheet form confirm" role="dialog" aria-modal="true" aria-label="{{ menuTitle }}" onClick="{{ stopProp }}">
+          <div class="grabber"></div>
+          <div class="dialog-title">{{ menuTitle }}</div>
+          <button type="button" class="menu-btn" onClick="{{ menuVariant }}"><i class="ph ph-copy"></i><span>Новий рецепт на основі цього<small>Копія-чернетка, щоб спробувати інший аромат чи форму</small></span></button>
+          <button type="button" class="menu-btn danger" onClick="{{ menuDelete }}"><i class="ph ph-trash"></i><span>Видалити<small>Можна буде повернути одразу після видалення</small></span></button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ startOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="scrim top" onClick="{{ closeStart }}">
+        <div class="sheet tall" role="dialog" aria-modal="true" aria-label="Новий рецепт" onClick="{{ stopProp }}">
+          <div class="sheet-head">
+            <div class="grabber"></div>
+            <div class="sheet-title-row"><i class="ph ph-plus-circle"></i><div class="dialog-title">Новий рецепт</div>
+              <button type="button" class="btn btn-ghost" onClick="{{ closeStart }}">Скасувати</button></div>
+          </div>
+          <div class="sheet-body noscroll">
+            <button type="button" class="menu-btn" onClick="{{ startBlank }}"><i class="ph ph-file-plus"></i><span>З нуля<small>Порожній склад, заповнюєте слоти по черзі</small></span></button>
+            <div class="start-label">Або на основі наявного</div>
+            <sc-for list="{{ startRows }}" as="s" hint-placeholder-count="4">
+              <button type="button" class="pick" onClick="{{ s.pick }}">
+                <div class="thumb"><i class="ph {{ lineIcon }}"></i></div>
+                <div class="text"><div class="name">{{ s.name }}</div><div class="price">{{ s.meta }}</div></div>
+                <i class="ph ph-caret-right" style="color:var(--color-neutral-500)"></i>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ shopOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="scrim top" onClick="{{ closeShop }}">
+        <div class="sheet tall" role="dialog" aria-modal="true" aria-label="Купити" onClick="{{ stopProp }}">
+          <div class="sheet-head">
+            <div class="grabber"></div>
+            <div class="sheet-title-row"><i class="ph ph-shopping-cart"></i><div class="dialog-title">Купити</div>
+              <button type="button" class="btn btn-ghost" onClick="{{ closeShop }}">Готово</button></div>
+            <div class="sheet-hint"><i class="ph ph-info"></i><span>Те, що позначили «Закінчилось», і те, чого немає для ваших рецептів. Купили — натисніть «Є», і воно повернеться в наявність.</span></div>
+          </div>
+          <div class="sheet-body noscroll">
+            <sc-if value="{{ shopEmpty }}"><div class="empty-note" style="padding:16px 4px">Усе потрібне є в наявності.</div></sc-if>
+            <sc-for list="{{ shopGroups }}" as="g" hint-placeholder-count="1">
+              <div class="shop-group">{{ g.label }}</div>
+              <sc-for list="{{ g.rows }}" as="s" hint-placeholder-count="2">
+                <div class="shop-row">
+                  <i class="ph {{ s.icon }}"></i>
+                  <div class="text"><span class="name">{{ s.name }}</span><small>{{ s.meta }}</small></div>
+                  <button type="button" class="btn btn-secondary" onClick="{{ s.bought }}"><i class="ph ph-check"></i>Є</button>
+                </div>
+              </sc-for>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ brewOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="brew" role="dialog" aria-modal="true" aria-label="Варіння: {{ brewName }}">
+        <div class="brew-top">
+          <button type="button" class="btn btn-ghost" style="min-height:44px" onClick="{{ closeBrew }}"><i class="ph ph-x"></i>Вийти</button>
+          <div class="title"><small>Варіння</small><b>{{ brewName }}</b></div>
+          <span class="wake"><i class="ph ph-sun"></i>Екран не згасне</span>
+        </div>
+        <div class="brew-count">
+          <span class="label">Скільки штук</span>
+          <div class="stepper">
+            <button type="button" aria-label="Менше" onClick="{{ brewMinus }}"><i class="ph ph-minus"></i></button>
+            <input type="number" inputmode="numeric" aria-label="Кількість штук" value="{{ brewN }}" onChange="{{ onBrewN }}">
+            <span class="unit">шт</span>
+            <button type="button" aria-label="Більше" onClick="{{ brewPlus }}"><i class="ph ph-plus"></i></button>
+          </div>
+          <div class="totals"><b>{{ brewWeight }}</b><span>{{ brewCost }}</span></div>
+        </div>
+        <sc-if value="{{ brewHasMissing }}">
+          <div class="hint-box brew-alert"><i class="ph ph-warning-circle"></i><span>{{ brewMissingText }}</span></div>
+        </sc-if>
+        <div class="brew-list noscroll">
+          <sc-for list="{{ brewRows }}" as="b" hint-placeholder-count="5">
+            <div class="brew-row {{ b.cls }}">
+              <button type="button" class="brew-check" role="checkbox" aria-checked="{{ b.done }}" onClick="{{ b.toggle }}">
+                <span class="box"><sc-if value="{{ b.done }}"><i class="ph ph-check"></i></sc-if></span>
+                <span class="text"><span class="cat">{{ b.cat }}</span><span class="name">{{ b.name }}</span><sc-if value="{{ b.out }}"><span class="cat warn">Закінчилось · у списку покупок</span></sc-if></span>
+                <span class="amt"><b>{{ b.amount }}</b><small>{{ b.per }}</small></span>
+              </button>
+              <button type="button" class="ranout-btn {{ b.outCls }}" aria-pressed="{{ b.out }}" onClick="{{ b.toggleOut }}"><i class="ph {{ b.outIcon }}"></i>{{ b.outLabel }}</button>
+            </div>
+          </sc-for>
+        </div>
+        <div class="brew-foot">
+          <div class="progress"><span>{{ brewProgress }}</span><div class="bar"><span style="width:{{ brewPct }}%"></span></div></div>
+          <button type="button" class="btn btn-primary" onClick="{{ finishBrew }}"><i class="ph ph-check-circle"></i>Партію зварено</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ viewerOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="viewer" role="dialog" aria-modal="true" aria-label="{{ viewerCaption }}" onClick="{{ closeViewer }}">
+        <button type="button" class="icon-btn viewer-close" aria-label="Закрити" onClick="{{ closeViewer }}"><i class="ph ph-x"></i></button>
+        <img src="{{ viewerPhoto }}" alt="{{ viewerCaption }}">
+        <div class="viewer-caption">{{ viewerCaption }}</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isPhone }}" hint-placeholder-val="{{ false }}"><div class="home-ind"></div></sc-if>
+  </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"device":{"editor":"enum","options":["phone","tablet-portrait","tablet-landscape"],"default":"tablet-landscape","tsType":"&#39;phone&#39;|&#39;tablet-portrait&#39;|&#39;tablet-landscape&#39;"},"startScreen":{"editor":"enum","options":["list","recipe","brew"],"default":"list","tsType":"&#39;list&#39;|&#39;recipe&#39;|&#39;brew&#39;"}}'>
+class Component extends DCLogic {
+  CATS = {
+    soap: [
+      { key: 'mold', label: 'Форма', icon: 'ph-shapes', units: ['шт'], single: true, capacity: true, amortized: true, req: true, hint: 'Одна форма. Основа й вага рецепта підлаштуються під її об’єм.' },
+      { key: 'base', label: 'Основа', icon: 'ph-cube', units: ['г'], single: true, req: true, hint: 'Кількість = об’єм обраної форми.' },
+      { key: 'pigment', label: 'Колір', icon: 'ph-palette', units: ['крап', 'г'], req: true, hint: 'Можна кілька відтінків.' },
+      { key: 'extract', label: 'Екстракт', icon: 'ph-test-tube', units: ['мл', 'крап'], req: true, hint: 'Можна кілька.' },
+      { key: 'fragrance', label: 'Запашка', icon: 'ph-drop', units: ['крап'], hint: 'Можна кілька. Не поєднуються з ефірними маслами.' },
+      { key: 'essential', label: 'Ефірне масло', icon: 'ph-leaf', units: ['крап'], hint: 'Не поєднуються з запашками — вибір прибере їх.' },
+      { key: 'other', label: 'Пакування', icon: 'ph-package', units: ['шт'], req: true, hint: 'Коробка, етикетка, стрічка…' },
+      { key: 'tools', label: 'Інструменти', icon: 'ph-wrench', units: ['шт'], hint: 'Витратні інструменти на одну штуку.' },
+    ],
+    perfume: [
+      { key: 'bottle', label: 'Флакон', icon: 'ph-flask', units: ['шт'], single: true, capacity: true, req: true, hint: 'Один флакон. Основа підлаштується під його об’єм.' },
+      { key: 'pbase', label: 'Основа', icon: 'ph-drop-half', units: ['мл'], single: true, req: true, hint: 'Кількість = об’єм обраного флакона.' },
+      { key: 'fragrance', label: 'Запашка', icon: 'ph-drop', units: ['крап'], req: true, hint: 'Можна кілька.' },
+    ],
+  };
+  BASE = { soap: 'base', perfume: 'pbase' };
+  CAPU = { soap: 'г', perfume: 'мл' };
+  UICON = { 'крап': 'ph-drop', 'г': 'ph-scales', 'мл': 'ph-beaker', 'шт': 'ph-hash' };
+  DEVICES = {
+    'phone': { label: 'Телефон', icon: 'ph-device-mobile', w: 390, h: 844, note: '390 × 844 — телефон' },
+    'tablet-portrait': { label: 'Портрет', icon: 'ph-device-tablet', w: 800, h: 1280, note: '800 × 1280 — Galaxy Tab A11+ вертикально' },
+    'tablet-landscape': { label: 'Альбом', icon: 'ph-device-tablet-camera', w: 1280, h: 800, note: '1280 × 800 — Galaxy Tab A11+ горизонтально' },
+  };
+  SAMPLE_SPEECH = 'Лавандове мило, основа козяче молоко, лаванда французька дванадцять крапель, крафт-коробка, готується сорок хвилин';
+
+  state = this.initState();
+
+  initState() {
+    const I = (id, line, cat, name, unit, typical, buyQty, buyPrice, inStock, extra) =>
+      ({ id, line, cat, name, unit, typical, buyQty, buyPrice, inStock, ranOut: false, uses: 1, capacity: undefined, photo: null, ...(extra || {}) });
+    const M = (id, name, cap, price, inStock) => I(id, 'soap', 'mold', name, 'шт', 1, 1, price, inStock, { capacity: cap, uses: 100 });
+    const ingredients = [
+      M('m1', 'Прямокутник 84 г форма пластикова', 84, 39, true),
+      M('m2', 'Лаванда 71г форма пластикова', 71, 39, true),
+      M('m3', 'Прямокутник міні 54 г форма пластикова', 54, 39, true),
+      M('m4', 'Овал 100 г форма силіконова', 100, 120, false),
+      M('m5', 'Мандала 90 г форма пластикова', 90, 45, false),
+      I('b1', 'soap', 'base', 'Мильна основа Neri Ultra прозора, Україна', 'г', 100, 1000, 215, true),
+      I('b2', 'soap', 'base', 'Козяче молоко, основа біла', 'г', 100, 1000, 290, true),
+      I('b3', 'soap', 'base', 'Crystal Donkey Milk біла', 'г', 100, 1000, 420, false),
+      I('b4', 'soap', 'base', 'Олива, основа напівпрозора', 'г', 100, 1000, 310, false),
+      I('p1', 'soap', 'pigment', 'Перламутровий фіолетовий', 'крап', 3, 10, 90, true),
+      I('p2', 'soap', 'pigment', 'Мідна слюда', 'г', 1, 10, 60, false),
+      I('p3', 'soap', 'pigment', 'Ультрамарин синій', 'г', 1, 10, 55, false),
+      I('x1', 'soap', 'extract', 'Ромашка CO₂', 'мл', 3, 30, 150, true),
+      I('x2', 'soap', 'extract', 'Алое вера', 'мл', 5, 30, 110, false),
+      I('f1', 'soap', 'fragrance', 'Ароматна кава', 'крап', 15, 10, 175, true),
+      I('f2', 'soap', 'fragrance', 'Лаванда і ваніль', 'крап', 15, 10, 150, false),
+      I('e1', 'soap', 'essential', 'Лаванда французька', 'крап', 12, 10, 210, true),
+      I('e2', 'soap', 'essential', 'Апельсин солодкий', 'крап', 14, 10, 120, true),
+      I('e3', 'soap', 'essential', 'Евкаліпт', 'крап', 10, 10, 140, false),
+      I('o1', 'soap', 'other', 'Крафт-коробка', 'шт', 1, 50, 400, false, { ranOut: true }),
+      I('o2', 'soap', 'other', 'Етикетка', 'шт', 1, 100, 250, true),
+      I('o3', 'soap', 'other', 'Стрічка джутова', 'шт', 1, 50, 90, false),
+      I('t1', 'soap', 'tools', 'Рукавички', 'шт', 1, 100, 250, false),
+      I('v1', 'perfume', 'bottle', 'Флакон-спрей 30 мл', 'шт', 1, 1, 45, true, { capacity: 30 }),
+      I('v2', 'perfume', 'bottle', 'Роллер 10 мл', 'шт', 1, 1, 22, true, { capacity: 10 }),
+      I('v3', 'perfume', 'bottle', 'Флакон-атомайзер 50 мл', 'шт', 1, 1, 70, false, { capacity: 50 }),
+      I('pb1', 'perfume', 'pbase', 'Парфумерний спирт', 'мл', 30, 500, 380, true),
+      I('pb2', 'perfume', 'pbase', 'Олія жожоба', 'мл', 10, 100, 260, true),
+      I('pf1', 'perfume', 'fragrance', 'Жасмин самбак', 'крап', 40, 10, 190, true),
+      I('pf2', 'perfume', 'fragrance', 'Бергамот', 'крап', 12, 10, 140, true),
+      I('pf3', 'perfume', 'fragrance', 'Кедр атласький', 'крап', 8, 10, 160, false),
+      I('pf4', 'perfume', 'fragrance', 'Білий мускус', 'крап', 15, 10, 200, true),
+    ];
+    // batches: days ago + pieces; a recipe with no batches yet is a draft.
+    const day = 86400000, now = Date.now();
+    const R = (id, line, name, desc, weight, time, items, batches, tested) => ({ id, line, name, desc, weight, time, items, photo: null,
+      tested: tested ?? batches.length > 0, batches: batches.map(([d, n]) => ({ at: now - d * day, n })), lastN: batches.length ? batches[0][1] : 6 });
+    const recipes = [
+      R('r1', 'soap', 'Кавовий брусок-скраб', 'Скрабуюче мило з меленою кавою — для рук після кухні.', 84, 35, { m1: 1, b1: 84, f1: 15, o2: 1 }, [[5, 6], [26, 6]]),
+      R('r2', 'soap', 'Лавандове мило', 'Ніжне біле мило з французькою лавандою та перламутровим відблиском.', 71, 40, { m2: 1, b2: 71, e1: 12, p1: 3, o1: 1 }, [[2, 12], [14, 8]]),
+      R('r3', 'soap', 'Ромашка для малюків', 'Без запашки, на козячому молоці з екстрактом ромашки.', 84, 45, { m1: 1, b2: 84, x1: 3, o1: 1 }, [[20, 6]]),
+      R('r4', 'soap', 'Цитрусовий ранок', 'Прозоре мило з апельсином і мідними іскрами.', 54, 30, { m3: 1, b1: 54, e2: 14, o2: 1 }, []),
+      R('r5', 'perfume', 'Нічний жасмин', 'Густий квітковий шлейф з мускусом.', 30, 20, { v1: 1, pb1: 30, pf1: 40, pf4: 15 }, [[9, 4]]),
+      R('r6', 'perfume', 'Бергамот і кедр', 'Свіжий деревний роллер на жожобі.', 10, 15, { v2: 1, pb2: 10, pf2: 12 }, []),
+    ];
+    return {
+      ingredients, recipes, line: 'soap', screen: 'list', currentId: { soap: 'r1', perfume: 'r5' },
+      device: null, query: '', sort: 'recent', filterIng: null, filterOpen: false,
+      editing: null, dirty: false, slot: null, pickAll: false, pickQuery: '', sheet: null,
+      confirm: null, viewer: null, voice: null, toasts: [],
+      menu: null, start: false, shop: false, brew: null,
+    };
+  }
+
+  componentDidMount() {
+    if (this.props.startScreen === 'recipe') this.setState({ screen: 'recipe', currentId: { soap: 'r2', perfume: 'r5' } });
+    if (this.props.startScreen === 'brew') this.openBrew(this.state.recipes.find(r => r.id === 'r2'));
+  }
+  componentWillUnmount() { clearTimeout(this.micTimer); clearTimeout(this.parseTimer); }
+
+  fmt(n) { n = Number(n || 0); return n.toLocaleString('uk-UA', { maximumFractionDigits: n < 10 ? 2 : 0 }); }
+  money(n) { return this.fmt(n) + ' грн'; }
+  unitPrice(i) { return (i.unit === 'крап' ? i.buyPrice / (i.buyQty * 20) : i.buyPrice / i.buyQty) / (i.uses || 1); }
+  buyUnitOf(u) { return u === 'крап' ? 'мл' : u; }
+  cats(line) { return this.CATS[line || this.state.line]; }
+  catDef(line, key) { return this.CATS[line].find(c => c.key === key); }
+  ing(id) { return this.state.ingredients.find(i => i.id === id); }
+  cost(r) { return Object.entries(r.items).reduce((s, [id, a]) => { const i = this.ing(id); return i ? s + this.unitPrice(i) * a : s; }, 0); }
+  current() { return this.state.recipes.find(r => r.id === this.state.currentId[this.state.line]); }
+
+  toast(text, kind, undo) {
+    const map = { ok: 'ph-check-circle', del: 'ph-trash', info: 'ph-info', error: 'ph-warning-circle' };
+    const id = Math.random().toString(36).slice(2), k = kind || 'ok';
+    const drop = () => this.setState(s => ({ toasts: s.toasts.filter(t => t.id !== id) }));
+    const item = { id, text, icon: map[k], kind: k, hasUndo: !!undo, undo: () => { drop(); undo && undo(); } };
+    this.setState(s => ({ toasts: [...s.toasts, item] }));
+    setTimeout(drop, undo ? 6000 : 2500);
+  }
+  ago(at) {
+    const d = Math.floor((Date.now() - at) / 86400000);
+    return d <= 0 ? 'сьогодні' : d === 1 ? 'вчора' : d + ' дн. тому';
+  }
+  lastBrew(r) { return r.batches && r.batches.length ? r.batches[0] : null; }
+  missing(r) { return Object.keys(r.items).map(id => this.ing(id)).filter(i => i && !i.inStock); }
+  updateRecipe(fn) {
+    const id = this.state.currentId[this.state.line];
+    this.setState(s => ({ dirty: true, recipes: s.recipes.map(r => r.id === id ? { ...r, ...fn(r) } : r) }));
+  }
+  saveIfDirty() { if (this.state.dirty) { this.setState({ dirty: false }); this.toast('Рецепт оновлено'); } }
+
+  lev(a, b) {
+    const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  fuzzy(q, text) {
+    q = q.trim().toLowerCase(); if (!q) return true;
+    text = text.toLowerCase(); if (text.includes(q)) return true;
+    const tol = q.length >= 6 ? 2 : q.length >= 3 ? 1 : 0;
+    return text.split(/[^a-zа-яіїєґ0-9']+/i).some(w => w && (this.lev(q, w.slice(0, q.length + 1)) <= tol || this.lev(q, w.slice(0, q.length)) <= tol));
+  }
+
+  // The selection rules, as a pure step so a voice draft can apply several picks in a row.
+  addItem(line, items, weight, ing, amount) {
+    items = { ...items };
+    const cat = this.catDef(line, ing.cat), notices = [];
+    const inCat = k => Object.keys(items).filter(id => this.ing(id)?.cat === k);
+    if (cat.single) inCat(cat.key).forEach(id => delete items[id]);
+    if (line === 'soap' && (cat.key === 'essential' || cat.key === 'fragrance')) {
+      const rm = inCat(cat.key === 'essential' ? 'fragrance' : 'essential');
+      if (rm.length) { rm.forEach(id => delete items[id]); notices.push(cat.key === 'essential' ? 'Запашки прибрано' : 'Ефірні масла прибрано'); }
+    }
+    const baseKey = this.BASE[line];
+    if (cat.capacity) {
+      items[ing.id] = 1; weight = ing.capacity;
+      inCat(baseKey).forEach(id => { items[id] = ing.capacity; });
+    } else if (cat.key === baseKey) {
+      const mold = Object.keys(items).map(id => this.ing(id)).find(i => i && this.catDef(line, i.cat)?.capacity);
+      items[ing.id] = mold ? mold.capacity : (amount || ing.typical);
+    } else items[ing.id] = amount || ing.typical;
+    return { items, weight, notices };
+  }
+  toggleIng(ing) {
+    const line = this.state.line, r = this.current();
+    if (r.items[ing.id] != null) { const items = { ...r.items }; delete items[ing.id]; this.updateRecipe(() => ({ items })); return; }
+    const res = this.addItem(line, r.items, r.weight, ing);
+    this.updateRecipe(() => ({ items: res.items, weight: res.weight }));
+    res.notices.forEach(n => this.toast(n, 'info'));
+    if (this.catDef(line, ing.cat).single) setTimeout(() => this.setState({ slot: null }), 180);
+  }
+  toggleStock(ing) {
+    this.setState(s => ({ ingredients: s.ingredients.map(i => i.id === ing.id ? { ...i, inStock: !i.inStock } : i) }));
+  }
+  setAmt(id, v) { this.updateRecipe(rr => ({ items: { ...rr.items, [id]: Math.max(0, v) } })); }
+  removeItem(id) { this.updateRecipe(rr => { const items = { ...rr.items }; delete items[id]; return { items }; }); }
+  step(u) { return u === 'г' || u === 'мл' ? 5 : 1; }
+  toggleRanOut(ing) {
+    const out = !ing.ranOut;
+    this.setState(s => ({ ingredients: s.ingredients.map(i => i.id === ing.id ? { ...i, ranOut: out, inStock: !out } : i) }));
+    if (out) this.toast('«' + ing.name + '» — у списку покупок', 'info');
+  }
+  bought(ing) {
+    this.setState(s => ({ ingredients: s.ingredients.map(i => i.id === ing.id ? { ...i, ranOut: false, inStock: true } : i) }));
+    this.toast('«' + ing.name + '» є в наявності');
+  }
+
+  // Brewing: a batch of N pieces; amounts are per piece × N.
+  openBrew(r) {
+    if (!r) return;
+    this.saveIfDirty();
+    this.setState(s => ({ brew: { id: r.id, n: r.lastN || 1, done: {} }, menu: null, currentId: { ...s.currentId, [r.line]: r.id } }));
+  }
+  setBrew(patch) { this.setState(s => ({ brew: s.brew && { ...s.brew, ...patch } })); }
+  finishBrew() {
+    const b = this.state.brew, r = this.state.recipes.find(x => x.id === b.id), first = !r.tested;
+    this.setState(s => ({ brew: null, recipes: s.recipes.map(x => x.id === b.id
+      ? { ...x, tested: true, lastN: b.n, batches: [{ at: Date.now(), n: b.n }, ...(x.batches || [])] } : x) }));
+    this.toast(first ? 'Партію записано · рецепт перевірений' : 'Партію записано: ' + b.n + ' шт');
+  }
+
+  createRecipe() {
+    const id = 'r' + Date.now(), line = this.state.line;
+    this.setState(s => ({ recipes: [...s.recipes, { id, line, name: 'Новий рецепт', desc: '', weight: 0, time: 0, items: {}, photo: null, tested: false, batches: [], lastN: 6 }], currentId: { ...s.currentId, [line]: id }, screen: 'recipe', editing: 'title', dirty: false, start: false }));
+  }
+  openPicker(key) {
+    const line = this.state.line, r = this.current();
+    const anyInStock = this.state.ingredients.some(i => i.line === line && i.cat === key && (i.inStock || r.items[i.id] != null));
+    this.setState({ slot: key, editing: null, pickAll: !anyInStock, pickQuery: '' });
+  }
+
+  openSheet(cat, ing) {
+    const c = this.catDef(this.state.line, cat);
+    const form = ing
+      ? { name: ing.name, unit: ing.unit, typical: c.capacity ? ing.capacity : ing.typical, buyQty: ing.buyQty, buyPrice: ing.buyPrice, photo: ing.photo, uses: ing.uses, inStock: ing.inStock }
+      : { name: '', unit: c.units[0], typical: '', buyQty: '', buyPrice: '', photo: null, uses: '', inStock: true };
+    this.setState({ sheet: { cat, id: ing ? ing.id : null, form } });
+  }
+  setForm(patch) { this.setState(s => ({ sheet: { ...s.sheet, form: { ...s.sheet.form, ...patch } } })); }
+  readPhoto(e, cb) {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const rd = new FileReader(); rd.onload = () => cb(rd.result); rd.readAsDataURL(f);
+  }
+  submitIng() {
+    const { sheet, line } = this.state, f = sheet.form, c = this.catDef(line, sheet.cat);
+    const data = { name: f.name.trim(), unit: f.unit, buyQty: +f.buyQty, buyPrice: +f.buyPrice, photo: f.photo, inStock: f.inStock,
+      uses: c.amortized ? (+f.uses || 100) : 1, typical: c.capacity ? 1 : +f.typical, capacity: c.capacity ? +f.typical : undefined };
+    if (sheet.id) {
+      this.setState(s => ({ sheet: null, ingredients: s.ingredients.map(i => i.id === sheet.id ? { ...i, ...data } : i) }));
+      this.toast('Інгредієнт оновлено');
+    } else {
+      const ing = { id: 'i' + Date.now(), line, cat: sheet.cat, ...data };
+      this.setState(s => ({ sheet: null, ingredients: [...s.ingredients, ing] }), () => { if (this.state.screen === 'recipe') this.toggleIng(ing); });
+      this.toast('Додано в рецепт');
+    }
+  }
+  deleteIng(id) {
+    this.setState(s => ({
+      sheet: null, confirm: null, ingredients: s.ingredients.filter(i => i.id !== id),
+      recipes: s.recipes.map(r => { if (r.items[id] == null) return r; const items = { ...r.items }; delete items[id]; return { ...r, items }; }),
+    }));
+    this.toast('Інгредієнт видалено', 'del');
+  }
+  // Deleting asks nothing: the toast offers to bring the recipe back.
+  deleteRecipe(r) {
+    const at = this.state.recipes.findIndex(x => x.id === r.id);
+    this.setState(s => ({ recipes: s.recipes.filter(x => x.id !== r.id), screen: 'list', dirty: false, menu: null }));
+    this.toast('«' + r.name + '» видалено', 'del', () => this.setState(s => {
+      const recipes = [...s.recipes]; recipes.splice(at, 0, r); return { recipes };
+    }));
+  }
+  // A new recipe based on an existing one: a draft copy, opened with its name selected.
+  createVariant(r) {
+    const id = 'r' + Date.now();
+    this.setState(s => ({
+      recipes: [...s.recipes, { ...r, id, name: r.name + ' — варіант', items: { ...r.items }, tested: false, batches: [], photo: null }],
+      currentId: { ...s.currentId, [r.line]: id }, screen: 'recipe', editing: 'title', dirty: false, menu: null, start: false,
+    }));
+    this.toast('Чернетка на основі «' + r.name + '»');
+  }
+
+  // Voice: the browser recognizes speech, the server turns the text into a draft. Here both are simulated.
+  openVoice() {
+    this.setState({ editing: null, voice: { text: '', interim: '', listening: false, busy: false, draft: null } });
+    this.toggleMic(true);
+  }
+  setVoice(patch) { this.setState(s => ({ voice: s.voice && { ...s.voice, ...patch } })); }
+  toggleMic(start) {
+    clearTimeout(this.micTimer);
+    if (!start && this.state.voice?.listening) { this.setVoice({ listening: false, interim: '' }); return; }
+    this.setVoice({ listening: true });
+    const words = this.SAMPLE_SPEECH.split(' ');
+    let n = 0;
+    const tick = () => {
+      if (!this.state.voice?.listening) return;
+      n++;
+      if (n < words.length) { this.setVoice({ interim: words.slice(0, n).join(' ') }); this.micTimer = setTimeout(tick, 160); return; }
+      const v = this.state.voice, t = v.text.trim();
+      this.setVoice({ text: t ? t + ' ' + this.SAMPLE_SPEECH : this.SAMPLE_SPEECH, interim: '', listening: false });
+    };
+    this.micTimer = setTimeout(tick, 400);
+  }
+  parseVoice() {
+    clearTimeout(this.micTimer);
+    this.setVoice({ listening: false, interim: '', busy: true });
+    this.parseTimer = setTimeout(() => {
+      const v = this.state.voice; if (!v) return;
+      const text = v.text.toLowerCase(), line = this.state.line;
+      const nums = { 'десять': 10, 'дванадцять': 12, 'п’ятнадцять': 15, 'двадцять': 20, 'тридцять': 30, 'сорок': 40, "п'ятдесят": 50 };
+      const num = s => (s in nums ? nums[s] : parseFloat(s));
+      const items = this.state.ingredients.filter(i => i.line === line).filter(i => {
+        const key = i.name.toLowerCase().split(/[\s,]+/).slice(0, 2).join(' ');
+        return text.includes(key);
+      }).map(i => {
+        const m = text.match(new RegExp(i.name.toLowerCase().split(' ')[0] + '[^,]*?(\\S+)\\s+крап'));
+        return { ing: i, amount: m ? num(m[1]) : null };
+      });
+      const time = text.match(/(\S+)\s+хвилин/);
+      const first = v.text.split(',')[0].trim();
+      const name = items.some(x => first.toLowerCase().includes(x.ing.name.toLowerCase().split(' ')[0])) ? '' : first;
+      this.setVoice({ busy: false, draft: { name, time: time ? num(time[1]) : null, items } });
+    }, 900);
+  }
+  applyDraft() {
+    const d = this.state.voice.draft, line = this.state.line, r = this.current();
+    let items = r.items, weight = r.weight, notices = [];
+    d.items.forEach(x => { const res = this.addItem(line, items, weight, x.ing, x.amount); items = res.items; weight = res.weight; notices = notices.concat(res.notices); });
+    this.updateRecipe(rr => ({ items, weight, ...(d.name ? { name: d.name } : {}), ...(d.time ? { time: d.time } : {}) }));
+    this.setState({ voice: null });
+    notices.forEach(n => this.toast(n, 'info'));
+    this.toast('Додано з голосу');
+  }
+
+  renderVals() {
+    const st = this.state, line = st.line, cats = this.cats(line);
+    const lineIcon = line === 'soap' ? 'ph-hand-soap' : 'ph-sparkle';
+    const on = b => (b ? 'on' : '');
+    const thumb = p => ({ hasPhoto: !!p, noPhoto: !p, photo: p || '' });
+    const stopProp = e => e.stopPropagation();
+    const zoom = (photo, caption) => e => { e.stopPropagation(); this.setState({ viewer: { photo, caption } }); };
+
+    const devKey = st.device || this.props.device || 'tablet-landscape', dev = this.DEVICES[devKey] || this.DEVICES['tablet-landscape'];
+    const isPhone = devKey === 'phone';
+    const devices = Object.entries(this.DEVICES).map(([k, d]) => ({ label: d.label, icon: d.icon, on: k === devKey, cls: on(k === devKey), pick: () => this.setState({ device: k }) }));
+
+    const lines = [['soap', 'Мило', 'ph-hand-soap'], ['perfume', 'Парфуми', 'ph-sparkle']].map(([k, label, icon]) => ({
+      label, icon, on: line === k, cls: on(line === k),
+      pick: () => { if (k === line) return; this.saveIfDirty(); this.setState({ line: k, screen: 'list', query: '', filterIng: null }); },
+    }));
+
+    const fIng = st.filterIng && this.ing(st.filterIng);
+    const all = st.recipes.filter(r => r.line === line);
+    let shown = all.filter(r => this.fuzzy(st.query, r.name + ' ' + r.desc) && (!fIng || r.items[fIng.id] != null));
+    const lastAt = r => (this.lastBrew(r) ? this.lastBrew(r).at : 0);
+    const byName = (a, b) => a.name.localeCompare(b.name, 'uk');
+    shown = shown.sort((a, b) => st.sort === 'recent' ? (lastAt(b) - lastAt(a) || byName(a, b)) : st.sort === 'name' ? byName(a, b)
+      : st.sort === 'asc' ? this.cost(a) - this.cost(b) : this.cost(b) - this.cost(a));
+    const recipeRows = shown.map(r => {
+      const lb = this.lastBrew(r), miss = this.missing(r);
+      return {
+        name: r.name, icon: lineIcon, ...thumb(r.photo), draft: !r.tested,
+        lastText: lb ? 'Варили ' + this.ago(lb.at) + ' · ' + lb.n + ' шт' : 'Ще не варили',
+        costText: this.money(this.cost(r)), hasMissing: miss.length > 0,
+        missingText: 'Немає: ' + miss.map(i => i.name).join(', '),
+        open: () => this.setState(s => ({ screen: 'recipe', editing: null, currentId: { ...s.currentId, [line]: r.id } })),
+        brew: () => this.openBrew(r),
+        menu: () => this.setState({ menu: r.id }),
+      };
+    });
+    const SORTS = { recent: ['Нещодавні', 'ph-clock-counter-clockwise', 'name'], name: ['За назвою', 'ph-sort-ascending', 'asc'],
+      asc: ['Дешевші спершу', 'ph-arrow-up', 'desc'], desc: ['Дорожчі спершу', 'ph-arrow-down', 'recent'] };
+    const usedCount = id => all.filter(r => r.items[id] != null).length;
+    const filterRows = st.ingredients.filter(i => i.line === line && usedCount(i.id) > 0)
+      .sort((a, b) => cats.findIndex(c => c.key === a.cat) - cats.findIndex(c => c.key === b.cat) || a.name.localeCompare(b.name, 'uk'))
+      .map(i => ({ name: i.name, icon: this.catDef(line, i.cat).icon, usedText: usedCount(i.id) + ' рец.', cls: on(st.filterIng === i.id), pick: () => this.setState({ filterIng: i.id, filterOpen: false }) }));
+
+    const r = this.current() || { name: '', desc: '', weight: 0, time: 0, items: {}, photo: null, tested: false, batches: [], lastN: 1 };
+    const cost = this.cost(r);
+    const compIds = Object.keys(r.items).filter(id => this.ing(id));
+    const hasCat = k => compIds.some(id => this.ing(id).cat === k);
+    const slotData = cats.map(c => {
+      const ids = compIds.filter(id => this.ing(id).cat === c.key), filled = ids.length > 0;
+      const conflict = line === 'soap' && ((c.key === 'essential' && hasCat('fragrance')) || (c.key === 'fragrance' && hasCat('essential')));
+      const items = ids.map(id => {
+        const i = this.ing(id), a = r.items[id], stp = this.step(i.unit);
+        return {
+          name: i.name, ...thumb(i.photo), zoom: zoom(i.photo, i.name), amount: a, unit: i.unit,
+          caption: c.label + ' · ' + this.money(this.unitPrice(i) * a) + (i.inStock ? '' : ' · немає в наявності'),
+          captionCls: i.inStock ? '' : 'warn',
+          fixed: !!c.capacity, adjustable: !c.capacity, fixedText: c.capacity ? i.capacity + ' ' + this.CAPU[line] : '',
+          minus: () => this.setAmt(id, a - stp), plus: () => this.setAmt(id, a + stp),
+          onAmt: e => this.setAmt(id, parseFloat(e.target.value) || 0), remove: () => this.removeItem(id),
+        };
+      });
+      return {
+        label: c.label, icon: c.icon, isReq: !!c.req, filled, empty: !filled, items, conflict, single: !!c.single,
+        cls: filled ? '' : 'empty', statusCls: c.req ? 'required' : '', status: c.req ? 'Обов’язково' : 'Не обрано',
+        canAddMore: filled && !c.single, addMoreLabel: 'Ще ' + c.label.toLowerCase(), conflictCls: conflict ? 'conflict' : '',
+        open: () => this.openPicker(c.key),
+      };
+    });
+    const mainSlots = slotData.filter(s => s.isReq || s.filled), extraSlots = slotData.filter(s => !s.isReq && !s.filled);
+    const req = slotData.filter(s => s.isReq), reqDone = req.filter(s => s.filled).length;
+
+    let pv = { pickOpen: false };
+    if (st.slot) {
+      const c = this.catDef(line, st.slot);
+      const options = st.ingredients.filter(i => i.line === line && i.cat === c.key).sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+      const inStock = options.filter(i => i.inStock || r.items[i.id] != null);
+      const matches = (st.pickAll ? options : inStock).filter(i => this.fuzzy(st.pickQuery, i.name));
+      pv = {
+        pickOpen: true, pickTitle: c.label, pickIcon: c.icon, pickHint: c.hint, pickAddLabel: 'Новий: ' + c.label.toLowerCase(),
+        stockCount: inStock.length, allCount: options.length,
+        tabStockCls: on(!st.pickAll), tabStockOn: !st.pickAll, tabAllCls: on(st.pickAll), tabAllOn: st.pickAll,
+        showStock: () => this.setState({ pickAll: false }), showAll: () => this.setState({ pickAll: true }),
+        pickQuery: st.pickQuery, onPickQuery: e => this.setState({ pickQuery: e.target.value }),
+        pickEmpty: !st.pickAll && matches.length === 0,
+        pickEmptyText: st.pickQuery.trim() ? 'У наявності такого немає.' : 'Поки нічого не позначено як наявне.',
+        pickRows: matches.map(i => {
+          const sel = r.items[i.id] != null, unitPrice = this.money(this.unitPrice(i));
+          const priceText = c.capacity
+            ? `${i.capacity} ${this.CAPU[line]} · ${unitPrice}` + (i.uses > 1 ? ' за використання' : '')
+            : `${unitPrice} / ${i.unit} · типово ${i.typical} ${i.unit}`;
+          return {
+            name: i.name, ...thumb(i.photo), zoom: zoom(i.photo, i.name), selected: sel, cls: on(sel), priceText, outOfStock: !i.inStock,
+            inStock: i.inStock, stockCls: on(i.inStock), stockTitle: i.inStock ? 'Є в наявності' : 'Позначити як наявне',
+            toggle: () => this.toggleIng(i),
+            toggleStock: e => { e.stopPropagation(); this.toggleStock(i); },
+            edit: e => { e.stopPropagation(); this.openSheet(i.cat, i); },
+          };
+        }),
+        pickAdd: () => this.openSheet(c.key, null), closePick: () => this.setState({ slot: null }),
+      };
+    }
+
+    const sh = st.sheet; let sv = { sheetOpen: false };
+    if (sh) {
+      const c = this.catDef(line, sh.cat), f = sh.form;
+      const ok = f.name.trim() && +f.typical > 0 && +f.buyQty > 0 && +f.buyPrice > 0;
+      const pp = +f.buyQty > 0 && +f.buyPrice > 0 ? this.unitPrice({ unit: f.unit, buyQty: +f.buyQty, buyPrice: +f.buyPrice, uses: c.amortized ? (+f.uses || 100) : 1 }) : null;
+      sv = {
+        sheetOpen: true, isEdit: !!sh.id, sheetTitle: (sh.id ? 'Редагувати: ' : 'Новий: ') + c.label.toLowerCase(),
+        fName: f.name, fTypical: f.typical, fBuyQty: f.buyQty, fBuyPrice: f.buyPrice, fUses: f.uses, fHasPhoto: !!f.photo, fPhoto: f.photo || '',
+        hasUnits: c.units.length > 1, amortized: !!c.amortized,
+        unitOpts: c.units.map(u => ({ label: u, icon: this.UICON[u], cls: on(f.unit === u), pick: () => this.setForm({ unit: u }) })),
+        portionLabel: c.capacity ? (line === 'soap' ? 'Вага мила (г)' : 'Об’єм флакона (мл)') : 'Типова порція на рецепт',
+        portionUnit: c.capacity ? this.CAPU[line] : f.unit, buyUnit: this.buyUnitOf(f.unit),
+        fInStock: !!f.inStock, fCatalogOnly: !f.inStock, fStockCls: on(f.inStock), fCatalogCls: on(!f.inStock),
+        setInStock: () => this.setForm({ inStock: true }), setCatalogOnly: () => this.setForm({ inStock: false }),
+        hintText: pp == null ? 'Вкажіть покупку — порахуємо ціну за одиницю'
+          : `Ціна за ${c.amortized ? 'використання' : f.unit}: ${this.money(pp)}` + (f.unit === 'крап' ? ' · 1 мл = 20 крап' : ''),
+        submitDisabled: !ok, submitLabel: sh.id ? 'Оновити' : 'Додати',
+        onFName: e => this.setForm({ name: e.target.value }), onFTypical: e => this.setForm({ typical: e.target.value }),
+        onFBuyQty: e => this.setForm({ buyQty: e.target.value }), onFBuyPrice: e => this.setForm({ buyPrice: e.target.value }),
+        onFUses: e => this.setForm({ uses: e.target.value }),
+        onFormPhoto: e => this.readPhoto(e, p => this.setForm({ photo: p })),
+        closeSheet: () => this.setState({ sheet: null }), submitIng: () => this.submitIng(),
+        askDelIng: () => this.setState({ confirm: { title: 'Видалити інгредієнт?', text: `«${f.name}» зникне з каталогу й з усіх рецептів.`, run: () => this.deleteIng(sh.id) } }),
+      };
+    }
+
+    const v = st.voice; let vv = { voiceOpen: false };
+    if (v) {
+      const d = v.draft;
+      const draftRows = d ? [
+        ...(d.name ? [{ icon: 'ph-textbox', label: 'Назва', value: d.name }] : []),
+        ...(d.time ? [{ icon: 'ph-timer', label: 'Час', value: d.time + ' хв' }] : []),
+        ...d.items.map(x => {
+          const c = this.catDef(line, x.ing.cat);
+          return { icon: c.icon, label: c.label, value: x.ing.name, extra: !c.capacity && x.amount ? x.amount + ' ' + x.ing.unit : '' };
+        }),
+      ].map(row => ({ cls: '', extra: '', ...row, hasExtra: !!row.extra })) : [];
+      vv = {
+        voiceOpen: true, voiceDictate: !d, voiceReview: !!d, voiceTitle: d ? 'Що буде додано' : 'Продиктуйте рецепт',
+        voiceText: v.text, onVoiceText: e => this.setVoice({ text: e.target.value }),
+        hasInterim: !!v.interim, voiceInterim: v.interim, listening: v.listening, voiceBusy: v.busy, voiceIdle: !v.busy,
+        micCls: on(v.listening), micIcon: v.listening ? 'ph-stop' : 'ph-microphone', micLabel: v.listening ? 'Зупинити запис' : 'Говорити',
+        voiceStatus: v.listening ? 'Слухаю · на пристрої' : 'Натисніть і говоріть',
+        toggleMic: () => this.toggleMic(!v.listening), parseDisabled: v.busy || !v.text.trim(), parseVoice: () => this.parseVoice(),
+        draftRows, draftEmpty: !!d && draftRows.length === 0,
+        editVoiceText: () => this.setVoice({ draft: null }), applyDraft: () => this.applyDraft(),
+        closeVoice: () => { clearTimeout(this.micTimer); clearTimeout(this.parseTimer); this.setState({ voice: null }); },
+      };
+    }
+
+    // Menu ⋯ for one recipe
+    const mr = st.menu && st.recipes.find(x => x.id === st.menu);
+    const mv = mr ? {
+      menuOpen: true, menuTitle: mr.name, closeMenu: () => this.setState({ menu: null }),
+      menuVariant: () => this.createVariant(mr), menuDelete: () => this.deleteRecipe(mr),
+    } : { menuOpen: false };
+
+    // New recipe: blank or based on an existing one
+    const startRows = st.recipes.filter(x => x.line === line).sort((a, b) => lastAt(b) - lastAt(a) || byName(a, b)).map(x => ({
+      name: x.name, meta: (x.tested ? 'Перевірений' : 'Чернетка') + ' · ' + this.money(this.cost(x)) + ' / шт',
+      pick: () => this.createVariant(x),
+    }));
+
+    // Shopping list: what ran out, and what recipes need but is not in stock
+    const usedIn = id => st.recipes.filter(x => x.items[id] != null);
+    const needed = st.ingredients.filter(i => !i.inStock && (i.ranOut || usedIn(i.id).length > 0));
+    const shopRow = i => {
+      const c = this.catDef(i.line, i.cat), n = usedIn(i.id).length;
+      return { name: i.name, icon: c.icon, meta: c.label + (n ? ' · у ' + n + ' рец.' : ''), bought: () => this.bought(i) };
+    };
+    const shopGroups = [
+      { label: 'Закінчилось', rows: needed.filter(i => i.ranOut).map(shopRow) },
+      { label: 'Потрібно для рецептів', rows: needed.filter(i => !i.ranOut).map(shopRow) },
+    ].filter(g => g.rows.length);
+
+    // Brewing mode
+    const b = st.brew; let bv = { brewOpen: false };
+    if (b) {
+      const br = st.recipes.find(x => x.id === b.id), bl = br.line, n = b.n;
+      const order = id => this.CATS[bl].findIndex(c => c.key === this.ing(id).cat);
+      const ids = Object.keys(br.items).filter(id => this.ing(id)).sort((x, y) => order(x) - order(y));
+      const brewRows = ids.map(id => {
+        const i = this.ing(id), c = this.catDef(bl, i.cat), a = br.items[id], total = a * n, done = !!b.done[id];
+        const ml = i.unit === 'крап' && total >= 20 ? ' ≈ ' + this.fmt(total / 20) + ' мл' : '';
+        const big = i.unit === 'г' && total >= 1000 ? this.fmt(total / 1000) + ' кг' : this.fmt(total) + ' ' + i.unit;
+        return {
+          cat: c.label, name: i.name, amount: big, per: this.fmt(a) + ' ' + i.unit + ' × ' + n + ml,
+          done, cls: done ? 'done' : '', out: !!i.ranOut, outCls: on(i.ranOut),
+          outIcon: i.ranOut ? 'ph-arrow-counter-clockwise' : 'ph-battery-empty', outLabel: i.ranOut ? 'Ще є' : 'Закінчилось',
+          toggle: () => this.setBrew({ done: { ...b.done, [id]: !done } }),
+          toggleOut: () => this.toggleRanOut(i),
+        };
+      });
+      const doneN = brewRows.filter(x => x.done).length, tw2 = br.weight * n, miss = this.missing(br).filter(i => !i.ranOut);
+      const setN = v => this.setBrew({ n: Math.max(1, Math.round(v) || 1) });
+      bv = {
+        brewOpen: true, brewName: br.name, brewN: n,
+        brewMinus: () => setN(n - 1), brewPlus: () => setN(n + 1), onBrewN: e => setN(parseFloat(e.target.value)),
+        brewWeight: 'Разом ' + (tw2 >= 1000 ? this.fmt(tw2 / 1000) + ' ' + (bl === 'soap' ? 'кг' : 'л') : this.fmt(tw2) + ' ' + this.CAPU[bl]),
+        brewCost: 'Собівартість партії ' + this.money(this.cost(br) * n),
+        brewHasMissing: miss.length > 0, brewMissingText: 'Немає в наявності: ' + miss.map(i => i.name).join(', ') + '. Перевірте, чи вистачить.',
+        brewRows, brewProgress: doneN === brewRows.length ? 'Усе додано' : 'Додано ' + doneN + ' з ' + brewRows.length,
+        brewPct: brewRows.length ? Math.round(doneN / brewRows.length * 100) : 0,
+        closeBrew: () => this.setState({ brew: null }), finishBrew: () => this.finishBrew(),
+      };
+    }
+
+    const reqMissing = slotData.filter(s => s.isReq && !s.filled).map(s => s.label);
+    const rlb = this.lastBrew(r);
+    const ed = st.editing;
+    return {
+      devices, deviceNote: dev.note, devW: dev.w, devH: dev.h, devRadius: isPhone ? 48 : 28, isPhone,
+      safeBottom: isPhone ? 20 : 8, statusH: isPhone ? 48 : 28, statusPad: isPhone ? '0 28px 0 34px' : '0 20px', statusFont: isPhone ? 15 : 12,
+      isList: st.screen === 'list', isRecipe: st.screen === 'recipe',
+      lines, lineIcon, query: st.query, onQuery: e => this.setState({ query: e.target.value }),
+      recipeRows, noResults: shown.length === 0, emptyText: all.length === 0 ? 'Рецептів ще немає. Створіть перший!' : 'Нічого не знайдено.',
+      sortLabel: SORTS[st.sort][0], sortIcon: SORTS[st.sort][1], cycleSort: () => this.setState({ sort: SORTS[st.sort][2] }),
+      hasFilter: !!fIng, filterLabel: fIng ? fIng.name : 'Інгредієнт', filterCls: on(!!fIng),
+      openFilter: () => this.setState({ filterOpen: true }), closeFilter: () => this.setState({ filterOpen: false }),
+      clearFilter: e => { e.stopPropagation(); this.setState({ filterIng: null, filterOpen: false }); },
+      filterOpen: st.filterOpen, filterRows, filterEmpty: filterRows.length === 0,
+      newRecipe: () => this.setState({ start: true }),
+      startOpen: st.start, closeStart: () => this.setState({ start: false }), startBlank: () => this.createRecipe(), startRows,
+      shopOpen: st.shop, openShop: () => this.setState({ shop: true }), closeShop: () => this.setState({ shop: false }),
+      shopGroups, shopEmpty: shopGroups.length === 0, shopCount: needed.length, hasShop: needed.length > 0,
+      backToList: () => { this.saveIfDirty(); this.setState({ screen: 'list', editing: null }); },
+      menuCurrent: () => this.setState({ menu: r.id, editing: null }), openVoice: () => this.openVoice(),
+      rTested: !!r.tested, statusCls: on(r.tested), statusIcon: r.tested ? 'ph-seal-check' : 'ph-flask',
+      statusText: r.tested ? 'Перевірений' : 'Чернетка', toggleTested: () => this.updateRecipe(rr => ({ tested: !rr.tested })),
+      rLastText: rlb ? 'Остання партія ' + this.ago(rlb.at) + ' · ' + rlb.n + ' шт · усього партій: ' + r.batches.length : 'Ще не варили',
+      brewDisabled: compIds.length === 0, hasReqMissing: reqMissing.length > 0, brewMissing: 'Бракує: ' + reqMissing.join(', ').toLowerCase(),
+      brewCurrent: () => this.openBrew(this.current()),
+      saveIcon: st.dirty ? 'ph-cloud-arrow-up' : 'ph-cloud-check', saveText: st.dirty ? 'Збережеться' : 'Збережено',
+      rName: r.name, rNameShown: r.name.trim() ? r.name : 'Без назви', rDesc: r.desc, rWeight: r.weight, rTime: r.time, capUnit: this.CAPU[line],
+      rHasPhoto: !!r.photo, rNoPhoto: !r.photo, rPhoto: r.photo || '',
+      onRecipePhoto: e => this.readPhoto(e, p => this.updateRecipe(() => ({ photo: p }))),
+      editingTitle: ed === 'title', notEditingTitle: ed !== 'title',
+      editingWeight: ed === 'weight', notEditingWeight: ed !== 'weight', editingTime: ed === 'time', notEditingTime: ed !== 'time',
+      weightCls: on(ed === 'weight'), timeCls: on(ed === 'time'),
+      startTitle: () => this.setState({ editing: 'title' }), editWeight: () => this.setState({ editing: 'weight' }), editTime: () => this.setState({ editing: 'time' }),
+      endEdit: () => this.setState({ editing: null }), editKey: e => { if (e.key === 'Enter' || e.key === 'Escape') this.setState({ editing: null }); },
+      onTitle: e => this.updateRecipe(() => ({ name: e.target.value })),
+      onWeight: e => this.updateRecipe(() => ({ weight: Math.max(0, parseFloat(e.target.value) || 0) })),
+      onTime: e => this.updateRecipe(() => ({ time: Math.max(0, Math.round(parseFloat(e.target.value) || 0)) })),
+      onDesc: e => this.updateRecipe(() => ({ desc: e.target.value })),
+      reqText: reqDone === req.length ? 'Усе обов’язкове є' : `Обов’язкові ${reqDone}/${req.length}`,
+      reqDots: req.map(s => ({ cls: on(s.filled) })),
+      mainSlots, extraSlots, hasExtra: extraSlots.length > 0,
+      costText: this.money(cost),
+      confirmOpen: !!st.confirm, confirmTitle: st.confirm?.title || '', confirmText: st.confirm?.text || '',
+      cancelConfirm: () => this.setState({ confirm: null }), doConfirm: () => st.confirm && st.confirm.run(),
+      viewerOpen: !!st.viewer, viewerPhoto: st.viewer?.photo || '', viewerCaption: st.viewer?.caption || '',
+      closeViewer: () => this.setState({ viewer: null }),
+      toasts: st.toasts, stopProp, ...pv, ...sv, ...vv, ...mv, ...bv,
+    };
+  }
+}
+</script>
+</body>
+</html>

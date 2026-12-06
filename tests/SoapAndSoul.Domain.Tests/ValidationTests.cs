@@ -57,4 +57,34 @@ public class ValidationTests
 
         Assert.Equal(2, errors[nameof(RecipeDto.Items)].Length);
     }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(999, true)]
+    [InlineData(0, false)]
+    [InlineData(1000, false)]
+    public void Batch_count_is_between_1_and_999(int pieces, bool valid) =>
+        Assert.Equal(valid, BatchValidator.Validate(new BatchRequest(pieces)).IsValid);
+
+    [Fact]
+    public void Next_batch_starts_from_the_last_batch_otherwise_the_recipe_count()
+    {
+        var recipe = Recipe() with { BatchSize = 6 };
+
+        Assert.Equal(6, recipe.NextBatchSize());
+        Assert.Equal(12, (recipe with { LastBatch = new RecipeBatchDto(Guid.NewGuid(), DateTimeOffset.UtcNow, 12) }).NextBatchSize());
+    }
+
+    [Fact]
+    public void Recent_is_the_newer_of_the_last_batch_and_the_creation()
+    {
+        var created = new DateTimeOffset(2026, 3, 1, 10, 0, 0, TimeSpan.Zero);
+        var recipe = Recipe() with { CreatedAt = created };
+
+        Assert.Equal(created, recipe.RecentAt());
+        Assert.Equal(created.AddDays(2), (recipe with { LastBatch = new(Guid.NewGuid(), created.AddDays(2), 6) }).RecentAt());
+        // A variant created today counts as recent even though its source was made earlier.
+        Assert.Equal(created, (recipe with { LastBatch = new(Guid.NewGuid(), created.AddDays(-5), 6) }).RecentAt());
+        Assert.Equal(DateTimeOffset.MinValue, (recipe with { CreatedAt = null }).RecentAt());
+    }
 }

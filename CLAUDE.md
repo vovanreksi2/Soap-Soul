@@ -25,15 +25,17 @@ on a Kestrel port and drives Chromium via Playwright (`HEADED=1` to watch); it l
 Development seeds sample data into `src/SoapAndSoul.Api/App_Data/soapandsoul.db` (delete it to reset).
 All environments seed the supplier catalog (`Data/Catalog/CatalogSeed.cs` + embedded `aromasoap.json`, `Database:SeedCatalog`;
 ids derive from the product URL, so only never-seen entries are inserted). Catalog entries are a reference
-(`InStock = false`); the picker shows "В наявності" and "Довідник" tabs, user-created ingredients start in stock. Rebuild the JSON with `python tools/aromasoap/scrape.py`.
-Migrations are applied at API startup. Temporary: `Database:ImportFrom` (production) copies the old Basic-tier
-Azure SQL database into the new free-offer one when it is empty (`Data/DatabaseImport.cs`); remove it with
-`sqlLegacyDatabase` in `infra/main.bicep` once the move is confirmed (`docs/deploy/azure.md`).
+(`InStock = false`); the picker shows "В наявності" and "Довідник" tabs (stock is set in the ingredient form and by
+«Купити», not in the picker), user-created ingredients start in stock. Rebuild the JSON with `python tools/aromasoap/scrape.py`.
+Migrations are applied at API startup.
 
 ## Architecture
 
 - `SoapAndSoul.Domain` — shared by client and server; must stay free of EF/ASP.NET/Blazor references.
-  - `Catalog/Categories.cs`: fixed categories per line (Soap/Perfume) with flags `Single`, `HasCapacity`, `Amortized`, `Required`.
+  - `Catalog/Categories.cs`: one `LineDefinition` per line in `Categories.Lines` (slug, label, icon, base, capacity unit,
+    per-line words such as «Зварити»/«Змішати», categories) — never branch on "soap, otherwise perfume"; categories carry
+    flags `Single`, `HasCapacity`, `Amortized`, `Required`.
+  - `Shopping/ShoppingList.cs`: «Купити» and «Немає: …», derived from `InStock` and the draft status.
   - `Selection/`: rule chain run when an ingredient is added (`SingleInCategoryRule` → `ExclusiveAromaRule` →
     `CapacityRule` → `BaseFollowsCapacityRule` → `DefaultAmountRule`). Add behavior as a new `ISelectionRule`.
   - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`.
@@ -43,9 +45,13 @@ Azure SQL database into the new free-offer one when it is empty (`Data/DatabaseI
 - `SoapAndSoul.Data` — EF Core; provider chosen by `Database:Provider` (`Sqlite` in development and tests,
   `SqlServer` in production, migrations in `SoapAndSoul.Data.SqlServer`). Guid ids (client-generated, v7), `Version` concurrency token,
   soft delete via query filters. `Mapping.cs` maps entity ↔ DTO; recipes replace their item set from the DTO.
+  `RecipeBatch` rows record batches made; `RecipeDto.IsDraft`/`LastBatch`/`CreatedAt` are derived or server-owned
+  (`Apply` never writes them), so load `Items` and `Batches` wherever a `RecipeDto` is built (`RecipeService.Documents()`).
 - `SoapAndSoul.Api` — minimal APIs in `Features/`, thin over `Services/` (`IngredientService`, `RecipeService`
   return `SaveOutcome<T>`), which the MCP tools share. Upserts are `PUT /api/{ingredients|recipes}/{id}`;
   a stale `Version` returns `409` with the current copy. Deleting an ingredient removes it from recipes.
+  Batches: `PUT|DELETE /api/recipes/{id}/batches/{batchId}` (idempotent, never touch the recipe's `Version`);
+  `POST /api/recipes/{id}/restore` undoes a delete.
   - `Mcp/`: MCP server at `/mcp` (Streamable HTTP, stateless; `Mcp:ApiKey` bearer, or `Mcp:AllowAnonymous` in
     development; neither → off). Tools edit whole
     documents through the services and `SelectionEngine`; errors are `McpException`s with readable messages.
@@ -58,17 +64,23 @@ Azure SQL database into the new free-offer one when it is empty (`Data/DatabaseI
   Client files are served by `MapStaticAssets()`; do not re-add `UseBlazorFrameworkFiles()` (it breaks `_framework` routing).
 - `SoapAndSoul.Client` — Blazor WASM PWA.
   - `Services/`: `IRecipeStore`/`IIngredientStore`/`IImageStore`/`IRecipeDraftService` (HTTP implementation now; keep UI on these
-    interfaces so an offline store can be added), `ToastService`, `PhotoUploader` (resizes in browser),
+    interfaces so an offline store can be added), `ToastService` (optional action such as «Повернути»), `RecipeActions`
+    (new recipe, variant, delete with undo, discarding an untouched new recipe; app-lifetime, so undo survives navigation), `PhotoUploader` (resizes in browser),
     `ISpeechRecognizer` (Web Speech API in `js/app.js`, on-device when the browser allows).
-  - `State/`: `CatalogState` (cached data per line), `ListState` (search/sort/filter), `RecipeEditor`
+  - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
     (working copy + debounced auto-save + conflict handling).
-  - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots and bottom sheets
+  - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots, a «⋯» menu and bottom sheets (the page
+    instance is reused when the id changes, e.g. after «Створити варіант»: `LeaveAsync` flushes the old editor and
+    discards an untouched new recipe via `RecipeActions`)
     (`VoiceSheet`: dictate → review → apply).
   - Styles: `wwwroot/css/nocturne.css` (design-system tokens, don't edit casually) + `wwwroot/css/app.css`.
-    Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors.
+    Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors (`--color-warn` for problems such as
+    «Немає: …», never the accent). Toasts sit at the bottom on phones and top-right from 720px.
     Responsive: phone layout below 720px; ≥ 720px (tablet portrait) full width, card grid, sheets as centered dialogs;
     ≥ 1024px (tablet landscape/desktop) the recipe screen splits into `.recipe-info` | `.recipe-parts` columns.
   - `InvariantGlobalization` is on: format numbers with `Domain/Text/Formatting`, sort with `UkrainianComparer`.
+  - Boolean ARIA states must be strings (`aria-pressed="@(on ? "true" : "false")"`): Blazor renders a `bool` attribute
+    as present-and-empty or omits it.
   - `index.html` must reference `_framework/blazor.webassembly.js` without fingerprint placeholders.
 
 Deployment: `infra/main.bicep` (App Service + Azure SQL + Blob Storage + Key Vault, one user-assigned managed identity)
@@ -76,4 +88,5 @@ is deployed by `.github/workflows/deploy.yml` before the app on every push to `m
 (`KeyVault:Uri` → loaded into configuration at startup by `KeyVault.cs`; secret `Llm--ApiKey` = `Llm:ApiKey`) and are
 set by hand with `infra/set-secrets.sh`, never by the template or pipeline. Setup in `docs/deploy/azure.md`.
 
-Design reference: `docs/design/soap-and-soul-mobile-v2.html` (the prototype this app implements).
+Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) with the agreed changes in `docs/design/v4-ux-review.md`;
+the app is moving from v2/v3 to it in stages (`docs/changes/v4-renewal.md`, plan in `docs/changes/v4-technical-plan.md`).
