@@ -18,7 +18,7 @@ stage touches. Paths are relative to the repository root.
 | «Нещодавні» sort | `RecipeDto` exposes the existing `CreatedAt` (read-only). Domain `RecentAt()` = newer of the last batch and `CreatedAt`. | The column exists; ids imported from the old database are not guaranteed to be v7. |
 | New `RecipeDto` fields | Appended with defaults: `CreatedAt`, `IsDraft`, `LastBatch` (`RecipeBatchDto(Guid Id, DateTimeOffset BrewedAt, int Pieces)`). | Existing positional constructors keep compiling. |
 | Voice drafts | `BatchSize` is removed from `RecipeDraftDto`, the LLM schema and prompt, `RecipeDraftApplier` and the voice sheet. | The batch size is chosen when brewing. |
-| Per-line words | `Categories.Words(line)` → `LineWords(Make, Session, Past, Done)` next to `LineLabel`/`LineIcon`: soap «Зварити / Варіння / Варили / Партію зварено», perfume «Змішати / Змішування / Змішували / Партію змішано». | Domain already holds per-line labels; a new line adds its words in the same place. |
+| Per-line words | One `LineDefinition` per line in `Domain/Catalog/Categories.cs` (slug, label, icon, base category, capacity unit and label, categories, and `Words(Make, Session, Past, Done)`): soap «Зварити / Варіння / Варили / Партію зварено», perfume «Змішати / Змішування / Змішували / Партію змішано». `LineLabel`, `LineIcon`, `BaseOf`, `CapacityUnit`, `For`, the client's `Lines` and the ingredient form's capacity label read from it; an unknown line throws. | Today four "soap, otherwise perfume" shortcuts would silently give a new line perfume values; with one entry per line, adding a line (e.g. candles) is the enum value plus one entry. No behaviour change. |
 | Brewing route | `/{line}/recipes/{id}/brew` (own page). «Вийти» and «Партію зварено» go back in history when opened from the app, otherwise to the recipe. | The Android back gesture works. |
 | Brewing session | Scoped client service: pieces, ticked ids, batch id and start time per recipe, in memory; expires 12 h after it started; cleared when the batch is saved. | «Вийти» and back are harmless. Not persisted to `sessionStorage`: a reload mid-brew is rare, and memory keeps the design simple. |
 | Mold in brewing | Domain `Brewing/BrewPlan`: `Amortized` categories (the mold) are shown in the count band, never in the checklist, never get «Закінчилось». Bottles stay in the checklist (they are consumed). | Matches the meaning of the flag; unit-testable. |
@@ -65,7 +65,7 @@ batch stepper move to stage 5, together with the brewing route they open.
 
 ### Stage 3 — recipe list
 
-- Domain: `Categories.Words`, `Formatting.DaysAgo`, `RecentAt`, `OutOfStock`, `ShoppingList`.
+- Domain: `LineDefinition` with the per-line words, `Formatting.DaysAgo`, `RecentAt`, `OutOfStock`, `ShoppingList`.
 - Client: sorts «Нещодавні» (default) → «За назвою» → «Дешевші спершу»; card with «Чернетка», «Варили …» or the
   description, «Немає: …»; swipe «Варіант» / «Видалити» with undo; «Купити» button (icon + badge on phones) and the
   shopping sheet (tick «Куплено» to put an item back in stock); toasts with actions; `--color-warn` token.
@@ -86,3 +86,15 @@ batch stepper move to stage 5, together with the brewing route they open.
   (hidden for empty recipes) and in the cost bar; the batch stepper removed.
 - Tests: Domain (`BrewPlan`, `BatchAmount`); UI (record + undo, ticks survive «Вийти», «Закінчилось» → «Купити»,
   failed save + retry stores one batch).
+
+## Adding a cosmetic line later (e.g. candles)
+
+Not part of v4. After the stage 3 refactor a new line needs:
+
+- a `CosmeticLine` value and its `CategoryKey` values (`Domain/Catalog/Enums.cs`); both are stored as strings of up
+  to 32 characters, so no migration;
+- one `LineDefinition` entry (slug, label, icon, base category, capacity unit, words, categories);
+- optionally sample data (`SeedData.cs`; the supplier catalog has soap only) and tests;
+- a check of the phone list header, which must fit three line buttons.
+
+Pairing rules such as soap's fragrance-versus-essential-oil exclusion (`Categories.ExclusiveWith`) stay separate.
