@@ -98,6 +98,42 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Late_retry_does_not_bring_back_an_undone_batch()
+    {
+        var saved = await _http.SaveAsync(Recipe(Unique("Пізній повтор")));
+        var batchId = Guid.CreateVersion7();
+        await RecordAsync(saved.Id, batchId, 6);
+        await UndoAsync(saved.Id, batchId);
+
+        var retried = await RecordAsync(saved.Id, batchId, 6);
+
+        Assert.True(retried.IsDraft);
+        Assert.Null(retried.LastBatch);
+    }
+
+    [Fact]
+    public async Task Empty_batch_id_is_rejected()
+    {
+        var saved = await _http.SaveAsync(Recipe(Unique("Порожній id")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutBatchAsync(saved.Id, Guid.Empty, 6)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Undo_on_a_deleted_recipe_changes_nothing()
+    {
+        var saved = await _http.SaveAsync(Recipe(Unique("Видалений з партією")));
+        var batchId = Guid.CreateVersion7();
+        await RecordAsync(saved.Id, batchId, 6);
+        await _http.DeleteAsync($"/api/recipes/{saved.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.DeleteAsync($"/api/recipes/{saved.Id}/batches/{batchId}")).StatusCode);
+
+        await _http.PostAsync($"/api/recipes/{saved.Id}/restore", null);
+        Assert.Equal(batchId, (await GetAsync(saved.Id)).LastBatch?.Id);
+    }
+
+    [Fact]
     public async Task Existing_recipe_is_not_a_draft()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Стара")));

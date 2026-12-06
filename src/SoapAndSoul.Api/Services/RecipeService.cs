@@ -91,7 +91,8 @@ public sealed class RecipeService(SoapAndSoulDbContext db)
 
     /// <summary>
     /// Records that a batch was made, now. The batch id comes from the client, so a retried request records the
-    /// batch once (and sets its count again). Never changes the recipe row or its <c>Version</c>.
+    /// batch once (and sets its count again); a batch that was undone stays undone. Never changes the recipe row or
+    /// its <c>Version</c>.
     /// </summary>
     public async Task<SaveOutcome<RecipeDto>> RecordBatchAsync(Guid recipeId, Guid batchId, BatchRequest request, CancellationToken ct)
     {
@@ -101,36 +102,44 @@ public sealed class RecipeService(SoapAndSoulDbContext db)
 
         var now = DateTimeOffset.UtcNow;
         var batch = await db.RecipeBatches.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == batchId, ct);
+        var inserted = batch is null;
         if (batch is null)
         {
             batch = new RecipeBatch { Id = batchId, RecipeId = recipeId, CreatedAt = now };
             db.RecipeBatches.Add(batch);
         }
-        else if (batch.RecipeId != recipeId)
-            return SaveOutcome<RecipeDto>.Invalid.Of("BatchId", "Ця партія належить іншому рецепту.");
+        else if (batch.RecipeId != recipeId) return OtherRecipe();
+        else if (batch.IsDeleted) return await CurrentAsync(); // a late retry must not revive an undone batch
 
         batch.Pieces = request.Pieces;
-        batch.IsDeleted = false;
         batch.UpdatedAt = now;
         batch.Version = Guid.NewGuid();
         try
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException) when (inserted)
         {
-            // The same batch sent twice at once: the other request recorded it.
+            // The same batch sent twice at once: the other request inserted it.
             db.ChangeTracker.Clear();
+            var stored = await db.RecipeBatches.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(b => b.Id == batchId, ct);
+            if (stored is null) throw;
+            if (stored.RecipeId != recipeId) return OtherRecipe();
         }
-        return await GetAsync(recipeId, ct) is { } recipe
+        return await CurrentAsync();
+
+        async Task<SaveOutcome<RecipeDto>> CurrentAsync() => await GetAsync(recipeId, ct) is { } recipe
             ? new SaveOutcome<RecipeDto>.Saved(recipe, Created: false)
             : new SaveOutcome<RecipeDto>.NotFound();
+
+        static SaveOutcome<RecipeDto> OtherRecipe() => SaveOutcome<RecipeDto>.Invalid.Of("BatchId", "Ця партія належить іншому рецепту.");
     }
 
     /// <summary>Undoes a recorded batch; one that is unknown or already undone changes nothing.</summary>
     /// <returns>The recipe; null when it is unknown or deleted.</returns>
     public async Task<RecipeDto?> UndoBatchAsync(Guid recipeId, Guid batchId, CancellationToken ct)
     {
+        if (!await db.Recipes.AnyAsync(r => r.Id == recipeId, ct)) return null;
         var batch = await db.RecipeBatches.FirstOrDefaultAsync(b => b.Id == batchId && b.RecipeId == recipeId, ct);
         if (batch is not null)
         {
@@ -142,7 +151,7 @@ public sealed class RecipeService(SoapAndSoulDbContext db)
         return await GetAsync(recipeId, ct);
     }
 
-    /// <summary>Everything <see cref="Mapping.ToDto(Recipe)"/> needs.</summary>
+    /// <summary>Everything <see cref="Mapping.ToDto(Recipe)"/> needs. The filtered include also holds under IgnoreQueryFilters.</summary>
     private IQueryable<Recipe> Documents() =>
-        db.Recipes.Include(r => r.Items).Include(r => r.Batches).AsSplitQuery();
+        db.Recipes.Include(r => r.Items).Include(r => r.Batches.Where(b => !b.IsDeleted)).AsSplitQuery();
 }

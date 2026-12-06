@@ -88,8 +88,27 @@ The server side of v4, with no visible change in the app yet (the screens come i
 
 ### Architecture review
 
-TBD
+Confirmed: every response path loads the batches, saved documents cannot change server-owned fields, both migrations
+match and leave existing recipes as non-drafts, and nothing of the import is left. Fixed after the review:
+
+- a late retry of a batch that was already undone no longer brings it back (undo is final);
+- only a duplicate insert of the same batch is treated as "already recorded"; other database errors are no longer
+  hidden;
+- an empty batch id (and an empty recipe id) is rejected, since the database would give it a new id on every retry;
+- undoing a batch of a deleted recipe changes nothing;
+- deleted batches are no longer loaded with every save.
+
+Left for later stages, as planned: the recipe editor copies `IsDraft`, `LastBatch` and `CreatedAt` from save results
+(stage 4, before any screen reads them from the editor). A save that races a batch can return the batch state from
+just before it; the next load corrects it.
 
 ### Tests
 
-TBD
+`dotnet build` with 0 warnings; 125 tests green (Domain 45, API 67, UI 13). New: draft on create (the document's
+values ignored), batch record / retry once / undo to the previous batch and then to the draft, `Version` unchanged,
+an editor with the old version keeps the batch, late retry after undo, 400 for counts outside 1–999, for another
+recipe's batch and for an empty id, 404 for unknown and deleted recipes, conflict copy with the last batch, restore
+(with its batches, idempotent, 404 when unknown), sample data (one draft per line, distinct creation times,
+out-of-stock ingredient), MCP views (draft, last batch, cost per batch) and `update_recipe` without `batchSize`,
+`BatchValidator` and `NextBatchSize()`; draft builder tests check the schema has no `batchSize`. Removed: the import
+tests.

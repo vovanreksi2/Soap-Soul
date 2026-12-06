@@ -27,7 +27,7 @@ public static class Mapping
     /// <summary>Needs <see cref="Recipe.Items"/> and <see cref="Recipe.Batches"/> loaded.</summary>
     public static RecipeDto ToDto(this Recipe e)
     {
-        // Deleted batches are skipped here, not only by the query filter: IgnoreQueryFilters turns that off too.
+        // Deleted batches are skipped here too, in case a caller loaded them with IgnoreQueryFilters.
         // Picked in memory because SQLite cannot order by DateTimeOffset.
         var last = e.Batches.Where(b => !b.IsDeleted).MaxBy(b => b.CreatedAt);
         return new(
