@@ -31,7 +31,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task New_recipe_is_a_draft_whatever_the_document_says()
+    public async Task When_a_new_recipe_is_saved_Then_it_is_a_draft_whatever_the_document_says()
     {
         var before = DateTimeOffset.UtcNow;
         var fake = new RecipeBatchDto(Guid.CreateVersion7(), before, 9);
@@ -45,7 +45,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Batch_clears_the_draft_and_sets_the_next_count_without_touching_the_recipe_version()
+    public async Task When_a_batch_is_recorded_Then_the_draft_clears_and_the_next_count_is_set_without_touching_the_version()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Партія")));
         var batchId = Guid.CreateVersion7();
@@ -64,7 +64,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Retried_batch_is_recorded_once()
+    public async Task When_a_batch_is_retried_Then_it_is_recorded_once()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Повтор")));
         var batchId = Guid.CreateVersion7();
@@ -77,7 +77,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Undo_brings_back_the_previous_batch_then_the_draft()
+    public async Task When_batches_are_undone_Then_the_previous_batch_then_the_draft_come_back()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Скасування")));
         var first = Guid.CreateVersion7();
@@ -98,7 +98,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Late_retry_does_not_bring_back_an_undone_batch()
+    public async Task When_a_retry_arrives_after_undo_Then_the_batch_stays_undone()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Пізній повтор")));
         var batchId = Guid.CreateVersion7();
@@ -112,7 +112,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Empty_batch_id_is_rejected()
+    public async Task When_the_batch_id_is_empty_Then_it_is_rejected()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Порожній id")));
 
@@ -120,7 +120,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Undo_on_a_deleted_recipe_changes_nothing()
+    public async Task When_a_batch_of_a_deleted_recipe_is_undone_Then_nothing_changes()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Видалений з партією")));
         var batchId = Guid.CreateVersion7();
@@ -134,7 +134,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Existing_recipe_is_not_a_draft()
+    public async Task When_a_stored_recipe_is_not_a_draft_Then_the_api_says_so()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Стара")));
         await factory.WithDbAsync(db => db.Recipes.Where(r => r.Id == saved.Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.IsDraft, false)));
@@ -145,7 +145,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Theory]
     [InlineData(0)]
     [InlineData(1000)]
-    public async Task Batch_count_out_of_range_is_rejected(int pieces)
+    public async Task When_the_batch_count_is_out_of_range_Then_it_is_rejected(int pieces)
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Межі")));
 
@@ -156,7 +156,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Batch_of_another_recipe_is_rejected()
+    public async Task When_a_batch_belongs_to_another_recipe_Then_it_is_rejected()
     {
         var one = await _http.SaveAsync(Recipe(Unique("Перший")));
         var other = await _http.SaveAsync(Recipe(Unique("Другий")));
@@ -170,7 +170,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Batches_of_unknown_or_deleted_recipes_are_404()
+    public async Task When_the_recipe_is_unknown_or_deleted_Then_its_batches_return_404()
     {
         var deleted = await _http.SaveAsync(Recipe(Unique("Видалений")));
         await _http.DeleteAsync($"/api/recipes/{deleted.Id}");
@@ -183,7 +183,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Conflict_copy_carries_the_last_batch()
+    public async Task When_a_save_conflicts_Then_the_current_copy_carries_the_last_batch()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Конфлікт")));
         await _http.SaveAsync(saved with { Name = saved.Name + " 2" });
@@ -196,7 +196,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Deleted_recipe_can_be_restored_with_its_batches()
+    public async Task When_a_deleted_recipe_is_restored_Then_its_batches_come_back()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Повернути")));
         await RecordAsync(saved.Id, Guid.CreateVersion7(), 5);
@@ -217,6 +217,6 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Restoring_an_unknown_recipe_is_404() =>
+    public async Task When_an_unknown_recipe_is_restored_Then_404_is_returned() =>
         Assert.Equal(HttpStatusCode.NotFound, (await _http.PostAsync($"/api/recipes/{Guid.CreateVersion7()}/restore", null)).StatusCode);
 }

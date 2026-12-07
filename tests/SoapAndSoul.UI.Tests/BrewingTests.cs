@@ -28,7 +28,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Brewing_from_the_card_records_the_batch_and_undo_brings_back_the_draft_and_the_session()
+    public async Task When_brewing_from_the_card_Then_the_batch_is_recorded_and_undo_brings_back_the_draft_and_the_session()
     {
         var (pigment, recipe) = await RecipeWithPigmentAsync("Варимо");
         await OpenAsync("/soap");
@@ -71,7 +71,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Cost_bar_saves_the_last_edit_first_and_leaving_keeps_the_count_and_ticks()
+    public async Task When_brewing_from_the_cost_bar_Then_the_last_edit_is_saved_first_and_leaving_keeps_the_count_and_ticks()
     {
         var (pigment, recipe) = await RecipeWithPigmentAsync("Не поспішай");
         await OpenAsync($"/soap/recipes/{recipe.Id}");
@@ -99,7 +99,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Ran_out_marks_the_ingredient_for_buying_and_the_mold_is_not_on_the_checklist()
+    public async Task When_an_ingredient_runs_out_Then_it_is_marked_for_buying_and_the_mold_is_not_on_the_checklist()
     {
         var mold = await Api.SaveAsync(Mold(Unique("Квадрат"), capacity: 100));
         var pigment = await Api.SaveAsync(Pigment(Unique("Індиго")));
@@ -128,7 +128,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task A_lost_response_keeps_the_screen_and_the_retry_records_the_batch_once()
+    public async Task When_the_response_is_lost_Then_the_screen_stays_and_the_retry_records_the_batch_once()
     {
         var (_, recipe) = await RecipeWithPigmentAsync("Слабкий вайфай");
         // The server records the batch, but the answer never arrives.
@@ -159,7 +159,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task A_batch_recorded_after_leaving_does_not_move_her_and_still_offers_undo()
+    public async Task When_the_batch_is_recorded_after_leaving_Then_the_current_page_stays_and_undo_is_still_offered()
     {
         var (_, recipe) = await RecipeWithPigmentAsync("Повільно");
         await Page.RouteAsync("**/api/recipes/*/batches/*", async route =>
@@ -183,7 +183,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task The_count_shows_what_will_be_recorded()
+    public async Task When_a_count_above_999_is_typed_Then_it_shows_the_999_that_will_be_recorded()
     {
         var (_, recipe) = await RecipeWithPigmentAsync("Велика партія");
         await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
@@ -198,7 +198,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Empty_recipes_cannot_be_brewed_and_perfume_is_mixed()
+    public async Task When_a_recipe_is_empty_Then_it_cannot_be_brewed_and_perfume_is_mixed()
     {
         var empty = await Api.SaveAsync(Recipe(Unique("Порожній")));
         var mold = await Api.SaveAsync(Mold(Unique("Лише форма")));

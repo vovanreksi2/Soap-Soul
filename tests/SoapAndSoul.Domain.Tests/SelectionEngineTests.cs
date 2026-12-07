@@ -10,7 +10,7 @@ public class SelectionEngineTests
     private readonly SelectionEngine _engine = SelectionEngine.Default;
 
     [Fact]
-    public void New_pick_starts_at_typical_amount()
+    public void When_an_ingredient_is_picked_Then_it_starts_at_the_typical_amount()
     {
         var pigment = Ing(CategoryKey.Pigment, MeasureUnit.Drop, typical: 3);
 
@@ -22,7 +22,7 @@ public class SelectionEngineTests
     }
 
     [Fact]
-    public void Toggling_a_selected_ingredient_removes_it()
+    public void When_a_selected_ingredient_is_picked_again_Then_it_is_removed()
     {
         var pigment = Ing(CategoryKey.Pigment, MeasureUnit.Drop);
 
@@ -33,7 +33,7 @@ public class SelectionEngineTests
     }
 
     [Fact]
-    public void Mold_replaces_previous_mold_sets_weight_and_resizes_base()
+    public void When_a_mold_is_picked_Then_it_replaces_the_previous_mold_sets_weight_and_resizes_the_base()
     {
         var oldMold = Ing(CategoryKey.Mold, MeasureUnit.Piece, capacity: 100);
         var newMold = Ing(CategoryKey.Mold, MeasureUnit.Piece, capacity: 120);
@@ -48,7 +48,7 @@ public class SelectionEngineTests
     }
 
     [Fact]
-    public void Base_fills_the_chosen_mold()
+    public void When_a_base_is_picked_with_a_mold_Then_it_fills_the_mold()
     {
         var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, capacity: 90);
         var soapBase = Ing(CategoryKey.SoapBase, MeasureUnit.Gram, typical: 100);
@@ -59,7 +59,7 @@ public class SelectionEngineTests
     }
 
     [Fact]
-    public void Base_without_mold_uses_typical_amount()
+    public void When_a_base_is_picked_without_a_mold_Then_it_uses_the_typical_amount()
     {
         var soapBase = Ing(CategoryKey.SoapBase, MeasureUnit.Gram, typical: 100);
 
@@ -69,7 +69,7 @@ public class SelectionEngineTests
     }
 
     [Fact]
-    public void Essential_oil_removes_fragrances_with_a_notice()
+    public void When_an_essential_oil_is_picked_Then_fragrances_are_removed_with_a_notice()
     {
         var fragrance = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 15);
         var oil = Ing(CategoryKey.EssentialOil, MeasureUnit.Drop, typical: 12);
@@ -81,7 +81,7 @@ public class SelectionEngineTests
     }
 
     [Fact]
-    public void Perfume_fragrances_have_no_exclusivity()
+    public void When_perfume_fragrances_are_combined_Then_none_is_removed()
     {
         var a = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 10, line: CosmeticLine.Perfume);
         var b = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 5, line: CosmeticLine.Perfume);
@@ -93,7 +93,7 @@ public class SelectionEngineTests
     }
 
     [Fact]
-    public void SetAmount_never_goes_negative()
+    public void When_the_amount_is_set_below_zero_Then_it_becomes_zero()
     {
         var id = Guid.NewGuid();
         var items = SelectionEngine.SetAmount([new(id, 3)], id, -5);

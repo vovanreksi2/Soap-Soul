@@ -28,7 +28,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Lists_the_main_tools()
+    public async Task When_tools_are_listed_Then_the_main_tools_are_there()
     {
         await using var mcp = await ConnectAsync();
 
@@ -43,7 +43,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Builds_a_recipe_with_the_app_rules()
+    public async Task When_a_recipe_is_built_through_mcp_Then_the_app_rules_apply()
     {
         await using var mcp = await ConnectAsync();
 
@@ -71,7 +71,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Recipe_views_show_drafts_and_the_last_batch()
+    public async Task When_recipes_are_viewed_through_mcp_Then_drafts_and_the_last_batch_are_shown()
     {
         await using var mcp = await ConnectAsync();
         var oil = await Call(mcp, "create_ingredient", new()
@@ -98,7 +98,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Update_recipe_no_longer_takes_a_batch_size()
+    public async Task When_update_recipe_is_listed_Then_it_takes_no_batch_size()
     {
         await using var mcp = await ConnectAsync();
 
@@ -108,7 +108,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Invalid_edit_is_a_tool_error_the_assistant_can_read()
+    public async Task When_an_edit_is_invalid_Then_the_tool_error_is_readable_by_the_assistant()
     {
         await using var mcp = await ConnectAsync();
 
@@ -119,7 +119,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Without_a_key_mcp_stays_off_unless_anonymous_is_allowed()
+    public async Task When_no_api_key_is_set_Then_mcp_stays_off_unless_anonymous_is_allowed()
     {
         using var locked = factory.WithWebHostBuilder(b => b.UseSetting("Mcp:AllowAnonymous", "false"));
 
@@ -129,7 +129,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Api_key_is_required_when_configured()
+    public async Task When_an_api_key_is_configured_Then_only_requests_with_it_get_in()
     {
         using var secured = factory.WithWebHostBuilder(b => b.UseSetting("Mcp:ApiKey", "secret"));
 
