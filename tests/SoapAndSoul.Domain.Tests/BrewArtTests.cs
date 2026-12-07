@@ -183,7 +183,9 @@ public class BrewArtTests
         Assert.True(art.Finished);
         Assert.Equal("Мило готове", art.Title);
         Assert.Equal("Партію записано: 6 шт", art.Note);
-        Assert.All(art.Layers, l => Assert.True(l.On, l.Role.ToString()));
+        // Every role the recipe has is on; roles no category of the line plays (soap has no wick) stay off.
+        var played = plan.Checklist.Concat(plan.Reusable).Select(i => i.Category.Art).ToHashSet();
+        Assert.All(art.Layers, l => Assert.Equal(played.Contains(l.Role), l.On));
         Assert.Equal(2, art.Layer(ArtRole.Tint).Colors.Count);
     }
 
@@ -217,5 +219,98 @@ public class BrewArtTests
         var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { Guid.NewGuid() }, null, false, 6);
 
         Assert.Equal("Ще нічого не додано", art.Title);
+    }
+}
+
+public class CandleBrewArtTests
+{
+    private static readonly IReadOnlySet<Guid> None = new HashSet<Guid>();
+
+    private static (BrewPlan Plan, IngredientDto[] All) Plan()
+    {
+        const CosmeticLine line = CosmeticLine.Candle;
+        IngredientDto[] all =
+        [
+            Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170, line: line),
+            Ing(CategoryKey.Wick, MeasureUnit.Piece, line: line),
+            Ing(CategoryKey.Wax, MeasureUnit.Gram, line: line),
+            Ing(CategoryKey.Dye, MeasureUnit.Gram, line: line),
+            Ing(CategoryKey.Fragrance, MeasureUnit.Gram, line: line),
+            Ing(CategoryKey.Decor, MeasureUnit.Gram, line: line),
+            Ing(CategoryKey.Packaging, MeasureUnit.Piece, line: line),
+        ];
+        var recipe = new RecipeDto(Guid.NewGuid(), line, "Свічка", "", 170, 0, 4, null,
+            [.. all.Select(i => new RecipeItemDto(i.Id, 1))]);
+        return (BrewPlan.For(recipe, Lookup(all)), all);
+    }
+
+    private static Guid IdOf(IngredientDto[] all, CategoryKey key) => all.First(i => i.Category == key).Id;
+
+    [Fact]
+    public void When_a_candle_is_read_Then_the_picture_is_a_jar_and_the_roles_follow_the_categories()
+    {
+        var (plan, _) = Plan();
+
+        var art = BrewArt.For(CosmeticLine.Candle, plan, None, null, false, 4);
+
+        Assert.Equal(ArtShape.Jar, art.Shape);
+        Assert.Equal(
+            [ArtRole.Vessel, ArtRole.Wick, ArtRole.Fill, ArtRole.Tint, ArtRole.Scent, ArtRole.Decor, ArtRole.Wrap],
+            Categories.For(CosmeticLine.Candle).Select(c => c.Art));
+    }
+
+    [Fact]
+    public void When_nothing_is_ticked_Then_the_container_is_not_drawn_because_it_is_on_the_checklist()
+    {
+        var (plan, all) = Plan();
+        var container = IdOf(all, CategoryKey.Container);
+
+        var before = BrewArt.For(CosmeticLine.Candle, plan, None, null, false, 4);
+        var after = BrewArt.For(CosmeticLine.Candle, plan, new HashSet<Guid> { container }, container, false, 4);
+
+        Assert.Empty(plan.Reusable);
+        Assert.Contains(plan.Checklist, i => i.Category.Key == CategoryKey.Container);
+        Assert.All(before.Layers, l => Assert.False(l.On, l.Role.ToString()));
+        Assert.True(after.Layer(ArtRole.Vessel).On);
+        Assert.Equal("Ємність на місці", after.Title);
+    }
+
+    [Fact]
+    public void When_the_wick_and_decor_are_ticked_without_wax_Then_their_layers_are_on_and_the_fill_is_not()
+    {
+        var (plan, all) = Plan();
+        var ticked = new HashSet<Guid> { IdOf(all, CategoryKey.Wick), IdOf(all, CategoryKey.Decor) };
+
+        var art = BrewArt.For(CosmeticLine.Candle, plan, ticked, IdOf(all, CategoryKey.Decor), false, 4);
+
+        Assert.True(art.Layer(ArtRole.Wick).On);
+        Assert.True(art.Layer(ArtRole.Decor).On);
+        Assert.False(art.Layer(ArtRole.Fill).On);
+        Assert.Equal("Декор на поверхні", art.Title);
+    }
+
+    [Fact]
+    public void When_a_candle_is_finished_Then_every_layer_is_on_and_it_says_the_candle_is_ready()
+    {
+        var (plan, _) = Plan();
+
+        var art = BrewArt.For(CosmeticLine.Candle, plan, None, null, true, 4);
+
+        var played = Categories.For(CosmeticLine.Candle).Select(c => c.Art).ToHashSet();
+        Assert.All(art.Layers, l => Assert.Equal(played.Contains(l.Role), l.On));
+        Assert.True(art.Layer(ArtRole.Wick).On);
+        Assert.Equal("Свічка готова", art.Title);
+        Assert.Equal("Партію записано: 4 шт", art.Note);
+    }
+
+    [Fact]
+    public void When_everything_is_ticked_Then_the_note_names_the_candle_finish_button()
+    {
+        var (plan, _) = Plan();
+        var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToHashSet();
+
+        var art = BrewArt.For(CosmeticLine.Candle, plan, ids, ids.First(), false, 4);
+
+        Assert.Equal("Усе додано. Залишилось натиснути «Партію виготовлено»", art.Note);
     }
 }
