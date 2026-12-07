@@ -2,7 +2,7 @@
 @inject ToastService Toasts
 @inject PhotoUploader Photos
 
-<Sheet Variant="form" Top="true" Label="@Title" OnClose="OnClose">
+<Sheet Variant="form" Class="form-sheet" Top="true" Label="@Title" OnClose="OnClose">
     <div class="grabber"></div>
     <div class="form-head">
         <div class="dialog-title">@Title</div>
@@ -12,23 +12,27 @@
         }
     </div>
 
-    <div class="form-top">
-        <PhotoPicker Class="form-photo" Label="Фото інгредієнта" OnPicked="UploadPhotoAsync">
+    <div class="form-grid">
+        <PhotoPicker Class="form-photo" Inline="true" Label="Фото інгредієнта" OnPicked="UploadPhotoAsync">
             @if (!string.IsNullOrEmpty(_photo))
             {
-                <div class="lighten"><div class="photo" style="background-image:url('@_photo')"></div></div>
+                <div class="lighten"><img src="@_photo" alt="" /></div>
+                <button type="button" class="photo-clear" aria-label="Прибрати фото" @onclick="() => _photo = null"><i class="ph ph-x"></i></button>
             }
-            <div class="label">
-                @if (_uploading) { <div class="spinner"></div> }
-                else { <i class="ph ph-camera"></i><span>Фото</span> }
-            </div>
+            else
+            {
+                <div class="label">
+                    @if (_uploading) { <div class="spinner"></div> }
+                    else { <i class="ph ph-camera"></i><span>Сфотографуйте інгредієнт · Фото стане обкладинкою у виборі</span> }
+                </div>
+            }
         </PhotoPicker>
+        <div class="form-fields">
         <div class="field form-name">
             <label for="ing-name">Назва</label>
             <input id="ing-name" class="input" placeholder="Напр. Лаванда французька" value="@_name" @oninput="e => _name = e.Value?.ToString() ?? string.Empty" />
             <FieldError Errors="_errors" Field="@nameof(IngredientDto.Name)" />
         </div>
-    </div>
 
     @if (Category.Units.Count > 1)
     {
@@ -93,6 +97,8 @@
     </div>
 
     <div class="hint-box"><i class="ph ph-lightbulb"></i><span>@HintText</span></div>
+        </div>
+    </div>
 
     <div class="form-actions">
         <button type="button" class="btn btn-secondary" @onclick="OnClose">Скасувати</button>
