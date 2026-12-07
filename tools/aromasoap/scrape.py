@@ -1,6 +1,9 @@
 """Builds the seed catalog (src/SoapAndSoul.Data/Catalog/aromasoap.json) from aromasoap.com.ua.
 
 Usage: python tools/aromasoap/scrape.py [--cache DIR]
+       python tools/aromasoap/scrape.py --colors-only
+
+--colors-only works offline: it only adds or refreshes the "color" field of the committed catalog and changes nothing else.
 
 Standard library only. Downloaded pages are cached in DIR (default: tools/aromasoap/.cache),
 so a re-run only fetches what is missing; delete the cache to refresh prices.
@@ -18,6 +21,67 @@ CATEGORIES = {
 MOLD_USES = 100  # Categories.DefaultMoldUses
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUTPUT = os.path.join(ROOT, "src", "SoapAndSoul.Data", "Catalog", "aromasoap.json")
+
+
+# Colours for the brewing picture: the palette of Domain/Catalog/Palette.cs (hex, upper case).
+PALETTE = {
+    "Білий": "#F7F4F0", "Кремовий": "#F3EAD9", "Медовий": "#E7B765", "Золотий": "#C9A64A",
+    "Персиковий": "#F2B48C", "Рожевий": "#E39BC4", "Червоний": "#D9665B", "Бузковий": "#B49BE6",
+    "Фіолетовий": "#8E6AD8", "Синій": "#5B78D8", "Зелений": "#7FAE6A", "Коричневий": "#8B5E3C",
+}
+# Only these categories have a colour (their art role is Fill, Tint, Inclusion or Decor).
+COLOR_CATEGORIES = {"SoapBase", "Pigment", "Extract"}
+# Case-insensitive stems, matched at the start of a word; the first rule with a match wins, so specific rules come first.
+# No match means no colour (black, silver, glitter shapes and so on are not in the palette).
+PIGMENT_COLORS = [
+    ("чорн|black|dark gray", None),  # not in the palette: stops the pearl rule below from tinting it cream
+    ("біло-бузк", "Бузковий"), ("біло-блакит", "Синій"),
+    ("помаранч|мандарин|orange|salmon|мідн|copper|нюд|nude|персик", "Персиковий"),
+    ("коричн|brown|какао|кав\\b|coffee|шоколад|коньяк|cognac", "Коричневий"),
+    ("золот|gold|бронз|bronze|карамел|caramel", "Золотий"),
+    ("рож|pink|rose|троянд|малинов", "Рожевий"),
+    ("червон|red\\b|бордов|vine|винно", "Червоний"),
+    ("light purple|бузк|лаванд|lilac", "Бузковий"),
+    ("фіолет|violet|purple", "Фіолетовий"),
+    ("синь|синій|синя|блакит|бірюз|blue|aqua|navy|океан|небо|ультрамарин", "Синій"),
+    ("зелен|green|олив|olive|салат|смарагд|лайм|хвоя", "Зелений"),
+    ("жовт|yellow|лимон|lemon|медов", "Медовий"),
+    ("біл|white|титан", "Білий"),
+    ("крем|cream|перламутр|перлин", "Кремовий"),
+]
+SOAP_BASE_COLORS = [
+    ("чорн|black|вугіл|coal", None),
+    ("грязь|mud", "Коричневий"), ("вершк|крем", "Кремовий"), ("медов|honey", "Медовий"),
+    ("олив", "Зелений"), ("біл|white", "Білий"),
+]
+EXTRACT_COLORS = [
+    ("лаванд", "Бузковий"), ("виноград", "Фіолетовий"), ("грейпфрут|апельсин", "Персиковий"),
+    ("ромашк|календул|обліпих", "Медовий"), ("мигдальн", "Кремовий"),
+    ("алое|кропив|чайне дерево|огірк|ламінар|петрушк|розмарин|шавлі|гінкго|горіха", "Зелений"),
+]
+COLOR_RULES = {"Pigment": PIGMENT_COLORS, "SoapBase": SOAP_BASE_COLORS, "Extract": EXTRACT_COLORS}
+
+
+def color_for(category, name):
+    """The palette hex for a product name, or None (also for categories that have no colour)."""
+    for stems, color in COLOR_RULES.get(category, []):
+        if re.search(r"(?<!\w)(?:" + stems + ")", name, re.I):
+            return PALETTE[color] if color else None
+    return None
+
+
+def with_color(e):
+    """The entry with its "color" set from its name (the field is left out when nothing matches)."""
+    e = {k: v for k, v in e.items() if k != "color"}
+    color = color_for(e["category"], e["name"])
+    if color: e["color"] = color
+    return e
+
+
+def write_catalog(entries):
+    os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
+    with open(OUTPUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write("[\n" + ",\n".join(json.dumps(e, ensure_ascii=False) for e in entries) + "\n]\n")
 
 
 def fetch(url, path):
@@ -105,9 +169,9 @@ def clean(name):
 
 
 def entry(p, category, unit, typical, quantity, price, capacity=None, uses=1):
-    return {"line": "Soap", "category": category, "name": clean(p["name"]), "unit": unit, "typicalAmount": typical,
-            "purchaseQuantity": quantity, "purchasePrice": round(price, 2), "capacity": capacity,
-            "usesPerItem": uses, "photoUrl": p["image"], "source": p["url"]}
+    return with_color({"line": "Soap", "category": category, "name": clean(p["name"]), "unit": unit, "typicalAmount": typical,
+                       "purchaseQuantity": quantity, "purchasePrice": round(price, 2), "capacity": capacity,
+                       "usesPerItem": uses, "photoUrl": p["image"], "source": p["url"]})
 
 
 def mold(p, cache):
@@ -164,7 +228,15 @@ def extract(p):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache"))
-    cache = ap.parse_args().cache
+    ap.add_argument("--colors-only", action="store_true", help="only add or refresh \"color\" in the committed catalog (offline)")
+    args = ap.parse_args()
+    if args.colors_only:
+        with open(OUTPUT, encoding="utf-8") as f: entries = json.load(f)
+        entries = [with_color(e) for e in entries]
+        write_catalog(entries)
+        print(f"{sum('color' in e for e in entries)} of {len(entries)} entries have a colour → {OUTPUT}", file=sys.stderr)
+        return
+    cache = args.cache
     os.makedirs(cache, exist_ok=True)
 
     result, names = [], set()
@@ -184,9 +256,7 @@ def main():
             result.append(e); kept += 1
         print(f"{category}: {kept} of {len(products)}", file=sys.stderr)
 
-    os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
-    with open(OUTPUT, "w", encoding="utf-8", newline="\n") as f:
-        f.write("[\n" + ",\n".join(json.dumps(e, ensure_ascii=False) for e in result) + "\n]\n")
+    write_catalog(result)
     print(f"{len(result)} ingredients → {OUTPUT}", file=sys.stderr)
 
 
