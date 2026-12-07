@@ -103,5 +103,6 @@ set by hand with `infra/set-secrets.sh`, never by the template or pipeline. Setu
 
 Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) with the agreed changes in `docs/design/v4-ux-review.md`;
 the app is moving from v2/v3 to it in stages (`docs/changes/v4-renewal.md`, plan in `docs/changes/v4-technical-plan.md`).
-Approved, not built yet: photo cards in the ingredient picker and form (`docs/design/v4-picker.md`); photo tiles on the
-recipe screen in tablet landscape only, with the left column fixed and only the ingredients scrolling (`docs/design/v4-recipe-landscape.md`).
+Built from them: photo cards in the picker (footer, 60 + «Показати ще», no `Virtualize`) and the photo-first ingredient form
+(`PhotoPicker Inline`) at every width (`docs/design/v4-picker.md`); from 1024 px the recipe screen shows photo tiles with the left
+column fixed and only the ingredients scrolling, CSS only on the same markup (`docs/design/v4-recipe-landscape.md`).

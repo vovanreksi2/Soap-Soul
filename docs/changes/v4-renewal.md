@@ -385,3 +385,47 @@ Not changed, for the owner to decide (none is a regression of this renewal):
 decimal (12,6 кг, 17,5 г, 156,4 г, 1,5 л); a new recipe with only its time set survives leaving. Toast placement,
 the draft tag and the short-phone brewing layout were checked on screenshots at 390×844, 320×640, 800×1280 and
 1280×800.
+
+## Stage 7 — photo cards in the picker and form, photo tiles in landscape
+
+Designs: [`v4-picker.md`](../design/v4-picker.md), [`v4-recipe-landscape.md`](../design/v4-recipe-landscape.md).
+
+### What changed
+
+- **Picker** (every width): rows with a 64 px photo on a phone; from 720 px a grid of photo cards
+  (`repeat(auto-fill, minmax(156px, 1fr))`) in a wide dialog (its own sheet class, up to 1180 px, full height).
+  The footer is outside the scroll area: thumbnails and names of this category's selection, «Обрано: N», the
+  out-of-stock warning («Немає в наявності: … — буде в «Купити»») and «Готово» (moved from the header). «Довідник»
+  marks items in stock. The card is a checkbox (Space/Enter toggle); a tap on the photo zooms, on the text toggles,
+  the pencil edits. Tabs are 44 px.
+- **Long lists**: `<Virtualize>` is gone. The list shows 60 matches and «Показати ще» adds 60 more; the limit resets
+  when the tab or query changes. Nobody scrolls thousands of items: they search or, later, filter.
+- **Ingredient form**: photo first (2:1 band on a phone, square 240/300 px column on a tablet, dialog 760/900 px).
+  `PhotoPicker` has an inline mode with «Камера» and «Галерея» as `<label for>` on the same inputs as the Android fix
+  (`capture="environment"`); «Камера» is hidden with a mouse. A cross clears the photo, saved with «Зберегти». The
+  recipe photo keeps its chooser.
+- **Recipe screen from 1024 px** (CSS only, one markup): left column unchanged and fixed (scrolls on its own only if
+  it does not fit), only the ingredients scroll, the page never does. Photo tiles in category order without
+  headings: 4:3 photo (`<img>`), name, cost, 48 px stepper or a locked pill for mold and bottle, «Немає» flag,
+  × (44 px), a dashed tile for an empty required category, and below the grid «Додати» with one chip per non-`Single`
+  category. «Ще …» and the row thumbnail are hidden. Below 1024 px the screen is exactly as before.
+
+### Decisions
+
+- The ⇄ badge exists only on `Single` categories (mold, bottle, base); no new replace logic: the picker keeps the
+  selection rules (`SingleInCategoryRule`) and closes after a single pick.
+- Zoom stays and is the same on phone and tablet: the photo opens the viewer, the name area opens the picker
+  (recipe tile) or toggles (picker card). The badge is its own button (36 px visual, 44+ px hit area); buttons are
+  never nested.
+- Chips always list every non-`Single` category, even when a dashed tile also shows one, so the row does not jump.
+- The picker and the form change at every width; the recipe screen only from 1024 px.
+- On rotation the open picker, its tab, inline edits and a typed amount survive; the ingredient scroll position
+  resets (the scrolling element changes).
+
+### Tests
+
+`dotnet build` with 0 warnings; 206 tests green (Domain 76, API 67, UI 63). The 40 existing UI tests are unchanged;
+23 are new: `TabletLandscapeTests` 12 (scrolling, long description, tile order and badges, chips, zoom and picker taps,
+swap, target sizes, out-of-stock flag, perfume, rotation, below-1024 theory), `PickerTests` 7 (footer count and
+warning, «В наявності» mark, 60 + «Показати ще», keyboard, grid columns, phone rows) and `IngredientFormTests` 4
+(photo first, tablet column, upload, × clears). Screens were also checked on screenshots at 1280×800 and 390×844.

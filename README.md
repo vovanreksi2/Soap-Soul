@@ -117,8 +117,8 @@ to the screen and every hour, downloads it in the background, then shows «До�
 Design reference: `docs/design/` — `soap-and-soul-v4.html` (the target prototype), `v4-ux-review.md` (agreed changes to it),
 `soap-and-soul-mobile-v2.html` (earlier prototype), Nocturne design system guide, design discussion.
 The move to v4 is done in stages, described in [`docs/changes/v4-renewal.md`](docs/changes/v4-renewal.md).
-Approved next and not built yet: photo cards in the ingredient picker and form ([`v4-picker.md`](docs/design/v4-picker.md)),
-and photo tiles on the recipe screen in tablet landscape ([`v4-recipe-landscape.md`](docs/design/v4-recipe-landscape.md)).
+Stage 7 built photo cards in the ingredient picker and form ([`v4-picker.md`](docs/design/v4-picker.md)) and photo tiles
+on the recipe screen from 1024 px width ([`v4-recipe-landscape.md`](docs/design/v4-recipe-landscape.md)).
 
 ## Domain rules
 
@@ -167,6 +167,4 @@ and photo tiles on the recipe screen in tablet landscape ([`v4-recipe-landscape.
 
 - **Authentication** (multiple users): `[Authorize]` on the `/api` group, Entra ID or ASP.NET Identity; the same for `/mcp`.
 - **Offline**: a second `IRecipeStore`/`IIngredientStore` implementation on IndexedDB + a change queue and sync by `Version`.
-- **Tablet**: photo cards in the ingredient picker and form (at every width); from 1024 px width, the recipe screen keeps the recipe column
-  fixed and shows the ingredients as photo tiles that scroll on their own (designs linked above).
 - Cleanup of photos that are no longer referenced.
