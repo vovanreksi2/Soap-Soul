@@ -196,15 +196,22 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     [InlineData(390)]
     [InlineData(360)]
     [InlineData(320)]
-    public async Task When_on_a_phone_Then_the_header_fits_the_title_the_shopping_button_and_both_lines(int width)
+    public async Task When_on_a_phone_Then_the_header_fits_the_title_the_shopping_button_and_all_three_lines(int width)
     {
         await Page.SetViewportSizeAsync(width, 780);
         await OpenAsync("/soap");
 
         var head = Page.Locator(".list-head");
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Мило" })).ToBeVisibleAsync();
         await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Парфуми" })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Свічки" })).ToBeVisibleAsync();
         var size = await head.EvaluateAsync<int[]>("e => [e.scrollWidth, e.clientWidth]");
         Assert.True(size[0] <= size[1], $"The header overflows at {width}px: {size[0]} > {size[1]}.");
+        foreach (var line in new[] { "Мило", "Парфуми", "Свічки" })
+        {
+            var box = (await Page.GetByRole(AriaRole.Button, new() { Name = line }).BoundingBoxAsync())!;
+            Assert.True(box.Width >= 44 && box.Height >= 40, $"«{line}» is {box.Width}×{box.Height} at {width}px, smaller than 44×40.");
+        }
     }
 
     [Fact]

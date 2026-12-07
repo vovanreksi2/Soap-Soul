@@ -19,7 +19,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
     [McpServerTool(Name = "list_recipes", ReadOnly = true, Idempotent = true)]
     [Description("Lists the recipes of a product line with their cost per piece (UAH). Optional typo-tolerant name search.")]
     public async Task<IReadOnlyList<RecipeSummary>> ListRecipes(
-        [Description("Product line: Soap or Perfume.")] CosmeticLine line,
+        [LinesDescription("Product line: {lines}.")] CosmeticLine line,
         [Description("Part of the name, in Ukrainian.")] string? search = null,
         CancellationToken ct = default)
     {
@@ -44,12 +44,12 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
     [McpServerTool(Name = "create_recipe")]
     [Description("Creates an empty recipe; it is a draft until a batch is made in the app. Add ingredients with add_recipe_ingredient.")]
     public async Task<RecipeView> CreateRecipe(
-        [Description("Product line: Soap or Perfume.")] CosmeticLine line,
+        [LinesDescription("Product line: {lines}.")] CosmeticLine line,
         [Description("Name in Ukrainian.")] string name,
         [Description("Preparation steps or notes.")] string? description = null,
         [Description("Preparation time, minutes.")] int? timeMinutes = null,
         [Description("Pieces of the first batch (default 1); later batches start from the last one's count.")] int? batchSize = null,
-        [Description("Weight of one piece (g for soap, ml for perfume); a mold or bottle sets it automatically.")] decimal? weight = null,
+        [LinesDescription("Weight of one piece, in the unit of the capacity ({capacities}); a {vessels} sets it automatically.")] decimal? weight = null,
         CancellationToken ct = default)
     {
         var dto = new RecipeDto(Guid.CreateVersion7(), line, name, description ?? "", weight ?? 0, timeMinutes ?? 0,
@@ -76,14 +76,14 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         }, []), ct);
 
     [McpServerTool(Name = "add_recipe_ingredient")]
-    [Description("Adds a catalog ingredient to a recipe using the app's rules: a new mold, bottle or base replaces the old one, " +
-                 "the mold/bottle capacity becomes the recipe weight and the base amount, and in soap fragrances and essential " +
+    [LinesDescription("Adds a catalog ingredient to a recipe using the app's rules: a new {vessels} or base replaces the old one, " +
+                 "the {vessels} capacity becomes the recipe weight and the base amount, and in soap fragrances and essential " +
                  "oils exclude each other. The amount defaults to the ingredient's typical portion. " +
                  "If the ingredient is already in the recipe, only its amount is changed. The result lists what the rules changed.")]
     public async Task<RecipeView> AddRecipeIngredient(
         [Description("Recipe id.")] Guid recipeId,
         [Description("Ingredient id from list_ingredients (same line as the recipe).")] Guid ingredientId,
-        [Description("Amount in the ingredient's unit; ignored for molds and bottles.")] decimal? amount = null,
+        [LinesDescription("Amount in the ingredient's unit; ignored for {vessels}.")] decimal? amount = null,
         CancellationToken ct = default)
     {
         var ingredient = await ingredients.GetAsync(ingredientId, ct) ?? throw new McpException($"Ingredient {ingredientId} not found.");

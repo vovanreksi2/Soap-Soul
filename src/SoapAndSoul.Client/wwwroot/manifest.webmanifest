@@ -1,7 +1,7 @@
 {
   "name": "Soap & Soul",
   "short_name": "Soap & Soul",
-  "description": "Рецепти мила й парфумів із собівартістю",
+  "description": "Рецепти мила, парфумів і свічок із собівартістю",
   "id": "./",
   "start_url": "./",
   "scope": "./",

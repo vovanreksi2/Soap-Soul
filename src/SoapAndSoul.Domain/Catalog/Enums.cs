@@ -7,6 +7,7 @@ public enum CosmeticLine
 {
     Soap,
     Perfume,
+    Candle,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<MeasureUnit>))]
@@ -34,6 +35,13 @@ public enum CategoryKey
     // Perfume (Fragrance is shared with soap)
     Bottle,
     PerfumeBase,
+
+    // Candles (Fragrance and Packaging are shared)
+    Container,
+    Wick,
+    Wax,
+    Dye,
+    Decor,
 }
 
 /// <summary>What an ingredient category contributes to the brewing picture.</summary>
@@ -43,8 +51,11 @@ public enum ArtRole
     /// <summary>Nothing is drawn.</summary>
     None,
 
-    /// <summary>The mold or bottle that holds the product.</summary>
+    /// <summary>The mold, bottle or container that holds the product.</summary>
     Vessel,
+
+    /// <summary>The wick standing in the container.</summary>
+    Wick,
 
     /// <summary>The base that fills the vessel.</summary>
     Fill,
@@ -57,6 +68,9 @@ public enum ArtRole
 
     /// <summary>Specks inside the fill.</summary>
     Inclusion,
+
+    /// <summary>Dried flowers or glitter on the surface of the fill.</summary>
+    Decor,
 
     /// <summary>Packaging around the finished piece.</summary>
     Wrap,
@@ -71,4 +85,7 @@ public enum ArtShape
 
     /// <summary>A bottle; finished: the cap goes on.</summary>
     Bottle,
+
+    /// <summary>A jar with a wick; finished: the candle lights.</summary>
+    Jar,
 }

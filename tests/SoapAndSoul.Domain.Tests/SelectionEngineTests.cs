@@ -48,6 +48,31 @@ public class SelectionEngineTests
     }
 
     [Fact]
+    public void When_a_candle_container_is_picked_Then_it_sets_the_weight_and_the_wax_amount()
+    {
+        var oldJar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 85, line: CosmeticLine.Candle);
+        var jar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170, line: CosmeticLine.Candle);
+        var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram, typical: 100, line: CosmeticLine.Candle);
+        RecipeItemDto[] items = [new(oldJar.Id, 1), new(wax.Id, 85)];
+
+        var result = _engine.Toggle(CosmeticLine.Candle, items, 85, jar, Lookup(oldJar, jar, wax));
+
+        Assert.Equal(170, result.Weight);
+        Assert.Equal([new RecipeItemDto(wax.Id, 170), new RecipeItemDto(jar.Id, 1)], result.Items);
+    }
+
+    [Fact]
+    public void When_wax_is_picked_after_a_container_Then_it_fills_the_container()
+    {
+        var jar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170, line: CosmeticLine.Candle);
+        var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram, typical: 100, line: CosmeticLine.Candle);
+
+        var result = _engine.Toggle(CosmeticLine.Candle, [new(jar.Id, 1)], 170, wax, Lookup(jar, wax));
+
+        Assert.Contains(new RecipeItemDto(wax.Id, 170), result.Items);
+    }
+
+    [Fact]
     public void When_a_base_is_picked_with_a_mold_Then_it_fills_the_mold()
     {
         var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, capacity: 90);

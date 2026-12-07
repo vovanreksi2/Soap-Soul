@@ -23,6 +23,25 @@ public class LineTests
     }
 
     [Fact]
+    public void When_line_words_are_read_Then_a_candle_is_made()
+    {
+        Assert.Equal(new LineWords("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова"), Categories.Line(CosmeticLine.Candle).Words);
+        Assert.Equal(("candle", "Свічки", "ph-fire", CategoryKey.Wax, MeasureUnit.Gram, "Вага свічки (г)", ArtShape.Jar),
+            (Categories.Line(CosmeticLine.Candle).Slug, Categories.Line(CosmeticLine.Candle).Label, Categories.Line(CosmeticLine.Candle).Icon,
+                Categories.Line(CosmeticLine.Candle).Base, Categories.Line(CosmeticLine.Candle).CapacityUnit,
+                Categories.Line(CosmeticLine.Candle).CapacityLabel, Categories.Line(CosmeticLine.Candle).Shape));
+    }
+
+    [Fact]
+    public void When_lines_are_listed_Then_soap_is_first_and_candles_are_last()
+    {
+        Assert.Equal([CosmeticLine.Soap, CosmeticLine.Perfume, CosmeticLine.Candle], Categories.Lines.Select(l => l.Line));
+        Assert.Equal(
+            [CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Fragrance, CategoryKey.Decor, CategoryKey.Packaging],
+            Categories.For(CosmeticLine.Candle).Select(c => c.Key));
+    }
+
+    [Fact]
     public void When_the_line_is_unknown_Then_it_throws_instead_of_falling_back() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => Categories.Line((CosmeticLine)99));
 
@@ -37,6 +56,30 @@ public class LineTests
         var missing = Categories.MissingRequired(recipe, Lookup(mold, fragrance));
 
         Assert.Equal([CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.Packaging], missing.Select(c => c.Key));
+    }
+
+    [Theory]
+    [InlineData(CosmeticLine.Soap)]
+    [InlineData(CosmeticLine.Perfume)]
+    [InlineData(CosmeticLine.Candle)]
+    public void When_a_recipe_has_every_required_category_Then_nothing_is_missing(CosmeticLine line)
+    {
+        var items = Categories.For(line).Where(c => c.Required)
+            .Select(c => Ing(c.Key, c.DefaultUnit, line: line)).ToArray();
+        var recipe = new RecipeDto(Guid.NewGuid(), line, "Рецепт", "", 30, 0, 1, null,
+            [.. items.Select(i => new RecipeItemDto(i.Id, 1))]);
+
+        Assert.Empty(Categories.MissingRequired(recipe, Lookup(items)));
+    }
+
+    [Fact]
+    public void When_a_candle_has_nothing_Then_the_required_slots_are_listed_in_order()
+    {
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Candle, "Свічка", "", 100, 0, 1, null, []);
+
+        var missing = Categories.MissingRequired(recipe, Lookup());
+
+        Assert.Equal([CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Fragrance, CategoryKey.Packaging], missing.Select(c => c.Key));
     }
 
     [Fact]

@@ -55,6 +55,35 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_a_candle_is_saved_Then_the_ingredients_and_the_recipe_round_trip_in_their_own_line()
+    {
+        var jar = await _http.SaveAsync(Container(Unique("Склянка")));
+        var wax = await _http.SaveAsync(Wax(Unique("Віск")));
+        var saved = await _http.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Свічка"), new(jar.Id, 1), new(wax.Id, 170)));
+
+        var loaded = await GetAsync(saved.Id);
+        var ingredients = (await _http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Candle"))!;
+        var recipes = (await _http.GetFromJsonAsync<List<RecipeDto>>("/api/recipes?line=Candle"))!;
+        var soap = (await _http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!;
+
+        Assert.Equal(CosmeticLine.Candle, loaded.Line);
+        Assert.Equal([new(jar.Id, 1), new(wax.Id, 170)], loaded.Items);
+        Assert.Contains(ingredients, i => i.Id == jar.Id && i.Category == CategoryKey.Container && i.Capacity == 170);
+        Assert.Contains(recipes, r => r.Id == saved.Id);
+        Assert.DoesNotContain(soap, i => i.Id == jar.Id);
+    }
+
+    [Fact]
+    public async Task When_a_container_has_no_capacity_Then_it_is_rejected_like_a_mold()
+    {
+        var jar = Container(Unique("Склянка")) with { Capacity = null };
+
+        var res = await _http.PutAsJsonAsync($"/api/ingredients/{jar.Id}", jar);
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
     public async Task When_recipes_are_listed_by_line_Then_only_that_line_returns()
     {
         var soap = await _http.SaveAsync(Recipe(Unique("Мило")));

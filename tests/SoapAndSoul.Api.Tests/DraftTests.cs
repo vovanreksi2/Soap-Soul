@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SoapAndSoul.Api.Llm;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
+using static SoapAndSoul.Api.Tests.TestCatalog;
 
 namespace SoapAndSoul.Api.Tests;
 
@@ -79,6 +80,33 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains("п'ятнадцять крапель", llm.Last.Prompt);
         // The batch size is chosen when making a batch, not dictated.
         Assert.False(llm.Last.Schema["properties"]!.AsObject().ContainsKey("batchSize"));
+    }
+
+    [Fact]
+    public async Task When_a_candle_is_dictated_Then_the_prompt_lists_the_candle_categories_and_only_candle_ids_are_kept()
+    {
+        var http = factory.CreateClient();
+        var wax = await http.SaveAsync(Wax(Unique("Соєвий віск")));
+        var mold = await http.SaveAsync(Mold(Unique("Чужа форма")));
+        var llm = new FakeLlm(_ => new JsonObject
+        {
+            ["name"] = "Свічка", ["description"] = null, ["weight"] = 170, ["timeMinutes"] = null,
+            ["items"] = new JsonArray(
+                new JsonObject { ["spokenName"] = "віск", ["ingredientId"] = wax.Id.ToString(), ["category"] = "Wax", ["amount"] = 170, ["unit"] = "Gram" },
+                new JsonObject { ["spokenName"] = "форма", ["ingredientId"] = mold.Id.ToString(), ["category"] = "Mold", ["amount"] = null, ["unit"] = null }),
+            ["notes"] = new JsonArray(),
+        }.ToJsonString());
+        http = ClientWith(llm);
+
+        var res = await http.PostAsJsonAsync("/api/recipe-drafts", new RecipeDraftRequest(CosmeticLine.Candle, "соєвий віск сто сімдесят грамів і форма"));
+        res.EnsureSuccessStatusCode();
+        var draft = (await res.Content.ReadFromJsonAsync<RecipeDraftDto>())!;
+
+        Assert.Equal(new RecipeDraftItemDto("віск", wax.Id, CategoryKey.Wax, 170, MeasureUnit.Gram), draft.Items[0]);
+        Assert.Equal(new RecipeDraftItemDto("форма", null, null, null, null), draft.Items[1]); // a soap mold is not in the candle catalog
+        Assert.Contains("Container: Ємність", llm.Last!.Prompt);
+        Assert.Contains("Weight is in Gram", llm.Last.Prompt);
+        Assert.Contains("Wax", llm.Last.Schema.ToJsonString());
     }
 
     [Fact]

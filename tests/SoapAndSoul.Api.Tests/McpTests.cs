@@ -43,6 +43,63 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_tools_are_described_Then_the_lines_and_vessels_come_from_the_line_definitions()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var tools = await mcp.ListToolsAsync();
+        var line = tools.Single(t => t.Name == "list_categories").JsonSchema.GetProperty("properties").GetProperty("line").GetProperty("description").GetString();
+        var capacity = tools.Single(t => t.Name == "create_ingredient").JsonSchema.GetProperty("properties").GetProperty("capacity").GetProperty("description").GetString();
+        var weight = tools.Single(t => t.Name == "create_recipe").JsonSchema.GetProperty("properties").GetProperty("weight").GetProperty("description").GetString();
+
+        Assert.Equal("Product line: Soap, Perfume or Candle.", line);
+        Assert.Contains("Mold (g), Bottle (ml) or Container (g)", capacity);
+        Assert.Contains("Mold (g), Bottle (ml) or Container (g)", weight);
+        Assert.Contains("Mold/Bottle/Container", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
+    }
+
+    [Fact]
+    public async Task When_the_candle_categories_are_listed_Then_the_container_has_capacity_and_stays_on_the_checklist()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Candle" })).EnumerateArray().ToList();
+
+        Assert.Equal(["Container", "Wick", "Wax", "Dye", "Fragrance", "Decor", "Packaging"],
+            categories.Select(c => c.GetProperty("key").GetString()));
+        var container = categories[0];
+        Assert.True(container.GetProperty("hasCapacity").GetBoolean());
+        Assert.True(container.GetProperty("single").GetBoolean());
+        Assert.False(container.GetProperty("amortized").GetBoolean());
+        Assert.Equal(["Gram"], categories[2].GetProperty("units").EnumerateArray().Select(u => u.GetString()).Take(1));
+    }
+
+    [Fact]
+    public async Task When_a_candle_is_built_through_mcp_Then_the_container_sets_the_weight_and_the_wax_amount()
+    {
+        await using var mcp = await ConnectAsync();
+        var jar = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Candle", ["category"] = "Container", ["name"] = "Склянка MCP", ["purchasePrice"] = 38, ["purchaseQuantity"] = 1, ["capacity"] = 170,
+        });
+        Assert.Equal(1, jar.GetProperty("usesPerItem").GetInt32());
+        var wax = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Candle", ["category"] = "Wax", ["name"] = "Віск MCP", ["purchasePrice"] = 390, ["purchaseQuantity"] = 1000, ["typicalAmount"] = 100,
+        });
+        var recipe = await Call(mcp, "create_recipe", new() { ["line"] = "Candle", ["name"] = "Свічка MCP" });
+        var id = recipe.GetProperty("id").GetString();
+
+        await Call(mcp, "add_recipe_ingredient", new() { ["recipeId"] = id, ["ingredientId"] = wax.GetProperty("id").GetString() });
+        var view = await Call(mcp, "add_recipe_ingredient", new() { ["recipeId"] = id, ["ingredientId"] = jar.GetProperty("id").GetString() });
+
+        Assert.Equal(170, view.GetProperty("weight").GetDecimal());
+        var waxItem = view.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("category").GetString() == "Wax");
+        Assert.Equal(170, waxItem.GetProperty("amount").GetDecimal());
+        Assert.Contains("Ґніт", view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
+    }
+
+    [Fact]
     public async Task When_a_recipe_is_built_through_mcp_Then_the_app_rules_apply()
     {
         await using var mcp = await ConnectAsync();

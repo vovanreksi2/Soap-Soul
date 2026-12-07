@@ -383,6 +383,98 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Caption).ToContainTextAsync("Парфуми готові");
     }
 
+    /// <summary>A candle with every kind of ingredient: container, wick, wax, dye, fragrance, decor and a label.</summary>
+    private async Task<(IngredientDto[] Items, RecipeDto Recipe)> FullCandleAsync(string name, bool withWick = true)
+    {
+        var jar = await Api.SaveAsync(Container(Unique("Склянка"), grams: 170));
+        var wick = await Api.SaveAsync(CandleItem(CategoryKey.Wick, Unique("Ґніт"), MeasureUnit.Piece));
+        var wax = await Api.SaveAsync(Wax(Unique("Віск")));
+        var dye = await Api.SaveAsync(CandleItem(CategoryKey.Dye, Unique("Барвник"), MeasureUnit.Gram, 0.5m));
+        var scent = await Api.SaveAsync(CandleItem(CategoryKey.Fragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
+        var decor = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Сухоцвіти"), MeasureUnit.Gram));
+        var label = await Api.SaveAsync(CandleItem(CategoryKey.Packaging, Unique("Етикетка"), MeasureUnit.Piece));
+        IngredientDto[] all = withWick ? [jar, wick, wax, dye, scent, decor, label] : [jar, wax, dye, scent, decor, label];
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique(name),
+            [.. all.Select(i => new RecipeItemDto(i.Id, i.Category == CategoryKey.Wax ? 170 : i.TypicalAmount))]));
+        return (all, recipe);
+    }
+
+    [Fact]
+    public async Task When_a_candle_is_made_Then_the_jar_is_drawn_from_the_first_tick_and_the_candle_lights_when_the_batch_is_recorded()
+    {
+        var (all, recipe) = await FullCandleAsync("Лавандова");
+        await OpenAsync("/candle");
+
+        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = $"Виготовити: {recipe.Name}" }).ClickAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex($"/candle/recipes/{recipe.Id}/brew$"));
+        await Expect(Page.Locator(".brew-title")).ToHaveTextAsync("Виготовлення" + recipe.Name);
+        await Expect(Art).ToHaveAttributeAsync("data-shape", "jar");
+        await Expect(Art).ToHaveAttributeAsync("data-on", ""); // the container is on the checklist: no jar until it is ticked
+        await Expect(Page.Locator(".brew-foot .progress")).ToHaveTextAsync("Додано 0 з 7");
+        await Expect(Finish).ToHaveTextAsync(new Regex("Партію виготовлено"));
+
+        var expected = new Dictionary<CategoryKey, (string On, string Caption)>
+        {
+            [CategoryKey.Container] = ("vessel", "Ємність на місці"),
+            [CategoryKey.Wick] = ("vessel wick", "Ґніт закріплено"),
+            [CategoryKey.Wax] = ("vessel wick fill", "Віск залито"),
+            [CategoryKey.Dye] = ("vessel wick fill tint", "Віск забарвлено"),
+            [CategoryKey.Fragrance] = ("vessel wick fill tint scent", "Додано аромат"),
+            [CategoryKey.Decor] = ("vessel wick fill tint scent decor", "Декор на поверхні"),
+            [CategoryKey.Packaging] = ("vessel wick fill tint scent decor wrap", "Пакування готове"),
+        };
+        foreach (var item in all)
+        {
+            await Check(item.Name).ClickAsync();
+            await Expect(Art).ToHaveAttributeAsync("data-on", expected[item.Category].On);
+            await Expect(Caption).ToContainTextAsync(expected[item.Category].Caption);
+        }
+        await Expect(Page.Locator(".brew-foot .progress")).ToHaveTextAsync("Усе додано");
+        await Expect(Art).ToHaveAttributeAsync("data-finished", "false");
+
+        await Finish.ClickAsync();
+
+        await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
+        await Expect(Caption).ToContainTextAsync("Свічка готова");
+        await Expect(Page.Locator(".brew-art .art-light")).ToHaveCSSAsync("opacity", "1");
+        await Expect(Close).ToBeVisibleAsync();
+        await Close.ClickAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex("/candle$"));
+        await Expect(Toast("Партію записано: 1 шт")).ToBeVisibleAsync();
+        await Expect(Row(recipe.Name).Locator(".row-desc")).ToHaveTextAsync("Виготовляли сьогодні · 1 шт");
+        Assert.Equal(1, (await GetAsync(recipe.Id))!.LastBatch?.Pieces);
+    }
+
+    [Fact]
+    public async Task When_a_candle_has_no_wick_Then_the_finished_jar_is_not_lit()
+    {
+        var (_, recipe) = await FullCandleAsync("Без ґноту", withWick: false);
+        await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce }); // no transition: the opacity is final at once
+        await OpenAsync($"/candle/recipes/{recipe.Id}/brew");
+
+        await Finish.ClickAsync();
+
+        await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
+        await Expect(Art).Not.ToHaveAttributeAsync("data-on", new Regex("wick"));
+        await Expect(Page.Locator(".brew-art .art-light")).ToHaveCSSAsync("opacity", "0");
+    }
+
+    [Fact]
+    public async Task When_motion_is_reduced_Then_a_finished_candle_with_a_wick_is_lit_without_a_flicker()
+    {
+        var (_, recipe) = await FullCandleAsync("Без руху");
+        await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+        await OpenAsync($"/candle/recipes/{recipe.Id}/brew");
+
+        await Finish.ClickAsync();
+
+        await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
+        await Expect(Page.Locator(".brew-art .art-light")).ToHaveCSSAsync("opacity", "1");
+        await Expect(Page.Locator(".brew-art .art-flame")).ToHaveCSSAsync("animation-name", "none");
+    }
+
     /// <summary>Delays the DELETE of a batch (the undo) so the test can act while it is in flight.</summary>
     private Task DelayUndoAsync(int ms) => Page.RouteAsync("**/api/recipes/*/batches/*", async route =>
     {
