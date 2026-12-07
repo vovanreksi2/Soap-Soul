@@ -3,7 +3,10 @@ using SoapAndSoul.Domain.Catalog;
 namespace SoapAndSoul.Domain.Brewing;
 
 /// <summary>One layer of the brewing picture: one mark per ingredient that is in it, in plan order.</summary>
-/// <param name="Colors">One entry per mark; <c>null</c> means «no colour of its own» (the picture uses a neutral default).</param>
+/// <param name="Colors">
+/// One entry per mark: a colour that passed <see cref="Palette.IsValid"/>, or <c>null</c> for «no colour of its own»
+/// (the picture uses a neutral default).
+/// </param>
 public sealed record ArtLayer(ArtRole Role, IReadOnlyList<string?> Colors)
 {
     public bool On => Colors.Count > 0;
@@ -44,7 +47,7 @@ public sealed record BrewArt(
             .ToList();
         var layers = Enum.GetValues<ArtRole>()
             .Where(r => r != ArtRole.None)
-            .Select(r => new ArtLayer(r, [.. marks.Where(m => m.Category.Art == r).Select(_ => (string?)null)]))
+            .Select(r => new ArtLayer(r, [.. marks.Where(m => m.Category.Art == r).Select(m => Palette.IsValid(m.Ingredient.Color) ? m.Ingredient.Color : null)]))
             .ToList();
 
         var count = done == total ? "Усе додано" : $"Додано {done} з {total}";

@@ -24,7 +24,9 @@ on a Kestrel port and drives Chromium via Playwright (`HEADED=1` to watch); it l
 
 Development seeds sample data into `src/SoapAndSoul.Api/App_Data/soapandsoul.db` (delete it to reset).
 All environments seed the supplier catalog (`Data/Catalog/CatalogSeed.cs` + embedded `aromasoap.json`, `Database:SeedCatalog`;
-ids derive from the product URL, so only never-seen entries are inserted). Catalog entries are a reference
+ids derive from the product URL, so only never-seen entries are inserted; new entries get their `color`, existing rows get it once,
+by the `IngredientColor` migration itself (the frozen list in `Data/Migrations/IngredientColorBackfill.cs`, both providers; never edit it), after which null means «Без кольору»;
+`python tools/aromasoap/scrape.py --colors-only` refreshes the colours of the committed JSON offline). Catalog entries are a reference
 (`InStock = false`); the picker shows "В наявності" and "Довідник" tabs (stock is set in the ingredient form and by
 «Купити», not in the picker), user-created ingredients start in stock. Rebuild the JSON with `python tools/aromasoap/scrape.py`.
 Migrations are applied at API startup.
@@ -40,6 +42,9 @@ Migrations are applied at API startup.
   - `Shopping/ShoppingList.cs`: «Купити» and «Немає: …», derived from `InStock` and the draft status.
   - `Selection/`: rule chain run when an ingredient is added (`SingleInCategoryRule` → `ExclusiveAromaRule` →
     `CapacityRule` → `BaseFollowsCapacityRule` → `DefaultAmountRule`). Add behavior as a new `ISelectionRule`.
+  - `Catalog/Palette.cs`: ingredient colours for the brewing picture. Only categories whose art role is Fill, Tint, Inclusion or
+    Decor have one (`UsesColor`; the validator rejects others). `IsValid` is the only check (a leading `#` and six ASCII hex digits;
+    no regex): a colour reaches a `style` attribute or the picture only after it, never via `MarkupString`.
   - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`.
   - `Brewing/BrewPlan.cs`: what a batch involves; `Amortized` categories (the soap mold) are not on the checklist (the candle
     container is not amortized: one is used up per candle, so it is ticked).
@@ -61,7 +66,7 @@ Migrations are applied at API startup.
   `POST /api/recipes/{id}/restore` undoes a delete.
   - `Mcp/`: MCP server at `/mcp` (Streamable HTTP, stateless; `Mcp:ApiKey` bearer, or `Mcp:AllowAnonymous` in
     development; neither → off). Tools edit whole
-    documents through the services and `SelectionEngine`; errors are `McpException`s with readable messages.
+    documents through the services and `SelectionEngine`; errors are `McpException`s with readable messages; `update_ingredient`'s `color`: omitted keeps, `"none"` clears.
     Line-dependent words in tool descriptions come from `Categories.Lines` through `[LinesDescription("…{lines}…")]`, never hard-coded.
   - `Llm/`: `ILlmClient` (JSON-schema structured output), provider by `Llm:Provider` (`None`, `Anthropic` via the
     official SDK, `claude-opus-5-5`, `fallbacks: "default"`). Add providers there, not in features.
@@ -84,6 +89,8 @@ Migrations are applied at API startup.
   - `Components/PhotoPicker`: every photo input. The ingredient form uses `Inline` mode: «Камера»/«Галерея» labels on the photo
     over keyboard-focusable, visually hidden inputs. Other photo inputs ask camera (`capture="environment"`) or gallery on touch
     screens, because Android Chrome opens only the photo picker for a plain file input; that sheet renders in `MainLayout`'s `overlay` section.
+  - `IngredientSheet` shows the «Колір на картинці» swatches for colour categories; `BrewPicture` sets `--art-fill`, `--art-tint-1/2`, `--art-speck`
+    `--art-tint` (first dye with a colour, for the jar) and the petal/bud tokens on its root only for colours that pass `Palette.IsValid`.
   - `Components/Thumb`: photo or category icon (zoom/empty taps optional). Photo URLs go only into `<img src>`, never an inline `background-image`.
   - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
     (working copy + debounced auto-save + conflict handling).

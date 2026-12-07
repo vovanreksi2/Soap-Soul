@@ -18,7 +18,7 @@ public static class CatalogSeed
 {
     public sealed record Entry(
         CosmeticLine Line, CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
-        decimal PurchaseQuantity, decimal PurchasePrice, decimal? Capacity, int UsesPerItem, string? PhotoUrl, string Source)
+        decimal PurchaseQuantity, decimal PurchasePrice, decimal? Capacity, int UsesPerItem, string? PhotoUrl, string Source, string? Color = null)
     {
         public Guid Id { get; } = IdFor(Source);
     }
@@ -42,7 +42,7 @@ public static class CatalogSeed
         {
             Id = e.Id, Line = e.Line, Category = e.Category, Name = e.Name, Unit = e.Unit, TypicalAmount = e.TypicalAmount,
             PurchaseQuantity = e.PurchaseQuantity, PurchasePrice = e.PurchasePrice, Capacity = e.Capacity,
-            UsesPerItem = e.UsesPerItem, PhotoUrl = e.PhotoUrl, InStock = false, CreatedAt = now, UpdatedAt = now, Version = Guid.NewGuid(),
+            UsesPerItem = e.UsesPerItem, PhotoUrl = e.PhotoUrl, InStock = false, Color = e.Color, CreatedAt = now, UpdatedAt = now, Version = Guid.NewGuid(),
         }));
         await db.SaveChangesAsync(ct);
         return missing.Count;

@@ -1,5 +1,9 @@
 using System.Net.Http.Json;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using SoapAndSoul.Data;
 using SoapAndSoul.Data.Catalog;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
@@ -17,7 +21,7 @@ public class CatalogSeedTests
         Assert.All(CatalogSeed.Entries, e =>
         {
             var dto = new IngredientDto(e.Id, e.Line, e.Category, e.Name, e.Unit, e.TypicalAmount, e.PurchaseQuantity,
-                e.PurchasePrice, e.Capacity, e.UsesPerItem, e.PhotoUrl);
+                e.PurchasePrice, e.Capacity, e.UsesPerItem, e.PhotoUrl, Color: e.Color);
             Assert.True(IngredientValidator.Validate(dto).IsValid, e.Name);
         });
         Assert.Equal(CatalogSeed.Entries.Count, CatalogSeed.Entries.Select(e => e.Id).Distinct().Count());
@@ -49,5 +53,80 @@ public class CatalogSeedTests
 
         Assert.Equal(0, added);
         Assert.False(await factory.WithDbAsync(db => db.Ingredients.AnyAsync(i => i.Id == deleted.Id)));
+    }
+
+    [Fact]
+    public void When_catalog_colours_are_checked_Then_they_are_palette_colours_on_colour_categories_only()
+    {
+        var palette = Palette.Colors.Select(c => c.Hex).ToHashSet();
+        var colored = CatalogSeed.Entries.Where(e => e.Color is not null).ToList();
+
+        Assert.NotEmpty(colored);
+        Assert.All(colored, e =>
+        {
+            Assert.True(Palette.IsValid(e.Color), e.Name);
+            Assert.Contains(e.Color!, palette);
+            Assert.True(Palette.UsesColor(Categories.Get(e.Line, e.Category).Art), $"{e.Category}: {e.Name}");
+        });
+        Assert.Contains(colored, e => e.Category == CategoryKey.Pigment);
+        Assert.Contains(colored, e => e.Category == CategoryKey.SoapBase);
+    }
+
+    [Fact]
+    public async Task When_the_catalog_is_seeded_Then_new_entries_get_their_colour_and_reseeding_never_refills_it()
+    {
+        await using var factory = new ApiFactory { SeedCatalog = true };
+        var violet = CatalogSeed.Get(CategoryKey.Pigment, "Рідкий барвник фіолетовий");
+        Assert.Equal("#8E6AD8", violet.Color);
+        var http = factory.CreateClient();
+        async Task<IngredientDto> Get() =>
+            (await http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Single(i => i.Id == violet.Id);
+        Assert.Equal(violet.Color, (await Get()).Color);
+
+        // The user chose «Без кольору»: neither the next start's seeding nor the API puts the catalog colour back.
+        (await http.PutAsJsonAsync($"/api/ingredients/{violet.Id}", (await Get()) with { Color = null })).EnsureSuccessStatusCode();
+        await factory.WithDbAsync(db => CatalogSeed.SeedAsync(db));
+
+        Assert.Null((await Get()).Color);
+    }
+
+    [Fact]
+    public async Task When_a_database_from_before_the_colour_migration_is_migrated_Then_catalog_rows_get_their_colour_once()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<SoapAndSoulDbContext>().UseSqlite(connection).Options;
+        await using var db = new SoapAndSoulDbContext(options);
+        var migrator = db.GetService<IMigrator>();
+        var migrations = db.Database.GetMigrations().ToList();
+        var colorMigration = migrations.Single(m => m.EndsWith("_IngredientColor", StringComparison.Ordinal));
+        await migrator.MigrateAsync(migrations[migrations.IndexOf(colorMigration) - 1]);
+
+        // Rows as the old seed (and a user) left them: no Color column yet.
+        var violet = CatalogSeed.Get(CategoryKey.Pigment, "Рідкий барвник фіолетовий");
+        var plainMold = CatalogSeed.Entries.First(e => e.Category == CategoryKey.Mold);
+        var own = Guid.CreateVersion7();
+        foreach (var (id, category, name) in new[] { (violet.Id, "Pigment", "каталог"), (plainMold.Id, "Mold", "форма"), (own, "Pigment", "власний") })
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO Ingredients (Id, CreatedAt, UpdatedAt, Version, IsDeleted, Line, Category, Name, Unit, TypicalAmount,
+                    PurchaseQuantity, PurchasePrice, UsesPerItem, InStock)
+                VALUES ({id}, '2026-01-01 00:00:00+00:00', '2026-01-01 00:00:00+00:00', {Guid.NewGuid()}, 0, 'Soap', {category}, {name}, 'Drop', '3',
+                    '10', '100', 1, 0)
+                """);
+
+        await db.Database.MigrateAsync();
+
+        var colors = await db.Ingredients.ToDictionaryAsync(i => i.Id, i => i.Color);
+        Assert.Equal(violet.Color, colors[violet.Id]);
+        Assert.Null(colors[plainMold.Id]);
+        Assert.Null(colors[own]);
+
+        // Seeding afterwards never refills a colour the user cleared.
+        (await db.Ingredients.SingleAsync(i => i.Id == violet.Id)).Color = null;
+        await db.SaveChangesAsync();
+        await CatalogSeed.SeedAsync(db);
+        await CatalogSeed.SeedAsync(db);
+
+        Assert.Null((await db.Ingredients.AsNoTracking().SingleAsync(i => i.Id == violet.Id)).Color);
     }
 }

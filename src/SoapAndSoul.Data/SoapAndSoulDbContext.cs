@@ -22,6 +22,7 @@ public class SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options
         {
             e.Property(x => x.Name).HasMaxLength(200);
             e.Property(x => x.PhotoUrl).HasMaxLength(500);
+            e.Property(x => x.Color).HasMaxLength(7);
             e.Property(x => x.Version).IsConcurrencyToken();
             e.HasIndex(x => new { x.Line, x.Category });
             e.HasQueryFilter(x => !x.IsDeleted);

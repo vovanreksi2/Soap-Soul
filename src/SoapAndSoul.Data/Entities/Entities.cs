@@ -30,6 +30,8 @@ public class Ingredient : TrackedEntity
     public string? PhotoUrl { get; set; }
     /// <summary>False for supplier-catalog entries the user only keeps for reference.</summary>
     public bool InStock { get; set; } = true;
+    /// <summary><c>#RRGGBB</c> upper case for the brewing picture; null means «Без кольору».</summary>
+    public string? Color { get; set; }
 }
 
 public class Recipe : TrackedEntity

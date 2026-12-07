@@ -32,6 +32,94 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Single(i => i.Id == id).PhotoUrl;
 
     [Fact]
+    public async Task When_the_category_has_a_colour_Then_the_palette_shows_and_for_a_mold_it_does_not()
+    {
+        var form = await OpenFormAsync();
+
+        var swatches = form.Locator(".swatches .swatch");
+        await Expect(form.GetByText("Колір на картинці")).ToBeVisibleAsync();
+        await Expect(swatches).ToHaveCountAsync(13);
+        await Expect(swatches.First).ToHaveAttributeAsync("aria-label", "Без кольору");
+        await Expect(swatches.First).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Бузковий" })).ToHaveAttributeAsync("aria-pressed", "false");
+        foreach (var swatch in await swatches.AllAsync())
+        {
+            var box = (await swatch.BoundingBoxAsync())!;
+            Assert.True(box.Width >= 44 && box.Height >= 44, $"A swatch is {box.Width}×{box.Height}.");
+        }
+
+        var recipe = await Api.SaveAsync(Recipe(Unique("Без форми")) with { Weight = 0 });
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Page.Locator(".slot-empty", new() { HasText = "Форма" }).ClickAsync();
+        await Dialog("Форма").GetByRole(AriaRole.Button, new() { Name = "Новий: форма" }).ClickAsync();
+        var mold = Dialog("Новий: форма");
+        await Expect(mold.GetByLabel("Назва")).ToBeVisibleAsync();
+        await Expect(mold.GetByText("Колір на картинці")).ToHaveCountAsync(0);
+        await Expect(mold.Locator(".swatches")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_a_swatch_is_chosen_Then_the_colour_is_saved_and_selected_when_the_form_is_reopened()
+    {
+        var form = await OpenFormAsync();
+        var name = Unique("Бузкова");
+
+        await form.GetByLabel("Назва").FillAsync(name);
+        await form.GetByLabel("Типова порція на рецепт").FillAsync("5");
+        await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("10");
+        await form.GetByLabel("Ціна").FillAsync("90");
+        var lilac = form.GetByRole(AriaRole.Button, new() { Name = "Бузковий" });
+        await lilac.ClickAsync();
+        await Expect(lilac).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Без кольору" })).ToHaveAttributeAsync("aria-pressed", "false");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Додати" }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
+
+        var saved = (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Single(i => i.Name == name);
+        Assert.Equal("#B49BE6", saved.Color);
+        var again = await OpenFormAsync(saved);
+        await Expect(again.GetByRole(AriaRole.Button, new() { Name = "Бузковий" })).ToHaveAttributeAsync("aria-pressed", "true");
+
+        await again.GetByRole(AriaRole.Button, new() { Name = "Без кольору" }).ClickAsync();
+        await again.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+        await Expect(again).ToHaveCountAsync(0);
+        Assert.Null((await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Single(i => i.Id == saved.Id).Color);
+    }
+
+    [Fact]
+    public async Task When_the_saved_colour_is_not_in_the_palette_Then_it_shows_as_one_more_selected_swatch()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Свій")) with { Color = "#123456" });
+
+        var form = await OpenFormAsync(pigment, width: 1280, height: 800);
+
+        var own = form.GetByRole(AriaRole.Button, new() { Name = "Свій колір" });
+        await Expect(own).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(own.Locator(".dot")).ToHaveCSSAsync("background-color", "rgb(18, 52, 86)");
+        await Expect(form.Locator(".swatches .swatch[aria-pressed=true]")).ToHaveCountAsync(1);
+        await Expect(form.Locator(".swatches .swatch")).ToHaveCountAsync(14);
+    }
+
+    [Fact]
+    public async Task When_another_swatch_is_picked_Then_the_custom_colour_stays_and_can_be_chosen_again()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Свій назад")) with { Color = "#123456" });
+        var form = await OpenFormAsync(pigment);
+
+        await form.GetByRole(AriaRole.Button, new() { Name = "Рожевий" }).ClickAsync();
+        var own = form.GetByRole(AriaRole.Button, new() { Name = "Свій колір" });
+        await Expect(own).ToHaveAttributeAsync("aria-pressed", "false");
+        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Рожевий" })).ToHaveAttributeAsync("aria-pressed", "true");
+
+        await own.ClickAsync();
+        await Expect(own).ToHaveAttributeAsync("aria-pressed", "true");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
+
+        Assert.Equal("#123456", (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Single(i => i.Id == pigment.Id).Color);
+    }
+
+    [Fact]
     public async Task When_the_form_opens_Then_the_photo_comes_first_with_camera_and_gallery_inputs()
     {
         var form = await OpenFormAsync();

@@ -824,6 +824,15 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .slot-empty .cta { font-size: 13px; }
 }
 
+/* ── Ingredient colour swatches (the form's «Колір на картинці») ───────────── */
+.swatches { display: flex; flex-wrap: wrap; gap: 2px; margin-inline: -7px; }
+.swatch { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  display: grid; place-items: center; }
+.swatch .dot { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 25%, transparent); }
+.swatch .dot.none { background: linear-gradient(to top right, transparent calc(50% - 1px), var(--color-neutral-500) calc(50% - 1px), var(--color-neutral-500) calc(50% + 1px), transparent calc(50% + 1px)), var(--color-neutral-900); }
+.swatch[aria-pressed="true"] .dot { box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-accent); }
+.swatch:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
 /* ── Brewing picture ───────────────────────────────────────────────────
    The product draws itself as ingredients are ticked (docs/design/v4-brewing-art.md). The markup is one SVG per
    silhouette (Components/BrewPicture.razor); data-on lists the layers that are on, data-finished the finished state.
@@ -867,6 +876,9 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   --art-flame-core: oklch(0.98 0.03 95);
   --art-glow: oklch(0.85 0.13 80);
   --art-fill: var(--art-cream);
+  /* An ingredient's own colour: BrewPicture sets --art-fill, --art-tint-1/2 (soap's swirls), --art-tint (the first dye that
+     has a colour, for the jar), --art-speck, --art-petal-1/2 and --art-bud inline on this element, only for colours
+     that passed Palette.IsValid. The tokens above are the defaults. */
   flex: none; display: flex; align-items: center; gap: 16px; margin: 0 var(--page-x) 8px; padding: 8px 16px; height: 160px; box-sizing: border-box;
   border-radius: var(--radius-lg); overflow: hidden;
   background: radial-gradient(60% 90% at 22% 55%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 70%), var(--surface-lift);
@@ -906,7 +918,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .brew-art .f-glint { fill: var(--art-glint); }
 .brew-art .f-core { fill: var(--art-flame-core); }
 .brew-art .s-ink { stroke: var(--art-kraft-ink); }
-.brew-art .art-wax-tint { fill: var(--art-tint-1); }
+.brew-art .art-wax-tint { fill: var(--art-tint, var(--art-tint-1)); }
 .brew-art .art-warm { fill: var(--art-warm); }
 .brew-art .f-hl { fill: var(--art-glass); }
 .brew-art .s-hl { stroke: var(--art-glass); }
@@ -942,7 +954,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .brew-art[data-on~="inclusion"]:not([data-on~="fill"]) .art-drop.pile { opacity: 1; }
 .brew-art[data-on~="tint"] .sw1, .brew-art[data-on~="tint2"] .sw2, .brew-art[data-on~="inclusion"] .art-specks,
 .brew-art[data-on~="wrap"] .art-wrap, .brew-art[data-on~="scent"] .art-scent { opacity: 1; }
-.brew-art[data-on~="scent"] .art-liquid-tint, .brew-art[data-on~="tint"] .art-liquid-tint { opacity: .75; }
+.brew-art[data-on~="scent"] .art-liquid-tint, .brew-art[data-on~="tint"] .art-liquid-tint { opacity: .45; }
 
 /* Jar: the wick, the dye in the wax, the decor on its surface (at the bottom while there is no wax) and the label. */
 .brew-art[data-on~="wick"] .art-wick, .brew-art[data-on~="decor"] .art-decor { opacity: 1; }
