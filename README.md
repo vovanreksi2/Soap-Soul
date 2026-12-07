@@ -167,6 +167,6 @@ and photo tiles on the recipe screen in tablet landscape ([`v4-recipe-landscape.
 
 - **Authentication** (multiple users): `[Authorize]` on the `/api` group, Entra ID or ASP.NET Identity; the same for `/mcp`.
 - **Offline**: a second `IRecipeStore`/`IIngredientStore` implementation on IndexedDB + a change queue and sync by `Version`.
-- **Tablet**: photo cards in the ingredient picker and form; in landscape, the recipe screen keeps the recipe column
+- **Tablet**: photo cards in the ingredient picker and form (at every width); from 1024 px width, the recipe screen keeps the recipe column
   fixed and shows the ingredients as photo tiles that scroll on their own (designs linked above).
 - Cleanup of photos that are no longer referenced.

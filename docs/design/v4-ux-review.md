@@ -304,8 +304,7 @@ Rule of thumb:
 
 - **Medium.** The undo button is 32 px high and toasts with undo last 6 s. Fix: 44 px and 8 s.
 - **Medium.** On phone, toasts at the top cover the header and brewing's «Вийти». Fix: below 720 px, show toasts at
-  the bottom, above the floating button, cost bar or brewing footer, where the thumb reaches «Повернути». Tablet keeps
-  top-right.
+  the bottom, above the floating button, cost bar or brewing footer, where the thumb reaches «Повернути». From 720 px they sit bottom-left.
 - **Low.** Drop toasts that repeat what is already visible: «Рецепт оновлено» on leaving, the ran-out toast, and the
   «Є» toast. Keep delete and batch (both with undo), «Створено варіант», selection notices («Запашки прибрано») and
   errors.
