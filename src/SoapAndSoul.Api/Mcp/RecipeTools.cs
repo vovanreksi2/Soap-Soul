@@ -49,7 +49,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         [Description("Preparation steps or notes.")] string? description = null,
         [Description("Preparation time, minutes.")] int? timeMinutes = null,
         [Description("Pieces of the first batch (default 1); later batches start from the last one's count.")] int? batchSize = null,
-        [LinesDescription("Weight of one piece ({weights}); a {vessels} sets it automatically.")] decimal? weight = null,
+        [LinesDescription("Weight of one piece, in the unit of the capacity ({capacities}); a {vessels} sets it automatically.")] decimal? weight = null,
         CancellationToken ct = default)
     {
         var dto = new RecipeDto(Guid.CreateVersion7(), line, name, description ?? "", weight ?? 0, timeMinutes ?? 0,

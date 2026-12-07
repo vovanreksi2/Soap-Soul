@@ -2,7 +2,7 @@ using SoapAndSoul.Domain.Catalog;
 
 namespace SoapAndSoul.Client.State;
 
-/// <summary>URL segments for the cosmetic lines: /soap, /perfume.</summary>
+/// <summary>URL segments for the cosmetic lines (<c>/{slug}</c>, see <see cref="Categories.Lines"/>).</summary>
 public static class Lines
 {
     public static readonly CosmeticLine[] All = [.. Categories.Lines.Select(l => l.Line)];

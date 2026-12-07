@@ -52,7 +52,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         [Description("Unit used in recipes; defaults to the category's first unit.")] MeasureUnit? unit = null,
         [LinesDescription("Default amount added to a recipe, in unit. Required except for {vessels}.")] decimal? typicalAmount = null,
         [LinesDescription("Capacity of the vessel: {capacities}. Required for categories with capacity.")] decimal? capacity = null,
-        [LinesDescription("How many recipes one purchased item serves ({reused} are reused: default 100; 1 otherwise).")] int? usesPerItem = null,
+        [LinesDescription("How many recipes one purchased item serves. Categories reused across recipes ({reused}): default 100; 1 otherwise.")] int? usesPerItem = null,
         [Description("Whether the user has it in stock (default true).")] bool inStock = true,
         CancellationToken ct = default)
     {
