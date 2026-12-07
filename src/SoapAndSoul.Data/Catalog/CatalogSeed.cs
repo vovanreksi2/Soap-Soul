@@ -48,32 +48,6 @@ public static class CatalogSeed
         return missing.Count;
     }
 
-    /// <summary>
-    /// Gives catalog rows that have no colour the colour of their catalog entry; returns how many were filled. Run
-    /// once, on the start that applies the colour migration: afterwards a missing colour is the user's choice
-    /// («Без кольору») and must stay.
-    /// </summary>
-    public static async Task<int> FillColorsAsync(SoapAndSoulDbContext db, CancellationToken ct = default)
-    {
-        // Matched in memory for the same reason as in SeedAsync (SQL Server's parameter limit).
-        var colors = Entries.Where(e => e.Color is not null).ToDictionary(e => e.Id, e => e.Color!);
-        var lines = Entries.Select(e => e.Line).Distinct().ToList();
-        var rows = await db.Ingredients.IgnoreQueryFilters()
-            .Where(i => i.Color == null && lines.Contains(i.Line)).ToListAsync(ct);
-        var now = DateTimeOffset.UtcNow;
-        var filled = 0;
-        foreach (var row in rows)
-        {
-            if (!colors.TryGetValue(row.Id, out var color)) continue;
-            row.Color = color;
-            row.UpdatedAt = now;
-            row.Version = Guid.NewGuid();
-            filled++;
-        }
-        if (filled > 0) await db.SaveChangesAsync(ct);
-        return filled;
-    }
-
     /// <summary>The catalog entry with this exact name (for sample recipes).</summary>
     public static Entry Get(CategoryKey category, string name) =>
         Entries.Single(e => e.Category == category && e.Name == name);

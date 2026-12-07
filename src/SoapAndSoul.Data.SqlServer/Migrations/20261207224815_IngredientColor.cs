@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore.Migrations;
+using SoapAndSoul.Data.Migrations;
 
 #nullable disable
 
@@ -16,6 +17,9 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
                 type: "nvarchar(7)",
                 maxLength: 7,
                 nullable: true);
+
+            // Gives the supplier-catalog rows that already exist their colour, once, with the column.
+            IngredientColorBackfill.Apply(migrationBuilder);
         }
 
         /// <inheritdoc />

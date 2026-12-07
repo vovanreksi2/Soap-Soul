@@ -16,6 +16,9 @@ namespace SoapAndSoul.Data.Migrations
                 type: "TEXT",
                 maxLength: 7,
                 nullable: true);
+
+            // Gives the supplier-catalog rows that already exist their colour, once, with the column.
+            IngredientColorBackfill.Apply(migrationBuilder);
         }
 
         /// <inheritdoc />

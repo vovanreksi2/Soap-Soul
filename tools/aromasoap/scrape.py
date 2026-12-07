@@ -36,6 +36,7 @@ COLOR_CATEGORIES = {"SoapBase", "Pigment", "Extract"}
 PIGMENT_COLORS = [
     ("чорн|black|dark gray", None),  # not in the palette: stops the pearl rule below from tinting it cream
     ("біло-бузк", "Бузковий"), ("біло-блакит", "Синій"),
+    ("помаранчево-червон|orange-red", "Червоний"),
     ("помаранч|мандарин|orange|salmon|мідн|copper|нюд|nude|персик", "Персиковий"),
     ("коричн|brown|какао|кав\\b|coffee|шоколад|коньяк|cognac", "Коричневий"),
     ("золот|gold|бронз|bronze|карамел|caramel", "Золотий"),
@@ -50,7 +51,7 @@ PIGMENT_COLORS = [
     ("крем|cream|перламутр|перлин", "Кремовий"),
 ]
 SOAP_BASE_COLORS = [
-    ("чорн|black|вугіл|coal", None),
+    ("чорн|black|вугіл|coal|калійна паста", None),
     ("грязь|mud", "Коричневий"), ("вершк|крем", "Кремовий"), ("медов|honey", "Медовий"),
     ("олив", "Зелений"), ("біл|white", "Білий"),
 ]

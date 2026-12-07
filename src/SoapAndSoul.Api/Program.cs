@@ -26,15 +26,9 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<SoapAndSoulDbContext>();
-    // Catalog colours are added to existing rows once, on the start that adds the column; after that a null
-    // colour is the user's choice.
-    var addsColors = (await db.Database.GetPendingMigrationsAsync()).Any(m => m.EndsWith("_IngredientColor", StringComparison.Ordinal));
     await db.Database.MigrateAsync();
     if (app.Configuration.GetValue<bool>("Database:SeedCatalog"))
-    {
         await CatalogSeed.SeedAsync(db);
-        if (addsColors) await CatalogSeed.FillColorsAsync(db);
-    }
     if (app.Configuration.GetValue<bool>("Database:SeedSampleData"))
         await SeedData.SeedIfEmptyAsync(db);
 }

@@ -1,5 +1,9 @@
 using System.Net.Http.Json;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using SoapAndSoul.Data;
 using SoapAndSoul.Data.Catalog;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
@@ -87,28 +91,42 @@ public class CatalogSeedTests
     }
 
     [Fact]
-    public async Task When_colours_are_filled_Then_only_catalog_rows_without_a_colour_get_the_catalog_colour()
+    public async Task When_a_database_from_before_the_colour_migration_is_migrated_Then_catalog_rows_get_their_colour_once()
     {
-        await using var factory = new ApiFactory { SeedCatalog = true };
-        var http = factory.CreateClient();
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<SoapAndSoulDbContext>().UseSqlite(connection).Options;
+        await using var db = new SoapAndSoulDbContext(options);
+        var migrator = db.GetService<IMigrator>();
+        var migrations = db.Database.GetMigrations().ToList();
+        var colorMigration = migrations.Single(m => m.EndsWith("_IngredientColor", StringComparison.Ordinal));
+        await migrator.MigrateAsync(migrations[migrations.IndexOf(colorMigration) - 1]);
+
+        // Rows as the old seed (and a user) left them: no Color column yet.
         var violet = CatalogSeed.Get(CategoryKey.Pigment, "Рідкий барвник фіолетовий");
-        var red = CatalogSeed.Get(CategoryKey.Pigment, "Рідкий барвник червоний");
-        var own = await http.SaveAsync(TestCatalog.Pigment(TestCatalog.Unique("Власний")));
-        await factory.WithDbAsync(async db =>
-        {
-            foreach (var row in db.Ingredients.Where(i => i.Color != null)) row.Color = null;
-            db.Ingredients.First(i => i.Id == red.Id).Color = "#112233";
-            db.Ingredients.First(i => i.Id == own.Id).Color = null;
-            return await db.SaveChangesAsync();
-        });
+        var plainMold = CatalogSeed.Entries.First(e => e.Category == CategoryKey.Mold);
+        var own = Guid.CreateVersion7();
+        foreach (var (id, category, name) in new[] { (violet.Id, "Pigment", "каталог"), (plainMold.Id, "Mold", "форма"), (own, "Pigment", "власний") })
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO Ingredients (Id, CreatedAt, UpdatedAt, Version, IsDeleted, Line, Category, Name, Unit, TypicalAmount,
+                    PurchaseQuantity, PurchasePrice, UsesPerItem, InStock)
+                VALUES ({id}, '2026-01-01 00:00:00+00:00', '2026-01-01 00:00:00+00:00', {Guid.NewGuid()}, 0, 'Soap', {category}, {name}, 'Drop', '3',
+                    '10', '100', 1, 0)
+                """);
 
-        var filled = await factory.WithDbAsync(db => CatalogSeed.FillColorsAsync(db));
+        await db.Database.MigrateAsync();
 
-        Assert.Equal(CatalogSeed.Entries.Count(e => e.Color is not null) - 1, filled);
-        var rows = await factory.WithDbAsync(db => db.Ingredients.Where(i => i.Id == violet.Id || i.Id == red.Id || i.Id == own.Id).ToListAsync());
-        Assert.Equal(violet.Color, rows.Single(r => r.Id == violet.Id).Color);
-        Assert.Equal("#112233", rows.Single(r => r.Id == red.Id).Color);
-        Assert.Null(rows.Single(r => r.Id == own.Id).Color);
-        Assert.Equal(0, await factory.WithDbAsync(db => CatalogSeed.FillColorsAsync(db)));
+        var colors = await db.Ingredients.ToDictionaryAsync(i => i.Id, i => i.Color);
+        Assert.Equal(violet.Color, colors[violet.Id]);
+        Assert.Null(colors[plainMold.Id]);
+        Assert.Null(colors[own]);
+
+        // Seeding afterwards never refills a colour the user cleared.
+        (await db.Ingredients.SingleAsync(i => i.Id == violet.Id)).Color = null;
+        await db.SaveChangesAsync();
+        await CatalogSeed.SeedAsync(db);
+        await CatalogSeed.SeedAsync(db);
+
+        Assert.Null((await db.Ingredients.AsNoTracking().SingleAsync(i => i.Id == violet.Id)).Color);
     }
 }
