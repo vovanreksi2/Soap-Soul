@@ -265,7 +265,7 @@
     {
         if (_undoing || _toastPending is not { } pending) return; // an undo in flight decides: see UndoAsync
         _toastPending = null;
-        if (_line is { } line && Catalog.Recipe(line, pending.Recipe.Id) is null) return; // deleted elsewhere: nothing to undo
+        if (Catalog.Recipe(pending.Recipe.Line, pending.Recipe.Id) is null) return; // deleted elsewhere: nothing to undo
         Brewing.ShowRecorded(pending.Recipe, pending.Session);
     }
 
