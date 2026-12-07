@@ -10,7 +10,7 @@ public sealed record PaletteColor(string Name, string Hex);
 /// </summary>
 public static class Palette
 {
-    public const int HexLength = 7;
+    private const int HexLength = 7;
 
     public static readonly IReadOnlyList<PaletteColor> Colors =
     [
@@ -45,11 +45,4 @@ public static class Palette
         }
         return true;
     }
-
-    /// <summary>The colour in its stored form (upper case), or <c>null</c> when empty.</summary>
-    public static string? Normalize(string? hex) => string.IsNullOrEmpty(hex) ? null : hex.ToUpperInvariant();
-
-    /// <summary>The palette name of a colour, or <c>null</c> for a colour of the user's own.</summary>
-    public static string? NameOf(string? hex) =>
-        Colors.FirstOrDefault(c => string.Equals(c.Hex, hex, StringComparison.OrdinalIgnoreCase))?.Name;
 }

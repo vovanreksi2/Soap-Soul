@@ -599,28 +599,28 @@ base, drops go on top). The rules were not changed.
 - Any well-formed `#RRGGBB` is valid and stored upper case; the form offers a palette of 12 soft colours plus «Без кольору»,
   and a saved colour of another value shows as «Свій колір».
 - A colour reaches a `style` attribute only after `Palette.IsValid` (a leading `#` and exactly six ASCII hex digits).
-- The supplier catalog gets colours from a keyword map; existing rows get them once, on the start that applies the migration.
+- The supplier catalog gets colours from a keyword map; existing rows get them from the `IngredientColor` migration itself (a frozen list), once.
   Seeding never overwrites a user's choice afterwards (null = «Без кольору»).
 - MCP: `color` on `create_ingredient` and `update_ingredient`; `"none"` clears it on update.
 - An installed app that has not reloaded yet drops `Color` when it saves an ingredient. Accepted.
 
 ### What was done
 
-- **Domain**: `Palette` (`Colors`, `UsesColor`, `IsValid`, `Normalize`, `NameOf`), `IngredientDto.Color`, the validator's
+- **Domain**: `Palette` (`Colors`, `UsesColor`, `IsValid`), `IngredientDto.Color`, the validator's
   Ukrainian messages, `ArtLayer.Colors` filled by `BrewArt.For` for valid colours only.
 - **Data**: `Ingredient.Color` (`HasMaxLength(7)`), migration `IngredientColor` in both projects, `CatalogSeed.Entry.Color`,
-  `CatalogSeed.FillColorsAsync` (ids compared in memory, only null colours on catalog rows), called from `Program.cs` only when
-  `GetPendingMigrationsAsync()` contained `IngredientColor`; the development seed gives its sample ingredients colours.
+  the migration applies a frozen (id, colour) list (`Migrations/IngredientColorBackfill.cs`, one `UpdateData` per row; a missing row
+  updates nothing), so the fill is atomic with the column; the development seed gives its sample ingredients colours.
 - **API/MCP**: `color` parameters, `IngredientView.Color`, `CategoryView.HasColor`; descriptions list the categories and palette.
 - **Client**: «Колір на картинці» swatches in `IngredientSheet` (buttons with string `aria-pressed`, 44 px hit area), custom
   properties on the `BrewPicture` root.
-- **Catalog**: `aromasoap.json` has `color` on 155 of 2413 entries; `tools/aromasoap/scrape.py` has the map and `--colors-only`.
+- **Catalog**: `aromasoap.json` has `color` on 154 of 2413 entries (111 pigments, 24 soap bases, 19 extracts); `tools/aromasoap/scrape.py` has the map and `--colors-only`.
 
 ### Tests
 
 Domain: `Palette.IsValid` accepts and rejects (including `#AABBCC\n`, full-width and Arabic-Indic digits), the palette is
 valid and unique, `UsesColor` per role, the validator per category, `BrewArt` uses a colour and ignores a malformed one. API:
 upper-case round trip, 400 for a malformed colour and for a colour on a mold, MCP create / keep / `"none"` / invalid, catalog
-colours are valid palette colours on colour categories, reseeding never refills a cleared colour, `FillColorsAsync` fills only
-null catalog rows. `MigrationTests` covers both providers. UI: the palette shows for a pigment and not for a mold, a chosen swatch
-is saved and pressed on reopening, a custom colour is one more selected swatch, the picture root carries the colour once ticked.
+colours are valid palette colours on colour categories, reseeding never refills a cleared colour, a database migrated up to the migration before `IngredientColor` and then to the
+latest gets the catalog colours and keeps non-catalog rows null. `MigrationTests` covers both providers. UI: the palette shows for a pigment and not for a mold, a chosen swatch
+is saved and pressed on reopening, a custom colour is one more swatch that stays after another is picked and can be chosen again, the jar's tint takes the first dye with a colour, the picture root carries the colour once ticked.

@@ -54,7 +54,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         [LinesDescription("Capacity of the vessel: {capacities}. Required for categories with capacity.")] decimal? capacity = null,
         [LinesDescription("How many recipes one purchased item serves. Categories reused across recipes ({reused}): default 100; 1 otherwise.")] int? usesPerItem = null,
         [Description("Whether the user has it in stock (default true).")] bool inStock = true,
-        [LinesDescription("Colour on the brewing picture as #RRGGBB; only for categories with hasColor ({colored}). Palette: {palette}. Omit for no colour.")] string? color = null,
+        [LinesDescription("Colour on the brewing picture as #RRGGBB; only for categories with hasColor ({colored}). Palette: {palette}. Omit or \"none\" for no colour.")] string? color = null,
         CancellationToken ct = default)
     {
         var cat = Categories.Find(line, category)
@@ -66,7 +66,7 @@ public sealed class IngredientTools(IngredientService ingredients)
             usesPerItem ?? (cat.Amortized ? Categories.DefaultMoldUses : 1),
             PhotoUrl: null,
             InStock: inStock,
-            Color: color);
+            Color: ParseColor(color));
         return (await ingredients.SaveAsync(dto, ct)).Unwrap("ingredient").ToView();
     }
 
@@ -96,12 +96,14 @@ public sealed class IngredientTools(IngredientService ingredients)
             Capacity = capacity ?? current.Capacity,
             UsesPerItem = usesPerItem ?? current.UsesPerItem,
             InStock = inStock ?? current.InStock,
-            Color = color is null ? current.Color
-                : color.Trim().Equals("none", StringComparison.OrdinalIgnoreCase) ? null
-                : color.Trim(),
+            Color = color is null ? current.Color : ParseColor(color),
         };
         return (await ingredients.SaveAsync(dto, ct)).Unwrap("ingredient").ToView();
     }
+
+    /// <summary>Trimmed; "none" (any case) means no colour. Validation of the format is the service's.</summary>
+    private static string? ParseColor(string? color) =>
+        color?.Trim() is { } c && !c.Equals("none", StringComparison.OrdinalIgnoreCase) ? c : null;
 
     [McpServerTool(Name = "delete_ingredient", Destructive = true, Idempotent = true)]
     [Description("Deletes an ingredient and removes it from every recipe that uses it.")]

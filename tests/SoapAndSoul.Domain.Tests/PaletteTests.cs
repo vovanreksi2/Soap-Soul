@@ -65,13 +65,6 @@ public class PaletteTests
             colored);
     }
 
-    [Fact]
-    public void When_a_colour_is_normalized_Then_it_is_upper_case_and_null_stays_null()
-    {
-        Assert.Equal("#A1B2C3", Palette.Normalize("#a1b2c3"));
-        Assert.Null(Palette.Normalize(null));
-    }
-
     [Theory]
     [InlineData(CategoryKey.Mold, CosmeticLine.Soap)]
     [InlineData(CategoryKey.Fragrance, CosmeticLine.Soap)]

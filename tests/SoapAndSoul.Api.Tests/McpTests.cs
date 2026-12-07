@@ -187,6 +187,22 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_create_gets_a_padded_or_none_colour_Then_it_is_trimmed_or_means_no_colour()
+    {
+        await using var mcp = await ConnectAsync();
+        Dictionary<string, object?> Args(string name, string color) => new()
+        {
+            ["line"] = "Soap", ["category"] = "Pigment", ["name"] = name, ["purchasePrice"] = 90, ["purchaseQuantity"] = 10, ["typicalAmount"] = 3, ["color"] = color,
+        };
+
+        var padded = await Call(mcp, "create_ingredient", Args("Барвник MCP пробіли", " #e39bc4 "));
+        var none = await Call(mcp, "create_ingredient", Args("Барвник MCP none", "NONE"));
+
+        Assert.Equal("#E39BC4", padded.GetProperty("color").GetString());
+        Assert.Equal(JsonValueKind.Null, none.GetProperty("color").ValueKind);
+    }
+
+    [Fact]
     public async Task When_an_invalid_colour_is_given_through_mcp_Then_the_error_is_readable()
     {
         await using var mcp = await ConnectAsync();

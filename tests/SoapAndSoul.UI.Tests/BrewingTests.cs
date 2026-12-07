@@ -53,13 +53,33 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Art.Locator(".f-fill")).ToHaveCSSAsync("fill", "rgb(243, 234, 217)");
 
         await Check(violet.Name).ClickAsync();
-        await Expect(Art).ToHaveAttributeAsync("style", "--art-fill:#F3EAD9;--art-tint-1:#8E6AD8;");
+        await Expect(Art).ToHaveAttributeAsync("style", "--art-fill:#F3EAD9;--art-tint-1:#8E6AD8;--art-tint:#8E6AD8;");
         await Expect(Art.Locator(".sw1")).ToHaveCSSAsync("fill", "rgb(142, 106, 216)");
 
         // An ingredient without a colour leaves the default token in place for its mark.
         await Check(plain.Name).ClickAsync();
-        await Expect(Art).ToHaveAttributeAsync("style", "--art-fill:#F3EAD9;--art-tint-1:#8E6AD8;");
+        await Expect(Art).ToHaveAttributeAsync("style", "--art-fill:#F3EAD9;--art-tint-1:#8E6AD8;--art-tint:#8E6AD8;");
         await Expect(Art).ToHaveAttributeAsync("data-on", new Regex("tint2"));
+    }
+
+    [Fact]
+    public async Task When_the_first_dye_has_no_colour_Then_the_jar_takes_the_first_dye_that_has_one()
+    {
+        var jar = await Api.SaveAsync(Container(Unique("Склянка"), grams: 170));
+        var wax = await Api.SaveAsync(Wax(Unique("Віск")));
+        var plain = await Api.SaveAsync(CandleItem(CategoryKey.Dye, Unique("Без кольору"), MeasureUnit.Gram, 0.5m));
+        var rose = await Api.SaveAsync(CandleItem(CategoryKey.Dye, Unique("Рожевий"), MeasureUnit.Gram, 0.5m) with { Color = "#E39BC4" });
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Два барвники"),
+            new RecipeItemDto(jar.Id, 1), new RecipeItemDto(wax.Id, 170), new RecipeItemDto(plain.Id, 0.5m), new RecipeItemDto(rose.Id, 0.5m)));
+        await OpenAsync($"/candle/recipes/{recipe.Id}/brew");
+
+        await Check(jar.Name).ClickAsync();
+        await Check(wax.Name).ClickAsync();
+        await Check(plain.Name).ClickAsync();
+        await Check(rose.Name).ClickAsync();
+
+        await Expect(Art).ToHaveAttributeAsync("style", "--art-tint-2:#E39BC4;--art-tint:#E39BC4;");
+        await Expect(Art.Locator(".art-wax-tint")).ToHaveCSSAsync("fill", "rgb(227, 155, 196)");
     }
 
     [Fact]

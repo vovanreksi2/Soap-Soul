@@ -1,5 +1,4 @@
 using SoapAndSoul.Data.Entities;
-using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Data;
@@ -24,7 +23,7 @@ public static class Mapping
         e.PhotoUrl = d.PhotoUrl;
         e.InStock = d.InStock;
         // Stored upper case; the validator has already checked it (null for categories without a colour).
-        e.Color = Palette.Normalize(d.Color);
+        e.Color = d.Color?.ToUpperInvariant();
     }
 
     /// <summary>Needs <see cref="Recipe.Items"/> and <see cref="Recipe.Batches"/> loaded.</summary>

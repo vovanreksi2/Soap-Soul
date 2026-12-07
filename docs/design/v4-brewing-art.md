@@ -48,17 +48,21 @@ PerfumeBase, Wax, Dye and Decor. Scent, Vessel, Wick, Wrap and None never do (a 
 - **In the picture**: `BrewArt.For` puts a colour in `ArtLayer.Colors` only when it passes `Palette.IsValid`.
   `BrewPicture` re-checks and sets custom properties on its root `style`: `--art-fill` (first Fill with a colour),
   `--art-tint-1` / `--art-tint-2` (the first two Tint marks; soap's two swirls), `--art-speck` (first Inclusion),
-  `--art-decor` (first Decor; the petals and buds, the second petal a lighter mix). CSS reads them with the old token as the
-  fallback, so an ingredient without a colour looks as before. Colours appear with the layer, i.e. when ticked.
+  `--art-tint` (the first Tint with a colour: the jar's single tint area), `--art-petal-1`, `--art-petal-2` and `--art-bud`
+  (first Decor). They override the default tokens of the same name,
+  so an ingredient without a colour looks as before. Colours appear with the layer, i.e. when ticked.
 - **Never** put a colour in a `style` attribute (or `MarkupString`) without `Palette.IsValid`; the swatches do the same.
 - **Catalog**: `aromasoap.json` has `color` for SoapBase, Pigment and Extract entries, from a keyword map in
   `tools/aromasoap/scrape.py` (`--colors-only` refreshes only that field, offline). Catalog rows are inserted without the API
   validator, so `CatalogSeedTests` checks that every catalog colour is valid, in the palette and on a colour category.
-  New catalog entries are inserted with their colour. Existing rows get it once, on the start that applies the
-  `IngredientColor` migration (`CatalogSeed.FillColorsAsync`); after that a null colour is the user's choice and stays.
+  New catalog entries are inserted with their colour. Rows that already exist get it from the `IngredientColor` migration
+  itself (a frozen list of ids and colours in `Data/Migrations/IngredientColorBackfill.cs`, applied by both providers' migration),
+  so the fill is atomic with the column, however the database is migrated; later catalog changes reach only new entries.
+  After that a null colour is the user's choice and stays.
 - **MCP**: `create_ingredient` and `update_ingredient` take `color`; on update, omitted keeps it and `"none"` clears it.
 - **Old clients**: an installed app that has not reloaded yet does not know `Color`; saving an ingredient from it drops the
-  colour (`Mapping.Apply` copies the whole document). Accepted: the app asks the service worker for updates and offers
+  colour (`Mapping.Apply` copies the whole document); for a catalog row this clears a colour the migration filled, for good.
+  Accepted: the app asks the service worker for updates and offers
   «Оновити».
 
 ## Shapes

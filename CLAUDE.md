@@ -25,7 +25,7 @@ on a Kestrel port and drives Chromium via Playwright (`HEADED=1` to watch); it l
 Development seeds sample data into `src/SoapAndSoul.Api/App_Data/soapandsoul.db` (delete it to reset).
 All environments seed the supplier catalog (`Data/Catalog/CatalogSeed.cs` + embedded `aromasoap.json`, `Database:SeedCatalog`;
 ids derive from the product URL, so only never-seen entries are inserted; new entries get their `color`, existing rows get it once,
-by `CatalogSeed.FillColorsAsync` on the start that applies the `IngredientColor` migration, after which null means «Без кольору»;
+by the `IngredientColor` migration itself (the frozen list in `Data/Migrations/IngredientColorBackfill.cs`, both providers; never edit it), after which null means «Без кольору»;
 `python tools/aromasoap/scrape.py --colors-only` refreshes the colours of the committed JSON offline). Catalog entries are a reference
 (`InStock = false`); the picker shows "В наявності" and "Довідник" tabs (stock is set in the ingredient form and by
 «Купити», not in the picker), user-created ingredients start in stock. Rebuild the JSON with `python tools/aromasoap/scrape.py`.
@@ -90,7 +90,7 @@ Migrations are applied at API startup.
     over keyboard-focusable, visually hidden inputs. Other photo inputs ask camera (`capture="environment"`) or gallery on touch
     screens, because Android Chrome opens only the photo picker for a plain file input; that sheet renders in `MainLayout`'s `overlay` section.
   - `IngredientSheet` shows the «Колір на картинці» swatches for colour categories; `BrewPicture` sets `--art-fill`, `--art-tint-1/2`, `--art-speck`
-    and `--art-decor` on its root only for colours that pass `Palette.IsValid`.
+    `--art-tint` (first dye with a colour, for the jar) and the petal/bud tokens on its root only for colours that pass `Palette.IsValid`.
   - `Components/Thumb`: photo or category icon (zoom/empty taps optional). Photo URLs go only into `<img src>`, never an inline `background-image`.
   - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
     (working copy + debounced auto-save + conflict handling).

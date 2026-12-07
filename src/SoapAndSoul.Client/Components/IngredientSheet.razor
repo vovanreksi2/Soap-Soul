@@ -96,7 +96,7 @@
 
     @if (UsesColor)
     {
-        <div class="field" id="ing-color">
+        <div class="field">
             <label id="ing-color-label">Колір на картинці</label>
             <div class="swatches" role="group" aria-labelledby="ing-color-label">
                 <button type="button" class="swatch" title="Без кольору" aria-label="Без кольору"
@@ -105,15 +105,15 @@
                 </button>
                 @foreach (var swatch in Palette.Colors)
                 {
-                    <button type="button" class="swatch" title="@swatch.Name" aria-label="@swatch.Name" data-color="@swatch.Hex"
+                    <button type="button" class="swatch" title="@swatch.Name" aria-label="@swatch.Name"
                             aria-pressed="@(IsSelected(swatch.Hex) ? "true" : "false")" @onclick="() => _color = swatch.Hex">
                         <span class="dot" style="@Fill(swatch.Hex)"></span>
                     </button>
                 }
                 @if (CustomColor is { } custom)
                 {
-                    <button type="button" class="swatch" title="Свій колір" aria-label="Свій колір" data-color="@custom"
-                            aria-pressed="true" @onclick="() => _color = custom">
+                    <button type="button" class="swatch" title="Свій колір" aria-label="Свій колір"
+                            aria-pressed="@(IsSelected(custom) ? "true" : "false")" @onclick="() => _color = custom">
                         <span class="dot" style="@Fill(custom)"></span>
                     </button>
                 }
@@ -185,15 +185,19 @@
         _uses = e.UsesPerItem.ToString(CultureInfo.InvariantCulture);
         _photo = e.PhotoUrl;
         _inStock = e.InStock;
-        _color = Palette.IsValid(e.Color) ? Palette.Normalize(e.Color) : null;
+        _color = Palette.IsValid(e.Color) ? e.Color!.ToUpperInvariant() : null;
     }
 
     private bool UsesColor => Palette.UsesColor(Category.Art);
 
     private bool IsSelected(string hex) => _color == hex;
 
-    /// <summary>The saved colour when it is not one of the palette's: shown as one more selected swatch.</summary>
-    private string? CustomColor => _color is not null && Palette.NameOf(_color) is null ? _color : null;
+    /// <summary>
+    /// The saved colour when it is not one of the palette's: one more swatch, which stays after another one is picked so
+    /// it can be chosen again.
+    /// </summary>
+    private string? CustomColor => Existing?.Color is { } saved && Palette.IsValid(saved) && !Palette.Colors.Any(c => c.Hex == saved.ToUpperInvariant())
+        ? saved.ToUpperInvariant() : null;
 
     /// <summary>The only way a colour gets into a <c>style</c> attribute: after the strict check.</summary>
     private static string? Fill(string? hex) => Palette.IsValid(hex) ? $"background:{hex}" : null;

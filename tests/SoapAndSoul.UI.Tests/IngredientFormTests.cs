@@ -101,6 +101,25 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_another_swatch_is_picked_Then_the_custom_colour_stays_and_can_be_chosen_again()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Свій назад")) with { Color = "#123456" });
+        var form = await OpenFormAsync(pigment);
+
+        await form.GetByRole(AriaRole.Button, new() { Name = "Рожевий" }).ClickAsync();
+        var own = form.GetByRole(AriaRole.Button, new() { Name = "Свій колір" });
+        await Expect(own).ToHaveAttributeAsync("aria-pressed", "false");
+        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Рожевий" })).ToHaveAttributeAsync("aria-pressed", "true");
+
+        await own.ClickAsync();
+        await Expect(own).ToHaveAttributeAsync("aria-pressed", "true");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
+
+        Assert.Equal("#123456", (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Single(i => i.Id == pigment.Id).Color);
+    }
+
+    [Fact]
     public async Task When_the_form_opens_Then_the_photo_comes_first_with_camera_and_gallery_inputs()
     {
         var form = await OpenFormAsync();
