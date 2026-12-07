@@ -88,11 +88,11 @@ Migrations are applied at API startup.
     discards an untouched new recipe via `RecipeActions`)
     (`VoiceSheet`: dictate → review → apply); `/{line}/recipes/{id}/brew` brewing (`BrewPage`, checklist from
     `Domain/Brewing/BrewPlan`; amounts via `Formatting.BatchAmount`; wake lock via `soapAndSoul.keepAwake`).
-    `Components/BrewArt` draws the picture: one inline SVG per `ArtShape`, switched by `data-on`/`data-finished` in CSS
-    (`app.css`, «Brewing picture»; add a shape there and in the component, not a line). After the batch is recorded the screen
+    `Components/BrewPicture` draws the picture: one inline SVG per `ArtShape`, switched by `data-on`/`data-finished` in CSS
+    (`app.css`, «Brewing picture», which has its own named colour tokens scoped to `.brew-art`; add a shape there and in the component, not a line). After the batch is recorded the screen
     stays open (`_finished`) with the finished piece, «Готово» (= «Вийти»; shows the «Партію записано» toast once, also on Back
     or when the page is disposed) and «Повернути» (`Brewing.UndoAsync`, back to the ticked session); ticks and the stepper are
-    disabled meanwhile, «Закінчилось» is not.
+    disabled while recording and finished, «Закінчилось» is not; the swapped-in footer buttons are disabled for 400 ms (double-tap guard).
     «Зварити» on the recipe screen flushes the editor first: brewing reads the saved recipe from `CatalogState`.
   - Styles: `wwwroot/css/nocturne.css` (design-system tokens, don't edit casually) + `wwwroot/css/app.css`.
     Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors (`--color-warn` for problems such as

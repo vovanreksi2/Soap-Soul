@@ -118,7 +118,8 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
 
     /// <summary>
     /// Removes the batch and, if it was the last one recorded, brings the session back under a new batch id.
-    /// Returns that session, or null when the batch could not be removed or the session was not restored.
+    /// Returns that session. Returns null in two cases: the batch could not be removed (an error toast is shown), or it was removed
+    /// but the session was not restored (another batch was recorded since, or a session already exists); nothing is shown then.
     /// </summary>
     public async Task<BrewSession?> UndoAsync(RecipeDto recipe, BrewSession session)
     {

@@ -34,7 +34,7 @@
         var plan = BrewPlan.For(recipe, Catalog.Lookup);
         var n = session.Pieces;
         var cost = CostCalculator.RecipeCost(recipe, Catalog.Lookup) * n;
-        var art = Domain.Brewing.BrewArt.For(line, plan, session.Added, session.LastTicked, _finished, n);
+        var art = BrewArt.For(line, plan, session.Added, session.LastTicked, _finished, n);
 
         <div class="brew-top">
             <button type="button" class="btn btn-ghost brew-exit" @onclick="() => ExitAsync(recipe)"><i class="ph ph-x"></i>Вийти</button>
@@ -43,11 +43,11 @@
 
         <div class="brew-body">
             <div class="brew-side">
-                <SoapAndSoul.Client.Components.BrewArt Art="art" />
+                <BrewPicture Art="art" />
 
                 <div class="brew-count">
                     <span class="label">Скільки штук</span>
-                    <Stepper Value="n" Min="BatchRequest.MinPieces" Max="BatchRequest.MaxPieces" Unit="шт" Label="Кількість штук" Disabled="_finished"
+                    <Stepper Value="n" Min="BatchRequest.MinPieces" Max="BatchRequest.MaxPieces" Unit="шт" Label="Кількість штук" Disabled="_finishing"
                              ValueChanged="v => session.Pieces = (int)Math.Round(v)" />
                     <div class="totals">
                         @if (recipe.Weight > 0)
@@ -82,7 +82,7 @@
                     var amount = Formatting.BatchAmount(item.PerPiece, ing.Unit, n);
                     <div class="brew-row @(done ? "done" : "")" @key="ing.Id">
                         <button type="button" class="brew-check" role="checkbox" aria-checked="@(done ? "true" : "false")"
-                                disabled="@_finished" @onclick="() => session.Toggle(ing.Id)">
+                                disabled="@_finishing" @onclick="() => session.Toggle(ing.Id)">
                             <span class="box">@if (done) { <i class="ph ph-check"></i> }</span>
                             <span class="text">
                                 <span class="cat">@item.Category.Label</span>
@@ -100,22 +100,22 @@
             </div>
         </div>
 
-        <div class="brew-foot">
+        <div class="brew-foot @(_arming ? "arming" : "")">
             @if (_finished)
             {
-                <button type="button" class="btn btn-secondary brew-undo" disabled="@_undoing" aria-busy="@(_undoing ? "true" : "false")"
-                        @onclick="() => UndoAsync(recipe)">
+                <button type="button" class="btn btn-secondary brew-undo" disabled="@(_undoing || _arming)" aria-busy="@(_undoing ? "true" : "false")"
+                        @onclick="UndoAsync">
                     @if (_undoing) { <span class="spinner"></span> } else { <i class="ph ph-arrow-counter-clockwise"></i> }
                     Повернути
                 </button>
-                <button type="button" class="btn btn-primary brew-close" @onclick="() => CloseFinishedAsync(recipe)">
+                <button type="button" class="btn btn-primary brew-close" @ref="_closeButton" disabled="@(_undoing || _arming)" @onclick="() => CloseFinishedAsync(recipe)">
                     <i class="ph ph-check"></i>Готово
                 </button>
             }
             else
             {
                 <div class="progress"><span>@art.Count</span></div>
-                <button type="button" class="btn btn-primary brew-done" disabled="@(_finishing || plan.Checklist.Count == 0)"
+                <button type="button" class="btn btn-primary brew-done" disabled="@(_finishing || _arming || plan.Checklist.Count == 0)" @ref="_doneButton"
                         aria-busy="@(_finishing ? "true" : "false")" @onclick="() => FinishAsync(recipe, session)">
                     @if (_finishing) { <span class="spinner"></span> } else { <i class="ph ph-check-circle"></i> }
                     @words.Done
@@ -137,6 +137,12 @@
     /// <summary>The batch is recorded and the screen shows the finished piece, with «Готово» and «Повернути».</summary>
     private bool _finished;
     private bool _undoing;
+
+    /// <summary>The footer has just swapped: its new buttons stay disabled briefly, so a double tap cannot hit the other action.</summary>
+    private bool _arming;
+    private ElementReference _closeButton, _doneButton;
+    private bool? _focusClose; // set once the footer is armed: true = «Готово», false = «Партію …»
+    private static readonly TimeSpan ArmingTime = TimeSpan.FromMilliseconds(400);
 
     /// <summary>The recorded batch whose toast has not been shown yet (the user is still on the finished screen).</summary>
     private (RecipeDto Recipe, BrewSession Session)? _toastPending;
@@ -165,7 +171,7 @@
         if (_line is not { } line) return;
         ShowPendingToast(); // the page is reused for another recipe
         _session = null;
-        _finishing = _leaving = _finished = _undoing = false;
+        _finishing = _leaving = _finished = _undoing = _arming = false;
         _openedInApp = Brewing.TakeOpenedInApp(Id);
         _loading = true;
         try { await Catalog.EnsureLoadedAsync(line); }
@@ -176,6 +182,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusClose is { } toClose && !_disposed)
+        {
+            _focusClose = null;
+            try { await (toClose ? _closeButton : _doneButton).FocusAsync(); }
+            catch (Exception e) when (e is JSException or InvalidOperationException or JSDisconnectedException) { } // the button is gone
+        }
         if (_session is null || _wakeLockRequested || _disposed) return;
         _wakeLockRequested = true; // before the await: a render meanwhile must not ask twice
         _wakeLock = await JS.InvokeAsync<IJSObjectReference>("soapAndSoul.keepAwake");
@@ -204,36 +216,56 @@
     }
 
     /// <summary>«Вийти»: on the finished screen it is «Готово».</summary>
-    private Task ExitAsync(RecipeDto recipe) => _finished ? CloseFinishedAsync(recipe) : LeaveAsync(recipe);
+    private Task ExitAsync(RecipeDto recipe) =>
+        _undoing ? Task.CompletedTask : _finished ? CloseFinishedAsync(recipe) : LeaveAsync(recipe);
 
     /// <summary>«Готово»: closes the screen and shows «Партію записано: N шт» with «Повернути». Records nothing.</summary>
     private async Task CloseFinishedAsync(RecipeDto recipe)
     {
-        if (_toastPending is null || _leaving) return;
+        if (_toastPending is null || _leaving || _undoing) return;
         await LeaveAsync(recipe);
         ShowPendingToast();
     }
 
     /// <summary>«Повернути» on the finished screen: the batch is removed and the ticked session is back.</summary>
-    private async Task UndoAsync(RecipeDto recipe)
+    private async Task UndoAsync()
     {
         if (_undoing || _toastPending is not { } pending) return;
         _undoing = true;
         try
         {
-            if (await Brewing.UndoAsync(recipe, pending.Session) is not { } restored) return; // the error is shown
+            // Null: the batch stays recorded (the error is shown), or it was removed but the session was not restored.
+            if (await Brewing.UndoAsync(pending.Recipe, pending.Session) is not { } restored) return;
             _session = restored;
             _toastPending = null;
             _finished = _finishing = false;
+            if (!_disposed) _ = ArmAsync(focusClose: false);
         }
-        finally { _undoing = false; }
+        finally
+        {
+            _undoing = false;
+            // Left meanwhile: a failed undo means the batch is still recorded, so the toast is owed; a successful one owes none.
+            if (_disposed) ShowPendingToast();
+        }
+    }
+
+    /// <summary>Disables the footer's buttons for a moment after it swaps, then enables them and moves focus to the primary one.</summary>
+    private async Task ArmAsync(bool focusClose)
+    {
+        _arming = true;
+        await Task.Delay(ArmingTime);
+        if (_disposed) return;
+        _arming = false;
+        _focusClose = focusClose;
+        await InvokeAsync(StateHasChanged);
     }
 
     /// <summary>The toast of a recorded batch, once, when the finished screen is left in any way.</summary>
     private void ShowPendingToast()
     {
-        if (_toastPending is not { } pending) return;
+        if (_undoing || _toastPending is not { } pending) return; // an undo in flight decides: see UndoAsync
         _toastPending = null;
+        if (_line is { } line && Catalog.Recipe(line, pending.Recipe.Id) is null) return; // deleted elsewhere: nothing to undo
         Brewing.ShowRecorded(pending.Recipe, pending.Session);
     }
 
@@ -253,6 +285,7 @@
             case BrewOutcome.Recorded:
                 _finished = true; // stays disabled until «Повернути»: the batch is recorded
                 _toastPending = (recipe, session);
+                _ = ArmAsync(focusClose: true);
                 break;
             case BrewOutcome.RecipeGone when !_disposed && !_leaving:
                 _leaving = true;

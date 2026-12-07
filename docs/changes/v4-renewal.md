@@ -531,7 +531,7 @@ request each: (1) the picture engine with soap and perfume, no database change; 
 - **Domain**: `ArtRole` and `ArtShape`; every category has an `Art` role and a Ukrainian `Caption`; `LineDefinition.Shape`;
   `LineWords.Finished` («Мило готове», «Парфуми готові»); `Brewing/BrewArt.cs` turns the plan and the ticks into layers
   and a caption, independent of tick order.
-- **Client**: `Components/BrewArt` (inline SVG per shape, layers switched by `data-on` in CSS, `aria-live` caption);
+- **Client**: `Components/BrewPicture` (inline SVG per shape, layers switched by `data-on` in CSS, `aria-live` caption);
   `BrewSession.LastTicked` and `Toggle`; `Brewing.UndoAsync` is public and returns the restored session; `Stepper` has a
   `Disabled` parameter; `BrewPage` has the picture band (phone), a bigger band (from 720 px) and a left column with the
   picture and the count (from 1024 px), and the finished flow. The bar CSS is gone; the new «Brewing picture» section of
