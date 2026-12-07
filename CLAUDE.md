@@ -74,8 +74,10 @@ Migrations are applied at API startup.
     reloads. Then a sticky «Доступна нова версія» toast offers «Оновити», which reloads only after
     `BeforeReload` handlers (the recipe screen's save) succeed; `Hold()` hides it while brewing. Never reload by itself.
     The manifest sets no `orientation`, so the installed app turns with the tablet.
-  - `Components/PhotoPicker`: every photo input. On touch screens it asks camera (`capture="environment"`) or gallery,
-    because Android Chrome opens only the photo picker for a plain file input; its sheet renders in `MainLayout`'s `overlay` section.
+  - `Components/PhotoPicker`: every photo input. The ingredient form uses `Inline` mode: «Камера»/«Галерея» labels on the photo
+    over keyboard-focusable, visually hidden inputs. Other photo inputs ask camera (`capture="environment"`) or gallery on touch
+    screens, because Android Chrome opens only the photo picker for a plain file input; that sheet renders in `MainLayout`'s `overlay` section.
+  - `Components/Thumb`: photo or category icon (zoom/empty taps optional). Photo URLs go only into `<img src>`, never an inline `background-image`.
   - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
     (working copy + debounced auto-save + conflict handling).
   - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots, a «⋯» menu and bottom sheets (the page

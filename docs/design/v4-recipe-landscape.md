@@ -33,7 +33,7 @@ One markup, CSS only: the same DOM serves every width, so focus, typed values an
 - No category headings above the tiles. The category is recognised from the photo; an item without a photo shows
   the category icon.
 - Tile: photo 4 : 3 on top, name (at most 2 lines), cost per piece, and the amount stepper with 48 × 48 px buttons.
-  An item of a `HasCapacity` category (mold, bottle) shows a locked pill (new; today plain `.item-fixed` text)
+  An item of a `HasCapacity` category (mold, bottle) shows a locked pill
   instead of the stepper.
 - Photo corners: «Немає» (`--color-warn`) top left when out of stock, «×» (remove, hit area at least 44 px) top
   right, and for `Single` categories only (mold, bottle, base) a swap badge (`ph-arrows-clockwise`, visual 36 px, hit

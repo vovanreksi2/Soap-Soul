@@ -429,3 +429,17 @@ Designs: [`v4-picker.md`](../design/v4-picker.md), [`v4-recipe-landscape.md`](..
 swap, target sizes, out-of-stock flag, perfume, rotation, below-1024 theory), `PickerTests` 7 (footer count and
 warning, «В наявності» mark, 60 + «Показати ще», keyboard, grid columns, phone rows) and `IngredientFormTests` 4
 (photo first, tablet column, upload, × clears). Screens were also checked on screenshots at 1280×800 and 390×844.
+
+### Review fixes
+
+- **Picker card**: the card is a plain container; the name and meta are a native `<button role="checkbox">` stretched over it, and
+  the photo and the pencil are sibling buttons (never nested). No key handler: Space no longer scrolls the list, and the
+  checkbox name is the ingredient and its meta only.
+- **Photo markup**: `Thumb` renders `<img src>` with the icon fallback (optional zoom, optional tap on the placeholder) and is used
+  by the picker, the landscape tiles and the row; no component puts a photo URL into an inline `background-image` any more.
+- **Form photo**: «Камера»/«Галерея» sit over visually hidden, focusable inputs (same `<label for>` + `capture` mechanism) with a
+  focus ring; the upload spinner also covers an existing photo.
+- **Landscape tiles**: a tile without a photo opens the picker on tap, the «Немає» flag lets taps through, the chip's swap icon
+  has an `aria-label`, and the duplicated conflict check is one helper. The test of the hidden «Ще …» button now matches a
+  real element.
+- Tests after the fixes: 210 green (Domain 76, API 67, UI 67); `dotnet build` has 0 warnings.

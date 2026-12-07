@@ -1,6 +1,6 @@
 # Ingredient picker and form: photo cards
 
-Status: direction approved by the owner (2026-12-07). The recipe screen keeps v4 on the phone and in tablet portrait;
+Status: direction approved by the owner (2026-12-07), implemented. The recipe screen keeps v4 on the phone and in tablet portrait;
 tablet landscape gets photo tiles: see [`v4-recipe-landscape.md`](v4-recipe-landscape.md). The picker and the form
 change at every width.
 
