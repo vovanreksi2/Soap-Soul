@@ -120,6 +120,8 @@ connection for React and Babel), `v4-ux-review.md` (agreed changes to it),
 The move to v4 is done in stages, described in [`docs/changes/v4-renewal.md`](docs/changes/v4-renewal.md).
 Stage 7 built photo cards in the ingredient picker and form ([`v4-picker.md`](docs/design/v4-picker.md)) and photo tiles
 on the recipe screen from 1024 px width ([`v4-recipe-landscape.md`](docs/design/v4-recipe-landscape.md)).
+The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing-art.md) (prototype:
+`soap-and-soul-v4-brewing.html`).
 
 ## Domain rules
 
@@ -145,8 +147,10 @@ on the recipe screen from 1024 px width ([`v4-recipe-landscape.md`](docs/design/
   number of pieces (starts from the last batch), totals for the batch, the mold in the count band (reusable, so not
   on the checklist), and one row per ingredient with the amount for the whole batch. «Закінчилось» marks an
   ingredient out of stock. «Партію зварено» records the batch; if that fails the screen stays and the retry sends the
-  same batch id, so it is recorded once; the toast offers «Повернути». The count and ticks are kept per recipe (in
-  memory, 12 h) until the batch is recorded, so «Вийти» and Back lose nothing. The screen stays on while brewing.
+  same batch id, so it is recorded once. A picture of the product (soap mold, perfume bottle) builds up as ingredients are
+  ticked. After recording, the screen stays open with the finished piece: «Готово» closes it and shows the toast with
+  «Повернути», and «Повернути» on the screen takes the batch back to the ticked session. The count and ticks are kept per
+  recipe (in memory, 12 h) until the batch is recorded, so «Вийти» and Back lose nothing. The screen stays on while brewing.
 
 ## Architecture decisions
 

@@ -18,8 +18,8 @@ public class LineTests
     [Fact]
     public void When_line_words_are_read_Then_soap_is_boiled_and_perfume_is_mixed()
     {
-        Assert.Equal(new LineWords("Зварити", "Варіння", "Варили", "Партію зварено"), Categories.Line(CosmeticLine.Soap).Words);
-        Assert.Equal(new LineWords("Змішати", "Змішування", "Змішували", "Партію змішано"), Categories.Line(CosmeticLine.Perfume).Words);
+        Assert.Equal(new LineWords("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове"), Categories.Line(CosmeticLine.Soap).Words);
+        Assert.Equal(new LineWords("Змішати", "Змішування", "Змішували", "Партію змішано", "Парфуми готові"), Categories.Line(CosmeticLine.Perfume).Words);
     }
 
     [Fact]

@@ -40,6 +40,9 @@ Migrations are applied at API startup.
     `CapacityRule` → `BaseFollowsCapacityRule` → `DefaultAmountRule`). Add behavior as a new `ISelectionRule`.
   - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`.
   - `Brewing/BrewPlan.cs`: what a batch involves; `Amortized` categories (the mold) are not on the checklist.
+  - `Brewing/BrewArt.cs`: the brewing picture as data (layers, caption, count) from the plan, the ticks, the last tick and the
+    finished flag. Layers come from each category's `ArtRole` and `Caption`; the line's `ArtShape` (`Mold`, `Bottle`) decides how they
+    are drawn and what finishing looks like (no separate finish setting). Never branch on the line; order of ticks does not matter.
   - `Validation/`: used by the API before saving and by the client before auto-save.
   - `Drafts/RecipeDraftApplier.cs`: merges a voice draft into a recipe through the selection rules (ml ↔ drops via `Units.Convert`).
   - `Contracts/Dtos.cs`: wire format. Enums serialize as strings.
@@ -67,7 +70,7 @@ Migrations are applied at API startup.
   - `Services/`: `IRecipeStore`/`IIngredientStore`/`IImageStore`/`IRecipeDraftService` (HTTP implementation now; keep UI on these
     interfaces so an offline store can be added), `ToastService` (optional action such as «Повернути»), `RecipeActions`
     (new recipe, variant, delete with undo, discarding an untouched new recipe; app-lifetime, so undo survives navigation),
-    `Brewing` (opens the brewing page, keeps a session per recipe in memory, records the batch with undo), `PhotoUploader` (resizes in browser),
+    `Brewing` (opens the brewing page, keeps a session per recipe in memory, records the batch, `UndoAsync` returns the restored session), `PhotoUploader` (resizes in browser),
     `ISpeechRecognizer` (Web Speech API in `js/app.js`, on-device when the browser allows).
     `AppUpdates`: the service worker (`service-worker.published.js`, registered in `js/app.js`) caches a new version and
     takes over; the app also asks it to look when it returns to the screen and hourly, since an installed PWA rarely
@@ -85,6 +88,11 @@ Migrations are applied at API startup.
     discards an untouched new recipe via `RecipeActions`)
     (`VoiceSheet`: dictate → review → apply); `/{line}/recipes/{id}/brew` brewing (`BrewPage`, checklist from
     `Domain/Brewing/BrewPlan`; amounts via `Formatting.BatchAmount`; wake lock via `soapAndSoul.keepAwake`).
+    `Components/BrewArt` draws the picture: one inline SVG per `ArtShape`, switched by `data-on`/`data-finished` in CSS
+    (`app.css`, «Brewing picture»; add a shape there and in the component, not a line). After the batch is recorded the screen
+    stays open (`_finished`) with the finished piece, «Готово» (= «Вийти»; shows the «Партію записано» toast once, also on Back
+    or when the page is disposed) and «Повернути» (`Brewing.UndoAsync`, back to the ticked session); ticks and the stepper are
+    disabled meanwhile, «Закінчилось» is not.
     «Зварити» on the recipe screen flushes the editor first: brewing reads the saved recipe from `CatalogState`.
   - Styles: `wwwroot/css/nocturne.css` (design-system tokens, don't edit casually) + `wwwroot/css/app.css`.
     Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors (`--color-warn` for problems such as
@@ -103,7 +111,8 @@ is deployed by `.github/workflows/deploy.yml` before the app on every push to `m
 (`KeyVault:Uri` → loaded into configuration at startup by `KeyVault.cs`; secret `Llm--ApiKey` = `Llm:ApiKey`) and are
 set by hand with `infra/set-secrets.sh`, never by the template or pipeline. Setup in `docs/deploy/azure.md`.
 
-Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) with the agreed changes in `docs/design/v4-ux-review.md`;
+Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) and `docs/design/soap-and-soul-v4-brewing.html` (the page «Soap and Soul v4 Brewing»,
+exported the same way; notes and what is not ported in `docs/design/v4-brewing-art.md`) with the agreed changes in `docs/design/v4-ux-review.md`;
 the app is moving from v2/v3 to it in stages (`docs/changes/v4-renewal.md`, plan in `docs/changes/v4-technical-plan.md`).
 The prototype is an export of the page «Soap and Soul v4» of the Claude Design canvas: copy that page over it after changing it
 there, byte for byte, and keep `support.js` and `_ds/` beside it (it loads React and Babel from unpkg). It shows the gradient look,

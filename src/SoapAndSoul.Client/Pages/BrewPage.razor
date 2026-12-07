@@ -34,76 +34,93 @@
         var plan = BrewPlan.For(recipe, Catalog.Lookup);
         var n = session.Pieces;
         var cost = CostCalculator.RecipeCost(recipe, Catalog.Lookup) * n;
-        var added = plan.Checklist.Count(i => session.Added.Contains(i.Ingredient.Id));
+        var art = Domain.Brewing.BrewArt.For(line, plan, session.Added, session.LastTicked, _finished, n);
 
         <div class="brew-top">
-            <button type="button" class="btn btn-ghost brew-exit" @onclick="() => LeaveAsync(recipe)"><i class="ph ph-x"></i>Вийти</button>
+            <button type="button" class="btn btn-ghost brew-exit" @onclick="() => ExitAsync(recipe)"><i class="ph ph-x"></i>Вийти</button>
             <div class="brew-title"><small>@words.Session</small><b>@recipe.Name</b></div>
         </div>
 
-        <div class="brew-count">
-            <span class="label">Скільки штук</span>
-            <Stepper Value="n" Min="BatchRequest.MinPieces" Max="BatchRequest.MaxPieces" Unit="шт" Label="Кількість штук"
-                     ValueChanged="v => session.Pieces = (int)Math.Round(v)" />
-            <div class="totals">
-                @if (recipe.Weight > 0)
+        <div class="brew-body">
+            <div class="brew-side">
+                <SoapAndSoul.Client.Components.BrewArt Art="art" />
+
+                <div class="brew-count">
+                    <span class="label">Скільки штук</span>
+                    <Stepper Value="n" Min="BatchRequest.MinPieces" Max="BatchRequest.MaxPieces" Unit="шт" Label="Кількість штук" Disabled="_finished"
+                             ValueChanged="v => session.Pieces = (int)Math.Round(v)" />
+                    <div class="totals">
+                        @if (recipe.Weight > 0)
+                        {
+                            <b>Разом @Formatting.Weight(recipe.Weight * n, line)</b>
+                            <span>Собівартість партії @Formatting.Money(cost)</span>
+                        }
+                        else
+                        {
+                            <b>Собівартість партії @Formatting.Money(cost)</b>
+                        }
+                    </div>
+                    @foreach (var item in plan.Reusable)
+                    {
+                        <div class="reusable">
+                            <i class="ph @item.Category.Icon"></i>
+                            <span>@item.Category.Label: @item.Ingredient.Name@(recipe.Weight > 0 ? $" · по {Formatting.Amount(recipe.Weight, Categories.CapacityUnit(line))} на штуку" : "")</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="brew-list noscroll">
+                @if (plan.Checklist.Count == 0)
                 {
-                    <b>Разом @Formatting.Weight(recipe.Weight * n, line)</b>
-                    <span>Собівартість партії @Formatting.Money(cost)</span>
+                    <div class="empty-note">У рецепті ще немає інгредієнтів.</div>
                 }
-                else
+                @foreach (var item in plan.Checklist)
                 {
-                    <b>Собівартість партії @Formatting.Money(cost)</b>
+                    var ing = item.Ingredient;
+                    var done = session.Added.Contains(ing.Id);
+                    var amount = Formatting.BatchAmount(item.PerPiece, ing.Unit, n);
+                    <div class="brew-row @(done ? "done" : "")" @key="ing.Id">
+                        <button type="button" class="brew-check" role="checkbox" aria-checked="@(done ? "true" : "false")"
+                                disabled="@_finished" @onclick="() => session.Toggle(ing.Id)">
+                            <span class="box">@if (done) { <i class="ph ph-check"></i> }</span>
+                            <span class="text">
+                                <span class="cat">@item.Category.Label</span>
+                                <span class="name">@ing.Name</span>
+                                @if (!ing.InStock) { <span class="cat warn">Немає в наявності</span> }
+                            </span>
+                            <span class="amt"><b>@amount.Total</b><small>@amount.Working</small></span>
+                        </button>
+                        <button type="button" class="ranout-btn @(ing.InStock ? "" : "on")" aria-pressed="@(ing.InStock ? "false" : "true")"
+                                aria-label="Закінчилось: @ing.Name" disabled="@_stockSaving.Contains(ing.Id)" @onclick="() => ToggleStockAsync(ing)">
+                            <i class="ph ph-shopping-cart"></i>Закінчилось
+                        </button>
+                    </div>
                 }
             </div>
-            @foreach (var item in plan.Reusable)
-            {
-                <div class="reusable">
-                    <i class="ph @item.Category.Icon"></i>
-                    <span>@item.Category.Label: @item.Ingredient.Name@(recipe.Weight > 0 ? $" · по {Formatting.Amount(recipe.Weight, Categories.CapacityUnit(line))} на штуку" : "")</span>
-                </div>
-            }
-        </div>
-
-        <div class="brew-list noscroll">
-            @if (plan.Checklist.Count == 0)
-            {
-                <div class="empty-note">У рецепті ще немає інгредієнтів.</div>
-            }
-            @foreach (var item in plan.Checklist)
-            {
-                var ing = item.Ingredient;
-                var done = session.Added.Contains(ing.Id);
-                var amount = Formatting.BatchAmount(item.PerPiece, ing.Unit, n);
-                <div class="brew-row @(done ? "done" : "")" @key="ing.Id">
-                    <button type="button" class="brew-check" role="checkbox" aria-checked="@(done ? "true" : "false")"
-                            @onclick="() => Toggle(session, ing.Id)">
-                        <span class="box">@if (done) { <i class="ph ph-check"></i> }</span>
-                        <span class="text">
-                            <span class="cat">@item.Category.Label</span>
-                            <span class="name">@ing.Name</span>
-                            @if (!ing.InStock) { <span class="cat warn">Немає в наявності</span> }
-                        </span>
-                        <span class="amt"><b>@amount.Total</b><small>@amount.Working</small></span>
-                    </button>
-                    <button type="button" class="ranout-btn @(ing.InStock ? "" : "on")" aria-pressed="@(ing.InStock ? "false" : "true")"
-                            aria-label="Закінчилось: @ing.Name" disabled="@_stockSaving.Contains(ing.Id)" @onclick="() => ToggleStockAsync(ing)">
-                        <i class="ph ph-shopping-cart"></i>Закінчилось
-                    </button>
-                </div>
-            }
         </div>
 
         <div class="brew-foot">
-            <div class="progress">
-                <span>@(added == plan.Checklist.Count ? "Усе додано" : $"Додано {added} з {plan.Checklist.Count}")</span>
-                <div class="bar"><span style="--done:@(plan.Checklist.Count == 0 ? 0 : added * 100 / plan.Checklist.Count)"></span></div>
-            </div>
-            <button type="button" class="btn btn-primary brew-done" disabled="@(_finishing || plan.Checklist.Count == 0)"
-                    aria-busy="@(_finishing ? "true" : "false")" @onclick="() => FinishAsync(recipe, session)">
-                @if (_finishing) { <span class="spinner"></span> } else { <i class="ph ph-check-circle"></i> }
-                @words.Done
-            </button>
+            @if (_finished)
+            {
+                <button type="button" class="btn btn-secondary brew-undo" disabled="@_undoing" aria-busy="@(_undoing ? "true" : "false")"
+                        @onclick="() => UndoAsync(recipe)">
+                    @if (_undoing) { <span class="spinner"></span> } else { <i class="ph ph-arrow-counter-clockwise"></i> }
+                    Повернути
+                </button>
+                <button type="button" class="btn btn-primary brew-close" @onclick="() => CloseFinishedAsync(recipe)">
+                    <i class="ph ph-check"></i>Готово
+                </button>
+            }
+            else
+            {
+                <div class="progress"><span>@art.Count</span></div>
+                <button type="button" class="btn btn-primary brew-done" disabled="@(_finishing || plan.Checklist.Count == 0)"
+                        aria-busy="@(_finishing ? "true" : "false")" @onclick="() => FinishAsync(recipe, session)">
+                    @if (_finishing) { <span class="spinner"></span> } else { <i class="ph ph-check-circle"></i> }
+                    @words.Done
+                </button>
+            }
         </div>
     }
 </div>
@@ -116,6 +133,13 @@
     private bool _loading = true;
     private BrewSession? _session;
     private bool _finishing;
+
+    /// <summary>The batch is recorded and the screen shows the finished piece, with «Готово» and «Повернути».</summary>
+    private bool _finished;
+    private bool _undoing;
+
+    /// <summary>The recorded batch whose toast has not been shown yet (the user is still on the finished screen).</summary>
+    private (RecipeDto Recipe, BrewSession Session)? _toastPending;
     private readonly HashSet<Guid> _stockSaving = [];
     private bool _openedInApp;
     private bool _leaving;
@@ -139,8 +163,9 @@
     {
         _line = Lines.FromSlug(LineSlug);
         if (_line is not { } line) return;
+        ShowPendingToast(); // the page is reused for another recipe
         _session = null;
-        _finishing = _leaving = false;
+        _finishing = _leaving = _finished = _undoing = false;
         _openedInApp = Brewing.TakeOpenedInApp(Id);
         _loading = true;
         try { await Catalog.EnsureLoadedAsync(line); }
@@ -155,11 +180,6 @@
         _wakeLockRequested = true; // before the await: a render meanwhile must not ask twice
         _wakeLock = await JS.InvokeAsync<IJSObjectReference>("soapAndSoul.keepAwake");
         if (_disposed) await ReleaseWakeLockAsync();
-    }
-
-    private static void Toggle(BrewSession session, Guid id)
-    {
-        if (!session.Added.Remove(id)) session.Added.Add(id);
     }
 
     /// <summary>«Закінчилось» marks the ingredient out of stock (it goes to «Купити»); pressed again, it is back.</summary>
@@ -183,6 +203,40 @@
         await Brewing.LeaveAsync(recipe, _openedInApp);
     }
 
+    /// <summary>«Вийти»: on the finished screen it is «Готово».</summary>
+    private Task ExitAsync(RecipeDto recipe) => _finished ? CloseFinishedAsync(recipe) : LeaveAsync(recipe);
+
+    /// <summary>«Готово»: closes the screen and shows «Партію записано: N шт» with «Повернути». Records nothing.</summary>
+    private async Task CloseFinishedAsync(RecipeDto recipe)
+    {
+        if (_toastPending is null || _leaving) return;
+        await LeaveAsync(recipe);
+        ShowPendingToast();
+    }
+
+    /// <summary>«Повернути» on the finished screen: the batch is removed and the ticked session is back.</summary>
+    private async Task UndoAsync(RecipeDto recipe)
+    {
+        if (_undoing || _toastPending is not { } pending) return;
+        _undoing = true;
+        try
+        {
+            if (await Brewing.UndoAsync(recipe, pending.Session) is not { } restored) return; // the error is shown
+            _session = restored;
+            _toastPending = null;
+            _finished = _finishing = false;
+        }
+        finally { _undoing = false; }
+    }
+
+    /// <summary>The toast of a recorded batch, once, when the finished screen is left in any way.</summary>
+    private void ShowPendingToast()
+    {
+        if (_toastPending is not { } pending) return;
+        _toastPending = null;
+        Brewing.ShowRecorded(pending.Recipe, pending.Session);
+    }
+
     private async Task FinishAsync(RecipeDto recipe, BrewSession session)
     {
         if (_finishing) return;
@@ -193,9 +247,12 @@
             case BrewOutcome.Failed:
                 _finishing = false; // ready to try again
                 break;
+            case BrewOutcome.Recorded when _leaving || _disposed:
+                Brewing.ShowRecorded(recipe, session); // she left before the answer came: the toast is all that is left to do
+                break;
             case BrewOutcome.Recorded:
-                await LeaveAsync(recipe); // stays disabled: the batch is recorded
-                Brewing.ShowRecorded(recipe, session);
+                _finished = true; // stays disabled until «Повернути»: the batch is recorded
+                _toastPending = (recipe, session);
                 break;
             case BrewOutcome.RecipeGone when !_disposed && !_leaving:
                 _leaving = true;
@@ -221,6 +278,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        ShowPendingToast(); // Back from the finished screen
         Catalog.Changed -= OnCatalogChanged;
         _updateHold?.Dispose();
         await ReleaseWakeLockAsync();

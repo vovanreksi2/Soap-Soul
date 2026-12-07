@@ -18,7 +18,8 @@ the system), tests, updated documentation, a section in this file, and the owner
 | 6 | Final review: independent check for scope, over-engineering and bugs; happy-path testing | Approved |
 | — | Look: the lavender → rose gradient | Merged |
 | 7 | Photo cards in the picker and form, photo tiles in landscape | Merged (PR #16) |
-| — | Hallmark audit fixes: contrast, focus, motion, copy | Not merged |
+| — | Hallmark audit fixes: contrast, focus, motion, copy | Merged (PR #17) |
+| — | Brewing picture: the product draws itself while ingredients are ticked (soap and perfume; candles and ingredient colour follow) | In progress |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
@@ -508,3 +509,42 @@ the prototype page was changed on the canvas and exported again.
 The UI tests of the form's photo hint and the picker footer follow the new wording. `dotnet build` with 0 warnings; 210 tests green
 (Domain 76, API 67, UI 67). The prototype was checked with `sloplint --render` on its screens; what it still reports is
 listed above.
+
+## Brewing picture, stage 1 — engine, soap and perfume
+
+Design: [`v4-brewing-art.md`](../design/v4-brewing-art.md), prototype
+[`soap-and-soul-v4-brewing.html`](../design/soap-and-soul-v4-brewing.html). The change is planned in three stages, one pull
+request each: (1) the picture engine with soap and perfume, no database change; (2) the «Свічки» line and the jar;
+(3) ingredient colour.
+
+### Owner decisions
+
+- After «Партію зварено» / «Партію змішано» the screen stays open with the finished piece, «Готово» and «Повернути».
+- The finished picture shows every layer of the recipe, not only what was ticked.
+- «Вийти» on the finished screen is «Готово»; Back shows the same toast once; a batch recorded after the user left shows the
+  toast at once. While finished, ticks and the stepper are disabled; «Закінчилось» is not.
+- The progress bar is removed; «Додано N з M» / «Усе додано» stays as text.
+- No separate finish setting: the line's `ArtShape` implies it.
+
+### What was done
+
+- **Domain**: `ArtRole` and `ArtShape`; every category has an `Art` role and a Ukrainian `Caption`; `LineDefinition.Shape`;
+  `LineWords.Finished` («Мило готове», «Парфуми готові»); `Brewing/BrewArt.cs` turns the plan and the ticks into layers
+  and a caption, independent of tick order.
+- **Client**: `Components/BrewArt` (inline SVG per shape, layers switched by `data-on` in CSS, `aria-live` caption);
+  `BrewSession.LastTicked` and `Toggle`; `Brewing.UndoAsync` is public and returns the restored session; `Stepper` has a
+  `Disabled` parameter; `BrewPage` has the picture band (phone), a bigger band (from 720 px) and a left column with the
+  picture and the count (from 1024 px), and the finished flow. The bar CSS is gone; the new «Brewing picture» section of
+  `app.css` uses Nocturne tokens and named OKLCH tokens for kraft, cream and steel, and stops animations under
+  `prefers-reduced-motion`.
+- **Not ported** from the prototype: the «Екран не згасне» chip, `.brew-alert`, «Ще є», the mold on the checklist,
+  `@container` queries, `.vivid`, the per-line noun in the note.
+- **No database change.**
+
+### Tests
+
+Domain: `BrewArtTests` (captions and roles per line, one fill that is the base, order independence, the reused mold shown at
+the start and an unticked bottle not, caption from the last tick and its fallback, the finished state). UI: layers and
+caption after ticks, the finished screen (every layer, locked ticks and stepper, batch recorded), «Повернути», «Готово»,
+«Вийти» and Back showing the toast once, perfume. The two existing `BrewingTests` that expected the screen to close right
+after recording now click «Готово».

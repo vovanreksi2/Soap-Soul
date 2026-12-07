@@ -152,6 +152,11 @@ Soap strings are shown. For perfume, see decision 1.
 | «Скільки штук» | Brewing stepper label | — |
 | «Разом 504 г» · «Собівартість партії 204 грн» | Brewing totals | — |
 | «Додано 2 з 5» / «Усе додано» | Brewing progress | — |
+| «Ще нічого не додано» | Brewing picture title before the first tick (the same for every line) | — |
+| «Основу залито» · «Додано колір» · «Додано екстракт» · «Додано аромат» · «Пакування готове» · «Інструменти напоготові» · «Основу налито» · «Флакон на місці» · «Форма на місці» | Brewing picture title after a tick, by category of the last ticked ingredient (soap base, pigment, extract, fragrance and essential oil, packaging, tools; perfume base, bottle; mold). If that ingredient is unticked again, the title falls back to «Додано 2 з 5» | — |
+| «Усе додано. Залишилось натиснути «Партію зварено»» | Brewing picture note when everything is ticked (the finish word of the line) | — |
+| «Мило готове» / «Парфуми готові» · «Партію записано: 6 шт» | Brewing picture title and note after the batch is recorded | — |
+| «Готово» · «Повернути» | Footer of the finished brewing screen: «Готово» closes the screen (it never records data), «Повернути» takes the batch back and returns to the ticked session | — |
 | «Закінчилось» | Brewing row toggle: constant label, pressed state | «Ще є» |
 | «Партію зварено» | Brewing finish button | «Готово» (side note) |
 | «Партію записано: 6 шт» + «Повернути» | Toast | «… · рецепт перевірений» |

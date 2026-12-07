@@ -1,0 +1,125 @@
+@* The brewing picture: one SVG per silhouette. Which layers are on is data-on; CSS (app.css, «Brewing picture») shows them. *@
+<div class="brew-art" data-shape="@Shape" data-on="@On" data-finished="@(Art.Finished ? "true" : "false")">
+    @switch (Art.Shape)
+    {
+        case ArtShape.Mold:
+            <svg viewBox="0 0 240 270" aria-hidden="true" focusable="false">
+                <defs>
+                    <filter id="art-soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6" /></filter>
+                    <linearGradient id="art-tray" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="st-steel1" /><stop offset="1" class="st-steel2" /></linearGradient>
+                    <linearGradient id="art-cav" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="st-cav1" /><stop offset="1" class="st-cav2" /></linearGradient>
+                    <linearGradient id="art-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="st-hl" stop-opacity=".3" /><stop offset="1" class="st-shade" stop-opacity=".12" /></linearGradient>
+                    <linearGradient id="art-kraft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="st-kraft1" /><stop offset="1" class="st-kraft2" /></linearGradient>
+                    <clipPath id="art-in"><path d="M48 150 V214 Q48 226 60 226 H180 Q192 226 192 214 V150 Z" /></clipPath>
+                </defs>
+                <ellipse class="art-ground" cx="120" cy="252" rx="98" ry="7" filter="url(#art-soft)" />
+                <g class="art-vessel">
+                    <path d="M28 132 H212 V222 Q212 244 190 244 H50 Q28 244 28 222 Z" fill="url(#art-tray)" />
+                    <rect class="f-rim" x="28" y="127" width="184" height="10" rx="5" />
+                    <path d="M44 136 V214 Q44 230 60 230 H180 Q196 230 196 214 V136 Z" fill="url(#art-cav)" />
+                    <path class="s-hl" d="M36 150 V216" stroke-opacity=".8" stroke-width="5" stroke-linecap="round" />
+                </g>
+                <g class="art-drop d1"><circle cx="98" cy="220" r="5" /><circle cx="110" cy="223" r="3" /></g>
+                <g class="art-drop d2"><circle cx="146" cy="220" r="5" /><circle cx="135" cy="223" r="2.6" /></g>
+                <g class="art-drop pile"><circle cx="120" cy="224" r="2.2" /><circle cx="126" cy="222" r="1.8" /><circle cx="116" cy="221" r="1.6" /><circle cx="123" cy="219" r="1.5" /></g>
+                <ellipse class="art-fin-shadow" cx="120" cy="214" rx="76" ry="6" filter="url(#art-soft)" />
+                <g class="art-bar">
+                    <g clip-path="url(#art-in)">
+                        <g class="art-fill">
+                            <rect class="f-fill" x="48" y="150" width="144" height="76" />
+                            <path class="art-swirl sw1" d="M48 194 C72 178 94 210 120 194 S168 178 192 198 V210 C168 194 146 222 120 208 S72 198 48 214 Z" />
+                            <path class="art-swirl sw2" d="M48 166 C70 158 88 176 112 166 S156 154 192 170 V178 C158 166 138 182 112 176 S70 168 48 178 Z" />
+                            <g class="art-specks">
+                                <circle cx="62" cy="170" r="1.8" /><circle cx="78" cy="200" r="2" /><circle cx="90" cy="162" r="1.6" /><circle cx="104" cy="214" r="2" />
+                                <circle cx="128" cy="172" r="1.7" /><circle cx="140" cy="206" r="2.1" /><circle cx="158" cy="164" r="1.6" /><circle cx="170" cy="196" r="1.9" />
+                                <circle cx="182" cy="214" r="1.7" /><circle cx="70" cy="218" r="1.6" /><circle cx="116" cy="186" r="1.8" /><circle cx="150" cy="184" r="1.6" />
+                            </g>
+                            <rect x="48" y="150" width="144" height="76" fill="url(#art-shade)" />
+                            <rect class="f-hl" x="48" y="150" width="144" height="4" fill-opacity=".55" />
+                        </g>
+                    </g>
+                    <g class="art-wrap">
+                        <rect x="98" y="146" width="44" height="84" rx="3" fill="url(#art-kraft)" />
+                        <rect class="f-ink" x="108" y="180" width="24" height="3.5" rx="1.75" />
+                        <rect class="f-ink" x="111" y="188" width="18" height="2.5" rx="1.25" fill-opacity=".6" />
+                    </g>
+                </g>
+                <g class="art-scent">
+                    <path class="art-wisp" d="M88 120 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20" />
+                    <path class="art-wisp w2" d="M152 120 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20" />
+                    <path class="art-wisp w3" d="M120 104 c-8 -12 8 -20 0 -34 c-4 -8 2 -14 0 -18" />
+                </g>
+                <g class="art-finish">
+                    <g transform="translate(44 104)"><path class="art-spark" d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z" /></g>
+                    <g transform="translate(198 92)"><path class="art-spark s2" d="M0 -7 L1.6 -1.6 L7 0 L1.6 1.6 L0 7 L-1.6 1.6 L-7 0 L-1.6 -1.6 Z" /></g>
+                    <g transform="translate(186 126)"><path class="art-spark s3" d="M0 -6 L1.4 -1.4 L6 0 L1.4 1.4 L0 6 L-1.4 1.4 L-6 0 L-1.4 -1.4 Z" /></g>
+                </g>
+            </svg>
+            break;
+        case ArtShape.Bottle:
+            <svg viewBox="0 0 240 270" aria-hidden="true" focusable="false">
+                <defs>
+                    <filter id="art-soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6" /></filter>
+                    <linearGradient id="art-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="st-hl" stop-opacity=".18" /><stop offset=".5" class="st-hl" stop-opacity=".04" /><stop offset="1" class="st-hl" stop-opacity=".12" /></linearGradient>
+                    <linearGradient id="art-bshade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="st-hl" stop-opacity=".25" /><stop offset=".6" class="st-hl" stop-opacity="0" /><stop offset="1" class="st-shade" stop-opacity=".14" /></linearGradient>
+                    <linearGradient id="art-cap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="st-cap1" /><stop offset=".4" class="st-cap2" /><stop offset="1" class="st-cap3" /></linearGradient>
+                    <clipPath id="art-bin"><rect x="73" y="133" width="94" height="114" rx="16" /></clipPath>
+                </defs>
+                <ellipse class="art-ground" cx="120" cy="258" rx="62" ry="6" filter="url(#art-soft)" />
+                <g class="art-ghost">
+                    <rect x="70" y="130" width="100" height="120" rx="18" />
+                    <path d="M106 130 V106 H134 V130" />
+                </g>
+                <g class="art-vessel">
+                    <rect x="70" y="130" width="100" height="120" rx="18" fill="url(#art-glass)" />
+                    <rect class="f-hl" x="106" y="106" width="28" height="26" rx="3" fill-opacity=".08" />
+                </g>
+                <g clip-path="url(#art-bin)">
+                    <g class="art-fill">
+                        <rect class="f-fill" x="70" y="150" width="100" height="100" fill-opacity=".85" />
+                        <rect class="art-liquid-tint" x="70" y="150" width="100" height="100" />
+                        <rect x="70" y="150" width="100" height="100" fill="url(#art-bshade)" />
+                        <rect class="f-hl" x="70" y="150" width="100" height="3" fill-opacity=".5" />
+                    </g>
+                </g>
+                <g class="art-vessel art-outline">
+                    <rect x="70" y="130" width="100" height="120" rx="18" />
+                    <path d="M106 130 V106 H134 V130" />
+                    <path class="s-hl" d="M82 148 V226" stroke-opacity=".3" stroke-width="6" stroke-linecap="round" />
+                </g>
+                <g class="art-scent">
+                    <path class="art-wisp" d="M92 96 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20" />
+                    <path class="art-wisp w2" d="M148 96 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20" />
+                    <path class="art-wisp w3" d="M120 70 c-8 -12 8 -20 0 -34 c-4 -8 2 -14 0 -18" />
+                </g>
+                <g class="art-cap-on">
+                    <rect x="100" y="78" width="40" height="30" rx="6" fill="url(#art-cap)" />
+                    <rect class="f-cap" x="114" y="68" width="12" height="12" rx="3" />
+                </g>
+                <g class="art-finish">
+                    <g transform="translate(58 120)"><path class="art-spark" d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z" /></g>
+                    <g transform="translate(184 108)"><path class="art-spark s2" d="M0 -7 L1.6 -1.6 L7 0 L1.6 1.6 L0 7 L-1.6 1.6 L-7 0 L-1.6 -1.6 Z" /></g>
+                    <g transform="translate(176 156)"><path class="art-spark s3" d="M0 -6 L1.4 -1.4 L6 0 L1.4 1.4 L0 6 L-1.4 1.4 L-6 0 L-1.4 -1.4 Z" /></g>
+                </g>
+            </svg>
+            break;
+    }
+    <div class="cap" aria-live="polite"><b>@Art.Title</b><span>@Art.Note</span></div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Domain.Brewing.BrewArt Art { get; set; } = null!;
+
+    private string Shape => Art.Shape.ToString().ToLowerInvariant();
+
+    /// <summary>The layers that are on, by role, for CSS; «tint2» is the second colour (soap's second swirl).</summary>
+    private string On
+    {
+        get
+        {
+            var on = Art.Layers.Where(l => l.On).Select(l => l.Role.ToString().ToLowerInvariant()).ToList();
+            if (Art.Layer(ArtRole.Tint).Colors.Count >= 2) on.Add("tint2");
+            return string.Join(' ', on);
+        }
+    }
+}

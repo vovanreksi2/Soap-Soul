@@ -35,3 +35,40 @@ public enum CategoryKey
     Bottle,
     PerfumeBase,
 }
+
+/// <summary>What an ingredient category contributes to the brewing picture.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ArtRole>))]
+public enum ArtRole
+{
+    /// <summary>Nothing is drawn.</summary>
+    None,
+
+    /// <summary>The mold or bottle that holds the product.</summary>
+    Vessel,
+
+    /// <summary>The base that fills the vessel.</summary>
+    Fill,
+
+    /// <summary>Colour.</summary>
+    Tint,
+
+    /// <summary>Fragrance: wisps above the product.</summary>
+    Scent,
+
+    /// <summary>Specks inside the fill.</summary>
+    Inclusion,
+
+    /// <summary>Packaging around the finished piece.</summary>
+    Wrap,
+}
+
+/// <summary>The silhouette of the brewing picture; it also decides what the finished state looks like.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ArtShape>))]
+public enum ArtShape
+{
+    /// <summary>A mold; finished: the mold lets go of the bar.</summary>
+    Mold,
+
+    /// <summary>A bottle; finished: the cap goes on.</summary>
+    Bottle,
+}
