@@ -38,7 +38,7 @@ One markup at every width; CSS changes the arrangement (breakpoints 720 px and 1
   search or, later, filter (see open questions). Photos use `loading="lazy"`.
 - Footer, outside the scroll area, at every width: thumbnails of the items selected in this category, «Обрано: N»
   (this category only) with their names (truncated), and the primary «Готово» (moved from the header). If a selected
-  item is not in stock, the footer says so in `--color-warn`: «Немає в наявності: … — буде в «Купити»».
+  item is not in stock, the footer says so in `--color-warn`: «Немає в наявності: <назви>. Буде в «Купити».»
 - In «Довідник», the few items in stock are marked «В наявності». There is no «Немає в наявності» line (review §5.3).
 - «Новий: <категорія>» stays at the end of the list, as in v4.
 
@@ -49,7 +49,7 @@ One markup at every width; CSS changes the arrangement (breakpoints 720 px and 1
 - «Камера» and «Галерея» sit on the photo; «Камера» only on touch screens (hidden on `(pointer: fine)`). With a photo,
   a «×» in its corner clears it; it is saved with «Зберегти» (the stored file stays). The recipe photo keeps its
   camera/gallery chooser.
-- The empty state says «Сфотографуйте інгредієнт · Фото стане обкладинкою у виборі».
+- The empty state says «Сфотографуйте інгредієнт», with «Фото стане обкладинкою у виборі» on a smaller second line.
 - The fields are the same as today (name, unit, typical portion, «Використань однієї форми», purchase, availability,
   price hint, actions). For molds and bottles the capacity replaces the typical portion. The availability wording
   follows review §5.4: «В наявності» | «Немає».

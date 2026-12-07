@@ -33,7 +33,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
 
         await Expect(picker.Locator(".pick-count")).ToHaveTextAsync("Обрано: 2");
         await Expect(picker.Locator(".pick-names")).ToContainTextAsync(owned.Name);
-        await Expect(picker.Locator(".pick-warn")).ToHaveTextAsync($"Немає в наявності: {gone.Name} — буде в «Купити»");
+        await Expect(picker.Locator(".pick-warn")).ToHaveTextAsync($"Немає в наявності: {gone.Name}. Буде в «Купити».");
         await Expect(picker.GetByRole(AriaRole.Button, new() { Name = "Готово" })).ToHaveCountAsync(1);
         var footer = (await picker.Locator(".pick-foot").BoundingBoxAsync())!;
         var body = (await picker.Locator(".sheet-body").BoundingBoxAsync())!;

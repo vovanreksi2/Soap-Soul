@@ -88,7 +88,7 @@
                 }
                 @if (missing.Count > 0)
                 {
-                    <span class="pick-warn"><i class="ph ph-warning"></i>Немає в наявності: @string.Join(", ", missing.Select(i => i.Name)) — буде в «Купити»</span>
+                    <span class="pick-warn"><i class="ph ph-warning"></i>Немає в наявності: @string.Join(", ", missing.Select(i => i.Name)). Буде в «Купити».</span>
                 }
             </div>
         </div>

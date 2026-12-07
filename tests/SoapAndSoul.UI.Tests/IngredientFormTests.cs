@@ -36,7 +36,8 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
     {
         var form = await OpenFormAsync();
 
-        await Expect(form.Locator(".form-photo .label")).ToContainTextAsync("Сфотографуйте інгредієнт · Фото стане обкладинкою у виборі");
+        await Expect(form.Locator(".form-photo .label span")).ToHaveTextAsync("Сфотографуйте інгредієнт");
+        await Expect(form.Locator(".form-photo .label small")).ToHaveTextAsync("Фото стане обкладинкою у виборі");
         var camera = form.Locator("input[capture]");
         await Expect(camera).ToHaveAttributeAsync("capture", "environment");
         var id = await camera.GetAttributeAsync("id");

@@ -5,7 +5,8 @@ Status: direction approved by the owner (2026-12-07), implemented.
 Mockup: Claude Design canvas «Soap and Soul Mobile App», page «Soap and Soul v4 Ingredients», variant «A+»
 (https://claude.ai/artifact/EjBQycYcqsuvRK6GbFMU1i#page-Soap-and-Soul-v4-Ingredients). Choose «Альбом» at the top of
 the page; with «Портрет» the same frame shows the v4 screen unchanged. The other variants on that page (B–E, the
-phone/tablet scheme, the ± button study) are the options that were considered.
+phone/tablet scheme, the ± button study) are the options that were considered. The page «Soap and Soul v4» carries
+«A+» and the phone/tablet scheme too; [`soap-and-soul-v4.html`](soap-and-soul-v4.html) is its export.
 
 ## Scope
 
@@ -42,7 +43,7 @@ One markup, CSS only: the same DOM serves every width, so focus, typed values an
   name area opens the picker for that category (`OpenPicker`). The badge is a separate button that also opens the
   picker; never nest buttons. The picker keeps today's semantics: choosing in a `Single` category replaces the item
   and closes it (`SingleInCategoryRule`).
-- An empty required category is a dashed tile with the category icon and «<Категорія> · Обов’язково · обрати».
+- An empty required category is a dashed tile with the category icon, its name, «Обов’язково» and «Обрати».
   This is the only place where a category name appears in the grid.
 - Below the grid, «Додати»: always one «+ <Категорія>» chip per non-`Single` category of the line, even when that
   category also shows a dashed tile, so the row does not jump (soap: colour, extract, fragrance, essential oil,

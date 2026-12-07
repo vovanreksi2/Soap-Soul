@@ -105,6 +105,9 @@ set by hand with `infra/set-secrets.sh`, never by the template or pipeline. Setu
 
 Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) with the agreed changes in `docs/design/v4-ux-review.md`;
 the app is moving from v2/v3 to it in stages (`docs/changes/v4-renewal.md`, plan in `docs/changes/v4-technical-plan.md`).
+The prototype is an export of the page «Soap and Soul v4» of the Claude Design canvas: copy that page over it after changing it
+there, byte for byte, and keep `support.js` and `_ds/` beside it (it loads React and Babel from unpkg). It shows the gradient look,
+the landscape tiles and the phone/tablet scheme, but keeps some of v4's wording («Перевірений», «Бракує: …»): the review's vocabulary (§4) wins over it.
 Built from them: photo cards in the picker (footer, 60 + «Показати ще», no `Virtualize`) and the photo-first ingredient form
 (`PhotoPicker Inline`) at every width (`docs/design/v4-picker.md`); from 1024 px the recipe screen shows photo tiles with the left
 column fixed and only the ingredients scrolling, CSS only on the same markup (`docs/design/v4-recipe-landscape.md`).

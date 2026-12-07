@@ -114,7 +114,8 @@ to the screen and every hour, downloads it in the background, then shows «До�
 | `SoapAndSoul.Client` | Blazor WebAssembly PWA implementing the design in `docs/design/` (v4 prototype with the agreed changes from the UX review). |
 | `tests/*` | xUnit: rules and calculations (Domain), API integration tests on an in-memory SQLite database (Api), Playwright browser tests of the main flows (UI; `HEADED=1` shows the browser). |
 
-Design reference: `docs/design/` — `soap-and-soul-v4.html` (the target prototype), `v4-ux-review.md` (agreed changes to it),
+Design reference: `docs/design/` — `soap-and-soul-v4.html` (the target prototype; open it in a browser, it needs a network
+connection for React and Babel), `v4-ux-review.md` (agreed changes to it),
 `soap-and-soul-mobile-v2.html` (earlier prototype), Nocturne design system guide, design discussion.
 The move to v4 is done in stages, described in [`docs/changes/v4-renewal.md`](docs/changes/v4-renewal.md).
 Stage 7 built photo cards in the ingredient picker and form ([`v4-picker.md`](docs/design/v4-picker.md)) and photo tiles

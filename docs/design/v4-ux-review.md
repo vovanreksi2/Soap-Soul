@@ -5,6 +5,19 @@ running app (sample data). Screenshots are named by file below. The prototype sh
 app shots in `app-shots/`, both in the review scratchpad. Screen sizes: phone 390×844, tablet portrait 800×1280,
 tablet landscape 1280×800.
 
+Status: the stage 1 review, written before implementation and kept as it was. The vocabulary (§4) and the owner's decisions (§7) still hold. Later
+work replaced some of it:
+
+- Toasts sit at the bottom: bottom-left from 720 px, above the footer on the brewing page (not top-right, §6).
+- The ingredient picker is a grid of photo cards in a wide dialog, and the ingredient form puts the photo first
+  ([`v4-picker.md`](v4-picker.md)); the 560 px dialog in §6 still holds for the other sheets.
+- From 1024 px the recipe screen's ingredients are photo tiles ([`v4-recipe-landscape.md`](v4-recipe-landscape.md)).
+- The app has the lavender → rose look (`app.css`, last section; [`v4-renewal.md`](../changes/v4-renewal.md)).
+
+The prototype's side notes follow §5.10 since the Hallmark audit fixes, and it says «Купити» and «Немає в наявності».
+It still keeps two pieces of v4's wording: the «Перевірений» tag and «Бракує: …». The vocabulary wins. The
+screenshots named below were in the review's scratchpad and are not in the repo.
+
 ## 1. Summary
 
 v4 fits the two scenarios well: the full-screen brewing checklist and the "variant of a recipe" flow are the most
@@ -339,7 +352,7 @@ Rule of thumb:
 - Three-column card grid. The recipe screen keeps its two columns.
 - Brewing uses one centred column (at most about 880 px) under a one-line band: count, totals and the mold. The footer
   spans the full width.
-- Top-right toasts must not cover the brewing band; offset them below it.
+- Top-right toasts must not cover the brewing band; offset them below it. (Replaced: toasts sit at the bottom.)
 - Every touch target is at least 44 px. The slot steppers (36–40 px today) are the main offenders.
 
 ## 7. Decisions for the owner
