@@ -67,6 +67,9 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin
   border: 0; cursor: pointer; background: transparent; color: var(--color-neutral-300); }
 .seg-btn i { font-size: 15px; }
 .seg-btn.on { background: var(--tint); color: var(--color-accent-300); box-shadow: inset 0 0 0 1px var(--color-accent); }
+/* .seg clips to its rounded corners: round the outer ends so the selected ring isn't cut off. */
+.seg > .seg-btn:first-child { border-top-left-radius: calc(var(--radius-md) - 1px); border-bottom-left-radius: calc(var(--radius-md) - 1px); }
+.seg > .seg-btn:last-child { border-top-right-radius: calc(var(--radius-md) - 1px); border-bottom-right-radius: calc(var(--radius-md) - 1px); }
 
 .thumb { flex: none; overflow: hidden; display: grid; place-items: center; color: var(--color-accent-400);
   background: var(--color-neutral-900); }
