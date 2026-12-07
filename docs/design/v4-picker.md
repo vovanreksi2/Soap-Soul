@@ -1,6 +1,7 @@
 # Ingredient picker and form: photo cards
 
-Status: direction approved by the owner (2026-12-07), not implemented yet. The recipe screen stays as in v4.
+Status: direction approved by the owner (2026-12-07), not implemented yet. The recipe screen stays as in v4, except
+tablet landscape, which gets photo tiles: see [`v4-recipe-landscape.md`](v4-recipe-landscape.md).
 
 Mockup: Claude Design canvas «Soap and Soul Mobile App», page «Soap and Soul v4 Picker»
 (https://claude.ai/artifact/EjBQycYcqsuvRK6GbFMU1i#page-Soap-and-Soul-v4-Picker). The variants that led to it are on
@@ -13,7 +14,7 @@ Only two places change:
 - the ingredient picker sheet (tabs «В наявності» / «Довідник», search);
 - the new/edit ingredient form.
 
-The recipe screen and its slot rows, including the ± steppers, stay as in v4.
+On the phone and in tablet portrait, the recipe screen and its slot rows, including the ± steppers, stay as in v4.
 
 ## Picker: one card, three widths
 
