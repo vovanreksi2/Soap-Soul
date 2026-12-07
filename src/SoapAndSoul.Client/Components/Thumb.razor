@@ -1,18 +1,26 @@
-@* Photo through Nocturne's .lighten blend, or the category icon when there is no photo. With OnZoom, a photo is a button. *@
+@* Photo through Nocturne's .lighten blend, or the category icon when there is no photo.
+   With OnZoom a photo is a button; with OnEmpty (and EmptyLabel) so is the placeholder. The URL only ever goes into src. *@
 @if (string.IsNullOrEmpty(Photo))
 {
-    <div class="thumb @Class"><i class="ph @Icon"></i></div>
+    if (OnEmpty.HasDelegate)
+    {
+        <button type="button" class="thumb @Class" aria-label="@EmptyLabel" @onclick="OnEmpty"><i class="ph @Icon"></i></button>
+    }
+    else
+    {
+        <div class="thumb @Class"><i class="ph @Icon"></i></div>
+    }
 }
 else if (OnZoom.HasDelegate)
 {
     <button type="button" class="thumb zoom @Class" aria-label="Збільшити фото" @onclick="OnZoom" @onclick:stopPropagation="true">
-        <div class="lighten"><div class="photo" style="background-image:url('@Photo')"></div></div>
+        <div class="lighten"><img src="@Photo" alt="" loading="lazy" /></div>
     </button>
 }
 else
 {
     <div class="thumb @Class">
-        <div class="lighten"><div class="photo" style="background-image:url('@Photo')"></div></div>
+        <div class="lighten"><img src="@Photo" alt="" loading="lazy" /></div>
     </div>
 }
 
@@ -21,4 +29,7 @@ else
     [Parameter] public string Icon { get; set; } = "ph-image";
     [Parameter] public string? Class { get; set; }
     [Parameter] public EventCallback OnZoom { get; set; }
+    /// <summary>Makes the placeholder (no photo) a button, e.g. to open the picker.</summary>
+    [Parameter] public EventCallback OnEmpty { get; set; }
+    [Parameter] public string? EmptyLabel { get; set; }
 }

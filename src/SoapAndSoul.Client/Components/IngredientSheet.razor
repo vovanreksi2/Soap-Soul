@@ -21,11 +21,9 @@
             }
             else
             {
-                <div class="label">
-                    @if (_uploading) { <div class="spinner"></div> }
-                    else { <i class="ph ph-camera"></i><span>Сфотографуйте інгредієнт · Фото стане обкладинкою у виборі</span> }
-                </div>
+                <div class="label"><i class="ph ph-camera"></i><span>Сфотографуйте інгредієнт · Фото стане обкладинкою у виборі</span></div>
             }
+            @if (_uploading) { <div class="busy"><div class="spinner"></div></div> }
         </PhotoPicker>
         <div class="form-fields">
         <div class="field form-name">

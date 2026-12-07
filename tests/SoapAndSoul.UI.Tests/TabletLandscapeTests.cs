@@ -87,12 +87,14 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_a_category_has_a_second_item_Then_the_more_button_is_hidden_and_a_chip_adds_it()
+    public async Task When_in_landscape_Then_the_more_button_exists_but_is_hidden_and_a_chip_adds_it()
     {
         var (_, _, pigments, recipe) = await RecipeAsync(pigments: 1);
         await OpenLandscapeAsync(recipe);
 
-        await Expect(Page.Locator(".item", new() { HasText = pigments[0].Name }).Locator(".add-more")).ToBeHiddenAsync();
+        var more = Page.Locator(".slot .add-more", new() { HasText = "Ще" });
+        Assert.True(await more.CountAsync() >= 1, "The «Ще …» button must be in the DOM for the hidden check to mean anything.");
+        await Expect(more.First).ToBeHiddenAsync();
         var chips = Page.Locator(".chips-add .chip-add");
         await Expect(chips).ToHaveCountAsync(6);
         await Expect(Page.Locator(".chips-add .extras-label")).ToHaveTextAsync("Додати");
@@ -109,7 +111,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         await OpenLandscapeAsync(recipe);
         var tile = Item(pigments[0].Name);
 
-        await tile.Locator(".tile-zoom").ClickAsync();
+        await tile.Locator(".tile-photo .zoom").ClickAsync();
         var viewer = Dialog(pigments[0].Name);
         await Expect(viewer).ToBeVisibleAsync();
         await Expect(Dialog("Колір")).ToHaveCountAsync(0);
@@ -159,6 +161,18 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         await OpenLandscapeAsync(recipe);
 
         await Expect(Item(gone.Name).Locator(".tile-flag")).ToHaveTextAsync("Немає");
+    }
+
+    [Fact]
+    public async Task When_a_tile_has_no_photo_Then_tapping_its_placeholder_opens_the_picker_and_the_flag_lets_taps_through()
+    {
+        var gone = await Api.SaveAsync(Pigment(Unique("Без фото")) with { InStock = false });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Заглушка"), new RecipeItemDto(gone.Id, 3)));
+        await OpenLandscapeAsync(recipe);
+
+        Assert.Equal("none", await Item(gone.Name).Locator(".tile-flag").EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents"));
+        await Item(gone.Name).Locator(".tile-photo .thumb").ClickAsync(new() { Position = new() { X = 20, Y = 12 } });
+        await Expect(Dialog("Колір")).ToBeVisibleAsync();
     }
 
     [Fact]

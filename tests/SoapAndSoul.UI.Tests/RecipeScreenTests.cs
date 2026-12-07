@@ -225,7 +225,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await cameraInput.SetInputFilesAsync(new FilePayload { Name = "camera.jpg", MimeType = "image/jpeg", Buffer = Convert.FromBase64String(jpeg) });
 
         await Expect(sheet).ToHaveCountAsync(0);
-        await Expect(Page.Locator(".hero-photo .photo")).ToHaveCountAsync(1);
+        await Expect(Page.Locator(".hero-photo .lighten img")).ToHaveCountAsync(1);
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while ((await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!.PhotoUrl is null)
         {

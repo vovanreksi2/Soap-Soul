@@ -93,18 +93,43 @@ public class PickerTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_a_card_is_focused_Then_space_and_enter_toggle_it()
+    public async Task When_the_checkbox_is_focused_Then_space_and_enter_toggle_it_and_the_list_does_not_scroll()
     {
-        var pigment = await Api.SaveAsync(Pigment(Unique("Клавіша")));
+        var prefix = Unique("Клавіша");
+        for (var i = 0; i < 20; i++) await Api.SaveAsync(Pigment($"{prefix} {i:00}"));
         var recipe = await Api.SaveAsync(Recipe(Unique("Клавіатура")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Колір");
+        var box = picker.GetByRole(AriaRole.Checkbox, new() { Name = $"{prefix} 00" });
+
+        await box.FocusAsync();
+        var scrollable = await picker.Locator(".sheet-body").EvaluateAsync<bool>("e => e.scrollHeight > e.clientHeight + 100");
+        Assert.True(scrollable, "The list must be long enough to scroll.");
+        var before = await picker.Locator(".sheet-body").EvaluateAsync<double>("e => e.scrollTop");
+        await Page.Keyboard.PressAsync("Space");
+        await Expect(box).ToHaveAttributeAsync("aria-checked", "true");
+        await Page.Keyboard.PressAsync("Enter");
+        await Expect(box).ToHaveAttributeAsync("aria-checked", "false");
+        await Page.Keyboard.PressAsync("Space");
+        await Expect(box).ToHaveAttributeAsync("aria-checked", "true");
+        Assert.Equal(before, await picker.Locator(".sheet-body").EvaluateAsync<double>("e => e.scrollTop"));
+    }
+
+    [Fact]
+    public async Task When_a_card_has_a_photo_Then_the_checkbox_name_is_the_ingredient_and_its_meta_only()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Назва")) with { PhotoUrl = "/icon-192.png" });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Ім’я")) with { Weight = 0 });
         var picker = await OpenPickerAsync(recipe, "Колір");
         var card = picker.Locator(".pick", new() { HasText = pigment.Name });
 
-        await card.FocusAsync();
-        await card.PressAsync("Space");
-        await Expect(card).ToHaveAttributeAsync("aria-checked", "true");
-        await card.PressAsync("Enter");
-        await Expect(card).ToHaveAttributeAsync("aria-checked", "false");
+        var name = await card.GetByRole(AriaRole.Checkbox).EvaluateAsync<string>("e => e.textContent.replace(/\\s+/g, ' ').trim()");
+        Assert.StartsWith(pigment.Name, name);
+        await Expect(card.GetByRole(AriaRole.Checkbox, new() { Name = "Збільшити" })).ToHaveCountAsync(0);
+        await Expect(card.GetByRole(AriaRole.Checkbox, new() { Name = "Редагувати" })).ToHaveCountAsync(0);
+        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Збільшити фото" })).ToHaveCountAsync(1);
+        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Редагувати" })).ToHaveCountAsync(1);
+        // Neither the photo nor the pencil is inside the checkbox.
+        Assert.Equal(0, await card.GetByRole(AriaRole.Checkbox).Locator("button").CountAsync());
     }
 
     [Theory]

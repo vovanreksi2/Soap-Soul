@@ -99,4 +99,44 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         await Expect(form).ToHaveCountAsync(0);
         Assert.Null(await PhotoOfAsync(pigment.Id));
     }
+
+    [Fact]
+    public async Task When_a_photo_is_replaced_Then_the_spinner_covers_the_old_photo_until_the_upload_ends()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Заміна")) with { PhotoUrl = "/icon-192.png" });
+        var form = await OpenFormAsync(pigment);
+        var release = new TaskCompletionSource();
+        await Page.RouteAsync("**/api/images", async route =>
+        {
+            await release.Task;
+            await route.ContinueAsync();
+        });
+
+        await form.Locator("input[accept^='image/p']").SetInputFilesAsync(new FilePayload { Name = "a.png", MimeType = "image/png", Buffer = Png });
+        await Expect(form.Locator(".form-photo .busy .spinner")).ToBeVisibleAsync();
+        await Expect(form.Locator(".form-photo img")).ToHaveAttributeAsync("src", "/icon-192.png");
+        release.SetResult();
+        await Expect(form.Locator(".form-photo .busy")).ToHaveCountAsync(0);
+        await Expect(form.Locator(".form-photo img")).ToHaveAttributeAsync("src", new System.Text.RegularExpressions.Regex("^/images/"));
+    }
+
+    [Fact]
+    public async Task When_shift_tabbing_back_from_the_name_Then_the_gallery_input_gets_focus_and_enter_or_space_opens_the_file_chooser()
+    {
+        var form = await OpenFormAsync();
+        var gallery = form.Locator("input[accept^='image/p']");
+
+        // The gallery input is the last stop of the photo, right before the name field (the camera one is hidden with a mouse).
+        await form.GetByLabel("Назва").FocusAsync();
+        await Page.Keyboard.PressAsync("Shift+Tab");
+        await Expect(gallery).ToBeFocusedAsync();
+        var ring = await form.Locator("label.photo-act", new() { HasText = "Галерея" })
+            .EvaluateAsync<string>("e => getComputedStyle(e).outlineStyle");
+        Assert.Equal("solid", ring);
+
+        var chooser = await Page.RunAndWaitForFileChooserAsync(() => Page.Keyboard.PressAsync("Enter"));
+        Assert.False(chooser.IsMultiple);
+        chooser = await Page.RunAndWaitForFileChooserAsync(() => Page.Keyboard.PressAsync("Space"));
+        Assert.NotNull(chooser);
+    }
 }

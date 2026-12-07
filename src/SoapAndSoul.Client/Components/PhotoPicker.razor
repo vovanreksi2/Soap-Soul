@@ -5,21 +5,29 @@
     With a mouse the tap opens the file dialog directly. Both inputs stay in the DOM while the sheet
     closes: the picked IBrowserFile is read through its input element.
     With Inline, «Камера» and «Галерея» are two labels on the photo itself (no chooser sheet): the same
-    <label for> + capture mechanism, so Android still opens the camera. «Камера» is hidden with a mouse.
+    <label for> + capture mechanism, so Android still opens the camera, and the inputs are keyboard-focusable.
+    «Камера» is hidden with a mouse.
 *@
 <div class="photo-picker @Class">
     @ChildContent
-    <InputFile id="@_galleryId" class="photo-input" accept="image/png,image/jpeg,image/webp" OnChange="PickedAsync" />
-    <InputFile id="@_cameraId" class="photo-input" accept="image/*" capture="environment" OnChange="PickedAsync" />
     @if (Inline)
     {
+        @* The inputs stay focusable (visually hidden, not display:none) so Tab and Enter/Space reach them; the label shows the focus ring. *@
         <div class="photo-acts">
-            <label class="photo-act camera" for="@_cameraId"><i class="ph ph-camera"></i>Камера</label>
-            <label class="photo-act" for="@_galleryId"><i class="ph ph-image"></i>Галерея</label>
+            <span class="photo-slot camera">
+                <InputFile id="@_cameraId" class="photo-input-sr" accept="image/*" capture="environment" OnChange="PickedAsync" />
+                <label class="photo-act" for="@_cameraId"><i class="ph ph-camera"></i>Камера</label>
+            </span>
+            <span class="photo-slot">
+                <InputFile id="@_galleryId" class="photo-input-sr" accept="image/png,image/jpeg,image/webp" OnChange="PickedAsync" />
+                <label class="photo-act" for="@_galleryId"><i class="ph ph-image"></i>Галерея</label>
+            </span>
         </div>
     }
     else
     {
+        <InputFile id="@_galleryId" class="photo-input" accept="image/png,image/jpeg,image/webp" OnChange="PickedAsync" />
+        <InputFile id="@_cameraId" class="photo-input" accept="image/*" capture="environment" OnChange="PickedAsync" />
         <label class="photo-hit fine" for="@_galleryId" aria-label="@Label"></label>
         <button type="button" class="photo-hit coarse" aria-label="@Label" @onclick="() => _choosing = true"></button>
     }

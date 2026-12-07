@@ -45,32 +45,22 @@
             @foreach (var ing in shown)
             {
                 var selected = Selected.Contains(ing.Id);
-                <div class="pick @(selected ? "on" : "")" role="checkbox" aria-checked="@(selected ? "true" : "false")" tabindex="0"
-                     @onclick="() => Toggle.InvokeAsync(ing)" @onkeydown="e => OnKey(e, ing)" @key="ing.Id">
+                <div class="pick @(selected ? "on" : "")" @key="ing.Id">
                     <div class="pick-media">
-                        @if (string.IsNullOrEmpty(ing.PhotoUrl))
-                        {
-                            <div class="thumb"><i class="ph @Category.Icon"></i></div>
-                        }
-                        else
-                        {
-                            <button type="button" class="thumb zoom" aria-label="Збільшити фото" @onclick="() => _viewing = ing"
-                                    @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                                <div class="lighten"><img src="@ing.PhotoUrl" alt="" loading="lazy" /></div>
-                            </button>
-                        }
-                        <span class="check">@if (selected) {<i class="ph ph-check"></i>}</span>
+                        <Thumb Photo="@ing.PhotoUrl" Icon="@Category.Icon" OnZoom="() => _viewing = ing" />
+                        <span class="check" aria-hidden="true">@if (selected) {<i class="ph ph-check"></i>}</span>
                     </div>
-                    <div class="text">
-                        <div class="name">@ing.Name</div>
-                        <div class="price">@PriceText(ing)</div>
+                    @* The whole card is this button's hit area (::after); the photo and the pencil sit above it as siblings. *@
+                    <button type="button" role="checkbox" class="pick-main text" aria-checked="@(selected ? "true" : "false")"
+                            @onclick="() => Toggle.InvokeAsync(ing)">
+                        <span class="name">@ing.Name</span>
+                        <span class="price">@PriceText(ing)</span>
                         @if (_all && ing.InStock)
                         {
-                            <div class="pick-stock"><i class="ph ph-package"></i>В наявності</div>
+                            <span class="pick-stock"><i class="ph ph-package"></i>В наявності</span>
                         }
-                    </div>
-                    <button type="button" class="icon-btn edit" aria-label="Редагувати" @onclick="() => Edit.InvokeAsync(ing)"
-                            @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                    </button>
+                    <button type="button" class="icon-btn edit" aria-label="Редагувати" @onclick="() => Edit.InvokeAsync(ing)">
                         <i class="ph ph-pencil-simple"></i>
                     </button>
                 </div>
@@ -87,14 +77,7 @@
             <div class="pick-foot-thumbs">
                 @foreach (var ing in chosen.Take(4))
                 {
-                    if (string.IsNullOrEmpty(ing.PhotoUrl))
-                    {
-                        <div class="thumb"><i class="ph @Category.Icon"></i></div>
-                    }
-                    else
-                    {
-                        <div class="thumb"><div class="lighten"><img src="@ing.PhotoUrl" alt="" loading="lazy" /></div></div>
-                    }
+                    <Thumb Photo="@ing.PhotoUrl" Icon="@Category.Icon" />
                 }
             </div>
             <div class="pick-foot-text">
@@ -144,10 +127,6 @@
         _query = query;
         _limit = PageSize;
     }
-
-    // Space and Enter toggle, like a checkbox. Nested buttons stop their key events, so this sees only the card's own.
-    private Task OnKey(KeyboardEventArgs e, IngredientDto ing) =>
-        e.Key is " " or "Enter" ? Toggle.InvokeAsync(ing) : Task.CompletedTask;
 
     /// <summary>In stock, plus whatever the recipe already uses so it can be unselected here.</summary>
     private IEnumerable<IngredientDto> InStock => Options.Where(i => i.InStock || Selected.Contains(i.Id));
