@@ -585,16 +585,19 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
    From the v4 design's «Виразний» look. A second hue (rose) joins the accent as a soft gradient:
    a glow behind the screens, lifted surfaces with a light edge, filled gradient primary actions,
    richer thumbnails and selected states. Text keeps ≥ 4.5:1 on every surface here.
-   Rose is for decoration only: problems stay --color-warn. Last in the file so it wins at equal specificity. */
+   Rose is for decoration only: problems stay --color-warn. Last in the file so it wins at equal specificity.
+   The ground is a touch lighter than Nocturne's #161826; surfaces keep Nocturne's colour (a lighter grey washed them
+   out) and stand out by a stronger lavender wash, a lavender edge and a deeper shadow. */
 :root {
+  --color-bg: #1f2231;
   --color-rose: oklch(0.76 0.12 350);
   --color-rose-deep: oklch(0.40 0.10 350);
   --grad: linear-gradient(135deg, var(--color-accent-400), var(--color-rose));
   --grad-soft: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 26%, transparent), color-mix(in srgb, var(--color-rose) 16%, transparent));
-  --surface-lift: linear-gradient(160deg, color-mix(in srgb, var(--color-accent-400) 6%, var(--color-surface)), var(--color-surface) 70%);
-  --edge: color-mix(in srgb, var(--color-text) 8%, transparent);
+  --surface-lift: linear-gradient(160deg, color-mix(in srgb, var(--color-accent-400) 13%, var(--color-surface)), var(--color-surface) 75%);
+  --edge: color-mix(in srgb, var(--color-accent-300) 16%, transparent);
   /* Inset edges, so a parent's overflow never clips them. */
-  --lift: inset 0 0 0 1px var(--edge), inset 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent), 0 10px 24px -14px rgb(0 0 0 / .7);
+  --lift: inset 0 0 0 1px var(--edge), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent), 0 12px 26px -12px rgb(0 0 0 / .85);
   --glow: radial-gradient(85% 60% at 0% 0%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 70%),
     radial-gradient(70% 50% at 100% 0%, color-mix(in srgb, var(--color-rose) 11%, transparent), transparent 70%);
   /* A rule that fades at both ends (Nocturne signature), in the gradient's two hues. */

@@ -8,8 +8,8 @@
   "display": "standalone",
   "orientation": "portrait",
   "lang": "uk",
-  "background_color": "#161826",
-  "theme_color": "#161826",
+  "background_color": "#1f2231",
+  "theme_color": "#1f2231",
   "prefer_related_applications": false,
   "icons": [
     { "src": "icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
