@@ -156,11 +156,29 @@
                                 {
                                     <div class="item" @key="ing.Id">
                                         <Thumb Photo="@ing.PhotoUrl" Icon="@cat.Icon" OnZoom="() => _zoomed = ing" />
+                                        @* Tablet landscape (≥ 1024 px) shows this instead of the thumbnail; hidden below that. *@
+                                        <div class="tile-photo">
+                                            @if (string.IsNullOrEmpty(ing.PhotoUrl))
+                                            {
+                                                <div class="tile-ph"><i class="ph @cat.Icon"></i></div>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="tile-zoom" aria-label="Збільшити фото" @onclick="() => _zoomed = ing">
+                                                    <div class="lighten"><img src="@ing.PhotoUrl" alt="" loading="lazy" /></div>
+                                                </button>
+                                            }
+                                            @if (!ing.InStock) { <span class="tile-flag">Немає</span> }
+                                            @if (cat.Single)
+                                            {
+                                                <button type="button" class="tile-swap" aria-label="Замінити" @onclick="() => OpenPicker(cat)"><i class="ph ph-arrows-clockwise"></i></button>
+                                            }
+                                        </div>
                                         <button type="button" class="item-main" @onclick="() => OpenPicker(cat)">
                                             <div class="text">
                                                 <div class="item-name">@ing.Name</div>
                                                 <div class="item-caption">
-                                                    @cat.Label · @Formatting.Money(CostCalculator.ItemCost(ing, amount))
+                                                    <span class="cat-label">@cat.Label · </span>@Formatting.Money(CostCalculator.ItemCost(ing, amount))
                                                     @if (cat.Single) { <i class="ph ph-arrows-clockwise" aria-label="Замінити"></i> }
                                                 </div>
                                                 @if (!ing.InStock) { <div class="item-warn">Немає в наявності</div> }
@@ -168,7 +186,7 @@
                                         </button>
                                         @if (cat.HasCapacity)
                                         {
-                                            <span class="item-fixed">@Formatting.Amount(ing.Capacity ?? 0, capUnit)</span>
+                                            <span class="item-fixed"><i class="ph ph-lock-simple"></i>@Formatting.Amount(ing.Capacity ?? 0, capUnit)</span>
                                         }
                                         else
                                         {
@@ -186,6 +204,20 @@
                                 }
                             </div>
                         }
+                    </div>
+
+                    <div class="chips-add">
+                        <div class="extras-label">Додати</div>
+                        <div class="extras">
+                            @foreach (var cat in Categories.For(line).Where(c => !c.Single))
+                            {
+                                var conflict = Categories.ExclusiveWith(line, cat.Key) is { } other && slots.Any(s => s.Category.Key == other && s.Filled);
+                                <button type="button" class="extra chip-add @(conflict ? "conflict" : "")" @onclick="() => OpenPicker(cat)">
+                                    <i class="ph ph-plus"></i>@cat.Label
+                                    @if (conflict) { <i class="ph ph-arrows-left-right swap"></i> }
+                                </button>
+                            }
+                        </div>
                     </div>
 
                     @{ var extras = slots.Where(s => !s.Category.Required && !s.Filled).ToList(); }
