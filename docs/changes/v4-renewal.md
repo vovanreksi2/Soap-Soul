@@ -568,7 +568,7 @@ Design: [`v4-brewing-art.md`](../design/v4-brewing-art.md) («The jar and candle
 ### What was done
 
 - **Domain**: `CosmeticLine.Candle`, the `CategoryKey` values `Container`, `Wick`, `Wax`, `Dye`, `Decor`, `ArtShape.Jar`, the art
-  roles `Wick` and `Decor` (`ArtRole` is now in drawing order), the `Categories.Lines` entry.
+  roles `Wick` and `Decor` (the order of `ArtRole` sets the order of the `data-on` tokens), the `Categories.Lines` entry.
 - **API/MCP**: tool descriptions are built from `Categories.Lines` by `[LinesDescription]` instead of «Soap or Perfume» and
   «mold/bottle». `RecipeDraftBuilder` was already line-agnostic.
 - **Client**: the Jar SVG in `BrewPicture` (ghost, glass, wick, wax, dye, decor, label, wisps, flame with glow and flicker; no
@@ -582,4 +582,10 @@ Domain: candle words, order and categories, a full candle has nothing missing (t
 the checklist, its capacity sets the weight and the wax amount, the candle `BrewArt` layers. API: a candle ingredient and recipe
 round-trip, a container without capacity is rejected, MCP `list_categories` for Candle, a candle built through MCP, tool
 descriptions from the line definitions. UI: a candle batch from the list to «Свічка готова», «Готово» and «Виготовляли сьогодні · N шт»;
-no wick, no flame; the phone header test covers all three lines.
+no wick, no flame; with reduced motion a lit candle has no flicker; the phone header test covers all three lines and the size of the line buttons (at least 44×40 px).
+
+### Open question for the owner
+
+The container capacity sets both the candle weight and the wax amount, and the required fragrance (grams) goes on top: 170 g of
+wax plus 14 g of fragrance in a 170 g container, so «Разом» understates what is poured. This matches soap (the mold sets the
+base, drops go on top). The rules were not changed.

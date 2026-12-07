@@ -451,6 +451,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     public async Task When_a_candle_has_no_wick_Then_the_finished_jar_is_not_lit()
     {
         var (_, recipe) = await FullCandleAsync("Без ґноту", withWick: false);
+        await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce }); // no transition: the opacity is final at once
         await OpenAsync($"/candle/recipes/{recipe.Id}/brew");
 
         await Finish.ClickAsync();
@@ -458,6 +459,20 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
         await Expect(Art).Not.ToHaveAttributeAsync("data-on", new Regex("wick"));
         await Expect(Page.Locator(".brew-art .art-light")).ToHaveCSSAsync("opacity", "0");
+    }
+
+    [Fact]
+    public async Task When_motion_is_reduced_Then_a_finished_candle_with_a_wick_is_lit_without_a_flicker()
+    {
+        var (_, recipe) = await FullCandleAsync("Без руху");
+        await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+        await OpenAsync($"/candle/recipes/{recipe.Id}/brew");
+
+        await Finish.ClickAsync();
+
+        await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
+        await Expect(Page.Locator(".brew-art .art-light")).ToHaveCSSAsync("opacity", "1");
+        await Expect(Page.Locator(".brew-art .art-flame")).ToHaveCSSAsync("animation-name", "none");
     }
 
     /// <summary>Delays the DELETE of a batch (the undo) so the test can act while it is in flight.</summary>

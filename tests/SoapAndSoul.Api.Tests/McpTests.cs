@@ -54,7 +54,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal("Product line: Soap, Perfume or Candle.", line);
         Assert.Contains("Mold (g), Bottle (ml) or Container (g)", capacity);
-        Assert.Contains("g for Soap, ml for Perfume or g for Candle", weight);
+        Assert.Contains("Mold (g), Bottle (ml) or Container (g)", weight);
         Assert.Contains("Mold/Bottle/Container", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
     }
 

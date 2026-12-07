@@ -186,6 +186,9 @@ public class BrewArtTests
         // Every role the recipe has is on; roles no category of the line plays (soap has no wick) stay off.
         var played = plan.Checklist.Concat(plan.Reusable).Select(i => i.Category.Art).ToHashSet();
         Assert.All(art.Layers, l => Assert.Equal(played.Contains(l.Role), l.On));
+        Assert.Equal(
+            [ArtRole.Vessel, ArtRole.Fill, ArtRole.Tint, ArtRole.Scent, ArtRole.Inclusion, ArtRole.Wrap],
+            art.Layers.Where(l => l.On).Select(l => l.Role));
         Assert.Equal(2, art.Layer(ArtRole.Tint).Colors.Count);
     }
 

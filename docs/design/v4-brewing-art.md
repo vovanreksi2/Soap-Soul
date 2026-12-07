@@ -31,7 +31,7 @@ never looks at the line, only at roles and at the line's **shape**.
 | Wrap | packaging | Packaging | | Packaging |
 | None | nothing is drawn | Tools | | |
 
-`ArtRole` is in drawing order (it is also the order of `data-on`).
+The order of `ArtRole` sets the order of the `data-on` tokens; the order of the elements in each SVG decides the stacking.
 
 ## Shapes
 
@@ -64,8 +64,12 @@ Required), Wick (Required), Wax (Fill, Single, Required), Dye (Tint), Fragrance 
   `aria-label`.
 - MCP tool descriptions name the lines and vessels from `Categories.Lines` (`[LinesDescription]`), not «Soap or Perfume».
 - Sample candles (development seed): two containers (170 and 85 g), wicks, waxes, dyes, fragrances, decor, a label; the
-  recipes «Лавандова свічка у склянці» (one batch) and «Медова жерстянка» (a draft).
+  recipes «Лавандова свічка у склянці» (two batches) and «Медова жерстянка» (a draft).
 - Out of scope: a fragrance-percentage rule, a supplier catalog for candles.
+- **Open question for the owner:** the container capacity sets both the candle weight and the wax amount, and the required
+  fragrance (grams) goes on top: 170 g of wax plus 14 g of fragrance in a 170 g container, so «Разом» understates what is
+  poured. This matches soap (the mold sets the base, drops go on top). The rules are unchanged; a fragrance share or a wax
+  correction would be a separate decision.
 
 ## Order independence
 
