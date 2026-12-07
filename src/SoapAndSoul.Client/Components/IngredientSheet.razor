@@ -13,8 +13,7 @@
     </div>
 
     <div class="form-top">
-        <label class="form-photo">
-            <InputFile accept="image/png,image/jpeg,image/webp" OnChange="UploadPhotoAsync" />
+        <PhotoPicker Class="form-photo" Label="Фото інгредієнта" OnPicked="UploadPhotoAsync">
             @if (!string.IsNullOrEmpty(_photo))
             {
                 <div class="lighten"><div class="photo" style="background-image:url('@_photo')"></div></div>
@@ -23,7 +22,7 @@
                 @if (_uploading) { <div class="spinner"></div> }
                 else { <i class="ph ph-camera"></i><span>Фото</span> }
             </div>
-        </label>
+        </PhotoPicker>
         <div class="field form-name">
             <label for="ing-name">Назва</label>
             <input id="ing-name" class="input" placeholder="Напр. Лаванда французька" value="@_name" @oninput="e => _name = e.Value?.ToString() ?? string.Empty" />
@@ -203,10 +202,10 @@
         _ => "ph-hash",
     };
 
-    private async Task UploadPhotoAsync(InputFileChangeEventArgs e)
+    private async Task UploadPhotoAsync(IBrowserFile file)
     {
         _uploading = true;
-        try { _photo = await Photos.UploadAsync(e.File); }
+        try { _photo = await Photos.UploadAsync(file); }
         catch (Exception) { Toasts.Show("Не вдалося завантажити фото", ToastKind.Error); }
         finally { _uploading = false; }
     }

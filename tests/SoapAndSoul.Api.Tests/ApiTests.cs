@@ -30,7 +30,7 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         new(Guid.CreateVersion7(), CosmeticLine.Soap, "Лавандове", "", 100, 40, 1, null, items);
 
     [Fact]
-    public async Task Recipe_round_trips_with_items_in_order()
+    public async Task When_a_recipe_is_saved_and_read_back_Then_its_items_keep_their_order()
     {
         var mold = await Save(Mold());
         var soapBase = await Save(Base());
@@ -43,7 +43,7 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Stale_version_is_rejected_with_the_current_copy()
+    public async Task When_a_stale_version_is_saved_Then_409_returns_the_current_copy()
     {
         var first = await Save(NewRecipe());
         var second = await Save(first with { Name = "Друга назва" });
@@ -57,7 +57,7 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Invalid_recipe_returns_validation_problem()
+    public async Task When_a_recipe_is_invalid_Then_a_validation_problem_is_returned()
     {
         var res = await _http.PutAsJsonAsync($"/api/recipes/{Guid.NewGuid()}", NewRecipe() with { Id = Guid.NewGuid(), Name = " " });
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
@@ -68,7 +68,7 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Deleting_an_ingredient_removes_it_from_recipes()
+    public async Task When_an_ingredient_is_deleted_Then_recipes_lose_it()
     {
         var mold = await Save(Mold());
         var soapBase = await Save(Base());
@@ -84,7 +84,7 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Deleted_recipe_disappears_from_list()
+    public async Task When_a_recipe_is_deleted_Then_it_disappears_from_the_list()
     {
         var recipe = await Save(NewRecipe());
         await _http.DeleteAsync($"/api/recipes/{recipe.Id}");
@@ -95,7 +95,7 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Image_upload_accepts_png_and_rejects_other_files()
+    public async Task When_an_image_is_uploaded_Then_png_is_accepted_and_other_files_are_rejected()
     {
         byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
         var ok = await Upload(png, "image/png");
@@ -111,11 +111,11 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("/images/0199a0000000700080000000000000ff.png")]
     [InlineData("/images/appsettings.json")]
     [InlineData("/images/..%2Fappsettings.json")]
-    public async Task Unknown_or_invalid_image_name_is_404(string url) =>
+    public async Task When_an_image_name_is_unknown_or_invalid_Then_404_is_returned(string url) =>
         Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync(url)).StatusCode);
 
     [Fact]
-    public async Task Unknown_api_route_is_404_not_the_app_shell() =>
+    public async Task When_an_unknown_api_route_is_requested_Then_404_is_returned_not_the_app_shell() =>
         Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/nope")).StatusCode);
 
     private Task<HttpResponseMessage> Upload(byte[] bytes, string type)

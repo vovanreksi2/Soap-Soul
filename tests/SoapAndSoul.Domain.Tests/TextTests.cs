@@ -12,7 +12,7 @@ public class TextTests
     [InlineData("кава", "Кавовий брусок-скраб", true)]
     [InlineData("жасмин", "Лавандове мило", false)]
     [InlineData("", "anything", true)]
-    public void Fuzzy_search(string query, string text, bool expected) =>
+    public void When_searching_fuzzily_Then_the_query_matches_as_expected(string query, string text, bool expected) =>
         Assert.Equal(expected, FuzzyMatcher.Matches(query, text));
 
     [Theory]
@@ -20,7 +20,7 @@ public class TextTests
     [InlineData(4.5, "4,5")]
     [InlineData(156.4, "156")]
     [InlineData(1234, "1 234")]
-    public void Numbers_use_ukrainian_format(double value, string expected) =>
+    public void When_numbers_are_formatted_Then_the_ukrainian_format_is_used(double value, string expected) =>
         Assert.Equal(expected, Formatting.Number((decimal)value));
 
     [Theory]
@@ -28,11 +28,11 @@ public class TextTests
     [InlineData(12600, CosmeticLine.Soap, "12,6 кг")]
     [InlineData(156.4, CosmeticLine.Soap, "156,4 г")]
     [InlineData(1500, CosmeticLine.Perfume, "1,5 л")]
-    public void Batch_weight_switches_to_kilograms_and_keeps_a_decimal(double value, CosmeticLine line, string expected) =>
+    public void When_a_batch_weight_is_large_Then_it_switches_to_kilograms_and_keeps_a_decimal(double value, CosmeticLine line, string expected) =>
         Assert.Equal(expected, Formatting.Weight((decimal)value, line));
 
     [Fact]
-    public void Ukrainian_letters_sort_in_alphabet_order()
+    public void When_ukrainian_words_are_sorted_Then_they_follow_the_alphabet()
     {
         string[] names = ["Їжак", "Яблуко", "Ірис", "Ґудзик", "Гарбуз", "Євкаліпт", "Жасмин"];
         var sorted = names.OrderBy(n => n, UkrainianComparer.Instance).ToArray();
@@ -48,11 +48,11 @@ public class TextTests
     [InlineData("2026-03-09T22:30:00+00:00", "сьогодні")]   // 00:30 local
     [InlineData("2026-03-05T12:00:00+02:00", "5 дн. тому")]
     [InlineData("2026-03-11T08:00:00+02:00", "сьогодні")]   // a clock slightly ahead is not "in the future"
-    public void Days_ago_counts_local_calendar_days(string at, string expected) =>
+    public void When_days_ago_are_counted_Then_local_calendar_days_are_used(string at, string expected) =>
         Assert.Equal(expected, Formatting.DaysAgo(DateTimeOffset.Parse(at), DateTimeOffset.Parse("2026-03-10T00:10:00+02:00"), Kyiv));
 
     [Fact]
-    public void Days_ago_uses_the_offset_of_the_day_it_happened()
+    public void When_days_ago_are_counted_Then_the_offset_of_that_day_is_used()
     {
         // Clocks go back at 04:00 on 25 October: 00:30 that night was still summer time (+03:00).
         var justAfterMidnight = DateTimeOffset.Parse("2026-10-25T00:30:00+03:00");
@@ -61,7 +61,7 @@ public class TextTests
     }
 
     [Fact]
-    public void Last_batch_is_told_in_the_line_words()
+    public void When_the_last_batch_is_described_Then_the_line_words_are_used()
     {
         var now = DateTimeOffset.Parse("2026-03-10T12:00:00+02:00");
         var soap = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "Мило", "", 100, 0, 1, null, [],

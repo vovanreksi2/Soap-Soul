@@ -59,8 +59,7 @@
             <div class="recipe-layout">
                 <div class="recipe-info">
                     <div class="hero">
-                        <label class="hero-photo" aria-label="Змінити фото">
-                            <InputFile accept="image/png,image/jpeg,image/webp" OnChange="UploadPhotoAsync" />
+                        <PhotoPicker Class="hero-photo" Label="Змінити фото" OnPicked="UploadPhotoAsync">
                             @if (string.IsNullOrEmpty(r.PhotoUrl))
                             {
                                 <i class="ph @Categories.LineIcon(line)"></i>
@@ -71,7 +70,7 @@
                             }
                             <span class="badge"><i class="ph ph-camera"></i></span>
                             @if (_uploading) { <div class="busy"><div class="spinner"></div></div> }
-                        </label>
+                        </PhotoPicker>
                         <div class="hero-main">
                             @if (_editing == Field.Title)
                             {
@@ -442,13 +441,13 @@
         Toasts.Show("Інгредієнт видалено", ToastKind.Deleted);
     }
 
-    private async Task UploadPhotoAsync(InputFileChangeEventArgs e)
+    private async Task UploadPhotoAsync(IBrowserFile file)
     {
         if (_editor is not { } editor) return;
         _uploading = true;
         try
         {
-            var url = await Photos.UploadAsync(e.File);
+            var url = await Photos.UploadAsync(file);
             // Still saved if she left meanwhile (the editor saves after it is disposed), but not into a deleted recipe.
             if (!_deleted) editor.Update(d => d with { PhotoUrl = url });
         }

@@ -183,7 +183,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .hero-photo > i { font-size: 32px; color: var(--color-accent-400); }
 .hero-photo .badge { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 50%;
   display: grid; place-items: center; font-size: 14px; background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
-.hero-photo input[type=file] { display: none; }
 .hero-photo .busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--color-bg) 55%, transparent); }
 .hero-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .title-btn { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; cursor: text; text-align: left; }
@@ -391,7 +390,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .form-photo { width: 96px; height: 96px; flex: none; position: relative; border-radius: var(--radius-md); overflow: hidden; cursor: pointer;
   display: grid; place-items: center; color: var(--color-accent-400); box-shadow: var(--shadow-sm);
   background: radial-gradient(ellipse at 35% 30%, var(--color-accent-900), var(--color-neutral-900) 80%); }
-.form-photo input[type=file] { display: none; }
 .form-photo > .lighten { position: absolute; inset: 0; }
 .form-photo > .lighten .photo { width: 100%; height: 100%; background-size: cover; background-position: center; }
 .form-photo .label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--color-neutral-200); }
@@ -422,6 +420,15 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .menu-btn > i { flex: none; font-size: 20px; color: var(--color-accent-300); }
 .menu-btn.danger > i { color: var(--color-neutral-300); }
 .menu-btn small { display: block; font-size: 12px; color: var(--color-neutral-500); }
+
+/* PhotoPicker: a transparent hit area over the photo; touch screens get the camera / gallery choice */
+.photo-input { display: none; }
+.photo-hit { position: absolute; inset: 0; z-index: 2; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.photo-hit.coarse { display: none; }
+@media (pointer: coarse) {
+  .photo-hit.fine { display: none; }
+  .photo-hit.coarse { display: block; }
+}
 
 /* ── Photo viewer ──────────────────────────────────────────────────── */
 .viewer { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center;

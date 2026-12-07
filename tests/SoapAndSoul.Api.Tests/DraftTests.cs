@@ -37,7 +37,7 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Without_a_provider_voice_drafts_are_off()
+    public async Task When_no_llm_provider_is_set_Then_voice_drafts_are_off()
     {
         var http = factory.CreateClient();
 
@@ -47,7 +47,7 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Draft_keeps_catalog_matches_and_drops_invented_ids()
+    public async Task When_the_model_invents_ids_Then_the_draft_keeps_only_catalog_matches()
     {
         var http = factory.CreateClient();
         var lavender = await SaveOil(http, "Лаванда " + Guid.NewGuid().ToString("N")[..6]);
@@ -82,7 +82,7 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Model_failure_is_reported_as_bad_gateway_with_the_reason()
+    public async Task When_the_model_fails_Then_bad_gateway_is_returned_with_the_reason()
     {
         var http = ClientWith(new FakeLlm(_ => throw new LlmException("Мовна модель не відповіла.")));
 
@@ -93,7 +93,7 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Anthropic_client_sends_structured_output_request_and_reads_text()
+    public async Task When_the_anthropic_client_is_called_Then_it_sends_a_structured_output_request_and_reads_the_text()
     {
         var handler = new RecordingHandler(
             """
@@ -119,7 +119,7 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Anthropic_refusal_becomes_a_readable_error()
+    public async Task When_anthropic_refuses_Then_a_readable_error_is_returned()
     {
         var handler = new RecordingHandler(
             """

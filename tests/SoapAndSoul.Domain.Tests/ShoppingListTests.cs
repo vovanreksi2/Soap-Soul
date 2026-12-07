@@ -15,7 +15,7 @@ public class ShoppingListTests
             [.. items.Select(i => new RecipeItemDto(i.Id, 1))], IsDraft: draft);
 
     [Fact]
-    public void Lists_what_recipes_need_and_splits_off_what_only_drafts_need()
+    public void When_ingredients_are_out_of_stock_Then_recipe_needs_are_listed_apart_from_draft_only_needs()
     {
         var box = Out(CategoryKey.Packaging, "Коробка");
         var mica = Out(CategoryKey.Pigment, "Слюда");
@@ -38,7 +38,7 @@ public class ShoppingListTests
     }
 
     [Fact]
-    public void Sorted_by_line_then_category_order_then_name()
+    public void When_the_list_is_built_Then_it_is_sorted_by_line_then_category_order_then_name()
     {
         var bottle = Out(CategoryKey.Bottle, "Флакон", CosmeticLine.Perfume);
         var pigmentB = Out(CategoryKey.Pigment, "Барвник");
@@ -52,7 +52,7 @@ public class ShoppingListTests
     }
 
     [Fact]
-    public void Empty_when_everything_is_in_stock()
+    public void When_everything_is_in_stock_Then_the_list_is_empty()
     {
         var owned = Ing(CategoryKey.Pigment, MeasureUnit.Drop);
 
@@ -63,7 +63,7 @@ public class ShoppingListTests
     }
 
     [Fact]
-    public void Out_of_stock_items_of_a_recipe_keep_the_recipe_order()
+    public void When_a_recipe_has_out_of_stock_items_Then_they_keep_the_recipe_order()
     {
         var box = Out(CategoryKey.Packaging, "Коробка");
         var mica = Out(CategoryKey.Pigment, "Слюда");
