@@ -35,6 +35,10 @@ public static class TestCatalog
     public static IngredientDto Wax(string name = "Віск", decimal pricePerKg = 390) =>
         new(Guid.CreateVersion7(), CosmeticLine.Candle, CategoryKey.Wax, name, MeasureUnit.Gram, 100, 1000, pricePerKg, null, 1, null);
 
+    /// <summary>A candle ingredient of any category except the container (which needs a capacity).</summary>
+    public static IngredientDto CandleItem(CategoryKey category, string name, MeasureUnit unit, decimal typical = 1) =>
+        new(Guid.CreateVersion7(), CosmeticLine.Candle, category, name, unit, typical, 100, 100, null, 1, null);
+
     public static RecipeDto Recipe(CosmeticLine line, string name, params RecipeItemDto[] items) =>
         new(Guid.CreateVersion7(), line, name, "", 100, 30, 1, null, items);
 
