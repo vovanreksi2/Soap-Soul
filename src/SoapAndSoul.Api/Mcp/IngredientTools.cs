@@ -12,12 +12,12 @@ namespace SoapAndSoul.Api.Mcp;
 public sealed class IngredientTools(IngredientService ingredients)
 {
     [McpServerTool(Name = "list_categories", ReadOnly = true, Idempotent = true)]
-    [Description("Lists the fixed ingredient categories of a product line, in display order, with their rules: " +
+    [LinesDescription("Lists the fixed ingredient categories of a product line, in display order, with their rules: " +
                  "allowed units (the first is the default), whether the category is required in a recipe, " +
-                 "single (at most one per recipe), hasCapacity (mold/bottle whose capacity sets the recipe weight) " +
+                 "single (at most one per recipe), hasCapacity ({vessels} whose capacity sets the recipe weight) " +
                  "and amortized (price spread over usesPerItem recipes).")]
     public static IReadOnlyList<CategoryView> ListCategories(
-        [Description("Product line: Soap or Perfume.")] CosmeticLine line) =>
+        [LinesDescription("Product line: {lines}.")] CosmeticLine line) =>
         Categories.For(line).Select(c => c.ToView()).ToList();
 
     [McpServerTool(Name = "list_ingredients", ReadOnly = true, Idempotent = true)]
@@ -25,7 +25,7 @@ public sealed class IngredientTools(IngredientService ingredients)
                  "The list includes the supplier catalog (reference entries with inStock false); " +
                  "optionally filtered by stock, category and a typo-tolerant name search.")]
     public async Task<IReadOnlyList<IngredientView>> ListIngredients(
-        [Description("Product line: Soap or Perfume.")] CosmeticLine line,
+        [LinesDescription("Product line: {lines}.")] CosmeticLine line,
         [Description("Only this category.")] CategoryKey? category = null,
         [Description("Part of the name, in Ukrainian.")] string? search = null,
         [Description("true: only what the user has in stock; false: only reference entries.")] bool? inStock = null,
@@ -44,15 +44,15 @@ public sealed class IngredientTools(IngredientService ingredients)
     [Description("Adds an ingredient to the catalog. Prices are in UAH for purchaseQuantity units; " +
                  "drops are bought in millilitres (1 ml = 20 drops), so for a Drop ingredient give purchaseQuantity in ml.")]
     public async Task<IngredientView> CreateIngredient(
-        [Description("Product line: Soap or Perfume.")] CosmeticLine line,
+        [LinesDescription("Product line: {lines}.")] CosmeticLine line,
         [Description("Category key, see list_categories.")] CategoryKey category,
         [Description("Name in Ukrainian.")] string name,
         [Description("Price paid for purchaseQuantity, UAH.")] decimal purchasePrice,
-        [Description("How much was bought (ml for drops, pieces for molds and bottles).")] decimal purchaseQuantity,
+        [LinesDescription("How much was bought (ml for drops, pieces for {vessels}).")] decimal purchaseQuantity,
         [Description("Unit used in recipes; defaults to the category's first unit.")] MeasureUnit? unit = null,
-        [Description("Default amount added to a recipe, in unit. Required except for molds and bottles.")] decimal? typicalAmount = null,
-        [Description("Mold weight (g) or bottle volume (ml). Required for categories with capacity.")] decimal? capacity = null,
-        [Description("How many recipes one purchased item serves (molds are reused; default 100 for molds, 1 otherwise).")] int? usesPerItem = null,
+        [LinesDescription("Default amount added to a recipe, in unit. Required except for {vessels}.")] decimal? typicalAmount = null,
+        [LinesDescription("Capacity of the vessel: {capacities}. Required for categories with capacity.")] decimal? capacity = null,
+        [LinesDescription("How many recipes one purchased item serves ({reused} are reused: default 100; 1 otherwise).")] int? usesPerItem = null,
         [Description("Whether the user has it in stock (default true).")] bool inStock = true,
         CancellationToken ct = default)
     {
@@ -77,7 +77,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         [Description("How much was bought.")] decimal? purchaseQuantity = null,
         [Description("Unit used in recipes.")] MeasureUnit? unit = null,
         [Description("Default amount added to a recipe.")] decimal? typicalAmount = null,
-        [Description("Mold weight (g) or bottle volume (ml).")] decimal? capacity = null,
+        [LinesDescription("Capacity of the vessel: {capacities}.")] decimal? capacity = null,
         [Description("How many recipes one purchased item serves.")] int? usesPerItem = null,
         [Description("Whether the user has it in stock.")] bool? inStock = null,
         CancellationToken ct = default)

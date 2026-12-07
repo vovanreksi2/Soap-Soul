@@ -29,6 +29,12 @@ public static class TestCatalog
     public static IngredientDto Bottle(string name = "Флакон", decimal volume = 30) =>
         new(Guid.CreateVersion7(), CosmeticLine.Perfume, CategoryKey.Bottle, name, MeasureUnit.Piece, 1, 1, 45, volume, 1, null);
 
+    public static IngredientDto Container(string name = "Склянка", decimal grams = 170) =>
+        new(Guid.CreateVersion7(), CosmeticLine.Candle, CategoryKey.Container, name, MeasureUnit.Piece, 1, 1, 38, grams, 1, null);
+
+    public static IngredientDto Wax(string name = "Віск", decimal pricePerKg = 390) =>
+        new(Guid.CreateVersion7(), CosmeticLine.Candle, CategoryKey.Wax, name, MeasureUnit.Gram, 100, 1000, pricePerKg, null, 1, null);
+
     public static RecipeDto Recipe(CosmeticLine line, string name, params RecipeItemDto[] items) =>
         new(Guid.CreateVersion7(), line, name, "", 100, 30, 1, null, items);
 

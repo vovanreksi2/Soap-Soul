@@ -1,0 +1,41 @@
+using System.ComponentModel;
+using SoapAndSoul.Domain.Catalog;
+
+namespace SoapAndSoul.Api.Mcp;
+
+/// <summary>
+/// A tool or parameter description whose line-dependent words come from <see cref="Categories.Lines"/>, so a new
+/// line shows up in the tool descriptions without editing them. Tokens: <c>{lines}</c> (Soap, Perfume or Candle),
+/// <c>{vessels}</c> (Mold, Bottle, Container), <c>{capacities}</c> (Mold (g), Bottle (ml), ...), <c>{weights}</c>
+/// (g for Soap, ml for Perfume, ...) and <c>{reused}</c> (the categories whose price is spread over many recipes).
+/// </summary>
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Parameter)]
+public sealed class LinesDescriptionAttribute(string template) : DescriptionAttribute
+{
+    public override string Description => Expand(template);
+
+    internal static string Expand(string template) => template
+        .Replace("{lines}", Join(Categories.Lines.Select(l => l.Line.ToString())), StringComparison.Ordinal)
+        .Replace("{vessels}", Join(Vessels().Select(v => v.Category.Key.ToString()), "/"), StringComparison.Ordinal)
+        .Replace("{capacities}", Join(Vessels().Select(v => $"{v.Category.Key} ({Unit(v.Line.CapacityUnit)})")), StringComparison.Ordinal)
+        .Replace("{weights}", Join(Categories.Lines.Select(l => $"{Unit(l.CapacityUnit)} for {l.Line}")), StringComparison.Ordinal)
+        .Replace("{reused}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => c.Amortized).Select(c => c.Key.ToString())), StringComparison.Ordinal);
+
+    private static IEnumerable<(LineDefinition Line, CategoryDefinition Category)> Vessels() =>
+        Categories.Lines.SelectMany(l => l.Categories.Where(c => c.HasCapacity).Select(c => (l, c)));
+
+    private static string Unit(MeasureUnit unit) => unit switch
+    {
+        MeasureUnit.Gram => "g",
+        MeasureUnit.Milliliter => "ml",
+        _ => unit.ToString().ToLowerInvariant(),
+    };
+
+    /// <summary>"A, B or C" (or "A/B/C" with a separator).</summary>
+    private static string Join(IEnumerable<string> items, string? separator = null)
+    {
+        var list = items.ToList();
+        if (separator is not null) return string.Join(separator, list);
+        return list.Count < 2 ? string.Join("", list) : $"{string.Join(", ", list[..^1])} or {list[^1]}";
+    }
+}
