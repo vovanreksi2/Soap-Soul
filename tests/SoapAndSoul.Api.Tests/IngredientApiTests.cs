@@ -110,6 +110,41 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_a_colour_is_saved_Then_it_comes_back_upper_case_and_can_be_cleared()
+    {
+        var saved = await _http.SaveAsync(Pigment(Unique("Бузок")) with { Color = "#b49be6" });
+        Assert.Equal("#B49BE6", saved.Color);
+        Assert.Equal("#B49BE6", (await ListAsync(CosmeticLine.Soap)).Single(i => i.Id == saved.Id).Color);
+
+        var cleared = await _http.SaveAsync(saved with { Color = null });
+
+        Assert.Null(cleared.Color);
+    }
+
+    [Fact]
+    public async Task When_the_colour_is_malformed_Then_the_ingredient_is_rejected_with_the_colour_field()
+    {
+        var bad = Pigment(Unique("Погана")) with { Color = "red;background:url(x)" };
+
+        var res = await _http.PutAsJsonAsync($"/api/ingredients/{bad.Id}", bad);
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        var problem = (await res.Content.ReadFromJsonAsync<ValidationProblemDetails>())!;
+        Assert.Equal(["Color"], problem.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task When_a_mold_has_a_colour_Then_the_ingredient_is_rejected()
+    {
+        var mold = Mold(Unique("Кольорова форма")) with { Color = "#AABBCC" };
+
+        var res = await _http.PutAsJsonAsync($"/api/ingredients/{mold.Id}", mold);
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("Color", (await res.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors.Keys);
+    }
+
+    [Fact]
     public async Task When_the_category_belongs_to_another_line_Then_the_ingredient_is_rejected()
     {
         var bottleInSoap = Bottle() with { Line = CosmeticLine.Soap };

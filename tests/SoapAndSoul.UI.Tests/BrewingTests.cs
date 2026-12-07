@@ -37,6 +37,32 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_ingredients_have_colours_Then_the_picture_uses_them_once_they_are_ticked()
+    {
+        var soapBase = await Api.SaveAsync(SoapBase(Unique("Кремова основа")) with { Color = "#F3EAD9" });
+        var violet = await Api.SaveAsync(Pigment(Unique("Фіолет")) with { Color = "#8E6AD8" });
+        var plain = await Api.SaveAsync(Pigment(Unique("Без кольору")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Кольорове"), new RecipeItemDto(soapBase.Id, 100), new RecipeItemDto(violet.Id, 3), new RecipeItemDto(plain.Id, 3)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+
+        // Nothing ticked: nothing is drawn, so no colour is set.
+        await Expect(Art).Not.ToHaveAttributeAsync("style", new Regex("--art-"));
+
+        await Check(soapBase.Name).ClickAsync();
+        await Expect(Art).ToHaveAttributeAsync("style", "--art-fill:#F3EAD9;");
+        await Expect(Art.Locator(".f-fill")).ToHaveCSSAsync("fill", "rgb(243, 234, 217)");
+
+        await Check(violet.Name).ClickAsync();
+        await Expect(Art).ToHaveAttributeAsync("style", "--art-fill:#F3EAD9;--art-tint-1:#8E6AD8;");
+        await Expect(Art.Locator(".sw1")).ToHaveCSSAsync("fill", "rgb(142, 106, 216)");
+
+        // An ingredient without a colour leaves the default token in place for its mark.
+        await Check(plain.Name).ClickAsync();
+        await Expect(Art).ToHaveAttributeAsync("style", "--art-fill:#F3EAD9;--art-tint-1:#8E6AD8;");
+        await Expect(Art).ToHaveAttributeAsync("data-on", new Regex("tint2"));
+    }
+
+    [Fact]
     public async Task When_brewing_from_the_card_Then_the_batch_is_recorded_and_undo_brings_back_the_draft_and_the_session()
     {
         var (pigment, recipe) = await RecipeWithPigmentAsync("Варимо");

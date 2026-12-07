@@ -165,6 +165,62 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_a_colour_is_given_through_mcp_Then_it_is_saved_kept_on_update_and_cleared_with_none()
+    {
+        await using var mcp = await ConnectAsync();
+        var created = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Soap", ["category"] = "Pigment", ["name"] = "Барвник MCP колір", ["purchasePrice"] = 90, ["purchaseQuantity"] = 10, ["typicalAmount"] = 3,
+            ["color"] = "#8e6ad8",
+        });
+        var id = created.GetProperty("id").GetString();
+        Assert.Equal("#8E6AD8", created.GetProperty("color").GetString());
+
+        var renamed = await Call(mcp, "update_ingredient", new() { ["id"] = id, ["name"] = "Барвник MCP колір 2" });
+        Assert.Equal("#8E6AD8", renamed.GetProperty("color").GetString());
+
+        var changed = await Call(mcp, "update_ingredient", new() { ["id"] = id, ["color"] = "#E39BC4" });
+        Assert.Equal("#E39BC4", changed.GetProperty("color").GetString());
+
+        var cleared = await Call(mcp, "update_ingredient", new() { ["id"] = id, ["color"] = "none" });
+        Assert.Equal(JsonValueKind.Null, cleared.GetProperty("color").ValueKind);
+    }
+
+    [Fact]
+    public async Task When_an_invalid_colour_is_given_through_mcp_Then_the_error_is_readable()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var malformed = await mcp.CallToolAsync("create_ingredient", new Dictionary<string, object?>
+        {
+            ["line"] = "Soap", ["category"] = "Pigment", ["name"] = "Погана", ["purchasePrice"] = 90, ["purchaseQuantity"] = 10, ["typicalAmount"] = 3, ["color"] = "violet",
+        });
+        var mold = await mcp.CallToolAsync("create_ingredient", new Dictionary<string, object?>
+        {
+            ["line"] = "Soap", ["category"] = "Mold", ["name"] = "Форма з кольором", ["purchasePrice"] = 90, ["purchaseQuantity"] = 1, ["capacity"] = 100, ["color"] = "#AABBCC",
+        });
+
+        Assert.True(malformed.IsError);
+        Assert.Contains("#RRGGBB", string.Concat(malformed.Content.OfType<TextContentBlock>().Select(t => t.Text)));
+        Assert.True(mold.IsError);
+        Assert.Contains("не має кольору", string.Concat(mold.Content.OfType<TextContentBlock>().Select(t => t.Text)));
+    }
+
+    [Fact]
+    public async Task When_tools_are_described_Then_the_colour_palette_and_categories_are_listed()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var tools = await mcp.ListToolsAsync();
+        var create = tools.Single(t => t.Name == "create_ingredient").JsonSchema.GetProperty("properties").GetProperty("color").GetProperty("description").GetString();
+        var update = tools.Single(t => t.Name == "update_ingredient").JsonSchema.GetProperty("properties").GetProperty("color").GetProperty("description").GetString();
+
+        Assert.Contains("Wax", create);
+        Assert.Contains("Білий #F7F4F0", create);
+        Assert.Contains("\"none\"", update);
+    }
+
+    [Fact]
     public async Task When_an_edit_is_invalid_Then_the_tool_error_is_readable_by_the_assistant()
     {
         await using var mcp = await ConnectAsync();
