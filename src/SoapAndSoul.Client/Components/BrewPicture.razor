@@ -103,6 +103,81 @@
                 </g>
             </svg>
             break;
+        case ArtShape.Jar:
+            <svg viewBox="0 0 240 270" aria-hidden="true" focusable="false">
+                <defs>
+                    <filter id="art-soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6" /></filter>
+                    <linearGradient id="art-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="st-hl" stop-opacity=".18" /><stop offset=".5" class="st-hl" stop-opacity=".04" /><stop offset="1" class="st-hl" stop-opacity=".12" /></linearGradient>
+                    <linearGradient id="art-jshade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="st-hl" stop-opacity=".22" /><stop offset=".55" class="st-hl" stop-opacity="0" /><stop offset="1" class="st-shade" stop-opacity=".16" /></linearGradient>
+                    <radialGradient id="art-glow"><stop offset="0" class="st-glow" stop-opacity=".6" /><stop offset="1" class="st-glow" stop-opacity="0" /></radialGradient>
+                    <linearGradient id="art-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" class="st-flame1" /><stop offset=".55" class="st-flame2" /><stop offset="1" class="st-flame3" /></linearGradient>
+                    <linearGradient id="art-kraft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="st-kraft1" /><stop offset="1" class="st-kraft2" /></linearGradient>
+                    <clipPath id="art-jin"><path d="M63 102 V238 Q63 253 78 253 H162 Q177 253 177 238 V102 Z" /></clipPath>
+                </defs>
+                <ellipse class="art-ground" cx="120" cy="259" rx="70" ry="6" filter="url(#art-soft)" />
+                <g class="art-ghost">
+                    <path d="M60 98 V238 Q60 256 78 256 H162 Q180 256 180 238 V98" />
+                    <ellipse cx="120" cy="98" rx="60" ry="8" />
+                </g>
+                <g class="art-vessel">
+                    <path d="M60 98 V238 Q60 256 78 256 H162 Q180 256 180 238 V98 Z" fill="url(#art-glass)" />
+                    <ellipse class="f-hl" cx="120" cy="98" rx="60" ry="8" fill-opacity=".05" />
+                </g>
+                <g class="art-wick">
+                    <rect class="f-tab" x="111" y="246" width="18" height="5" rx="2" />
+                    <path class="s-wick" d="M120 247 V116" stroke-width="3" stroke-linecap="round" />
+                    <path class="s-char" d="M120 117 q2.5 -4 -0.5 -9" stroke-width="3" stroke-linecap="round" fill="none" />
+                </g>
+                <g clip-path="url(#art-jin)">
+                    <g class="art-fill">
+                        <rect class="f-fill" x="60" y="128" width="120" height="128" />
+                        <rect class="art-wax-tint" x="60" y="128" width="120" height="128" />
+                        <rect x="60" y="128" width="120" height="128" fill="url(#art-jshade)" />
+                        <ellipse class="f-hl" cx="120" cy="128" rx="58" ry="7" fill-opacity=".45" />
+                        <ellipse class="art-warm" cx="120" cy="129" rx="42" ry="5" />
+                    </g>
+                </g>
+                <g class="art-drop d1">
+                    <ellipse cx="120" cy="248" rx="24" ry="3.5" />
+                    <path d="M120 214 C126 223 128 229 124 233 C122 235 118 235 116 233 C112 229 114 223 120 214 Z" />
+                </g>
+                <g class="art-decor">
+                    <ellipse class="f-petal1" cx="86" cy="127" rx="6" ry="2.6" transform="rotate(-20 86 127)" />
+                    <ellipse class="f-petal2" cx="96" cy="131" rx="5" ry="2.2" transform="rotate(25 96 131)" />
+                    <circle class="f-bud" cx="104" cy="126" r="2.3" />
+                    <ellipse class="f-leaf" cx="139" cy="129" rx="6" ry="2.4" transform="rotate(15 139 129)" />
+                    <ellipse class="f-petal1" cx="150" cy="126" rx="5" ry="2.2" transform="rotate(-30 150 126)" />
+                    <circle class="f-bud" cx="158" cy="131" r="2.1" />
+                    <circle class="f-glint" cx="92" cy="134" r="1.6" />
+                    <circle class="f-glint" cx="146" cy="134" r="1.6" />
+                </g>
+                <g class="art-vessel art-outline">
+                    <path d="M60 98 V238 Q60 256 78 256 H162 Q180 256 180 238 V98" />
+                    <ellipse cx="120" cy="98" rx="60" ry="8" />
+                    <path class="s-hl" d="M72 116 V232" stroke-opacity=".3" stroke-width="6" stroke-linecap="round" />
+                    <path class="s-hl" d="M168 128 V168" stroke-opacity=".15" stroke-width="3" stroke-linecap="round" />
+                </g>
+                <g class="art-wrap">
+                    <rect x="82" y="168" width="76" height="52" rx="8" fill="url(#art-kraft)" />
+                    <rect class="s-ink" x="86" y="172" width="68" height="44" rx="6" fill="none" stroke-opacity=".35" stroke-dasharray="2 3" />
+                    <path class="f-ink" d="M120 179 c-4 4 -4 9 0 12 c4 -3 4 -8 0 -12 Z" fill-opacity=".75" />
+                    <rect class="f-ink" x="100" y="198" width="40" height="3.5" rx="1.75" />
+                    <rect class="f-ink" x="106" y="206" width="28" height="2.5" rx="1.25" fill-opacity=".6" />
+                </g>
+                <g class="art-scent">
+                    <path class="art-wisp" d="M86 82 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20" />
+                    <path class="art-wisp w2" d="M154 82 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20" />
+                    <path class="art-wisp w3" d="M120 60 c-8 -12 8 -20 0 -34 c-4 -8 2 -14 0 -18" />
+                </g>
+                <g class="art-light">
+                    <circle cx="120" cy="96" r="54" fill="url(#art-glow)" />
+                    <g class="art-flame">
+                        <path d="M120 70 C129 84 132 95 127 104 C124 110 116 110 113 104 C108 95 111 84 120 70 Z" fill="url(#art-flame)" />
+                        <ellipse class="f-core" cx="120" cy="101" rx="3.2" ry="5.5" />
+                    </g>
+                </g>
+            </svg>
+            break;
     }
     <div class="cap" aria-live="polite"><b>@Art.Title</b><span>@Art.Note</span></div>
 </div>

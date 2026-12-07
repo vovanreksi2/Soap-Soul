@@ -1,6 +1,6 @@
 # Soap & Soul
 
-A PWA for soap and perfume recipes with cost calculation. It runs in the browser and can be installed as an app
+A PWA for soap, perfume and candle recipes with cost calculation. It runs in the browser and can be installed as an app
 on Android (as well as iPhone and Windows).
 
 ## Getting started
