@@ -1,5 +1,6 @@
+@using System.Text
 @* The brewing picture: one SVG per silhouette. Which layers are on is data-on; CSS (app.css, «Brewing picture») shows them. *@
-<div class="brew-art" data-shape="@Shape" data-on="@On" data-finished="@(Art.Finished ? "true" : "false")">
+<div class="brew-art" data-shape="@Shape" data-on="@On" data-finished="@(Art.Finished ? "true" : "false")" style="@Style">
     @switch (Art.Shape)
     {
         case ArtShape.Mold:
@@ -184,6 +185,32 @@
 
 @code {
     [Parameter, EditorRequired] public BrewArt Art { get; set; } = null!;
+
+    /// <summary>
+    /// The ingredients' own colours as custom properties. Only colours that pass <see cref="Palette.IsValid"/> get
+    /// in (the domain checked them already; this is the last gate before a <c>style</c> attribute). Soap's two swirls
+    /// take the first two tints; several fills or inclusions are drawn in the first colour that is set.
+    /// </summary>
+    private string? Style
+    {
+        get
+        {
+            var style = new StringBuilder();
+            void Set(string name, string? color)
+            {
+                if (Palette.IsValid(color)) style.Append(name).Append(':').Append(color).Append(';');
+            }
+            var tints = Art.Layer(ArtRole.Tint).Colors;
+            Set("--art-fill", FirstColor(ArtRole.Fill));
+            Set("--art-tint-1", tints.Count > 0 ? tints[0] : null);
+            Set("--art-tint-2", tints.Count > 1 ? tints[1] : null);
+            Set("--art-speck", FirstColor(ArtRole.Inclusion));
+            Set("--art-decor", FirstColor(ArtRole.Decor));
+            return style.Length == 0 ? null : style.ToString();
+        }
+    }
+
+    private string? FirstColor(ArtRole role) => Art.Layer(role).Colors.FirstOrDefault(c => Palette.IsValid(c));
 
     private string Shape => Art.Shape.ToString().ToLowerInvariant();
 
