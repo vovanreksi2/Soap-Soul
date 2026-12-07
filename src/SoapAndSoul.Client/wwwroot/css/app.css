@@ -326,6 +326,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .brew-done i, .brew-undo i, .brew-close i { font-size: 20px; }
 .brew-done .spinner, .brew-undo .spinner { width: 18px; height: 18px; }
 .brew-undo { margin-left: auto; }
+/* Just after the footer swaps, its buttons are disabled for a moment so a double tap cannot hit the new one; keep them calm. */
+.brew-foot.arming .btn:disabled { opacity: 1; }
 .brew-check:disabled { cursor: default; }
 @media (max-width: 379.98px) {
   /* The amount goes under the name, which gets the whole width. */
@@ -821,7 +823,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
 /* ── Brewing picture ───────────────────────────────────────────────────
    The product draws itself as ingredients are ticked (docs/design/v4-brewing-art.md). The markup is one SVG per
-   silhouette (Components/BrewArt.razor); data-on lists the layers that are on, data-finished the finished state.
+   silhouette (Components/BrewPicture.razor); data-on lists the layers that are on, data-finished the finished state.
    Colours come from Nocturne tokens; the few with no match are named OKLCH tokens, like --color-warn. */
 .brew-art {
   --art-glass: var(--color-text);          /* glass, highlights */

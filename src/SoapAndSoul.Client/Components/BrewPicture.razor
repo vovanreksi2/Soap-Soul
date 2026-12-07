@@ -108,7 +108,7 @@
 </div>
 
 @code {
-    [Parameter, EditorRequired] public Domain.Brewing.BrewArt Art { get; set; } = null!;
+    [Parameter, EditorRequired] public BrewArt Art { get; set; } = null!;
 
     private string Shape => Art.Shape.ToString().ToLowerInvariant();
 

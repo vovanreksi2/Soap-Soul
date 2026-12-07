@@ -29,7 +29,7 @@ never looks at the line, only at roles and at the line's **shape**.
 | Wrap | packaging | Packaging | |
 | None | nothing is drawn | Tools | |
 
-`Wick` and `Decor` exist for candles (stage 2).
+`Wick` and `Decor` roles come with candles in stage 2; they are not in `ArtRole` yet.
 
 ## Shapes
 
@@ -56,7 +56,7 @@ and the note «Партію записано: N шт». The footer offers:
   Back shows the same toast once. A batch recorded after the user already left shows the toast at once.
 - «Повернути»: takes the batch back and returns to the ticked session.
 
-While finished, the ticks and the stepper are disabled (changing the count would put a wrong number in the toast);
+While recording and while finished, the ticks and the stepper are disabled; right after the footer swaps its buttons are disabled for a moment, so a double tap cannot hit the new one; «Готово» does nothing while «Повернути» is in flight (if the undo succeeds there is no toast, if it fails the batch is still recorded and the toast shows) (changing the count would put a wrong number in the toast);
 «Закінчилось» stays usable.
 
 ## Layout

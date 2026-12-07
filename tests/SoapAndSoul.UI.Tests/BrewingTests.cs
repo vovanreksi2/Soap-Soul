@@ -345,6 +345,8 @@ public class BrewingTests(AppFixture app) : UiTest(app)
 
         await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
         await Expect(Toast("Партію записано: 1 шт")).ToHaveCountAsync(1);
+        await Page.WaitForTimeoutAsync(500); // a late duplicate would show up now
+        await Expect(Toast("Партію записано: 1 шт")).ToHaveCountAsync(1);
 
         // Back from the finished screen: opened from the list, then the browser's Back.
         await Row(other.Recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
@@ -356,6 +358,8 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Page.GoBackAsync();
 
         await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await Expect(Toast("Партію записано: 2 шт")).ToHaveCountAsync(1);
+        await Page.WaitForTimeoutAsync(500);
         await Expect(Toast("Партію записано: 2 шт")).ToHaveCountAsync(1);
         Assert.NotNull((await GetAsync(other.Recipe.Id))!.LastBatch);
     }
@@ -377,6 +381,105 @@ public class BrewingTests(AppFixture app) : UiTest(app)
 
         await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
         await Expect(Caption).ToContainTextAsync("Парфуми готові");
+    }
+
+    /// <summary>Delays the DELETE of a batch (the undo) so the test can act while it is in flight.</summary>
+    private Task DelayUndoAsync(int ms) => Page.RouteAsync("**/api/recipes/*/batches/*", async route =>
+    {
+        if (route.Request.Method == "DELETE") await Task.Delay(ms);
+        await route.ContinueAsync();
+    });
+
+    [Fact]
+    public async Task When_done_is_pressed_while_the_undo_is_in_flight_Then_nothing_closes_and_no_toast_is_shown()
+    {
+        var (_, _, pigment, _, recipe) = await FullSoapAsync("Undo в польоті");
+        await OpenAsync("/soap");
+        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
+        await Check(pigment.Name).ClickAsync();
+        await Finish.ClickAsync();
+        await Expect(Close).ToBeEnabledAsync();
+        await DelayUndoAsync(1500);
+
+        await Undo.ClickAsync();
+        await Expect(Close).ToBeDisabledAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Вийти" }).ClickAsync(); // does nothing meanwhile
+
+        await Expect(Finish).ToBeEnabledAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/brew$"));
+        await Expect(Toast("Партію записано")).ToHaveCountAsync(0);
+        Assert.Null((await GetAsync(recipe.Id))!.LastBatch);
+    }
+
+    [Fact]
+    public async Task When_back_is_pressed_while_the_undo_is_in_flight_Then_a_successful_undo_shows_no_toast()
+    {
+        var (_, _, pigment, _, recipe) = await FullSoapAsync("Назад в польоті");
+        await OpenAsync("/soap");
+        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
+        await Check(pigment.Name).ClickAsync();
+        await Finish.ClickAsync();
+        await Expect(Close).ToBeEnabledAsync();
+        await DelayUndoAsync(1000);
+
+        await Undo.ClickAsync();
+        await Page.GoBackAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await WaitAsync(async () => (await GetAsync(recipe.Id))!.LastBatch is null, "The batch was not taken back.");
+        await Page.WaitForTimeoutAsync(500);
+        await Expect(Toast("Партію записано")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_the_batch_is_being_recorded_Then_the_count_and_ticks_are_locked_and_the_toast_matches_the_server()
+    {
+        var (_, _, pigment, _, recipe) = await FullSoapAsync("Фіксація");
+        await OpenAsync("/soap");
+        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
+        await Check(pigment.Name).ClickAsync();
+        await Page.RouteAsync("**/api/recipes/*/batches/*", async route =>
+        {
+            await Task.Delay(1000);
+            await route.ContinueAsync();
+        });
+
+        await Finish.ClickAsync();
+
+        await Expect(Count).ToBeDisabledAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Більше" })).ToBeDisabledAsync();
+        await Expect(Check(pigment.Name)).ToBeDisabledAsync();
+        await Expect(Close).ToBeEnabledAsync();
+        await Close.ClickAsync();
+        await Expect(Toast("Партію записано: 1 шт")).ToBeVisibleAsync();
+        Assert.Equal(1, (await GetAsync(recipe.Id))!.LastBatch?.Pieces);
+    }
+
+    [Fact]
+    public async Task When_the_footer_swaps_Then_the_new_buttons_are_disabled_for_a_moment_and_then_enabled()
+    {
+        var (_, _, pigment, _, recipe) = await FullSoapAsync("Подвійний тап");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(pigment.Name).ClickAsync();
+        // Watch the DOM: the disabled window is short, polling could miss it.
+        await Page.EvaluateAsync(@"() => {
+            window.__seen = { close: false, undo: false, done: false };
+            new MutationObserver(() => {
+                const close = document.querySelector('.brew-close'), undo = document.querySelector('.brew-undo'), done = document.querySelector('.brew-done');
+                if (close && close.disabled) window.__seen.close = true;
+                if (undo && undo.disabled) window.__seen.undo = true;
+                if (done && done.disabled && !done.getAttribute('aria-busy')?.includes('true')) window.__seen.done = true;
+            }).observe(document.body, { subtree: true, childList: true, attributes: true });
+        }");
+
+        await Finish.ClickAsync();
+        await Expect(Close).ToBeEnabledAsync();
+        await Expect(Undo).ToBeEnabledAsync();
+        Assert.True(await Page.EvaluateAsync<bool>("window.__seen.close && window.__seen.undo"), "The footer's buttons were never disabled.");
+
+        await Undo.ClickAsync();
+        await Expect(Finish).ToBeEnabledAsync();
+        Assert.True(await Page.EvaluateAsync<bool>("window.__seen.done"), "«Партію зварено» was never disabled after the swap.");
     }
 
     private async Task WaitForStockAsync(Guid id, bool inStock) =>
