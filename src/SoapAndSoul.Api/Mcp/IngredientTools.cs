@@ -15,7 +15,7 @@ public sealed class IngredientTools(IngredientService ingredients)
     [LinesDescription("Lists the fixed ingredient categories of a product line, in display order, with their rules: " +
                  "allowed units (the first is the default), whether the category is required in a recipe, " +
                  "single (at most one per recipe), hasCapacity ({vessels} whose capacity sets the recipe weight) " +
-                 "and amortized (price spread over usesPerItem recipes).")]
+                 "amortized (price spread over usesPerItem recipes) and hasColor (the ingredient can have a colour on the brewing picture).")]
     public static IReadOnlyList<CategoryView> ListCategories(
         [LinesDescription("Product line: {lines}.")] CosmeticLine line) =>
         Categories.For(line).Select(c => c.ToView()).ToList();
@@ -54,6 +54,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         [LinesDescription("Capacity of the vessel: {capacities}. Required for categories with capacity.")] decimal? capacity = null,
         [LinesDescription("How many recipes one purchased item serves. Categories reused across recipes ({reused}): default 100; 1 otherwise.")] int? usesPerItem = null,
         [Description("Whether the user has it in stock (default true).")] bool inStock = true,
+        [LinesDescription("Colour on the brewing picture as #RRGGBB; only for categories with hasColor ({colored}). Palette: {palette}. Omit for no colour.")] string? color = null,
         CancellationToken ct = default)
     {
         var cat = Categories.Find(line, category)
@@ -64,7 +65,8 @@ public sealed class IngredientTools(IngredientService ingredients)
             cat.HasCapacity ? capacity : null,
             usesPerItem ?? (cat.Amortized ? Categories.DefaultMoldUses : 1),
             PhotoUrl: null,
-            InStock: inStock);
+            InStock: inStock,
+            Color: color);
         return (await ingredients.SaveAsync(dto, ct)).Unwrap("ingredient").ToView();
     }
 
@@ -80,6 +82,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         [LinesDescription("Capacity of the vessel: {capacities}.")] decimal? capacity = null,
         [Description("How many recipes one purchased item serves.")] int? usesPerItem = null,
         [Description("Whether the user has it in stock.")] bool? inStock = null,
+        [LinesDescription("Colour on the brewing picture as #RRGGBB, only for categories with hasColor ({colored}); \"none\" removes it; omitted keeps it. Palette: {palette}.")] string? color = null,
         CancellationToken ct = default)
     {
         var current = await ingredients.GetAsync(id, ct) ?? throw new McpException($"Ingredient {id} not found.");
@@ -93,6 +96,9 @@ public sealed class IngredientTools(IngredientService ingredients)
             Capacity = capacity ?? current.Capacity,
             UsesPerItem = usesPerItem ?? current.UsesPerItem,
             InStock = inStock ?? current.InStock,
+            Color = color is null ? current.Color
+                : color.Trim().Equals("none", StringComparison.OrdinalIgnoreCase) ? null
+                : color.Trim(),
         };
         return (await ingredients.SaveAsync(dto, ct)).Unwrap("ingredient").ToView();
     }

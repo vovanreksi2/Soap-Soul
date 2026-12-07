@@ -11,12 +11,12 @@ namespace SoapAndSoul.Api.Mcp;
 
 public sealed record CategoryView(
     CategoryKey Key, string Label, string Hint, IReadOnlyList<MeasureUnit> Units,
-    bool Required, bool Single, bool HasCapacity, bool Amortized);
+    bool Required, bool Single, bool HasCapacity, bool Amortized, bool HasColor);
 
 /// <param name="UnitPrice">Price of one <see cref="Unit"/> in a recipe, UAH (molds already amortized).</param>
 public sealed record IngredientView(
     Guid Id, CosmeticLine Line, CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
-    decimal PurchaseQuantity, decimal PurchasePrice, decimal? Capacity, int UsesPerItem, decimal UnitPrice, bool InStock);
+    decimal PurchaseQuantity, decimal PurchasePrice, decimal? Capacity, int UsesPerItem, decimal UnitPrice, bool InStock, string? Color);
 
 /// <param name="BatchSize">Pieces the next batch starts with (the last batch's count, otherwise the recipe's).</param>
 /// <param name="IsDraft">Never made yet.</param>
@@ -41,11 +41,11 @@ public sealed record RecipeView(
 internal static class McpViews
 {
     public static CategoryView ToView(this CategoryDefinition c) =>
-        new(c.Key, c.Label, c.Hint, c.Units, c.Required, c.Single, c.HasCapacity, c.Amortized);
+        new(c.Key, c.Label, c.Hint, c.Units, c.Required, c.Single, c.HasCapacity, c.Amortized, Palette.UsesColor(c.Art));
 
     public static IngredientView ToView(this IngredientDto i) =>
         new(i.Id, i.Line, i.Category, i.Name, i.Unit, i.TypicalAmount, i.PurchaseQuantity, i.PurchasePrice,
-            i.Capacity, i.UsesPerItem, Money(CostCalculator.UnitPrice(i)), i.InStock);
+            i.Capacity, i.UsesPerItem, Money(CostCalculator.UnitPrice(i)), i.InStock, i.Color);
 
     public static RecipeSummary ToSummary(this RecipeDto r, Func<Guid, IngredientDto?> lookup) =>
         new(r.Id, r.Name, r.Weight, r.TimeMinutes, r.NextBatchSize(), r.Items.Count, Money(CostCalculator.RecipeCost(r, lookup)), r.UpdatedAt,
