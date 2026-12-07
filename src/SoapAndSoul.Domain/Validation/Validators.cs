@@ -35,6 +35,11 @@ public static class IngredientValidator
         if (i.PurchaseQuantity <= 0) e.Add(nameof(i.PurchaseQuantity), "Кількість покупки має бути більше нуля.");
         if (i.PurchasePrice <= 0) e.Add(nameof(i.PurchasePrice), "Ціна має бути більше нуля.");
         if (i.UsesPerItem < 1) e.Add(nameof(i.UsesPerItem), "Кількість використань — щонайменше 1.");
+        if (i.Color is not null)
+        {
+            if (!Palette.UsesColor(cat.Art)) e.Add(nameof(i.Color), "Ця категорія не має кольору на картинці.");
+            else if (!Palette.IsValid(i.Color)) e.Add(nameof(i.Color), "Колір має бути у вигляді #RRGGBB.");
+        }
         return e;
     }
 }

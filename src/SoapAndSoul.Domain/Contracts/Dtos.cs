@@ -8,6 +8,10 @@ namespace SoapAndSoul.Domain.Contracts;
 /// <param name="UsesPerItem">How many recipes one purchased item serves (molds are reused); 1 otherwise.</param>
 /// <param name="InStock">Whether the user has it; supplier-catalog entries start as reference only.</param>
 /// <param name="Version">Optimistic-concurrency token; null when the ingredient is new.</param>
+/// <param name="Color">
+/// <c>#RRGGBB</c> on the brewing picture, only for categories whose art role uses colour (<see cref="Palette.UsesColor"/>);
+/// <c>null</c> means «Без кольору».
+/// </param>
 public sealed record IngredientDto(
     Guid Id,
     CosmeticLine Line,
@@ -21,7 +25,8 @@ public sealed record IngredientDto(
     int UsesPerItem,
     string? PhotoUrl,
     bool InStock = true,
-    Guid? Version = null);
+    Guid? Version = null,
+    string? Color = null);
 
 public sealed record RecipeItemDto(Guid IngredientId, decimal Amount);
 
