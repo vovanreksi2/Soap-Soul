@@ -151,15 +151,14 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .shop-btn i { font-size: 20px; }
 .shop-btn .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center;
   font-size: 11px; font-weight: 600; background: var(--color-accent); color: var(--color-bg); }
-/* Phone: the header holds the title, «Купити» and both lines, so «Купити» is an icon with the count as a badge. */
+/* Phone: the header holds the title, «Купити» and all lines, so «Купити» is an icon with the count as a badge, and only the
+   selected line keeps its label (the others keep it as aria-label, and stay at least 44×40 px). */
 @media (max-width: 719.98px) {
   .list-head h3 { font-size: 24px; }
   .shop-btn { width: 44px; padding: 0; }
   .shop-btn .shop-label { display: none; }
   .shop-btn .count { position: absolute; top: -4px; right: -4px; }
-}
-/* Phones: three lines do not fit with their labels, so only the selected line keeps its label (the others keep it as aria-label). */
-@media (max-width: 719.98px) {
+  .list-head .seg-btn:not(.on) { min-width: 44px; min-height: 40px; padding: 0 10px; }
   .list-head .seg-btn:not(.on) .seg-label { display: none; }
 }
 /* Narrow phones: the line buttons keep only their icons (the label stays as aria-label). */
@@ -857,9 +856,9 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   --art-wick: oklch(0.9 0.03 85);          /* candle wick, its holder and the burnt tip */
   --art-wick-tab: oklch(0.72 0.03 270);
   --art-wick-char: oklch(0.32 0.02 320);
-  --art-petal-1: oklch(0.6 0.13 295);      /* dried flowers on the wax */
-  --art-petal-2: oklch(0.72 0.12 295);
-  --art-bud: oklch(0.82 0.07 350);
+  --art-petal-1: var(--color-accent-600);    /* dried flowers on the wax */
+  --art-petal-2: var(--color-accent-500);
+  --art-bud: var(--color-rose);
   --art-leaf: oklch(0.7 0.08 130);
   --art-glint: oklch(0.9 0.08 95);
   --art-flame-1: oklch(0.72 0.17 50);      /* the flame, from its base to its tip, its core and its glow */
@@ -922,7 +921,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .brew-art .art-liquid-tint { fill: var(--art-liquid-tint); }
 .brew-art .art-ghost { fill: none; stroke: var(--art-outline); stroke-width: 2; stroke-dasharray: 6 7; stroke-linecap: round; }
 .brew-art .art-outline { fill: none; stroke: var(--art-glass); stroke-opacity: .55; stroke-width: 2.5; }
-.brew-art .art-outline .s-hl { stroke-opacity: .3; }
+.brew-art .art-outline .s-hl:not(.s-faint) { stroke-opacity: .3; }
 .brew-art .art-scent { fill: none; stroke: var(--art-wisp); stroke-width: 3; stroke-linecap: round; }
 .brew-art .art-finish { fill: var(--art-spark); }
 
@@ -948,7 +947,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 /* Jar: the wick, the dye in the wax, the decor on its surface (at the bottom while there is no wax) and the label. */
 .brew-art[data-on~="wick"] .art-wick, .brew-art[data-on~="decor"] .art-decor { opacity: 1; }
 .brew-art[data-on~="tint"] .art-wax-tint { opacity: .9; }
-.brew-art .art-decor { transform: translateY(0); }
 .brew-art[data-shape="jar"]:not([data-on~="fill"]) .art-decor { transform: translateY(118px); }
 .brew-art[data-shape="jar"] .art-wrap { transform: translateY(10px); }
 .brew-art[data-shape="jar"][data-on~="wrap"] .art-wrap { transform: none; }
