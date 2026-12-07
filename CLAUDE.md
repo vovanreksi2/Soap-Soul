@@ -96,3 +96,4 @@ set by hand with `infra/set-secrets.sh`, never by the template or pipeline. Setu
 
 Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) with the agreed changes in `docs/design/v4-ux-review.md`;
 the app is moving from v2/v3 to it in stages (`docs/changes/v4-renewal.md`, plan in `docs/changes/v4-technical-plan.md`).
+The ingredient picker and form get photo cards (approved, not built yet): `docs/design/v4-picker.md`.
