@@ -33,6 +33,34 @@ never looks at the line, only at roles and at the line's **shape**.
 
 The order of `ArtRole` sets the order of the `data-on` tokens; the order of the elements in each SVG decides the stacking.
 
+## Colour
+
+An ingredient can carry a colour, which the picture uses instead of its neutral default. Only categories whose art role is
+drawn with colour have one: **Fill, Tint, Inclusion, Decor** (`Palette.UsesColor`), that is SoapBase, Pigment, Extract,
+PerfumeBase, Wax, Dye and Decor. Scent, Vessel, Wick, Wrap and None never do (a perfume's fragrance tint keeps its default).
+
+- **Format**: `IngredientDto.Color` is `#RRGGBB`, stored upper case, `null` = «Без кольору». `Palette.IsValid` is the one
+  check: length 7, a leading `#`, six ASCII hex digits, nothing else (no regular expression: `\d` matches other scripts'
+  digits and `$` accepts a trailing newline). Any well-formed colour is valid, not only the palette's; the validator rejects a
+  malformed one and a colour on a category without one.
+- **Palette**: 12 soft colours (`Palette.Colors`, Ukrainian names). The ingredient form shows them as round swatches
+  («Колір на картинці», «Без кольору» first); a saved colour outside the palette is one more selected swatch, «Свій колір».
+- **In the picture**: `BrewArt.For` puts a colour in `ArtLayer.Colors` only when it passes `Palette.IsValid`.
+  `BrewPicture` re-checks and sets custom properties on its root `style`: `--art-fill` (first Fill with a colour),
+  `--art-tint-1` / `--art-tint-2` (the first two Tint marks; soap's two swirls), `--art-speck` (first Inclusion),
+  `--art-decor` (first Decor; the petals and buds, the second petal a lighter mix). CSS reads them with the old token as the
+  fallback, so an ingredient without a colour looks as before. Colours appear with the layer, i.e. when ticked.
+- **Never** put a colour in a `style` attribute (or `MarkupString`) without `Palette.IsValid`; the swatches do the same.
+- **Catalog**: `aromasoap.json` has `color` for SoapBase, Pigment and Extract entries, from a keyword map in
+  `tools/aromasoap/scrape.py` (`--colors-only` refreshes only that field, offline). Catalog rows are inserted without the API
+  validator, so `CatalogSeedTests` checks that every catalog colour is valid, in the palette and on a colour category.
+  New catalog entries are inserted with their colour. Existing rows get it once, on the start that applies the
+  `IngredientColor` migration (`CatalogSeed.FillColorsAsync`); after that a null colour is the user's choice and stays.
+- **MCP**: `create_ingredient` and `update_ingredient` take `color`; on update, omitted keeps it and `"none"` clears it.
+- **Old clients**: an installed app that has not reloaded yet does not know `Color`; saving an ingredient from it drops the
+  colour (`Mapping.Apply` copies the whole document). Accepted: the app asks the service worker for updates and offers
+  «Оновити».
+
 ## Shapes
 
 `ArtShape` is declared per line: `Mold` (soap), `Bottle` (perfume) and `Jar` (candles). A shape implies how its
@@ -112,5 +140,5 @@ holds the picture and the count, the checklist is on the right. The SVGs are `ar
 
 1. Engine, soap mold and perfume bottle. No database change.
 2. Candles: the «Свічки» line and the jar (container, wick, wax, dye, fragrance, decor, packaging). No database change.
-3. Ingredient colour: a palette of about 12 colours in the ingredient form; colours reach the picture only through a
-   strict format check.
+3. Ingredient colour: a palette of 12 colours in the ingredient form; colours reach the picture only through a
+   strict format check (see «Colour»). Adds the `Ingredient.Color` column (one migration per provider).

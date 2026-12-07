@@ -131,6 +131,8 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 - **Base** — one per recipe; when selected, it takes the mold capacity (or the default portion if there is no mold).
 - **Essential oils and fragrances** cannot be combined in soap: selecting one removes the other.
 - New ingredients are added with their default portion.
+- **Colour**: base, pigment, extract, wax, dye and decor ingredients can have a colour (`#RRGGBB`, a palette of 12 in the form,
+  or none), which the brewing picture uses. Over MCP: `color` on `create_ingredient` / `update_ingredient` (`"none"` clears it).
 - Required slots: soap — Mold, Base, Color, Extract, Packaging; perfume — Bottle, Base, Fragrance;
   candles — Container, Wick, Wax, Fragrance, Packaging (dye and decor are optional).
 - **Lines** (soap, perfume, candles) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,

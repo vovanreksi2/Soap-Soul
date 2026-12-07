@@ -589,3 +589,38 @@ no wick, no flame; with reduced motion a lit candle has no flicker; the phone he
 The container capacity sets both the candle weight and the wax amount, and the required fragrance (grams) goes on top: 170 g of
 wax plus 14 g of fragrance in a 170 g container, so «Разом» understates what is poured. This matches soap (the mold sets the
 base, drops go on top). The rules were not changed.
+
+## Brewing picture, stage 3 — ingredient colour
+
+### Owner decisions
+
+- Only categories whose art role is drawn with colour have one: Fill, Tint, Inclusion, Decor (SoapBase, Pigment, Extract,
+  PerfumeBase, Wax, Dye, Decor). A perfume's fragrance tint keeps its default.
+- Any well-formed `#RRGGBB` is valid and stored upper case; the form offers a palette of 12 soft colours plus «Без кольору»,
+  and a saved colour of another value shows as «Свій колір».
+- A colour reaches a `style` attribute only after `Palette.IsValid` (a leading `#` and exactly six ASCII hex digits).
+- The supplier catalog gets colours from a keyword map; existing rows get them once, on the start that applies the migration.
+  Seeding never overwrites a user's choice afterwards (null = «Без кольору»).
+- MCP: `color` on `create_ingredient` and `update_ingredient`; `"none"` clears it on update.
+- An installed app that has not reloaded yet drops `Color` when it saves an ingredient. Accepted.
+
+### What was done
+
+- **Domain**: `Palette` (`Colors`, `UsesColor`, `IsValid`, `Normalize`, `NameOf`), `IngredientDto.Color`, the validator's
+  Ukrainian messages, `ArtLayer.Colors` filled by `BrewArt.For` for valid colours only.
+- **Data**: `Ingredient.Color` (`HasMaxLength(7)`), migration `IngredientColor` in both projects, `CatalogSeed.Entry.Color`,
+  `CatalogSeed.FillColorsAsync` (ids compared in memory, only null colours on catalog rows), called from `Program.cs` only when
+  `GetPendingMigrationsAsync()` contained `IngredientColor`; the development seed gives its sample ingredients colours.
+- **API/MCP**: `color` parameters, `IngredientView.Color`, `CategoryView.HasColor`; descriptions list the categories and palette.
+- **Client**: «Колір на картинці» swatches in `IngredientSheet` (buttons with string `aria-pressed`, 44 px hit area), custom
+  properties on the `BrewPicture` root.
+- **Catalog**: `aromasoap.json` has `color` on 155 of 2413 entries; `tools/aromasoap/scrape.py` has the map and `--colors-only`.
+
+### Tests
+
+Domain: `Palette.IsValid` accepts and rejects (including `#AABBCC\n`, full-width and Arabic-Indic digits), the palette is
+valid and unique, `UsesColor` per role, the validator per category, `BrewArt` uses a colour and ignores a malformed one. API:
+upper-case round trip, 400 for a malformed colour and for a colour on a mold, MCP create / keep / `"none"` / invalid, catalog
+colours are valid palette colours on colour categories, reseeding never refills a cleared colour, `FillColorsAsync` fills only
+null catalog rows. `MigrationTests` covers both providers. UI: the palette shows for a pigment and not for a mold, a chosen swatch
+is saved and pressed on reopening, a custom colour is one more selected swatch, the picture root carries the colour once ticked.
