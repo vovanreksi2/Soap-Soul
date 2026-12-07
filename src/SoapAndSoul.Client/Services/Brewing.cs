@@ -17,6 +17,17 @@ public sealed class BrewSession(Guid recipeId, Guid batchId, int pieces, DateTim
 
     /// <summary>Ingredients ticked off as added.</summary>
     public HashSet<Guid> Added { get; } = [];
+
+    /// <summary>The ingredient ticked last, for the picture's caption.</summary>
+    public Guid? LastTicked { get; set; }
+
+    /// <summary>Ticks the ingredient, or unticks it.</summary>
+    public void Toggle(Guid ingredientId)
+    {
+        if (Added.Remove(ingredientId)) return;
+        Added.Add(ingredientId);
+        LastTicked = ingredientId;
+    }
 }
 
 public enum BrewOutcome { Failed, Recorded, RecipeGone }
@@ -105,26 +116,29 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
         toasts.Show($"Партію записано: {session.Pieces} шт", ToastKind.Ok,
             new ToastAction("Повернути", () => UndoAsync(recipe, session)));
 
-    /// <summary>Removes the batch and, if it was the last one recorded, brings the session back under a new batch id.</summary>
-    private async Task UndoAsync(RecipeDto recipe, BrewSession session)
+    /// <summary>
+    /// Removes the batch and, if it was the last one recorded, brings the session back under a new batch id.
+    /// Returns that session, or null when the batch could not be removed or the session was not restored.
+    /// </summary>
+    public async Task<BrewSession?> UndoAsync(RecipeDto recipe, BrewSession session)
     {
         try
         {
             if (await catalog.UndoBatchAsync(recipe, session.BatchId) is null)
             {
                 toasts.Show("Цей рецепт видалили на іншому пристрої", ToastKind.Error);
-                return;
+                return null;
             }
         }
         catch (Exception) // runs from a toast, after the page may be gone: report, never throw
         {
             toasts.Show("Не вдалося повернути", ToastKind.Error);
-            return;
+            return null;
         }
-        if (_lastRecorded.GetValueOrDefault(recipe.Id) != session.BatchId || _sessions.ContainsKey(recipe.Id)) return;
+        if (_lastRecorded.GetValueOrDefault(recipe.Id) != session.BatchId || _sessions.ContainsKey(recipe.Id)) return null;
         _lastRecorded.Remove(recipe.Id);
-        var restored = new BrewSession(recipe.Id, Guid.CreateVersion7(), session.Pieces, session.StartedAt);
+        var restored = new BrewSession(recipe.Id, Guid.CreateVersion7(), session.Pieces, session.StartedAt) { LastTicked = session.LastTicked };
         restored.Added.UnionWith(session.Added);
-        _sessions[recipe.Id] = restored;
+        return _sessions[recipe.Id] = restored;
     }
 }

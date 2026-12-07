@@ -1,9 +1,9 @@
 <div class="stepper">
-    <button type="button" aria-label="Менше" @onclick="() => Set(Value - Step)"><i class="ph ph-minus"></i></button>
-    <input @key="_typed" type="number" inputmode="decimal" value="@Formatting.Input(Value)" aria-label="@Label"
+    <button type="button" aria-label="Менше" disabled="@Disabled" @onclick="() => Set(Value - Step)"><i class="ph ph-minus"></i></button>
+    <input @key="_typed" type="number" inputmode="decimal" value="@Formatting.Input(Value)" aria-label="@Label" disabled="@Disabled"
            @onchange="e => Set(Parse.Decimal(e.Value) ?? Min)" />
     <span class="unit">@Unit</span>
-    <button type="button" aria-label="Більше" @onclick="() => Set(Value + Step)"><i class="ph ph-plus"></i></button>
+    <button type="button" aria-label="Більше" disabled="@Disabled" @onclick="() => Set(Value + Step)"><i class="ph ph-plus"></i></button>
 </div>
 
 @code {
@@ -12,6 +12,7 @@
     [Parameter] public decimal Min { get; set; }
     [Parameter] public decimal Max { get; set; } = decimal.MaxValue;
     [Parameter] public string? Unit { get; set; }
+    [Parameter] public bool Disabled { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public EventCallback<decimal> ValueChanged { get; set; }
 

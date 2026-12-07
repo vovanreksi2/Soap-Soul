@@ -85,6 +85,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .stepper:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .stepper button { border: 0; background: none; color: var(--color-accent); cursor: pointer; display: grid; place-items: center; }
 .stepper button:active { color: var(--color-accent-400); }
+.stepper button:disabled, .stepper input:disabled { color: var(--color-neutral-500); cursor: not-allowed; }
 .stepper input { padding: 0; text-align: center; background: none; border: 0; outline: 0; color: var(--color-text);
   font: inherit; font-weight: 500; min-width: 0; font-variant-numeric: tabular-nums; }
 .stepper .unit { font-size: 11px; color: var(--color-neutral-400); }
@@ -290,6 +291,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .brew-count .totals b { font-size: 18px; font-weight: 500; color: var(--color-text); }
 .brew-count .reusable { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-neutral-400); }
 .brew-count .reusable i { flex: none; font-size: 18px; color: var(--color-accent-300); }
+.brew-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.brew-side { flex: none; display: flex; flex-direction: column; }
 .brew-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--page-x) 16px; display: grid; grid-template-columns: minmax(0, 1fr);
   gap: 8px; align-content: start; }
 .brew-row { display: flex; align-items: stretch; border-radius: var(--radius-lg); background: var(--color-surface); }
@@ -318,14 +321,12 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .ranout-btn:disabled { color: var(--color-neutral-700); background: color-mix(in srgb, var(--color-neutral-900) 60%, transparent); cursor: not-allowed; }
 .brew-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px var(--page-x) calc(12px + max(var(--safe-bottom), 18px));
   background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-neutral-800); }
-.brew-foot .progress { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-neutral-400); }
-.brew-foot .bar { height: 6px; border-radius: 3px; background: var(--color-neutral-800); overflow: hidden; }
-/* --done is the share added, 0 to 100; the bar scales instead of changing its width. */
-.brew-foot .bar span { display: block; height: 100%; background: var(--color-accent); transform-origin: left;
-  transform: scaleX(calc(var(--done, 0) / 100)); transition: transform .2s; }
-.brew-done { min-height: 56px; padding: 0 22px; font-size: 16px; }
-.brew-done i { font-size: 20px; }
-.brew-done .spinner { width: 18px; height: 18px; }
+.brew-foot .progress { flex: 1; min-width: 0; font-size: 15px; color: var(--color-neutral-300); }
+.brew-done, .brew-undo, .brew-close { min-height: 56px; padding: 0 22px; font-size: 16px; }
+.brew-done i, .brew-undo i, .brew-close i { font-size: 20px; }
+.brew-done .spinner, .brew-undo .spinner { width: 18px; height: 18px; }
+.brew-undo { margin-left: auto; }
+.brew-check:disabled { cursor: default; }
 @media (max-width: 379.98px) {
   /* The amount goes under the name, which gets the whole width. */
   .brew-check { flex-wrap: wrap; gap: 4px 10px; padding-left: 10px; }
@@ -335,11 +336,12 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .brew-check .amt b { font-size: 22px; }
   .brew-check .amt small { white-space: normal; }
   .ranout-btn { width: 64px; font-size: 10px; }
-  .brew-done { padding: 0 14px; }
+  .brew-done, .brew-undo, .brew-close { padding: 0 14px; }
 }
 /* Short phones (320×640, landscape): the count band scrolls away with the list instead of taking half the screen. */
 @media (max-width: 719.98px) and (max-height: 700px) {
   .screen.brew { overflow-y: auto; }
+  .brew-body { flex: none; }
   .brew-list { flex: none; overflow: visible; }
   .brew-foot { position: sticky; bottom: 0; z-index: 1; }
 }
@@ -555,7 +557,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .voice-mic .mic:disabled { background: var(--color-neutral-800); color: var(--color-neutral-500); box-shadow: none; cursor: not-allowed; }
 .voice-status { font-size: 13px; color: var(--color-neutral-400); }
 @keyframes micPulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 25%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .voice-mic .mic.on { animation: none; } .brew-foot .bar span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .voice-mic .mic.on { animation: none; } }
 .voice-preview { display: flex; flex-direction: column; gap: 8px; }
 .voice-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-bg); }
 .voice-row .icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md);
@@ -729,7 +731,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 /* The repeated «Зварити» on cards stays tonal so the list does not shout. */
 .card-brew { background: var(--grad-soft); border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); }
 .card-brew i { color: var(--color-accent-200); }
-.shop-btn .count, .req-dots span.on, .brew-foot .bar span, .brew-row.done .box, .pick.on .check, .voice-mic .mic.on,
+.shop-btn .count, .req-dots span.on, .brew-row.done .box, .pick.on .check, .voice-mic .mic.on,
 .boot-bar span { background: var(--grad); }
 
 /* Thumbnails and photo placeholders; a real photo keeps the dark ground (it is drawn with mix-blend-mode: lighten). */
@@ -815,4 +817,130 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .slot-empty .icon { width: 52px; height: 52px; font-size: 26px; }
   .slot-empty .text { flex: none; align-items: center; }
   .slot-empty .cta { font-size: 13px; }
+}
+
+/* ── Brewing picture ───────────────────────────────────────────────────
+   The product draws itself as ingredients are ticked (docs/design/v4-brewing-art.md). The markup is one SVG per
+   silhouette (Components/BrewArt.razor); data-on lists the layers that are on, data-finished the finished state.
+   Colours come from Nocturne tokens; the few with no match are named OKLCH tokens, like --color-warn. */
+.brew-art {
+  --art-glass: var(--color-text);          /* glass, highlights */
+  --art-outline: var(--color-neutral-500); /* the dashed place of a vessel that is not there yet */
+  --art-spark: var(--color-accent-100);
+  --art-wisp: var(--color-rose);
+  --art-tint-1: var(--color-accent-400);   /* default colours of the first two tints */
+  --art-tint-2: var(--color-rose);
+  --art-cream: oklch(0.96 0.012 85);       /* soap base */
+  --art-speck: oklch(0.74 0.115 88);       /* extract specks */
+  --art-liquid: oklch(0.94 0.012 250);     /* perfume base */
+  --art-liquid-tint: oklch(0.89 0.045 350);
+  --art-kraft-1: oklch(0.87 0.06 82);      /* kraft paper */
+  --art-kraft-2: oklch(0.74 0.08 78);
+  --art-kraft-ink: oklch(0.42 0.06 65);
+  --art-steel-1: oklch(0.96 0.007 250);    /* mold tray and cavity */
+  --art-steel-2: oklch(0.82 0.02 250);
+  --art-cav-1: oklch(0.75 0.02 250);
+  --art-cav-2: oklch(0.92 0.01 250);
+  --art-rim: oklch(0.975 0.004 250);
+  --art-cap-1: oklch(0.65 0.02 300);       /* bottle cap */
+  --art-cap-2: oklch(0.93 0.008 300);
+  --art-cap-3: oklch(0.58 0.02 300);
+  --art-cap-knob: oklch(0.84 0.015 300);
+  --art-fill: var(--art-cream);
+  flex: none; display: flex; align-items: center; gap: 16px; margin: 0 var(--page-x) 8px; padding: 8px 16px; height: 160px; box-sizing: border-box;
+  border-radius: var(--radius-lg); overflow: hidden;
+  background: radial-gradient(60% 90% at 22% 55%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 70%), var(--surface-lift);
+  box-shadow: var(--lift);
+}
+.brew-art[data-shape="bottle"] { --art-fill: var(--art-liquid); }
+.brew-art svg { flex: none; height: 100%; width: auto; aspect-ratio: 240 / 270; display: block; overflow: visible; }
+.brew-art .cap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.brew-art .cap b { font-size: 18px; font-weight: 500; }
+.brew-art .cap span { font-size: 13px; line-height: 1.4; color: var(--color-neutral-400); text-wrap: pretty; }
+
+/* Colours by class: gradient stops and shapes take them from the tokens above. */
+.brew-art .st-hl { stop-color: var(--art-glass); }
+.brew-art .st-shade { stop-color: var(--shade); }
+.brew-art .st-steel1 { stop-color: var(--art-steel-1); }
+.brew-art .st-steel2 { stop-color: var(--art-steel-2); }
+.brew-art .st-cav1 { stop-color: var(--art-cav-1); }
+.brew-art .st-cav2 { stop-color: var(--art-cav-2); }
+.brew-art .st-kraft1 { stop-color: var(--art-kraft-1); }
+.brew-art .st-kraft2 { stop-color: var(--art-kraft-2); }
+.brew-art .st-cap1 { stop-color: var(--art-cap-1); }
+.brew-art .st-cap2 { stop-color: var(--art-cap-2); }
+.brew-art .st-cap3 { stop-color: var(--art-cap-3); }
+.brew-art .f-rim { fill: var(--art-rim); }
+.brew-art .f-hl { fill: var(--art-glass); }
+.brew-art .s-hl { stroke: var(--art-glass); }
+.brew-art .f-ink { fill: var(--art-kraft-ink); }
+.brew-art .f-cap { fill: var(--art-cap-knob); }
+.brew-art .f-fill { fill: var(--art-fill); }
+.brew-art .art-ground, .brew-art .art-fin-shadow { fill: var(--shade); }
+.brew-art .art-ground { opacity: .45; }
+.brew-art .art-drop.d1, .brew-art .sw1 { fill: var(--art-tint-1); }
+.brew-art .art-drop.d2, .brew-art .sw2 { fill: var(--art-tint-2); }
+.brew-art .art-drop.pile, .brew-art .art-specks { fill: var(--art-speck); }
+.brew-art .art-liquid-tint { fill: var(--art-liquid-tint); }
+.brew-art .art-ghost { fill: none; stroke: var(--art-outline); stroke-width: 2; stroke-dasharray: 6 7; stroke-linecap: round; }
+.brew-art .art-outline { fill: none; stroke: var(--art-glass); stroke-opacity: .55; stroke-width: 2.5; }
+.brew-art .art-outline .s-hl { stroke-opacity: .3; }
+.brew-art .art-scent { fill: none; stroke: var(--art-wisp); stroke-width: 3; stroke-linecap: round; }
+.brew-art .art-finish { fill: var(--art-spark); }
+
+/* Layers: off until the role is in data-on, whatever the order they were ticked in. */
+.brew-art .art-vessel, .brew-art .art-drop, .brew-art .art-scent, .brew-art .art-finish, .brew-art .art-wrap, .brew-art .art-swirl,
+.brew-art .art-specks, .brew-art .art-fin-shadow, .brew-art .art-cap-on, .brew-art .art-liquid-tint, .brew-art .art-ghost, .brew-art .art-bar {
+  transition: opacity .6s ease, transform .9s cubic-bezier(.2, .8, .2, 1); }
+.brew-art .art-vessel, .brew-art .art-drop, .brew-art .art-scent, .brew-art .art-finish, .brew-art .art-wrap, .brew-art .art-swirl,
+.brew-art .art-specks, .brew-art .art-fin-shadow, .brew-art .art-cap-on, .brew-art .art-liquid-tint { opacity: 0; }
+.brew-art .art-fill { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); transition: transform 1.1s cubic-bezier(.2, .8, .2, 1); }
+.brew-art[data-on~="vessel"] .art-vessel { opacity: 1; }
+.brew-art[data-on~="vessel"] .art-ghost { opacity: 0; }
+.brew-art[data-on~="fill"] .art-fill { transform: scaleY(1); }
+.brew-art[data-on~="tint"]:not([data-on~="fill"]) .art-drop.d1,
+.brew-art[data-on~="tint2"]:not([data-on~="fill"]) .art-drop.d2,
+.brew-art[data-on~="inclusion"]:not([data-on~="fill"]) .art-drop.pile { opacity: 1; }
+.brew-art[data-on~="tint"] .sw1, .brew-art[data-on~="tint2"] .sw2, .brew-art[data-on~="inclusion"] .art-specks,
+.brew-art[data-on~="wrap"] .art-wrap, .brew-art[data-on~="scent"] .art-scent { opacity: 1; }
+.brew-art[data-on~="scent"] .art-liquid-tint, .brew-art[data-on~="tint"] .art-liquid-tint { opacity: .75; }
+
+/* Finished: the mold lets go of the bar; the bottle gets its cap. Both sparkle. */
+.brew-art[data-finished="true"] .art-finish { opacity: 1; }
+.brew-art[data-shape="mold"][data-finished="true"] .art-vessel { opacity: 0; transform: translateY(24px); }
+.brew-art[data-shape="mold"][data-finished="true"] .art-bar { transform: translateY(-30px); }
+.brew-art[data-shape="mold"][data-finished="true"] .art-fin-shadow { opacity: .45; }
+.brew-art .art-cap-on { transform: translateY(-14px); }
+.brew-art[data-shape="bottle"][data-finished="true"] .art-cap-on { opacity: 1; transform: none; }
+
+/* Wisps drift, sparkles twinkle. */
+.brew-art .art-wisp { animation: artDrift 3.2s ease-in-out infinite; }
+.brew-art .art-wisp.w2 { animation-delay: -1.1s; }
+.brew-art .art-wisp.w3 { animation-delay: -2.2s; }
+.brew-art .art-spark { transform-box: fill-box; transform-origin: center; animation: artTwinkle 1.8s ease-in-out infinite; }
+.brew-art .art-spark.s2 { animation-delay: -.6s; }
+.brew-art .art-spark.s3 { animation-delay: -1.2s; }
+@keyframes artDrift { 0% { transform: translateY(8px); opacity: 0; } 40% { opacity: .9; } 100% { transform: translateY(-12px); opacity: 0; } }
+@keyframes artTwinkle { 0%, 100% { opacity: .25; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .brew-art * { transition: none !important; }
+  .brew-art .art-wisp, .brew-art .art-spark { animation: none; }
+}
+
+@media (max-width: 719.98px) and (max-height: 700px) { .brew-art { height: 120px; padding-block: 6px; } }
+@media (min-width: 720px) {
+  .brew-art { height: 252px; gap: 28px; padding: 12px 28px; margin-bottom: 12px; }
+  .brew-art .cap b { font-size: 22px; }
+  .brew-art .cap span { font-size: 14px; }
+}
+/* Tablet landscape and desktop: the picture and the count on the left, the checklist on the right. */
+@media (min-width: 1024px) {
+  .brew { --content-max: 1200px; }
+  .brew-body { flex-direction: row; gap: 24px; padding-inline: var(--page-x); }
+  .brew-side { width: 400px; min-height: 0; }
+  .brew-art { flex: 1; min-height: 0; height: auto; margin: 0 0 12px; padding: 20px 16px 16px; flex-direction: column; justify-content: center; gap: 12px; text-align: center; }
+  .brew-art svg { flex: 1 1 auto; min-height: 0; width: 100%; height: auto; }
+  .brew-art .cap { flex: none; align-items: center; }
+  .brew-side .brew-count { margin-inline: 0; }
+  .brew-body .brew-list { padding-inline: 0; }
 }
