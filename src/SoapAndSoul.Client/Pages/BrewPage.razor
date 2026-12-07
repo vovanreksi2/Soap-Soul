@@ -97,7 +97,7 @@
         <div class="brew-foot">
             <div class="progress">
                 <span>@(added == plan.Checklist.Count ? "Усе додано" : $"Додано {added} з {plan.Checklist.Count}")</span>
-                <div class="bar"><span style="width:@(plan.Checklist.Count == 0 ? 0 : added * 100 / plan.Checklist.Count)%"></span></div>
+                <div class="bar"><span style="--done:@(plan.Checklist.Count == 0 ? 0 : added * 100 / plan.Checklist.Count)"></span></div>
             </div>
             <button type="button" class="btn btn-primary brew-done" disabled="@(_finishing || plan.Checklist.Count == 0)"
                     aria-busy="@(_finishing ? "true" : "false")" @onclick="() => FinishAsync(recipe, session)">

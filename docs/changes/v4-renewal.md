@@ -16,6 +16,9 @@ the system), tests, updated documentation, a section in this file, and the owner
 | 4 | Recipe screen | Approved |
 | 5 | Brewing mode | Approved |
 | 6 | Final review: independent check for scope, over-engineering and bugs; happy-path testing | Approved |
+| — | Look: the lavender → rose gradient | Merged |
+| 7 | Photo cards in the picker and form, photo tiles in landscape | Merged (PR #16) |
+| — | Hallmark audit fixes: contrast, focus, motion, copy | Not merged |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
@@ -386,6 +389,26 @@ decimal (12,6 кг, 17,5 г, 156,4 г, 1,5 л); a new recipe with only its time 
 the draft tag and the short-phone brewing layout were checked on screenshots at 390×844, 320×640, 800×1280 and
 1280×800.
 
+## Look — the lavender → rose gradient
+
+Between stages 6 and 7, outside the staged plan. The v4 design offers two looks: «Спокійний», Nocturne as it is
+(outlined primary actions, one accent), and «Виразний», where a second hue, rose, joins the lavender accent.
+
+### What changed
+
+- The app took «Виразний» (`0e2f5b9`, 2026-12-06): a glow behind the screens (`--glow`), lifted surfaces with a light
+  edge (`--surface-lift`, `--lift`), primary actions filled with the gradient (`--grad`), a tonal «Зварити» on cards,
+  gradient selected states (`--grad-soft`), thumbnails, progress and bottom bars.
+- A lighter ground (`a5db17e`, 2026-12-07): `--color-bg` #1f2231 instead of Nocturne's #161826. Cards keep
+  Nocturne's surface and stand out by a stronger lavender wash, a lavender edge and a deeper shadow.
+
+### How it is built
+
+CSS only, in the last section of `app.css`, so it wins at equal specificity; Nocturne's own tokens are unchanged.
+Rose (`--color-rose`) is decoration only: problems stay `--color-warn`. Text keeps at least 4.5:1 on every new
+surface. Where this departs from the Nocturne guide (filled primary actions, a second hue) is listed in
+[`nocturne-design-system.md`](../design/nocturne-design-system.md).
+
 ## Stage 7 — photo cards in the picker and form, photo tiles in landscape
 
 Designs: [`v4-picker.md`](../design/v4-picker.md), [`v4-recipe-landscape.md`](../design/v4-recipe-landscape.md).
@@ -443,3 +466,45 @@ warning, «В наявності» mark, 60 + «Показати ще», keyboar
   has an `aria-label`, and the duplicated conflict check is one helper. The test of the hidden «Ще …» button now matches a
   real element.
 - Tests after the fixes: 210 green (Domain 76, API 67, UI 67); `dotnet build` has 0 warnings.
+
+## Hallmark audit fixes
+
+A Hallmark audit of `docs/` (2026-12-07) found polish-level issues in the prototype and in the app. Both are fixed;
+the prototype page was changed on the canvas and exported again.
+
+### What changed
+
+- **Field edges**: steppers, inputs and the description use `--field-edge` (neutral-600, at least 3:1 on the ground
+  and on the surface) instead of Nocturne's fainter divider; the search field keeps its edge at rest. The batch
+  steppers use accent-600.
+- **Focus**: a stepper shows a 2 px accent outline while its input has keyboard focus.
+- **Disabled**: «Закінчилось» and the microphone show it by fill, ink and `cursor: not-allowed` instead of opacity.
+- **Hit area**: the recipe title reaches 44 px through `::after`, without moving the layout.
+- **Motion**: the brewing progress bar scales (`transform: scaleX` from `--done`) instead of animating `width`, and
+  has no transition under reduced motion.
+- **Contrast**: ghost buttons use accent-400, 4.5:1 over the glow.
+- **Numbers**: prices, amounts and stepper inputs use tabular figures.
+- **Tokens and overflow**: shadows mix `--shade` instead of literal black; `html` and `body` clip sideways overflow.
+- **Copy**: the brewing label is sentence case, without tracked capitals. Dashes and dot-joined fragments in hints and
+  captions became sentences: the form's photo hint is two lines, the price hint reads «Вкажіть покупку, і ми
+  порахуємо ціну за одиницю», drops add «(1 мл = 20 крап)», the picker footer reads «Немає в наявності: <назви>.
+  Буде в «Купити».»
+- **Prototype only**: §5.10's side notes; «Купити» and «Немає в наявності» instead of «у списку покупок» and
+  «Закінчилось · …»; toasts and the last-batch line without chains of dots; no eyebrow; colour literals moved into
+  tokens; the device scales down to fit a narrow window (`zoom`).
+
+### Left as it is
+
+- The gradient look, which the audit flags: the owner chose it.
+- « — варіант» in a variant's name: agreed vocabulary.
+- Dashes inside full sentences: toasts, validation messages, «Можна диктувати частинами — додане не зітреться».
+- Tracked capitals in Nocturne's own `.card-kicker` and `.table th`: the app does not use them, and Nocturne is not
+  edited.
+- In the prototype: «Перевірений» and «Бракує: …» (the review's vocabulary wins) and the brewing overlay over the
+  simulated status bar.
+
+### Tests
+
+The UI tests of the form's photo hint and the picker footer follow the new wording. `dotnet build` with 0 warnings; 210 tests green
+(Domain 76, API 67, UI 67). The prototype was checked with `sloplint --render` on its screens; what it still reports is
+listed above.

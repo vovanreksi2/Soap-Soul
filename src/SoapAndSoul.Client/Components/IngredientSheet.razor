@@ -21,7 +21,7 @@
             }
             else
             {
-                <div class="label"><i class="ph ph-camera"></i><span>Сфотографуйте інгредієнт · Фото стане обкладинкою у виборі</span></div>
+                <div class="label"><i class="ph ph-camera"></i><span>Сфотографуйте інгредієнт</span><small>Фото стане обкладинкою у виборі</small></div>
             }
             @if (_uploading) { <div class="busy"><div class="spinner"></div></div> }
         </PhotoPicker>
@@ -181,11 +181,11 @@
         get
         {
             var (dto, _) = Build();
-            if (dto.PurchaseQuantity <= 0 || dto.PurchasePrice <= 0) return "Вкажіть покупку — порахуємо ціну за одиницю";
+            if (dto.PurchaseQuantity <= 0 || dto.PurchasePrice <= 0) return "Вкажіть покупку, і ми порахуємо ціну за одиницю";
             var perUnit = Formatting.Money(CostCalculator.UnitPrice(dto.Unit, dto.PurchaseQuantity, dto.PurchasePrice));
             var text = $"Ціна за {dto.Unit.Label()}: {perUnit}";
-            if (dto.Unit == MeasureUnit.Drop) text += $" · 1 мл = {Units.DropsPerMilliliter} крап";
-            if (Category.Amortized && dto.UsesPerItem > 1) text += $" · у рецепт: {Formatting.Money(CostCalculator.UnitPrice(dto))}";
+            if (dto.Unit == MeasureUnit.Drop) text += $" (1 мл = {Units.DropsPerMilliliter} крап)";
+            if (Category.Amortized && dto.UsesPerItem > 1) text += $". У рецепт: {Formatting.Money(CostCalculator.UnitPrice(dto))}";
             return text;
         }
     }

@@ -2,6 +2,18 @@
 
 Nocturne is a quiet, compact dark interface: a near-neutral blue-grey ground, Inter at medium weight, soft 8px radii and an accent used as a line and a glow rather than a flood. Rules fade to transparent at their ends — over 48px a side — rather than stopping cleanly; short accent marks stay solid. Contrast comes from the tonal ramps, not from saturation, and photographs blend into the page with their dark values falling away.
 
+## In this repository
+
+This is the system's own guide as Claude Design handed it over; the sections after this one are unchanged. Here:
+
+- The app's stylesheet is `src/SoapAndSoul.Client/wwwroot/css/nocturne.css`: the same tokens and classes, with Inter
+  self-hosted. The prototype carries its own copy under `docs/design/_ds/`.
+- The other files listed under Files (`theme.json`, `foundations/`, `components/`, `templates/`, the thumbnail) stay in
+  the Claude Design system; they are not in the repo. The decks and the landing template don't apply to the app.
+- The app departs from Nocturne in the last section of `app.css`: a lighter ground (`--color-bg` #1f2231, not
+  #161826), a second, decorative hue (`--color-rose`), primary actions filled with the lavender → rose gradient
+  (`--grad`) where Nocturne outlines them, and `--color-warn` for problems, which Nocturne has no token for.
+
 ## How to use this
 
 - Link the one stylesheet from every page — `<link rel="stylesheet" href="styles.css">` (adjust the relative path) — and take every color, font, spacing, radius and shadow from its variables (`var(--color-*)`, `var(--font-*)`, `var(--space-*)`, `var(--radius-*)`, `var(--shadow-*)`). Never hard-code a hex, a font name or a px value the tokens already carry.
@@ -60,6 +72,8 @@ States are built in: hovers and pressed states come from the accent ramp, keyboa
 - Do not bolden headings past their 500 weight — hierarchy here is size and space.
 
 ## Files
+
+In the Claude Design system; only `styles.css` has a copy in this repo (see above).
 
 - `styles.css` — the only stylesheet: the token sheet (`:root` variables, ramps, base type) plus the component layer. Link it from every page.
 - `readme.md` — this guide.
