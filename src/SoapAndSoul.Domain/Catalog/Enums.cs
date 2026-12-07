@@ -51,8 +51,11 @@ public enum ArtRole
     /// <summary>Nothing is drawn.</summary>
     None,
 
-    /// <summary>The mold or bottle that holds the product.</summary>
+    /// <summary>The mold, bottle or container that holds the product.</summary>
     Vessel,
+
+    /// <summary>The wick standing in the container.</summary>
+    Wick,
 
     /// <summary>The base that fills the vessel.</summary>
     Fill,
@@ -66,14 +69,11 @@ public enum ArtRole
     /// <summary>Specks inside the fill.</summary>
     Inclusion,
 
-    /// <summary>Packaging around the finished piece.</summary>
-    Wrap,
-
-    /// <summary>The wick standing in the container.</summary>
-    Wick,
-
     /// <summary>Dried flowers or glitter on the surface of the fill.</summary>
     Decor,
+
+    /// <summary>Packaging around the finished piece.</summary>
+    Wrap,
 }
 
 /// <summary>The silhouette of the brewing picture; it also decides what the finished state looks like.</summary>
