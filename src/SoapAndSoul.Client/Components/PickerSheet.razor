@@ -1,55 +1,98 @@
 @* Full-height sheet with the ingredients of one category: what the user has in stock, or the whole reference catalog.
    Tap toggles; single-choice categories close after a pick. Stock is set in the ingredient form and by «Купити». *@
-<Sheet Variant="full" Label="@Category.Label" OnClose="OnClose">
+@{
+    var matches = Matches;
+    var shown = matches.Take(_limit).ToList();
+    var chosen = Options.Where(i => Selected.Contains(i.Id)).ToList();
+    var missing = chosen.Where(i => !i.InStock).ToList();
+}
+<Sheet Variant="full" Class="pick-sheet" Label="@Category.Label" OnClose="OnClose">
     <div class="sheet-head">
         <div class="grabber"></div>
         <div class="sheet-title-row">
             <i class="ph @Category.Icon"></i>
             <div class="dialog-title">@Category.Label</div>
-            <button type="button" class="btn btn-ghost" @onclick="OnClose">Готово</button>
         </div>
         <div class="sheet-hint"><i class="ph ph-info"></i><span>@Category.Hint</span></div>
-        <div class="seg pick-tabs" role="tablist">
-            <button type="button" role="tab" class="seg-btn @(_all ? "" : "on")" aria-selected="@(_all ? "false" : "true")" @onclick="() => _all = false">
-                <i class="ph ph-package"></i>В наявності<span class="count">@InStock.Count()</span>
-            </button>
-            <button type="button" role="tab" class="seg-btn @(_all ? "on" : "")" aria-selected="@(_all ? "true" : "false")" @onclick="() => _all = true">
-                <i class="ph ph-books"></i>Довідник<span class="count">@Options.Count</span>
-            </button>
-        </div>
-        @if (Options.Count > 6)
-        {
-            <div class="pick-search">
-                <i class="ph ph-magnifying-glass"></i>
-                <input class="input" type="search" placeholder="Пошук" value="@_query" @oninput="e => _query = e.Value?.ToString() ?? string.Empty" />
+        <div class="pick-controls">
+            <div class="seg pick-tabs" role="tablist">
+                <button type="button" role="tab" class="seg-btn @(_all ? "" : "on")" aria-selected="@(_all ? "false" : "true")" @onclick="() => SetAll(false)">
+                    <i class="ph ph-package"></i>В наявності<span class="count">@InStock.Count()</span>
+                </button>
+                <button type="button" role="tab" class="seg-btn @(_all ? "on" : "")" aria-selected="@(_all ? "true" : "false")" @onclick="() => SetAll(true)">
+                    <i class="ph ph-books"></i>Довідник<span class="count">@Options.Count</span>
+                </button>
             </div>
-        }
+            @if (Options.Count > 6)
+            {
+                <div class="pick-search">
+                    <i class="ph ph-magnifying-glass"></i>
+                    <input class="input" type="search" placeholder="Пошук" value="@_query" @oninput="e => SetQuery(e.Value?.ToString() ?? string.Empty)" />
+                </div>
+            }
+        </div>
     </div>
     <div class="sheet-body noscroll">
-        @if (!_all && Matches.Count == 0)
+        @if (!_all && matches.Count == 0)
         {
             <div class="pick-empty">
                 <span>@(string.IsNullOrWhiteSpace(_query) ? "Поки нічого не позначено як наявне." : "У наявності такого немає.")</span>
-                <button type="button" class="btn btn-secondary" @onclick="() => _all = true"><i class="ph ph-books"></i>Шукати в довіднику</button>
+                <button type="button" class="btn btn-secondary" @onclick="() => SetAll(true)"><i class="ph ph-books"></i>Шукати в довіднику</button>
             </div>
         }
-        @* Catalog categories hold hundreds of items: render only the visible rows (64px + 6px gap). *@
-        <Virtualize Items="Matches" Context="ing" ItemSize="70">
-            @{ var selected = Selected.Contains(ing.Id); }
-            <div class="pick @(selected ? "on" : "")" role="checkbox" aria-checked="@(selected ? "true" : "false")" tabindex="0"
-                 @onclick="() => Toggle.InvokeAsync(ing)">
-                <Thumb Photo="@ing.PhotoUrl" Icon="@Category.Icon" OnZoom="() => _viewing = ing" />
-                <div class="text">
-                    <div class="name">@ing.Name</div>
-                    <div class="price">@PriceText(ing)</div>
+        @* Catalog categories hold hundreds of items: show the first page and let «Показати ще» add the next. *@
+        <div class="pick-list">
+            @foreach (var ing in shown)
+            {
+                var selected = Selected.Contains(ing.Id);
+                <div class="pick @(selected ? "on" : "")" @key="ing.Id">
+                    <div class="pick-media">
+                        <Thumb Photo="@ing.PhotoUrl" Icon="@Category.Icon" OnZoom="() => _viewing = ing" />
+                        <span class="check" aria-hidden="true">@if (selected) {<i class="ph ph-check"></i>}</span>
+                    </div>
+                    @* The whole card is this button's hit area (::after); the photo and the pencil sit above it as siblings. *@
+                    <button type="button" role="checkbox" class="pick-main text" aria-checked="@(selected ? "true" : "false")"
+                            @onclick="() => Toggle.InvokeAsync(ing)">
+                        <span class="name">@ing.Name</span>
+                        <span class="price">@PriceText(ing)</span>
+                        @if (_all && ing.InStock)
+                        {
+                            <span class="pick-stock"><i class="ph ph-package"></i>В наявності</span>
+                        }
+                    </button>
+                    <button type="button" class="icon-btn edit" aria-label="Редагувати" @onclick="() => Edit.InvokeAsync(ing)">
+                        <i class="ph ph-pencil-simple"></i>
+                    </button>
                 </div>
-                <button type="button" class="icon-btn edit" aria-label="Редагувати" @onclick="() => Edit.InvokeAsync(ing)" @onclick:stopPropagation="true">
-                    <i class="ph ph-pencil-simple"></i>
-                </button>
-                <span class="check">@if (selected) {<i class="ph ph-check"></i>}</span>
-            </div>
-        </Virtualize>
+            }
+        </div>
+        @if (matches.Count > shown.Count)
+        {
+            <button type="button" class="btn btn-secondary pick-more" @onclick="() => _limit += PageSize">Показати ще</button>
+        }
         <button type="button" class="pick-add" @onclick="Add"><span><i class="ph ph-plus"></i></span>Новий: @Category.Label.ToLowerInvariant()</button>
+    </div>
+    <div class="pick-foot">
+        <div class="pick-foot-info">
+            <div class="pick-foot-thumbs">
+                @foreach (var ing in chosen.Take(4))
+                {
+                    <Thumb Photo="@ing.PhotoUrl" Icon="@Category.Icon" />
+                }
+            </div>
+            <div class="pick-foot-text">
+                <b class="pick-count">Обрано: @chosen.Count</b>
+                @if (chosen.Count > 0)
+                {
+                    <span class="pick-names">@string.Join(", ", chosen.Select(i => i.Name))</span>
+                }
+                @if (missing.Count > 0)
+                {
+                    <span class="pick-warn"><i class="ph ph-warning"></i>Немає в наявності: @string.Join(", ", missing.Select(i => i.Name)) — буде в «Купити»</span>
+                }
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary" @onclick="OnClose">Готово</button>
     </div>
 </Sheet>
 
@@ -70,6 +113,20 @@
     private string _query = "";
     private bool _all;
     private IngredientDto? _viewing;
+    private const int PageSize = 60;
+    private int _limit = PageSize;
+
+    private void SetAll(bool all)
+    {
+        _all = all;
+        _limit = PageSize;
+    }
+
+    private void SetQuery(string query)
+    {
+        _query = query;
+        _limit = PageSize;
+    }
 
     /// <summary>In stock, plus whatever the recipe already uses so it can be unselected here.</summary>
     private IEnumerable<IngredientDto> InStock => Options.Where(i => i.InStock || Selected.Contains(i.Id));

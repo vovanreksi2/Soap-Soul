@@ -74,8 +74,10 @@ Migrations are applied at API startup.
     reloads. Then a sticky «Доступна нова версія» toast offers «Оновити», which reloads only after
     `BeforeReload` handlers (the recipe screen's save) succeed; `Hold()` hides it while brewing. Never reload by itself.
     The manifest sets no `orientation`, so the installed app turns with the tablet.
-  - `Components/PhotoPicker`: every photo input. On touch screens it asks camera (`capture="environment"`) or gallery,
-    because Android Chrome opens only the photo picker for a plain file input; its sheet renders in `MainLayout`'s `overlay` section.
+  - `Components/PhotoPicker`: every photo input. The ingredient form uses `Inline` mode: «Камера»/«Галерея» labels on the photo
+    over keyboard-focusable, visually hidden inputs. Other photo inputs ask camera (`capture="environment"`) or gallery on touch
+    screens, because Android Chrome opens only the photo picker for a plain file input; that sheet renders in `MainLayout`'s `overlay` section.
+  - `Components/Thumb`: photo or category icon (zoom/empty taps optional). Photo URLs go only into `<img src>`, never an inline `background-image`.
   - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
     (working copy + debounced auto-save + conflict handling).
   - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots, a «⋯» menu and bottom sheets (the page
@@ -103,4 +105,6 @@ set by hand with `infra/set-secrets.sh`, never by the template or pipeline. Setu
 
 Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) with the agreed changes in `docs/design/v4-ux-review.md`;
 the app is moving from v2/v3 to it in stages (`docs/changes/v4-renewal.md`, plan in `docs/changes/v4-technical-plan.md`).
-The ingredient picker and form get photo cards (approved, not built yet): `docs/design/v4-picker.md`.
+Built from them: photo cards in the picker (footer, 60 + «Показати ще», no `Virtualize`) and the photo-first ingredient form
+(`PhotoPicker Inline`) at every width (`docs/design/v4-picker.md`); from 1024 px the recipe screen shows photo tiles with the left
+column fixed and only the ingredients scrolling, CSS only on the same markup (`docs/design/v4-recipe-landscape.md`).

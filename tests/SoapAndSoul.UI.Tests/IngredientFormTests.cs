@@ -1,0 +1,142 @@
+using System.Net.Http.Json;
+using Microsoft.Playwright;
+using SoapAndSoul.Domain.Contracts;
+using static Microsoft.Playwright.Assertions;
+using static SoapAndSoul.Api.Tests.TestCatalog;
+
+namespace SoapAndSoul.UI.Tests;
+
+/// <summary>The ingredient form: photo first, camera and gallery on the photo, a cross to clear it.</summary>
+public class IngredientFormTests(AppFixture app) : UiTest(app)
+{
+    private static readonly byte[] Png = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+
+    private async Task<ILocator> OpenFormAsync(IngredientDto? existing = null, int width = 390, int height = 844)
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Форма"), existing is null ? [] : [new(existing.Id, 3)]) with { Weight = 0 });
+        await Page.SetViewportSizeAsync(width, height);
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        if (existing is null)
+        {
+            await Page.Locator(".slot-empty", new() { HasText = "Колір" }).ClickAsync();
+            await Dialog("Колір").GetByRole(AriaRole.Button, new() { Name = "Новий: колір" }).ClickAsync();
+            return Dialog("Новий: колір");
+        }
+        await Page.Locator(".slots .item", new() { HasText = existing.Name }).Locator(".item-main").ClickAsync();
+        await Dialog("Колір").Locator(".pick", new() { HasText = existing.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        return Dialog("Редагувати: колір");
+    }
+
+    private async Task<string?> PhotoOfAsync(Guid id) =>
+        (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Single(i => i.Id == id).PhotoUrl;
+
+    [Fact]
+    public async Task When_the_form_opens_Then_the_photo_comes_first_with_camera_and_gallery_inputs()
+    {
+        var form = await OpenFormAsync();
+
+        await Expect(form.Locator(".form-photo .label")).ToContainTextAsync("Сфотографуйте інгредієнт · Фото стане обкладинкою у виборі");
+        var camera = form.Locator("input[capture]");
+        await Expect(camera).ToHaveAttributeAsync("capture", "environment");
+        var id = await camera.GetAttributeAsync("id");
+        await Expect(form.GetByText("Камера")).ToHaveAttributeAsync("for", id!);
+        await Expect(form.GetByText("Галерея")).ToBeVisibleAsync();
+        var photo = (await form.Locator(".form-photo").BoundingBoxAsync())!;
+        var name = (await form.GetByLabel("Назва").BoundingBoxAsync())!;
+        Assert.True(photo.Y < name.Y, "The photo is the first field.");
+        Assert.True(Math.Abs(photo.Width / photo.Height - 2) < 0.05, $"The phone photo is {photo.Width}×{photo.Height}, not 2:1.");
+    }
+
+    [Fact]
+    public async Task When_on_a_tablet_Then_the_photo_is_a_square_column_beside_the_fields()
+    {
+        var form = await OpenFormAsync(width: 800, height: 1280);
+
+        // Sizes from the layout, not the box: the dialog is still scaling in.
+        var size = await form.Locator(".form-photo").EvaluateAsync<double[]>("e => [e.offsetWidth, e.offsetHeight]");
+        var photo = (await form.Locator(".form-photo").BoundingBoxAsync())!;
+        var name = (await form.GetByLabel("Назва").BoundingBoxAsync())!;
+        Assert.Equal(240, size[0]);
+        Assert.Equal(size[0], size[1]);
+        Assert.True(name.X > photo.X + photo.Width, "The fields are to the right of the photo.");
+    }
+
+    [Fact]
+    public async Task When_a_photo_is_chosen_Then_it_is_shown_and_saved()
+    {
+        var form = await OpenFormAsync();
+        var name = Unique("З фото");
+
+        await form.GetByLabel("Назва").FillAsync(name);
+        await form.GetByLabel("Типова порція на рецепт").FillAsync("5");
+        await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("10");
+        await form.GetByLabel("Ціна").FillAsync("90");
+        await form.Locator("input[accept^='image/p']").SetInputFilesAsync(new FilePayload { Name = "a.png", MimeType = "image/png", Buffer = Png });
+        await Expect(form.Locator(".form-photo img")).ToHaveAttributeAsync("src", new System.Text.RegularExpressions.Regex("^/images/"));
+        await form.GetByRole(AriaRole.Button, new() { Name = "Додати" }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
+
+        var saved = (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Single(i => i.Name == name);
+        Assert.StartsWith("/images/", saved.PhotoUrl);
+    }
+
+    [Fact]
+    public async Task When_the_cross_is_tapped_Then_the_photo_is_cleared_and_saved_without_it()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Знімок")) with { PhotoUrl = "/icon-192.png" });
+        var form = await OpenFormAsync(pigment);
+
+        var cross = form.GetByRole(AriaRole.Button, new() { Name = "Прибрати фото" });
+        var box = (await cross.BoundingBoxAsync())!;
+        Assert.True(box.Width >= 44 && box.Height >= 44, $"The cross is {box.Width}×{box.Height}.");
+        await cross.ClickAsync();
+        await Expect(form.Locator(".form-photo img")).ToHaveCountAsync(0);
+        await Expect(form.Locator(".form-photo .label")).ToBeVisibleAsync();
+        Assert.Equal("/icon-192.png", await PhotoOfAsync(pigment.Id));
+
+        await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
+        Assert.Null(await PhotoOfAsync(pigment.Id));
+    }
+
+    [Fact]
+    public async Task When_a_photo_is_replaced_Then_the_spinner_covers_the_old_photo_until_the_upload_ends()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Заміна")) with { PhotoUrl = "/icon-192.png" });
+        var form = await OpenFormAsync(pigment);
+        var release = new TaskCompletionSource();
+        await Page.RouteAsync("**/api/images", async route =>
+        {
+            await release.Task;
+            await route.ContinueAsync();
+        });
+
+        await form.Locator("input[accept^='image/p']").SetInputFilesAsync(new FilePayload { Name = "a.png", MimeType = "image/png", Buffer = Png });
+        await Expect(form.Locator(".form-photo .busy .spinner")).ToBeVisibleAsync();
+        await Expect(form.Locator(".form-photo img")).ToHaveAttributeAsync("src", "/icon-192.png");
+        release.SetResult();
+        await Expect(form.Locator(".form-photo .busy")).ToHaveCountAsync(0);
+        await Expect(form.Locator(".form-photo img")).ToHaveAttributeAsync("src", new System.Text.RegularExpressions.Regex("^/images/"));
+    }
+
+    [Fact]
+    public async Task When_shift_tabbing_back_from_the_name_Then_the_gallery_input_gets_focus_and_enter_or_space_opens_the_file_chooser()
+    {
+        var form = await OpenFormAsync();
+        var gallery = form.Locator("input[accept^='image/p']");
+
+        // The gallery input is the last stop of the photo, right before the name field (the camera one is hidden with a mouse).
+        await form.GetByLabel("Назва").FocusAsync();
+        await Page.Keyboard.PressAsync("Shift+Tab");
+        await Expect(gallery).ToBeFocusedAsync();
+        var ring = await form.Locator("label.photo-act", new() { HasText = "Галерея" })
+            .EvaluateAsync<string>("e => getComputedStyle(e).outlineStyle");
+        Assert.Equal("solid", ring);
+
+        var chooser = await Page.RunAndWaitForFileChooserAsync(() => Page.Keyboard.PressAsync("Enter"));
+        Assert.False(chooser.IsMultiple);
+        chooser = await Page.RunAndWaitForFileChooserAsync(() => Page.Keyboard.PressAsync("Space"));
+        Assert.NotNull(chooser);
+    }
+}

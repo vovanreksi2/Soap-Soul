@@ -1,0 +1,148 @@
+---
+name: deliver-change
+description: Deliver a change end to end with independent checks — plan first, run an architect review for consistency and interactions, implement with tests, open a PR, review it with a separate agent that sees only the PR and the task (fit to task, bugs, over-engineering, maintainability, security), then report the architect's and reviewer's conclusions for the owner to decide. Use when the owner asks to "plan and implement with architect and reviewer", "перевір архітектором і ревʼюером", or "create a PR and review it with a separate agent".
+---
+
+# Deliver a change: architect → implement → PR → independent review
+
+The owner decides; agents advise. Nothing found by the architect or the reviewer that changes the approved design
+or the task is applied without the owner's answer.
+
+## Models
+
+Set per agent (the `Agent` tool's `model` and `effort`), as the owner asked:
+
+| Role | Agent | model | effort |
+|---|---|---|---|
+| Architect | `subagent_type: Plan` (read-only) | `opus` | `xhigh` |
+| Implementer | `subagent_type: general-purpose` | `sonnet` | default |
+| Reviewer | `subagent_type: general-purpose`, fresh (not `fork`) | `opus` | `xhigh` |
+
+The coordinating session runs on the session model and cannot switch itself (the owner can, with `/model`).
+Keep the coordinator to orchestration, verification and reporting.
+
+## 0. Plan only, then wait
+
+If the owner says «зараз тільки план», reply with the plan and stop. The plan names:
+
+- the scope, as you understood it;
+- the steps below;
+- the blockers, e.g. no .NET SDK (see Environment).
+
+Ask only what changes the work: the scope, the test path, the effort level.
+
+## 1. Architect
+
+Launch it in the background. Its prompt carries:
+
+- the task: links to the design or task docs;
+- the files to read: `CLAUDE.md`, the relevant `docs/`, the code areas;
+- what to check:
+  - consistency of the docs with each other, with earlier decisions (`docs/design/v4-ux-review.md`,
+    `docs/changes/v4-renewal.md`), with `CLAUDE.md`, README and the actual code;
+  - interaction with the components: read the code, cite `file:line`;
+  - both product lines (`Categories.Lines`);
+  - tests affected;
+  - security surface.
+- the output format, at most ~900 words, in these sections:
+  - «Must fix in docs before coding»;
+  - «Decisions for the owner», each with a recommendation;
+  - «Implementation guidance»;
+  - «Tests to add/change»;
+  - «Notes».
+
+Save the report to the scratchpad, e.g. `brief/architect-report.md`: the implementer reads it there, and the final
+report quotes it.
+
+## 2. Gate
+
+- Spot-check the architect's key claims in the code: grep the cited lines.
+- Put «Decisions for the owner» to the owner with `AskUserQuestion`, recommendation first, and wait.
+- Documentation fixes do not need the owner's answer: they go into the first commit.
+
+## 3. Implement
+
+Launch the implementer in the background with a self-contained brief:
+
+- `CLAUDE.md` rules to follow;
+- the design docs and the path to the architect report;
+- **the owner decisions, which override both**;
+- the work as separate commits: docs fixes → each part → tests → docs (a new section in
+  `docs/changes/v4-renewal.md`, `CLAUDE.md`, README);
+- the baseline test counts;
+- «never skip or weaken a test»;
+- the commit attribution lines from the current system reminder;
+- «commit locally, do not push»;
+- for the final report: the commits, any deviations, the exact test counts.
+
+## 4. Verify yourself
+
+Do not trust the implementer's counts. Build and run the full suite:
+
+```bash
+export PATH=/root/.dotnet:$PATH DOTNET_CLI_TELEMETRY_OPTOUT=1
+dotnet build                      # warnings are errors
+dotnet test --no-build 2>&1 | grep -E "Passed!|Failed!"
+```
+
+If anything is red, report it with the output. Do not hide it.
+
+## 5. Pull request
+
+Push the branch from the session's Git instructions with `git push -u origin <branch>`. Then create the PR with
+`gh api` (REST only):
+
+```bash
+gh api repos/<owner>/<repo>/pulls -f title='…' -f head='<branch>' -f base=main -f body="$(cat body.md)"
+```
+
+The body has:
+
+- a summary;
+- the owner decisions;
+- the tests, with counts;
+- what was not verified;
+- the PR footer from the system reminder.
+
+Check the CI run for the PR head (`.github/workflows/deploy.yml` builds and tests every PR).
+
+## 6. Independent reviewer
+
+Start a **fresh** agent, not a fork, so it has none of this conversation. Give it only:
+
+- the PR number and the repo;
+- the task text: the owner's request, the design docs and the owner decisions.
+
+Tell it to:
+
+- read the change only through `gh api repos/<owner>/<repo>/pulls/<n>/files` and `/pulls/<n>`, and open other
+  files only to understand the diff;
+- not edit, push or comment.
+
+It checks, each finding with `file:line`, a severity (blocking / should / nit) and a concrete failure scenario:
+
+1. Fit to the task: missing or extra scope.
+2. Bugs.
+3. Over-engineering and what can be simplified.
+4. Maintainability.
+5. Security.
+
+## 7. Report to the owner
+
+Reply in the owner's language, with:
+
+- **Architect**: what was applied, what the owner decided, what is still open.
+- **Reviewer**: findings by severity, each with your verification: confirmed / disputed and why.
+- **Tests and CI**: the exact counts, and the CI result.
+- The PR link.
+
+Do not fix the review findings until the owner says which ones.
+
+## Environment (this repo)
+
+- The .NET 10 SDK installs from `dot.net` / `builds.dotnet.microsoft.com`. The personal environment «Soap-Soul»
+  allows these hosts and its setup script installs the SDK. On another environment, propose the hosts with the
+  environment tools first.
+- Playwright Chromium for the UI tests, after a build:
+  `tests/SoapAndSoul.UI.Tests/bin/Debug/net10.0/.playwright/node/linux-x64/node tests/SoapAndSoul.UI.Tests/bin/Debug/net10.0/.playwright/package/cli.js install chromium`
+  (`pwsh` is not installed).
