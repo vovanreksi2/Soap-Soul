@@ -1,4 +1,5 @@
 using SoapAndSoul.Data.Entities;
+using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Data;
@@ -7,7 +8,7 @@ public static class Mapping
 {
     public static IngredientDto ToDto(this Ingredient e) => new(
         e.Id, e.Line, e.Category, e.Name, e.Unit, e.TypicalAmount, e.PurchaseQuantity, e.PurchasePrice,
-        e.Capacity, e.UsesPerItem, e.PhotoUrl, e.InStock, e.Version);
+        e.Capacity, e.UsesPerItem, e.PhotoUrl, e.InStock, e.Version, e.Color);
 
     public static void Apply(this Ingredient e, IngredientDto d)
     {
@@ -22,6 +23,8 @@ public static class Mapping
         e.UsesPerItem = d.UsesPerItem;
         e.PhotoUrl = d.PhotoUrl;
         e.InStock = d.InStock;
+        // Stored upper case; the validator has already checked it (null for categories without a colour).
+        e.Color = Palette.Normalize(d.Color);
     }
 
     /// <summary>Needs <see cref="Recipe.Items"/> and <see cref="Recipe.Batches"/> loaded.</summary>

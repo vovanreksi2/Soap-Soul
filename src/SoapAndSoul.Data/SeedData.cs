@@ -24,11 +24,11 @@ public static class SeedData
         var ids = new Dictionary<string, Guid>();
 
         void I(string key, CosmeticLine line, CategoryKey cat, string name, MeasureUnit unit, decimal typical,
-            decimal qty, decimal price, decimal? capacity = null, int uses = 1, bool inStock = true) =>
+            decimal qty, decimal price, decimal? capacity = null, int uses = 1, bool inStock = true, string? color = null) =>
             ingredients[key] = new Ingredient
             {
                 Id = Guid.CreateVersion7(), Line = line, Category = cat, Name = name, Unit = unit, TypicalAmount = typical,
-                PurchaseQuantity = qty, PurchasePrice = price, Capacity = capacity, UsesPerItem = uses, InStock = inStock,
+                PurchaseQuantity = qty, PurchasePrice = price, Capacity = capacity, UsesPerItem = uses, InStock = inStock, Color = color,
                 CreatedAt = now, UpdatedAt = now, Version = Guid.NewGuid(),
             };
 
@@ -53,8 +53,8 @@ public static class SeedData
         I("o2", S, Packaging, "Етикетка", Piece, 1, 100, 250);
         I("v1", P, Bottle, "Флакон-спрей 30 мл", Piece, 1, 1, 45, 30);
         I("v2", P, Bottle, "Роллер 10 мл", Piece, 1, 1, 22, 10);
-        I("pb1", P, PerfumeBase, "Парфумерний спирт", Milliliter, 30, 500, 380);
-        I("pb2", P, PerfumeBase, "Олія жожоба", Milliliter, 10, 100, 260);
+        I("pb1", P, PerfumeBase, "Парфумерний спирт", Milliliter, 30, 500, 380, color: "#F7F4F0");
+        I("pb2", P, PerfumeBase, "Олія жожоба", Milliliter, 10, 100, 260, color: "#E7B765");
         I("pf1", P, Fragrance, "Жасмин самбак", Drop, 40, 10, 190);
         I("pf2", P, Fragrance, "Бергамот", Drop, 12, 10, 140);
         I("pf3", P, Fragrance, "Кедр атласький", Drop, 8, 10, 160);
@@ -64,13 +64,13 @@ public static class SeedData
         I("cc2", K, Container, "Жерстянка з кришкою 100 мл", Piece, 1, 1, 29, 85);
         I("cw1", K, Wick, "Бавовняний ґніт ECO 6 з тримачем", Piece, 1, 100, 320);
         I("cw2", K, Wick, "Дерев’яний ґніт 13 мм", Piece, 1, 50, 450, inStock: false);
-        I("cx1", K, Wax, "Соєвий віск Golden Wax 464", Gram, 170, 1000, 390);
-        I("cx2", K, Wax, "Кокосово-соєвий віск", Gram, 170, 1000, 520, inStock: false);
-        I("cd1", K, Dye, "Бузковий барвник для свічок", Gram, 0.5m, 10, 85);
-        I("cd2", K, Dye, "Медовий барвник для свічок", Gram, 0.4m, 10, 85);
+        I("cx1", K, Wax, "Соєвий віск Golden Wax 464", Gram, 170, 1000, 390, color: "#F3EAD9");
+        I("cx2", K, Wax, "Кокосово-соєвий віск", Gram, 170, 1000, 520, inStock: false, color: "#F7F4F0");
+        I("cd1", K, Dye, "Бузковий барвник для свічок", Gram, 0.5m, 10, 85, color: "#B49BE6");
+        I("cd2", K, Dye, "Медовий барвник для свічок", Gram, 0.4m, 10, 85, color: "#E7B765");
         I("cf1", K, Fragrance, "Лаванда й ваніль для свічок", Gram, 14, 100, 240);
         I("cf2", K, Fragrance, "Сандал і кедр для свічок", Gram, 7, 100, 260, inStock: false);
-        I("cdc1", K, Decor, "Сухоцвіти лаванди", Gram, 1, 50, 180);
+        I("cdc1", K, Decor, "Сухоцвіти лаванди", Gram, 1, 50, 180, color: "#8E6AD8");
         I("co1", K, Packaging, "Етикетка кругла", Piece, 1, 100, 250);
 
         DateTimeOffset DaysAgo(double days) => now.AddDays(-days);
