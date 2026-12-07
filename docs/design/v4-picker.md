@@ -24,7 +24,8 @@ One markup at every width; CSS changes the arrangement (breakpoints 720 px and 1
 
 - Card: photo, name (at most 2 lines), meta «5,80 грн / г · типово 1 г», a check badge on the photo, and a separate
   pencil button for editing. Molds and bottles keep their capacity-based meta («84 г · … за використання»).
-- The card is a checkbox (`role="checkbox"`, `aria-checked` as a string); Space and Enter toggle it. A tap on the
+- The card holds a native `<button role="checkbox">` (`aria-checked` as a string) over its name and meta, stretched
+  over the whole card; Space and Enter toggle it. A tap on the
   photo opens the photo viewer, as the row thumbnail does today; a tap on the name/text area toggles selection. The
   pencil edits and does not select. Never nest buttons: the pencil is a sibling of the toggling area.
 - Phone (< 720 px): bottom sheet with rows. Photo 64 px (was 48 px), pencil 44 px.

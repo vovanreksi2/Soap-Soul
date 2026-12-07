@@ -31,7 +31,7 @@ One markup, CSS only: the same DOM serves every width, so focus, typed values an
 - One grid in category order (`Categories.For(line)`; soap: mold, base, colour, extract, …; perfume: bottle, base,
   fragrance, …): `repeat(auto-fill, minmax(164px, 1fr))`, gap 12 px, so 4 tiles per row at 1280 px.
 - No category headings above the tiles. The category is recognised from the photo; an item without a photo shows
-  the category icon.
+  the category icon, and tapping that placeholder opens the picker for its category.
 - Tile: photo 4 : 3 on top, name (at most 2 lines), cost per piece, and the amount stepper with 48 × 48 px buttons.
   An item of a `HasCapacity` category (mold, bottle) shows a locked pill
   instead of the stepper.
