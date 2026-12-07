@@ -1,0 +1,221 @@
+using SoapAndSoul.Domain.Brewing;
+using SoapAndSoul.Domain.Catalog;
+using SoapAndSoul.Domain.Contracts;
+using static SoapAndSoul.Domain.Tests.TestData;
+
+namespace SoapAndSoul.Domain.Tests;
+
+public class BrewArtTests
+{
+    public static TheoryData<CosmeticLine> AllLines => [.. Categories.Lines.Select(l => l.Line)];
+
+    private static readonly IReadOnlySet<Guid> None = new HashSet<Guid>();
+
+    /// <summary>A full soap recipe: mold (reusable), base, two pigments, an extract, a fragrance, a box.</summary>
+    private static (BrewPlan Plan, IngredientDto[] All) SoapPlan()
+    {
+        var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, capacity: 84, uses: 100);
+        IngredientDto[] all =
+        [
+            mold,
+            Ing(CategoryKey.SoapBase, MeasureUnit.Gram),
+            Ing(CategoryKey.Pigment, MeasureUnit.Drop),
+            Ing(CategoryKey.Pigment, MeasureUnit.Drop),
+            Ing(CategoryKey.Extract, MeasureUnit.Milliliter),
+            Ing(CategoryKey.Fragrance, MeasureUnit.Drop),
+            Ing(CategoryKey.Packaging, MeasureUnit.Piece),
+        ];
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "Мило", "", 84, 0, 6, null,
+            [.. all.Select(i => new RecipeItemDto(i.Id, 1))]);
+        return (BrewPlan.For(recipe, Lookup(all)), all);
+    }
+
+    private static (BrewPlan Plan, IngredientDto Bottle, IngredientDto Base) PerfumePlan()
+    {
+        var bottle = Ing(CategoryKey.Bottle, MeasureUnit.Piece, capacity: 10, line: CosmeticLine.Perfume);
+        var perfumeBase = Ing(CategoryKey.PerfumeBase, MeasureUnit.Milliliter, line: CosmeticLine.Perfume);
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Perfume, "Парфум", "", 10, 0, 6, null,
+            [new(bottle.Id, 1), new(perfumeBase.Id, 10)]);
+        return (BrewPlan.For(recipe, Lookup(bottle, perfumeBase)), bottle, perfumeBase);
+    }
+
+    /// <summary>Layers hold lists, which records compare by reference: compare what they say instead.</summary>
+    private static string[] Projection(BrewArt art) =>
+        [.. art.Layers.Select(l => $"{l.Role}:{l.Colors.Count}"), art.Title, art.Note, art.Count];
+
+    [Theory]
+    [MemberData(nameof(AllLines))]
+    public void When_a_line_is_defined_Then_every_category_has_a_caption(CosmeticLine line) =>
+        Assert.All(Categories.For(line), c => Assert.False(string.IsNullOrWhiteSpace(c.Caption), c.Key.ToString()));
+
+    [Theory]
+    [MemberData(nameof(AllLines))]
+    public void When_a_line_is_defined_Then_it_has_one_fill_which_is_its_base_and_at_most_one_vessel(CosmeticLine line)
+    {
+        var categories = Categories.For(line);
+
+        var fill = Assert.Single(categories, c => c.Art == ArtRole.Fill);
+        Assert.Equal(Categories.BaseOf(line), fill.Key);
+        Assert.True(categories.Count(c => c.Art == ArtRole.Vessel) <= 1);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllLines))]
+    public void When_a_line_is_defined_Then_a_category_with_capacity_is_its_vessel(CosmeticLine line) =>
+        Assert.All(Categories.For(line).Where(c => c.HasCapacity), c => Assert.Equal(ArtRole.Vessel, c.Art));
+
+    [Fact]
+    public void When_the_ingredients_are_ticked_in_any_order_Then_the_picture_is_the_same()
+    {
+        var (plan, _) = SoapPlan();
+        var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToList();
+        var forward = new HashSet<Guid>();
+        var backward = new HashSet<Guid>();
+        foreach (var id in ids) forward.Add(id);
+        foreach (var id in Enumerable.Reverse(ids)) backward.Add(id);
+
+        var a = BrewArt.For(CosmeticLine.Soap, plan, forward, ids[0], false, 6);
+        var b = BrewArt.For(CosmeticLine.Soap, plan, backward, ids[0], false, 6);
+
+        Assert.Equal(Projection(a), Projection(b));
+        Assert.Equal(2, a.Layer(ArtRole.Tint).Colors.Count);
+    }
+
+    [Fact]
+    public void When_colour_is_ticked_without_the_base_Then_the_tint_is_on_and_the_fill_is_not()
+    {
+        var (plan, _) = SoapPlan();
+        var pigment = plan.Checklist.First(i => i.Category.Key == CategoryKey.Pigment).Ingredient.Id;
+
+        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { pigment }, pigment, false, 6);
+
+        Assert.True(art.Layer(ArtRole.Tint).On);
+        Assert.False(art.Layer(ArtRole.Fill).On);
+    }
+
+    [Fact]
+    public void When_nothing_is_ticked_Then_the_reused_mold_is_there_and_the_rest_is_not()
+    {
+        var (plan, _) = SoapPlan();
+
+        var art = BrewArt.For(CosmeticLine.Soap, plan, None, null, false, 6);
+
+        Assert.Equal(ArtShape.Mold, art.Shape);
+        Assert.True(art.Layer(ArtRole.Vessel).On);
+        Assert.All(art.Layers.Where(l => l.Role != ArtRole.Vessel), l => Assert.False(l.On, l.Role.ToString()));
+    }
+
+    [Fact]
+    public void When_the_bottle_is_not_ticked_Then_it_is_not_drawn_and_when_ticked_it_is()
+    {
+        var (plan, bottle, _) = PerfumePlan();
+
+        var before = BrewArt.For(CosmeticLine.Perfume, plan, None, null, false, 6);
+        var after = BrewArt.For(CosmeticLine.Perfume, plan, new HashSet<Guid> { bottle.Id }, bottle.Id, false, 6);
+
+        Assert.Equal(ArtShape.Bottle, before.Shape);
+        Assert.False(before.Layer(ArtRole.Vessel).On);
+        Assert.True(after.Layer(ArtRole.Vessel).On);
+    }
+
+    [Fact]
+    public void When_an_item_is_ticked_Then_the_caption_is_its_category_caption()
+    {
+        var (plan, _) = SoapPlan();
+        var soapBase = plan.Checklist.First(i => i.Category.Key == CategoryKey.SoapBase).Ingredient.Id;
+
+        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { soapBase }, soapBase, false, 6);
+
+        Assert.Equal("Основу залито", art.Title);
+    }
+
+    [Fact]
+    public void When_the_last_tick_is_undone_Then_the_caption_falls_back_to_the_count()
+    {
+        var (plan, _) = SoapPlan();
+        var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToList();
+
+        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { ids[0], ids[1] }, ids[2], false, 6);
+
+        Assert.Equal($"Додано 2 з {ids.Count}", art.Title);
+        Assert.Equal(art.Title, art.Count);
+    }
+
+    [Fact]
+    public void When_nothing_is_ticked_Then_the_caption_says_so()
+    {
+        var (plan, _) = SoapPlan();
+
+        var art = BrewArt.For(CosmeticLine.Soap, plan, None, null, false, 6);
+
+        Assert.Equal("Ще нічого не додано", art.Title);
+        Assert.Equal($"Додано 0 з {plan.Checklist.Count}", art.Count);
+    }
+
+    [Fact]
+    public void When_everything_is_ticked_Then_the_note_points_at_the_finish_button_of_the_line()
+    {
+        var (plan, _) = SoapPlan();
+        var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToHashSet();
+
+        var art = BrewArt.For(CosmeticLine.Soap, plan, ids, ids.First(), false, 6);
+
+        Assert.Equal("Усе додано", art.Count);
+        Assert.Equal("Усе додано. Залишилось натиснути «Партію зварено»", art.Note);
+    }
+
+    [Fact]
+    public void When_the_note_has_no_line_noun_Then_it_is_the_same_for_every_line()
+    {
+        var soap = BrewArt.For(CosmeticLine.Soap, SoapPlan().Plan, None, null, false, 6);
+        var perfume = BrewArt.For(CosmeticLine.Perfume, PerfumePlan().Plan, None, null, false, 6);
+
+        Assert.Equal(soap.Note, perfume.Note);
+    }
+
+    [Fact]
+    public void When_the_batch_is_finished_Then_every_layer_of_the_plan_is_on_and_the_words_are_the_lines()
+    {
+        var (plan, _) = SoapPlan();
+
+        var art = BrewArt.For(CosmeticLine.Soap, plan, None, null, true, 6);
+
+        Assert.True(art.Finished);
+        Assert.Equal("Мило готове", art.Title);
+        Assert.Equal("Партію записано: 6 шт", art.Note);
+        Assert.All(art.Layers, l => Assert.True(l.On, l.Role.ToString()));
+        Assert.Equal(2, art.Layer(ArtRole.Tint).Colors.Count);
+    }
+
+    [Fact]
+    public void When_a_perfume_is_finished_Then_it_says_so_in_the_words_of_perfume()
+    {
+        var (plan, _, _) = PerfumePlan();
+
+        var art = BrewArt.For(CosmeticLine.Perfume, plan, None, null, true, 3);
+
+        Assert.Equal("Парфуми готові", art.Title);
+        Assert.Equal("Партію записано: 3 шт", art.Note);
+    }
+
+    [Fact]
+    public void When_the_plan_is_empty_Then_the_picture_still_has_the_shape_and_the_words_of_the_line()
+    {
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Perfume, "Порожній", "", 0, 0, 1, null, []);
+
+        var art = BrewArt.For(CosmeticLine.Perfume, BrewPlan.For(recipe, Lookup()), None, null, true, 1);
+
+        Assert.Equal(ArtShape.Bottle, art.Shape);
+        Assert.Equal("Парфуми готові", art.Title);
+    }
+
+    [Fact]
+    public void When_an_id_is_not_on_the_checklist_Then_it_is_ignored()
+    {
+        var (plan, _) = SoapPlan();
+
+        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { Guid.NewGuid() }, null, false, 6);
+
+        Assert.Equal("Ще нічого не додано", art.Title);
+    }
+}

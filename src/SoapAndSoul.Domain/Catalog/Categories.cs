@@ -11,40 +11,40 @@ public static class Categories
     private static readonly IReadOnlyList<CategoryDefinition> Soap =
     [
         new(CategoryKey.Mold, CosmeticLine.Soap, "Форма", "ph-shapes", [Piece], Required: true,
-            "Одна форма. Основа й вага рецепта підлаштуються під її об’єм.", Single: true, HasCapacity: true, Amortized: true),
+            "Одна форма. Основа й вага рецепта підлаштуються під її об’єм.", ArtRole.Vessel, "Форма на місці", Single: true, HasCapacity: true, Amortized: true),
         new(CategoryKey.SoapBase, CosmeticLine.Soap, "Основа", "ph-cube", [Gram], Required: true,
-            "Кількість = об’єм обраної форми.", Single: true),
+            "Кількість = об’єм обраної форми.", ArtRole.Fill, "Основу залито", Single: true),
         new(CategoryKey.Pigment, CosmeticLine.Soap, "Колір", "ph-palette", [Drop, Gram], Required: true,
-            "Можна кілька відтінків."),
+            "Можна кілька відтінків.", ArtRole.Tint, "Додано колір"),
         new(CategoryKey.Extract, CosmeticLine.Soap, "Екстракт", "ph-test-tube", [Milliliter, Drop], Required: true,
-            "Можна кілька."),
+            "Можна кілька.", ArtRole.Inclusion, "Додано екстракт"),
         new(CategoryKey.Fragrance, CosmeticLine.Soap, "Запашка", "ph-drop", [Drop], Required: false,
-            "Можна кілька. Не поєднуються з ефірними маслами."),
+            "Можна кілька. Не поєднуються з ефірними маслами.", ArtRole.Scent, "Додано аромат"),
         new(CategoryKey.EssentialOil, CosmeticLine.Soap, "Ефірне масло", "ph-leaf", [Drop], Required: false,
-            "Не поєднуються з запашками — вибір прибере їх."),
+            "Не поєднуються з запашками — вибір прибере їх.", ArtRole.Scent, "Додано аромат"),
         new(CategoryKey.Packaging, CosmeticLine.Soap, "Пакування", "ph-package", [Piece], Required: true,
-            "Коробка, етикетка, стрічка…"),
+            "Коробка, етикетка, стрічка…", ArtRole.Wrap, "Пакування готове"),
         new(CategoryKey.Tools, CosmeticLine.Soap, "Інструменти", "ph-wrench", [Piece], Required: false,
-            "Витратні інструменти на одну штуку."),
+            "Витратні інструменти на одну штуку.", ArtRole.None, "Інструменти напоготові"),
     ];
 
     private static readonly IReadOnlyList<CategoryDefinition> Perfume =
     [
         new(CategoryKey.Bottle, CosmeticLine.Perfume, "Флакон", "ph-flask", [Piece], Required: true,
-            "Один флакон. Основа підлаштується під його об’єм.", Single: true, HasCapacity: true),
+            "Один флакон. Основа підлаштується під його об’єм.", ArtRole.Vessel, "Флакон на місці", Single: true, HasCapacity: true),
         new(CategoryKey.PerfumeBase, CosmeticLine.Perfume, "Основа", "ph-drop-half", [Milliliter], Required: true,
-            "Кількість = об’єм обраного флакона.", Single: true),
+            "Кількість = об’єм обраного флакона.", ArtRole.Fill, "Основу налито", Single: true),
         new(CategoryKey.Fragrance, CosmeticLine.Perfume, "Запашка", "ph-drop", [Drop], Required: true,
-            "Можна кілька."),
+            "Можна кілька.", ArtRole.Scent, "Додано аромат"),
     ];
 
     /// <summary>Every line, in display order. Adding a line (e.g. candles) means one more entry here.</summary>
     public static readonly IReadOnlyList<LineDefinition> Lines =
     [
         new(CosmeticLine.Soap, "soap", "Мило", "ph-hand-soap", CategoryKey.SoapBase, Gram, "Вага мила (г)",
-            new("Зварити", "Варіння", "Варили", "Партію зварено"), Soap),
+            new("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове"), ArtShape.Mold, Soap),
         new(CosmeticLine.Perfume, "perfume", "Парфуми", "ph-sparkle", CategoryKey.PerfumeBase, Milliliter, "Об’єм флакона (мл)",
-            new("Змішати", "Змішування", "Змішували", "Партію змішано"), Perfume),
+            new("Змішати", "Змішування", "Змішували", "Партію змішано", "Парфуми готові"), ArtShape.Bottle, Perfume),
     ];
 
     public static LineDefinition Line(CosmeticLine line) =>
