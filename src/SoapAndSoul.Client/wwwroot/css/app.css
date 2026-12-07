@@ -407,15 +407,28 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .form-head { display: flex; align-items: center; justify-content: space-between; }
 .form-head .btn-icon { width: 44px; height: 44px; color: var(--color-neutral-300); }
 .form-head .btn-icon i { font-size: 20px; }
-.form-top { display: flex; gap: 12px; align-items: stretch; }
-.form-photo { width: 96px; height: 96px; flex: none; position: relative; border-radius: var(--radius-md); overflow: hidden; cursor: pointer;
+/* Photo first: a 2:1 band on a phone, a square left column on a tablet with the fields on the right. */
+.form-grid { display: flex; flex-direction: column; gap: 14px; }
+.form-fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.form-photo { width: 100%; aspect-ratio: 2 / 1; position: relative; border-radius: var(--radius-md); overflow: hidden;
   display: grid; place-items: center; color: var(--color-accent-400); box-shadow: var(--shadow-sm);
   background: radial-gradient(ellipse at 35% 30%, var(--color-accent-900), var(--color-neutral-900) 80%); }
 .form-photo > .lighten { position: absolute; inset: 0; }
-.form-photo > .lighten .photo { width: 100%; height: 100%; background-size: cover; background-position: center; }
-.form-photo .label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--color-neutral-200); }
-.form-photo .label i { font-size: 22px; }
-.form-name { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.form-photo > .lighten img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.form-photo .label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 16px 44px;
+  text-align: center; font-size: 12px; color: var(--color-neutral-200); }
+.form-photo .label i { font-size: 26px; }
+.photo-acts { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; gap: 1px;
+  background: color-mix(in srgb, var(--color-bg) 55%, transparent); backdrop-filter: blur(4px); }
+.photo-act { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0;
+  cursor: pointer; font-size: 14px; color: var(--color-text); }
+.photo-act i { font-size: 18px; color: var(--color-accent-300); }
+.photo-clear { position: absolute; top: 0; right: 0; z-index: 3; width: 44px; height: 44px; border: 0; padding: 0; cursor: pointer;
+  background: none; display: grid; place-items: center; color: var(--color-text); }
+.photo-clear i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-size: 16px;
+  background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+@media (pointer: fine) { .photo-act.camera { display: none; } }
+.form-name { display: flex; flex-direction: column; justify-content: center; }
 .sheet .input { min-height: 44px; font-size: 16px; }
 .suffixed { position: relative; flex: 1; }
 .suffixed .input { padding-right: 48px; }
@@ -586,6 +599,9 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .sheet { width: min(560px, 100%); border-radius: 24px; animation-name: dialogIn; }
   .sheet.full { height: min(100%, 760px); }
   .sheet.tall { max-height: min(100%, 640px); }
+  .sheet.form-sheet { width: min(760px, 100%); }
+  .form-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .form-photo { aspect-ratio: 1; }
   .sheet.pick-sheet { width: min(1180px, 100%); height: 100%; }
   .pick-controls { flex-direction: row; align-items: center; }
   .pick-controls .pick-tabs { flex: none; width: 340px; }
@@ -612,6 +628,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
 @media (min-width: 1024px) {
   :root { --gutter: 32px; }
+  .sheet.form-sheet { width: min(900px, 100%); }
+  .form-grid { grid-template-columns: 300px minmax(0, 1fr); }
   .recipe-layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 40px; align-items: start; }
   .recipe-info { padding-top: 8px; }
   .hero { flex-direction: column; align-items: stretch; }
