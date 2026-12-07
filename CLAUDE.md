@@ -33,15 +33,18 @@ Migrations are applied at API startup.
 
 - `SoapAndSoul.Domain` — shared by client and server; must stay free of EF/ASP.NET/Blazor references.
   - `Catalog/Categories.cs`: one `LineDefinition` per line in `Categories.Lines` (slug, label, icon, base, capacity unit,
-    per-line words such as «Зварити»/«Змішати», categories) — never branch on "soap, otherwise perfume"; categories carry
-    flags `Single`, `HasCapacity`, `Amortized`, `Required`.
+    per-line words such as «Зварити»/«Змішати»/«Виготовити», categories) — never branch on a line ("soap, otherwise perfume");
+    categories carry flags `Single`, `HasCapacity`, `Amortized`, `Required`. Lines, in order: soap, perfume, candles («Свічки»,
+    slug `candle`; container → wick → wax → dye → fragrance → decor → packaging). The enum order of `CosmeticLine` equals the
+    order of `Lines`; enums are stored as strings, so a new line or category needs no migration.
   - `Shopping/ShoppingList.cs`: «Купити» and «Немає: …», derived from `InStock` and the draft status.
   - `Selection/`: rule chain run when an ingredient is added (`SingleInCategoryRule` → `ExclusiveAromaRule` →
     `CapacityRule` → `BaseFollowsCapacityRule` → `DefaultAmountRule`). Add behavior as a new `ISelectionRule`.
   - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`.
-  - `Brewing/BrewPlan.cs`: what a batch involves; `Amortized` categories (the mold) are not on the checklist.
+  - `Brewing/BrewPlan.cs`: what a batch involves; `Amortized` categories (the soap mold) are not on the checklist (the candle
+    container is not amortized: one is used up per candle, so it is ticked).
   - `Brewing/BrewArt.cs`: the brewing picture as data (layers, caption, count) from the plan, the ticks, the last tick and the
-    finished flag. Layers come from each category's `ArtRole` and `Caption`; the line's `ArtShape` (`Mold`, `Bottle`) decides how they
+    finished flag. Layers come from each category's `ArtRole` and `Caption`; the line's `ArtShape` (`Mold`, `Bottle`, `Jar`) decides how they
     are drawn and what finishing looks like (no separate finish setting). Never branch on the line; order of ticks does not matter.
   - `Validation/`: used by the API before saving and by the client before auto-save.
   - `Drafts/RecipeDraftApplier.cs`: merges a voice draft into a recipe through the selection rules (ml ↔ drops via `Units.Convert`).
@@ -59,6 +62,7 @@ Migrations are applied at API startup.
   - `Mcp/`: MCP server at `/mcp` (Streamable HTTP, stateless; `Mcp:ApiKey` bearer, or `Mcp:AllowAnonymous` in
     development; neither → off). Tools edit whole
     documents through the services and `SelectionEngine`; errors are `McpException`s with readable messages.
+    Line-dependent words in tool descriptions come from `Categories.Lines` through `[LinesDescription("…{lines}…")]`, never hard-coded.
   - `Llm/`: `ILlmClient` (JSON-schema structured output), provider by `Llm:Provider` (`None`, `Anthropic` via the
     official SDK, `claude-opus-5-5`, `fallbacks: "default"`). Add providers there, not in features.
   - `Drafts/RecipeDraftBuilder.cs` + `POST /api/recipe-drafts`: dictated text + catalog → `RecipeDraftDto`;

@@ -548,3 +548,38 @@ the start and an unticked bottle not, caption from the last tick and its fallbac
 caption after ticks, the finished screen (every layer, locked ticks and stepper, batch recorded), «Повернути», «Готово»,
 «Вийти» and Back showing the toast once, perfume. The two existing `BrewingTests` that expected the screen to close right
 after recording now click «Готово».
+
+## Brewing picture, stage 2 — the «Свічки» line and the jar
+
+Design: [`v4-brewing-art.md`](../design/v4-brewing-art.md) («The jar and candles»).
+
+### Owner decisions
+
+- «Свічки» is appended last, after Мило and Парфуми; soap stays first and the default. The `CosmeticLine` enum order equals the
+  order of `Categories.Lines`.
+- Words: «Виготовити», «Виготовлення», «Виготовляли», «Партію виготовлено», finished «Свічка готова».
+- Line: slug `candle`, icon `ph-fire`, base Wax, capacity in grams («Вага свічки (г)»), shape `Jar`; finishing lights the candle.
+- Categories: Container («Ємність», `ph-cylinder`), Wick («Ґніт», `ph-line-vertical`), Wax («Віск», `ph-drop-half-bottom`),
+  Dye («Барвник», `ph-palette`), Fragrance («Запашка», `ph-drop`, a «6–10 %» hint only), Decor («Декор», `ph-flower-lotus`),
+  Packaging («Пакування», `ph-package`). The container is not amortized: it stays on the brew checklist.
+- No database migration (enums are strings(32)); `MigrationTests` is unchanged.
+- Out of scope: a fragrance-percentage rule, a supplier catalog for candles, ingredient colour (stage 3).
+
+### What was done
+
+- **Domain**: `CosmeticLine.Candle`, the `CategoryKey` values `Container`, `Wick`, `Wax`, `Dye`, `Decor`, `ArtShape.Jar`, the art
+  roles `Wick` and `Decor` (`ArtRole` is now in drawing order), the `Categories.Lines` entry.
+- **API/MCP**: tool descriptions are built from `Categories.Lines` by `[LinesDescription]` instead of «Soap or Perfume» and
+  «mold/bottle». `RecipeDraftBuilder` was already line-agnostic.
+- **Client**: the Jar SVG in `BrewPicture` (ghost, glass, wick, wax, dye, decor, label, wisps, flame with glow and flicker; no
+  flame without a wick); named colour tokens in the «Brewing picture» section; on phones only the selected line keeps its
+  label in the header (three labels did not fit at 390 px); the manifest and README mention candles.
+- **Seed**: sample candle ingredients and two recipes for a fresh development database.
+
+### Tests
+
+Domain: candle words, order and categories, a full candle has nothing missing (theory over the lines), the container stays on
+the checklist, its capacity sets the weight and the wax amount, the candle `BrewArt` layers. API: a candle ingredient and recipe
+round-trip, a container without capacity is rejected, MCP `list_categories` for Candle, a candle built through MCP, tool
+descriptions from the line definitions. UI: a candle batch from the list to «Свічка готова», «Готово» and «Виготовляли сьогодні · N шт»;
+no wick, no flame; the phone header test covers all three lines.

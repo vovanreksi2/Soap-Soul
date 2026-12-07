@@ -127,15 +127,17 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 
 - **Unit cost**: purchase price ÷ quantity. Drops are bought in ml: 1 ml = 20 drops.
   A **mold** is reusable: its price is additionally divided by "uses per mold" (100 by default).
-- **Mold / bottle** — one per recipe; its capacity becomes the recipe weight and the amount of base.
+- **Mold / bottle / container** — one per recipe; its capacity becomes the recipe weight and the amount of base.
 - **Base** — one per recipe; when selected, it takes the mold capacity (or the default portion if there is no mold).
 - **Essential oils and fragrances** cannot be combined in soap: selecting one removes the other.
 - New ingredients are added with their default portion.
-- Required slots: soap — Mold, Base, Color, Extract, Packaging; perfume — Bottle, Base, Fragrance.
-- **Lines** (soap, perfume) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,
-  categories and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували»).
+- Required slots: soap — Mold, Base, Color, Extract, Packaging; perfume — Bottle, Base, Fragrance;
+  candles — Container, Wick, Wax, Fragrance, Packaging (dye and decor are optional).
+- **Lines** (soap, perfume, candles) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,
+  categories and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували», candles «Виготовити / Виготовляли»). A candle's container sets the weight
+  of the candle and the amount of wax; unlike the soap mold it is used up, so it is ticked off while making a batch.
 - **Stock**: one flag per ingredient, set in the ingredient form («Наявність: В наявності | Немає») and by «Купити».
-  «Купити» lists out-of-stock ingredients that recipes use, across both lines; what only drafts use is listed
+  «Купити» lists out-of-stock ingredients that recipes use, across all lines; what only drafts use is listed
   separately and does not count in the badge. Ticking «Куплено» puts it back in stock. On the recipe screen such an
   item says «Немає в наявності».
 - **Recipe list**: «Нещодавні» (the newer of the last batch and the creation time) → «За назвою» → «Дешевші спершу».
@@ -143,11 +145,11 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 - **Recipe screen**: «⋯» offers the same «Створити варіант» and «Видалити» (back to the list, undo from the toast).
   The cost bar names the empty required slots («Не обрано: …»). A new recipe left untouched (still «Новий рецепт»,
   nothing added or filled in) is discarded on leaving. Deleting an ingredient asks first and says how many recipes lose it.
-- **Brewing** («Зварити», perfume «Змішати») from the card or the cost bar opens `/{line}/recipes/{id}/brew`: the
+- **Brewing** («Зварити», perfume «Змішати», candles «Виготовити») from the card or the cost bar opens `/{line}/recipes/{id}/brew`: the
   number of pieces (starts from the last batch), totals for the batch, the mold in the count band (reusable, so not
   on the checklist), and one row per ingredient with the amount for the whole batch. «Закінчилось» marks an
   ingredient out of stock. «Партію зварено» records the batch; if that fails the screen stays and the retry sends the
-  same batch id, so it is recorded once. A picture of the product (soap mold, perfume bottle) builds up as ingredients are
+  same batch id, so it is recorded once. A picture of the product (soap mold, perfume bottle, candle jar that lights when the batch is made) builds up as ingredients are
   ticked. After recording, the screen stays open with the finished piece: «Готово» closes it and shows the toast with
   «Повернути», and «Повернути» on the screen takes the batch back to the ticked session. The count and ticks are kept per
   recipe (in memory, 12 h) until the batch is recorded, so «Вийти» and Back lose nothing. The screen stays on while brewing.
