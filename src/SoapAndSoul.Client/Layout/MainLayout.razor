@@ -1,7 +1,15 @@
 @inherits LayoutComponentBase
+@inject AppUpdates Updates
 
 <div class="app">
     @Body
     <SectionOutlet SectionName="@PhotoPicker.OverlaySection" />
     <Toasts />
 </div>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Updates.StartAsync();
+    }
+}
