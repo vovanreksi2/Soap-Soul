@@ -5,6 +5,7 @@
 @inject ToastService Toasts
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject AppUpdates Updates
 
 <PageTitle>@(Recipe?.Name ?? "Варіння") · Soap &amp; Soul</PageTitle>
 
@@ -125,7 +126,14 @@
     /// <summary>Read from the catalog on every render, so stock and deletions elsewhere show at once.</summary>
     private RecipeDto? Recipe => _line is { } line ? Catalog.Recipe(line, Id) : null;
 
-    protected override void OnInitialized() => Catalog.Changed += OnCatalogChanged;
+    /// <summary>A reload would lose the ticks: «Оновити» waits until brewing is left.</summary>
+    private IDisposable? _updateHold;
+
+    protected override void OnInitialized()
+    {
+        Catalog.Changed += OnCatalogChanged;
+        _updateHold = Updates.Hold();
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -214,6 +222,7 @@
     {
         _disposed = true;
         Catalog.Changed -= OnCatalogChanged;
+        _updateHold?.Dispose();
         await ReleaseWakeLockAsync();
     }
 }

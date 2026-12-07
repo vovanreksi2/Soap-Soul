@@ -1,5 +1,40 @@
 // Small browser hooks the Blazor app calls through JS interop.
+
+// App updates. Registered here, before Blazor starts, so a version that takes over while the app boots is not missed.
+// The browser looks for a new service worker only on a full page load, which an installed app rarely gets (Android
+// keeps it in the background), so it is asked again whenever the app comes back to the screen, and every hour.
+// The new worker caches the new version and takes over (skipWaiting); the page keeps running the old one until it
+// reloads, so 'controllerchange' is the moment to offer «Оновити».
+const appUpdates = (() => {
+    const sw = navigator.serviceWorker;
+    let ready = false, listener = null;
+    if (sw) {
+        sw.register('service-worker.js', { updateViaCache: 'none' }).catch(() => {});
+        sw.addEventListener('controllerchange', () => {
+            ready = true;
+            listener?.invokeMethodAsync('OnUpdateReady');
+        });
+        const check = () => sw.getRegistration().then(r => r?.update()).catch(() => {});
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') check();
+        });
+        setInterval(check, 60 * 60 * 1000);
+    }
+    return {
+        /** Calls dotnetRef.OnUpdateReady() once a new version has taken over (now, if it already has). */
+        watch(dotnetRef) {
+            listener = dotnetRef;
+            if (ready) dotnetRef.invokeMethodAsync('OnUpdateReady');
+        },
+        reload() {
+            location.reload();
+        },
+    };
+})();
+
 window.soapAndSoul = {
+    updates: appUpdates,
+
     /** Calls dotnetRef.FlushAsync() when the page is hidden (app switched, screen off, tab closed). */
     onHidden(dotnetRef) {
         const handler = () => {
