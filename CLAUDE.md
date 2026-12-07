@@ -19,7 +19,7 @@ dotnet ef migrations add <Name> --project src/SoapAndSoul.Data.SqlServer   # Azu
 Model changes need a migration in both projects; `MigrationTests` fails otherwise.
 
 Tests: `ApiFactory` hosts the app on a named in-memory SQLite database (`InMemoryDatabase`, real migrations);
-tests share a database per class, so use `TestCatalog.Unique` names. `SoapAndSoul.UI.Tests` reuses that factory
+tests share a database per class, so use `TestCatalog.Unique` names. Test methods are named `When_<condition>_Then_<outcome>`. `SoapAndSoul.UI.Tests` reuses that factory
 on a Kestrel port and drives Chromium via Playwright (`HEADED=1` to watch); it links the shared files from the API tests.
 
 Development seeds sample data into `src/SoapAndSoul.Api/App_Data/soapandsoul.db` (delete it to reset).
@@ -69,6 +69,13 @@ Migrations are applied at API startup.
     (new recipe, variant, delete with undo, discarding an untouched new recipe; app-lifetime, so undo survives navigation),
     `Brewing` (opens the brewing page, keeps a session per recipe in memory, records the batch with undo), `PhotoUploader` (resizes in browser),
     `ISpeechRecognizer` (Web Speech API in `js/app.js`, on-device when the browser allows).
+    `AppUpdates`: the service worker (`service-worker.published.js`, registered in `js/app.js`) caches a new version and
+    takes over; the app also asks it to look when it returns to the screen and hourly, since an installed PWA rarely
+    reloads. Then a sticky «Доступна нова версія» toast offers «Оновити», which reloads only after
+    `BeforeReload` handlers (the recipe screen's save) succeed; `Hold()` hides it while brewing. Never reload by itself.
+    The manifest sets no `orientation`, so the installed app turns with the tablet.
+  - `Components/PhotoPicker`: every photo input. On touch screens it asks camera (`capture="environment"`) or gallery,
+    because Android Chrome opens only the photo picker for a plain file input; its sheet renders in `MainLayout`'s `overlay` section.
   - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
     (working copy + debounced auto-save + conflict handling).
   - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots, a «⋯» menu and bottom sheets (the page

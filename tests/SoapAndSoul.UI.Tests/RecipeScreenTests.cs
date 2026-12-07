@@ -24,7 +24,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Picking_a_mold_and_a_base_sets_weight_cost_and_saves()
+    public async Task When_a_mold_and_a_base_are_picked_Then_weight_and_cost_are_set_and_saved()
     {
         var mold = await Api.SaveAsync(Mold(Unique("Форма"), capacity: 110, price: 200));
         var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа"), pricePerKg: 400));
@@ -52,7 +52,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Stepper_changes_an_amount()
+    public async Task When_the_stepper_is_used_Then_the_amount_changes()
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Бірюза"), typicalDrops: 3));
         var recipe = await OpenNewRecipeAsync();
@@ -73,7 +73,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Picker_separates_stock_from_the_catalog_and_zooms_photos()
+    public async Task When_the_picker_opens_Then_stock_is_apart_from_the_catalog_and_photos_zoom()
     {
         var owned = await Api.SaveAsync(Pigment(Unique("Охра")) with { PhotoUrl = "/icon-192.png" });
         var reference = await Api.SaveAsync(Pigment(Unique("Кобальт")) with { InStock = false });
@@ -109,7 +109,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task New_ingredient_from_the_picker_goes_into_the_catalog_and_the_recipe()
+    public async Task When_an_ingredient_is_added_from_the_picker_Then_it_goes_into_the_catalog_and_the_recipe()
     {
         var name = Unique("Перламутр");
         var recipe = await OpenNewRecipeAsync();
@@ -137,7 +137,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Title_description_and_time_are_edited_in_place()
+    public async Task When_the_title_description_or_time_is_tapped_Then_it_is_edited_in_place()
     {
         var recipe = await OpenNewRecipeAsync();
         var name = Unique("Вівсяне");
@@ -156,7 +156,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Deleting_from_the_menu_returns_to_the_list_with_undo()
+    public async Task When_deleting_from_the_menu_Then_the_list_opens_with_undo()
     {
         var recipe = await OpenNewRecipeAsync();
 
@@ -172,7 +172,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Menu_creates_a_variant_and_can_be_cancelled()
+    public async Task When_the_menu_is_opened_Then_it_creates_a_variant_or_can_be_cancelled()
     {
         var recipe = await Api.SaveAsync(Recipe(Unique("Основний")));
         await RecordBatchAsync(recipe.Id, 6);
@@ -204,7 +204,38 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Untouched_new_recipe_is_discarded_on_leaving()
+    public async Task When_the_photo_is_tapped_on_a_touch_screen_Then_the_camera_and_the_gallery_are_offered()
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Фото")));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        // Android Chrome shows only the photo picker for a plain file input: the camera needs its own input.
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Змінити фото" }).ClickAsync();
+        var sheet = Dialog("Змінити фото");
+        var camera = sheet.Locator("label", new() { HasText = "Зробити фото" });
+        await Expect(camera).ToBeVisibleAsync();
+        await Expect(sheet.Locator("label", new() { HasText = "Обрати з галереї" })).ToBeVisibleAsync();
+        var cameraInput = Page.Locator($"#{await camera.GetAttributeAsync("for")}");
+        await Expect(cameraInput).ToHaveAttributeAsync("capture", "environment");
+
+        var jpeg = await Page.EvaluateAsync<string>("""
+            () => { const c = document.createElement('canvas'); c.width = 64; c.height = 48;
+                    return c.toDataURL('image/jpeg').split(',')[1]; }
+            """);
+        await cameraInput.SetInputFilesAsync(new FilePayload { Name = "camera.jpg", MimeType = "image/jpeg", Buffer = Convert.FromBase64String(jpeg) });
+
+        await Expect(sheet).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".hero-photo .photo")).ToHaveCountAsync(1);
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while ((await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!.PhotoUrl is null)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The photo was not saved");
+            await Task.Delay(100);
+        }
+    }
+
+    [Fact]
+    public async Task When_leaving_an_untouched_new_recipe_Then_it_is_discarded()
     {
         await OpenAsync("/soap");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
@@ -219,7 +250,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task New_recipe_reloaded_is_still_discarded_and_does_not_open_its_name_again()
+    public async Task When_a_new_recipe_is_reloaded_Then_it_is_still_discarded_and_its_name_does_not_open_again()
     {
         await OpenAsync("/soap");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
@@ -235,7 +266,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task New_recipe_survives_when_named_and_left_at_once_or_filled_in_elsewhere()
+    public async Task When_a_new_recipe_is_named_and_left_at_once_or_filled_in_elsewhere_Then_it_is_kept()
     {
         // Named, then left before the auto-save delay is over.
         var name = Unique("Одразу");
@@ -260,7 +291,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task New_recipe_with_only_its_time_set_is_kept()
+    public async Task When_a_new_recipe_has_only_its_time_set_Then_it_is_kept()
     {
         await OpenAsync("/soap");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
@@ -280,7 +311,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Browser_back_also_discards_an_untouched_new_recipe()
+    public async Task When_browser_back_leaves_an_untouched_new_recipe_Then_it_is_discarded()
     {
         await OpenAsync("/soap");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
@@ -299,7 +330,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Undo_after_deleting_brings_back_the_last_edit()
+    public async Task When_a_delete_is_undone_Then_the_last_edit_comes_back()
     {
         var recipe = await OpenNewRecipeAsync();
 
@@ -313,7 +344,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Cost_bar_names_the_empty_required_slots_and_items_say_what_is_out_of_stock()
+    public async Task When_required_slots_are_empty_or_items_are_out_of_stock_Then_the_cost_bar_and_the_items_say_so()
     {
         var mold = await Api.SaveAsync(Mold(Unique("Форма"), capacity: 100, price: 100) with { InStock = false });
         var recipe = await Api.SaveAsync(Recipe(Unique("Неповний"), new RecipeItemDto(mold.Id, 1)));
@@ -325,7 +356,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Ingredient_delete_names_how_many_recipes_lose_it()
+    public async Task When_an_ingredient_is_deleted_from_its_form_Then_the_confirmation_says_how_many_recipes_lose_it()
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Індиго")));
         var recipe = await Api.SaveAsync(Recipe(Unique("Синє"), new RecipeItemDto(pigment.Id, 2)));
@@ -340,7 +371,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Item_controls_are_44px_on_a_tablet()
+    public async Task When_on_a_tablet_Then_item_controls_are_44px()
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Бузок")));
         var recipe = await Api.SaveAsync(Recipe(Unique("Планшет"), new RecipeItemDto(pigment.Id, 2)));
@@ -358,7 +389,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         (await Api.PutAsJsonAsync($"/api/recipes/{recipeId}/batches/{Guid.CreateVersion7()}", new BatchRequest(pieces))).EnsureSuccessStatusCode();
 
     [Fact]
-    public async Task Unknown_recipe_shows_a_way_back()
+    public async Task When_the_recipe_is_unknown_Then_a_way_back_is_shown()
     {
         await OpenAsync($"/soap/recipes/{Guid.CreateVersion7()}");
 

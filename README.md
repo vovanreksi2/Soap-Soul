@@ -99,6 +99,10 @@ infrastructure from `infra/main.bicep`, then deploys the app onto it.
 The Anthropic and MCP keys live in Key Vault and are set with `infra/set-secrets.sh`.
 One-time Azure and GitHub setup: [docs/deploy/azure.md](docs/deploy/azure.md).
 
+Installed apps update themselves; there is no need to reinstall. The app looks for a new version when it comes back
+to the screen and every hour, downloads it in the background, then shows «Доступна нова версія» with «Оновити»
+(pending edits are saved first). Not while brewing: the offer waits until the brewing screen is left.
+
 ## Structure
 
 | Project | Purpose |

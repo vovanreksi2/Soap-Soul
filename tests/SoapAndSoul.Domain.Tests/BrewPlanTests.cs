@@ -9,7 +9,7 @@ namespace SoapAndSoul.Domain.Tests;
 public class BrewPlanTests
 {
     [Fact]
-    public void Checklist_follows_the_slots_and_leaves_the_mold_to_the_count_band()
+    public void When_soap_is_planned_Then_the_checklist_follows_the_slots_and_leaves_the_mold_to_the_count_band()
     {
         var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, capacity: 84, uses: 100);
         var soapBase = Ing(CategoryKey.SoapBase, MeasureUnit.Gram);
@@ -26,7 +26,7 @@ public class BrewPlanTests
     }
 
     [Fact]
-    public void Bottles_are_used_up_so_they_stay_in_the_checklist()
+    public void When_perfume_is_planned_Then_bottles_stay_in_the_checklist_because_they_are_used_up()
     {
         var bottle = Ing(CategoryKey.Bottle, MeasureUnit.Piece, capacity: 10, line: CosmeticLine.Perfume);
         var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Perfume, "Парфум", "", 10, 0, 6, null, [new(bottle.Id, 1)]);
@@ -46,7 +46,7 @@ public class BrewPlanTests
     [InlineData(1, MeasureUnit.Piece, 12, "12 шт", "1 шт × 12")]
     [InlineData(84, MeasureUnit.Gram, 150, "12,6 кг", "84 г × 150")]   // not «13 кг»: 400 g off
     [InlineData(2.5, MeasureUnit.Gram, 7, "17,5 г", "2,5 г × 7")]
-    public void Batch_amount_shows_the_total_and_how_it_adds_up(double perPiece, MeasureUnit unit, int pieces, string total, string working)
+    public void When_a_batch_amount_is_formatted_Then_it_shows_the_total_and_how_it_adds_up(double perPiece, MeasureUnit unit, int pieces, string total, string working)
     {
         var amount = Formatting.BatchAmount((decimal)perPiece, unit, pieces);
 

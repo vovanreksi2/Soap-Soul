@@ -7,7 +7,7 @@ namespace SoapAndSoul.Domain.Tests;
 public class LineTests
 {
     [Fact]
-    public void Every_line_has_one_definition_with_its_own_slug()
+    public void When_lines_are_defined_Then_each_has_one_definition_with_its_own_slug()
     {
         Assert.Equal(Enum.GetValues<CosmeticLine>(), Categories.Lines.Select(l => l.Line));
         Assert.Equal(Categories.Lines.Count, Categories.Lines.Select(l => l.Slug).Distinct().Count());
@@ -16,18 +16,18 @@ public class LineTests
     }
 
     [Fact]
-    public void Soap_is_boiled_and_perfume_is_mixed()
+    public void When_line_words_are_read_Then_soap_is_boiled_and_perfume_is_mixed()
     {
         Assert.Equal(new LineWords("Зварити", "Варіння", "Варили", "Партію зварено"), Categories.Line(CosmeticLine.Soap).Words);
         Assert.Equal(new LineWords("Змішати", "Змішування", "Змішували", "Партію змішано"), Categories.Line(CosmeticLine.Perfume).Words);
     }
 
     [Fact]
-    public void Unknown_line_throws_instead_of_falling_back() =>
+    public void When_the_line_is_unknown_Then_it_throws_instead_of_falling_back() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => Categories.Line((CosmeticLine)99));
 
     [Fact]
-    public void Missing_required_lists_the_empty_required_slots_in_order()
+    public void When_required_slots_are_empty_Then_they_are_listed_in_order()
     {
         var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece);
         var fragrance = Ing(CategoryKey.Fragrance, MeasureUnit.Drop);
@@ -40,7 +40,7 @@ public class LineTests
     }
 
     [Fact]
-    public void Nothing_is_missing_from_a_full_perfume()
+    public void When_a_perfume_is_full_Then_nothing_is_missing()
     {
         var items = Categories.For(CosmeticLine.Perfume).Where(c => c.Required)
             .Select(c => Ing(c.Key, c.DefaultUnit, line: CosmeticLine.Perfume)).ToArray();

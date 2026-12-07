@@ -9,7 +9,7 @@ namespace SoapAndSoul.Api.Tests;
 public class HostTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Fact]
-    public async Task Startup_applies_every_migration()
+    public async Task When_the_app_starts_Then_every_migration_is_applied()
     {
         factory.CreateClient();
 
@@ -19,7 +19,7 @@ public class HostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Health_check_answers_ok()
+    public async Task When_the_health_check_is_called_Then_it_answers_ok()
     {
         var res = await factory.CreateClient().GetAsync("/healthz");
 
@@ -27,7 +27,7 @@ public class HostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Fresh_database_has_no_sample_data_unless_asked()
+    public async Task When_the_database_is_fresh_Then_it_has_no_sample_data_unless_asked()
     {
         await using var seeded = new ApiFactory { SeedSampleData = true };
         var http = seeded.CreateClient();
@@ -56,7 +56,7 @@ public class HostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Theory]
     [InlineData("/soap")]
     [InlineData("/perfume/recipes/0199a000-0000-7000-8000-000000000001")]
-    public async Task Client_routes_get_the_app_shell(string url)
+    public async Task When_a_client_route_is_requested_Then_the_app_shell_is_returned(string url)
     {
         var res = await factory.CreateClient().GetAsync(url);
 

@@ -8,6 +8,7 @@
 @inject IRecipeDraftService Drafts
 @inject RecipeActions Actions
 @inject Brewing Brewing
+@inject AppUpdates Updates
 
 <PageTitle>@(_editor?.Draft.Name ?? "Рецепт") · Soap &amp; Soul</PageTitle>
 
@@ -59,8 +60,7 @@
             <div class="recipe-layout">
                 <div class="recipe-info">
                     <div class="hero">
-                        <label class="hero-photo" aria-label="Змінити фото">
-                            <InputFile accept="image/png,image/jpeg,image/webp" OnChange="UploadPhotoAsync" />
+                        <PhotoPicker Class="hero-photo" Label="Змінити фото" OnPicked="UploadPhotoAsync">
                             @if (string.IsNullOrEmpty(r.PhotoUrl))
                             {
                                 <i class="ph @Categories.LineIcon(line)"></i>
@@ -71,7 +71,7 @@
                             }
                             <span class="badge"><i class="ph ph-camera"></i></span>
                             @if (_uploading) { <div class="busy"><div class="spinner"></div></div> }
-                        </label>
+                        </PhotoPicker>
                         <div class="hero-main">
                             @if (_editing == Field.Title)
                             {
@@ -295,6 +295,7 @@
     private IngredientDto? _zoomed;
     private DotNetObjectReference<RecipePage>? _selfRef;
     private IJSObjectReference? _hiddenHook;
+    private IDisposable? _beforeReload;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -331,6 +332,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        _beforeReload ??= Updates.BeforeReload(SaveBeforeReloadAsync);
         if (_editor is not null && _selfRef is null)
         {
             _selfRef = DotNetObjectReference.Create(this);
@@ -346,6 +348,14 @@
     /// <summary>Called from JS when the app goes to the background.</summary>
     [JSInvokable]
     public Task FlushAsync() => _editor?.FlushAsync() ?? Task.CompletedTask;
+
+    /// <summary>«Оновити» reloads the app only when nothing is left unsaved.</summary>
+    private async Task<bool> SaveBeforeReloadAsync()
+    {
+        if (_editor is not { } editor || _left) return true;
+        await editor.FlushAsync();
+        return !editor.IsDirty;
+    }
 
     private List<Slot> BuildSlots(CosmeticLine line, RecipeDto r)
     {
@@ -442,13 +452,13 @@
         Toasts.Show("Інгредієнт видалено", ToastKind.Deleted);
     }
 
-    private async Task UploadPhotoAsync(InputFileChangeEventArgs e)
+    private async Task UploadPhotoAsync(IBrowserFile file)
     {
         if (_editor is not { } editor) return;
         _uploading = true;
         try
         {
-            var url = await Photos.UploadAsync(e.File);
+            var url = await Photos.UploadAsync(file);
             // Still saved if she left meanwhile (the editor saves after it is disposed), but not into a deleted recipe.
             if (!_deleted) editor.Update(d => d with { PhotoUrl = url });
         }
@@ -522,6 +532,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        _beforeReload?.Dispose();
         if (_hiddenHook is not null)
         {
             try { await _hiddenHook.InvokeVoidAsync("dispose"); await _hiddenHook.DisposeAsync(); }

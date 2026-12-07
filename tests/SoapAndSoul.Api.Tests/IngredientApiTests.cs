@@ -16,7 +16,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await _http.GetFromJsonAsync<List<IngredientDto>>($"/api/ingredients?line={line}"))!;
 
     [Fact]
-    public async Task New_ingredient_is_created_then_updated_with_a_new_version()
+    public async Task When_a_new_ingredient_is_saved_twice_Then_it_is_created_then_updated_with_a_new_version()
     {
         var mold = Mold(Unique("  Кругла  "));
 
@@ -37,7 +37,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Stock_flag_is_saved_and_defaults_to_in_stock()
+    public async Task When_an_ingredient_is_saved_Then_its_stock_flag_is_kept_and_defaults_to_in_stock()
     {
         var mold = await _http.SaveAsync(Mold(Unique("Зірка")));
         Assert.True(mold.InStock);
@@ -58,7 +58,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task List_contains_only_the_requested_line_ordered_by_category_then_name()
+    public async Task When_ingredients_are_listed_by_line_Then_only_that_line_returns_ordered_by_category_then_name()
     {
         var suffix = Unique("");
         var soapBase = await _http.SaveAsync(SoapBase("Ялиця" + suffix));
@@ -74,7 +74,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Stale_version_is_rejected_with_the_current_copy()
+    public async Task When_a_stale_version_is_saved_Then_409_returns_the_current_copy()
     {
         var first = await _http.SaveAsync(Pigment(Unique("Мідь")));
         var second = await _http.SaveAsync(first with { Name = "Мідь нова" });
@@ -86,7 +86,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Concurrent_saves_of_the_same_version_let_only_one_win()
+    public async Task When_the_same_version_is_saved_concurrently_Then_only_one_save_wins()
     {
         var saved = await _http.SaveAsync(Pigment(Unique("Охра")));
 
@@ -98,7 +98,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Invalid_ingredient_returns_the_problem_fields()
+    public async Task When_an_ingredient_is_invalid_Then_the_problem_fields_are_returned()
     {
         var bad = Mold(" ") with { Unit = MeasureUnit.Gram, Capacity = 0, PurchasePrice = 0 };
 
@@ -110,7 +110,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Category_from_another_line_is_rejected()
+    public async Task When_the_category_belongs_to_another_line_Then_the_ingredient_is_rejected()
     {
         var bottleInSoap = Bottle() with { Line = CosmeticLine.Soap };
 
@@ -120,7 +120,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Category_of_a_saved_ingredient_cannot_change()
+    public async Task When_a_saved_ingredient_changes_category_Then_it_is_rejected()
     {
         var fragrance = await _http.SaveAsync(Fragrance(name: Unique("Ваніль")));
 
@@ -130,7 +130,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Id_in_the_path_must_match_the_body()
+    public async Task When_the_path_id_differs_from_the_body_Then_the_save_is_rejected()
     {
         var res = await _http.PutAsJsonAsync($"/api/ingredients/{Guid.NewGuid()}", Pigment());
 
@@ -138,7 +138,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Deleted_ingredient_stays_in_the_database_but_cannot_be_saved_again()
+    public async Task When_an_ingredient_is_deleted_Then_it_stays_in_the_database_but_cannot_be_saved_again()
     {
         var oil = await _http.SaveAsync(EssentialOil(Unique("Евкаліпт")));
 
@@ -152,6 +152,6 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Deleting_an_unknown_ingredient_is_harmless() =>
+    public async Task When_an_unknown_ingredient_is_deleted_Then_nothing_breaks() =>
         Assert.Equal(HttpStatusCode.NoContent, (await _http.DeleteAsync($"/api/ingredients/{Guid.NewGuid()}")).StatusCode);
 }

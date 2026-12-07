@@ -21,7 +21,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Saving_replaces_the_whole_composition()
+    public async Task When_a_recipe_is_saved_Then_its_whole_composition_is_replaced()
     {
         var mold = await _http.SaveAsync(Mold());
         var soapBase = await _http.SaveAsync(SoapBase());
@@ -38,7 +38,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Metadata_is_saved_and_the_name_trimmed()
+    public async Task When_a_recipe_is_saved_Then_metadata_is_kept_and_the_name_trimmed()
     {
         var recipe = Recipe("  " + Unique("Мигдаль") + "  ") with
         {
@@ -55,7 +55,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task List_contains_only_the_requested_line()
+    public async Task When_recipes_are_listed_by_line_Then_only_that_line_returns()
     {
         var soap = await _http.SaveAsync(Recipe(Unique("Мило")));
         var perfume = await _http.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Парфум")));
@@ -70,7 +70,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Ingredient_from_another_line_is_rejected()
+    public async Task When_an_ingredient_belongs_to_another_line_Then_the_recipe_is_rejected()
     {
         var bottle = await _http.SaveAsync(Bottle());
         var recipe = Recipe(Unique("Чуже"), new RecipeItemDto(bottle.Id, 1));
@@ -81,7 +81,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Fragrance_and_essential_oil_cannot_be_combined()
+    public async Task When_a_fragrance_and_an_essential_oil_are_combined_Then_the_recipe_is_rejected()
     {
         var fragrance = await _http.SaveAsync(Fragrance());
         var oil = await _http.SaveAsync(EssentialOil());
@@ -93,7 +93,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Deleted_or_unknown_ingredient_cannot_be_added()
+    public async Task When_a_deleted_or_unknown_ingredient_is_added_Then_the_recipe_is_rejected()
     {
         var pigment = await _http.SaveAsync(Pigment());
         await _http.DeleteAsync($"/api/ingredients/{pigment.Id}");
@@ -105,7 +105,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Line_of_a_saved_recipe_cannot_change()
+    public async Task When_a_saved_recipe_changes_line_Then_it_is_rejected()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Мило")));
 
@@ -116,7 +116,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Deleted_recipe_is_soft_deleted_and_cannot_be_saved_again()
+    public async Task When_a_recipe_is_deleted_Then_it_is_soft_deleted_and_cannot_be_saved_again()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Тимчасове")));
 
@@ -129,7 +129,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Id_in_the_path_must_match_the_body()
+    public async Task When_the_path_id_differs_from_the_body_Then_the_save_is_rejected()
     {
         var res = await _http.PutAsJsonAsync($"/api/recipes/{Guid.NewGuid()}", Recipe("Рецепт"));
 

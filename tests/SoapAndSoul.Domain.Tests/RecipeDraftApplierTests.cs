@@ -16,7 +16,7 @@ public class RecipeDraftApplierTests
         new(spoken, ing?.Id, ing?.Category, amount, unit);
 
     [Fact]
-    public void Ingredients_go_through_the_selection_rules()
+    public void When_a_draft_is_applied_Then_ingredients_go_through_the_selection_rules()
     {
         var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, capacity: 120);
         var soapBase = Ing(CategoryKey.SoapBase, MeasureUnit.Gram, typical: 100);
@@ -29,7 +29,7 @@ public class RecipeDraftApplierTests
     }
 
     [Fact]
-    public void Dictated_millilitres_are_converted_to_drops()
+    public void When_millilitres_are_dictated_for_a_drops_ingredient_Then_they_are_converted()
     {
         var oil = Ing(CategoryKey.EssentialOil, MeasureUnit.Drop, typical: 5);
 
@@ -39,7 +39,7 @@ public class RecipeDraftApplierTests
     }
 
     [Fact]
-    public void Unconvertible_unit_keeps_typical_amount_with_a_notice()
+    public void When_the_unit_cannot_be_converted_Then_the_typical_amount_is_kept_with_a_notice()
     {
         var pigment = Ing(CategoryKey.Pigment, MeasureUnit.Drop, typical: 3);
 
@@ -50,7 +50,7 @@ public class RecipeDraftApplierTests
     }
 
     [Fact]
-    public void Ingredient_already_in_recipe_only_gets_the_new_amount()
+    public void When_the_ingredient_is_already_in_the_recipe_Then_only_its_amount_changes()
     {
         var pigment = Ing(CategoryKey.Pigment, MeasureUnit.Drop, typical: 3);
 
@@ -60,7 +60,7 @@ public class RecipeDraftApplierTests
     }
 
     [Fact]
-    public void Unknown_or_foreign_ingredients_are_reported_not_added()
+    public void When_ingredients_are_unknown_or_foreign_Then_they_are_reported_not_added()
     {
         var perfumeBase = Ing(CategoryKey.PerfumeBase, MeasureUnit.Milliliter, line: CosmeticLine.Perfume);
 
@@ -72,7 +72,7 @@ public class RecipeDraftApplierTests
     }
 
     [Fact]
-    public void Only_dictated_fields_change_and_description_is_appended()
+    public void When_a_draft_is_applied_Then_only_dictated_fields_change_and_the_description_is_appended()
     {
         var recipe = Recipe() with { Name = "Лаванда", Description = "Крок 1.", TimeMinutes = 30, BatchSize = 2 };
         var draft = new RecipeDraftDto(null, "Крок 2.", null, 45, [], []);
@@ -89,10 +89,10 @@ public class RecipeDraftApplierTests
     [InlineData(MeasureUnit.Milliliter, MeasureUnit.Drop, 2, 40)]
     [InlineData(MeasureUnit.Drop, MeasureUnit.Milliliter, 10, 0.5)]
     [InlineData(MeasureUnit.Gram, MeasureUnit.Gram, 7, 7)]
-    public void Units_convert_between_ml_and_drops(MeasureUnit from, MeasureUnit to, decimal amount, decimal expected) =>
+    public void When_units_are_converted_Then_ml_and_drops_match(MeasureUnit from, MeasureUnit to, decimal amount, decimal expected) =>
         Assert.Equal(expected, Units.Convert(amount, from, to));
 
     [Fact]
-    public void Grams_do_not_convert_to_drops() =>
+    public void When_grams_are_dictated_for_a_drops_ingredient_Then_they_are_not_converted() =>
         Assert.Null(Units.Convert(1, MeasureUnit.Gram, MeasureUnit.Drop));
 }

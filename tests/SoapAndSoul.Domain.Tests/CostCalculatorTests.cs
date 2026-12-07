@@ -8,23 +8,23 @@ namespace SoapAndSoul.Domain.Tests;
 public class CostCalculatorTests
 {
     [Fact]
-    public void Grams_are_price_over_quantity() =>
+    public void When_priced_in_grams_Then_the_cost_is_price_over_quantity() =>
         Assert.Equal(0.42m, CostCalculator.UnitPrice(MeasureUnit.Gram, 1000, 420));
 
     [Fact]
-    public void Drops_are_bought_in_millilitres_at_20_drops_per_ml() =>
+    public void When_measured_in_drops_Then_the_cost_uses_millilitres_at_20_drops_per_ml() =>
         Assert.Equal(1.05m, CostCalculator.UnitPrice(MeasureUnit.Drop, 10, 210));
 
     [Fact]
-    public void Reusable_mold_is_amortized_over_its_uses() =>
+    public void When_a_mold_is_reusable_Then_its_cost_is_amortized_over_its_uses() =>
         Assert.Equal(1.8m, CostCalculator.UnitPrice(MeasureUnit.Piece, 1, 180, usesPerItem: 100));
 
     [Fact]
-    public void Missing_purchase_data_costs_nothing() =>
+    public void When_purchase_data_is_missing_Then_the_cost_is_zero() =>
         Assert.Equal(0, CostCalculator.UnitPrice(MeasureUnit.Gram, 0, 100));
 
     [Fact]
-    public void Recipe_cost_sums_items_and_skips_deleted_ingredients()
+    public void When_a_recipe_is_costed_Then_items_are_summed_and_deleted_ingredients_skipped()
     {
         var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, price: 180, capacity: 100, uses: 100);
         var soapBase = Ing(CategoryKey.SoapBase, MeasureUnit.Gram, qty: 1000, price: 420);

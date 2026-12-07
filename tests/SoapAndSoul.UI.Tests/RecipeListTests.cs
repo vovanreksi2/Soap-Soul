@@ -14,7 +14,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     private ILocator Row(string name) => Page.Locator(".swipe", new() { HasText = name });
 
     [Fact]
-    public async Task Start_page_opens_the_soap_list_and_switches_to_perfume()
+    public async Task When_the_app_opens_Then_the_soap_list_shows_and_switches_to_perfume()
     {
         var soap = await Api.SaveAsync(Recipe(Unique("Лавандове")));
         var perfume = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Жасмин")));
@@ -33,7 +33,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Row_shows_the_cost_of_one_piece()
+    public async Task When_a_recipe_is_listed_Then_its_row_shows_the_cost_of_one_piece()
     {
         var mold = await Api.SaveAsync(Mold(Unique("Форма"), capacity: 110, price: 200));
         var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа"), pricePerKg: 400));
@@ -46,7 +46,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Search_narrows_the_list()
+    public async Task When_searching_Then_the_list_narrows()
     {
         var suffix = Unique("");
         var coconut = await Api.SaveAsync(Recipe("Кокосове" + suffix));
@@ -61,7 +61,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task New_recipe_is_created_named_and_listed()
+    public async Task When_a_new_recipe_is_created_and_named_Then_it_is_listed()
     {
         var name = Unique("Медове");
         await OpenAsync("/soap");
@@ -84,7 +84,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Variant_is_a_draft_copy_that_opens_with_its_name_selected()
+    public async Task When_a_variant_is_created_Then_it_is_a_draft_copy_that_opens_with_its_name_selected()
     {
         var recipe = await Api.SaveAsync(Recipe(Unique("Оригінал")) with { PhotoUrl = "/icon-192.png" });
         await RecordBatchAsync(recipe.Id, 6);
@@ -105,7 +105,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Delete_can_be_undone_from_the_toast()
+    public async Task When_a_recipe_is_deleted_Then_the_toast_can_undo_it()
     {
         var recipe = await Api.SaveAsync(Recipe(Unique("Зайве")));
         await OpenAsync("/soap");
@@ -124,7 +124,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Card_shows_the_draft_tag_the_last_batch_and_what_is_missing()
+    public async Task When_a_recipe_is_listed_Then_its_card_shows_the_draft_tag_the_last_batch_and_what_is_missing()
     {
         var mica = await Api.SaveAsync(Pigment(Unique("Слюда")) with { InStock = false });
         var draft = await Api.SaveAsync(Recipe(Unique("Спроба"), new RecipeItemDto(mica.Id, 1)));
@@ -140,7 +140,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Recent_sort_puts_the_last_made_recipe_first_then_cycles()
+    public async Task When_sorting_by_recent_Then_the_last_made_recipe_comes_first_and_the_sort_cycles()
     {
         var suffix = Unique("");
         var older = await Api.SaveAsync(Recipe("Я давнє" + suffix));
@@ -165,7 +165,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Shopping_list_puts_a_bought_ingredient_back_in_stock()
+    public async Task When_an_ingredient_is_bought_from_the_shopping_list_Then_it_is_back_in_stock()
     {
         var box = await Api.SaveAsync(Pigment(Unique("Коробка")) with { InStock = false });
         var perfumeOil = await Api.SaveAsync(Fragrance(CosmeticLine.Perfume, Unique("Олія")) with { InStock = false });
@@ -196,7 +196,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     [InlineData(390)]
     [InlineData(360)]
     [InlineData(320)]
-    public async Task Phone_header_fits_the_title_the_shopping_button_and_both_lines(int width)
+    public async Task When_on_a_phone_Then_the_header_fits_the_title_the_shopping_button_and_both_lines(int width)
     {
         await Page.SetViewportSizeAsync(width, 780);
         await OpenAsync("/soap");
@@ -208,7 +208,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task Undo_still_works_after_opening_another_recipe()
+    public async Task When_another_recipe_is_opened_after_a_delete_Then_undo_still_works()
     {
         var gone = await Api.SaveAsync(Recipe(Unique("Повернеться")));
         var other = await Api.SaveAsync(Recipe(Unique("Інший")));

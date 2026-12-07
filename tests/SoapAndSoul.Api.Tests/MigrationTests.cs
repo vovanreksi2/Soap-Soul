@@ -8,11 +8,11 @@ namespace SoapAndSoul.Api.Tests;
 public class MigrationTests
 {
     [Fact]
-    public void Sqlite_migrations_match_the_model() =>
+    public void When_sqlite_migrations_are_compared_with_the_model_Then_they_match() =>
         AssertNoPendingChanges(new DbContextOptionsBuilder<SoapAndSoulDbContext>().UseSqlite("Data Source=:memory:"));
 
     [Fact]
-    public void SqlServer_migrations_match_the_model() =>
+    public void When_sqlserver_migrations_are_compared_with_the_model_Then_they_match() =>
         AssertNoPendingChanges(new DbContextOptionsBuilder<SoapAndSoulDbContext>()
             .UseSqlServer("Server=.;Database=SoapAndSoul", SqlServerDatabase.Configure));
 

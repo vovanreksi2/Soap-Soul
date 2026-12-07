@@ -11,7 +11,7 @@ namespace SoapAndSoul.Api.Tests;
 public class CatalogSeedTests
 {
     [Fact]
-    public void Every_catalog_entry_is_a_valid_ingredient()
+    public void When_the_catalog_is_validated_Then_every_entry_is_a_valid_ingredient()
     {
         Assert.NotEmpty(CatalogSeed.Entries);
         Assert.All(CatalogSeed.Entries, e =>
@@ -24,7 +24,7 @@ public class CatalogSeedTests
     }
 
     [Fact]
-    public void Catalog_covers_every_scraped_category()
+    public void When_the_catalog_is_loaded_Then_every_scraped_category_is_covered()
     {
         var categories = CatalogSeed.Entries.Select(e => e.Category).ToHashSet();
 
@@ -35,7 +35,7 @@ public class CatalogSeedTests
     }
 
     [Fact]
-    public async Task Seeding_adds_the_catalog_once_out_of_stock_and_keeps_user_deletions()
+    public async Task When_the_catalog_is_seeded_again_Then_entries_are_added_once_out_of_stock_and_user_deletions_stay()
     {
         await using var factory = new ApiFactory { SeedCatalog = true };
         var http = factory.CreateClient();

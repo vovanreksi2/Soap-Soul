@@ -25,8 +25,9 @@ public sealed record Toast(Guid Id, string Text, ToastKind Kind, ToastAction? Ac
 }
 
 /// <summary>
-/// Short auto-dismissing notifications (top right on tablets, at the bottom on phones). A toast with an action stays
-/// 8 s, long enough to reach «Повернути». Actions must not depend on the page that showed the toast.
+/// Short auto-dismissing notifications at the bottom of the screen. A toast with an action stays 8 s, long enough to
+/// reach «Повернути»; a sticky one stays until its action runs or it is dismissed. Actions must not depend on the page
+/// that showed the toast.
 /// </summary>
 public sealed class ToastService
 {
@@ -37,13 +38,17 @@ public sealed class ToastService
     public IReadOnlyList<Toast> Toasts => _toasts;
     public event Action? Changed;
 
-    public void Show(string text, ToastKind kind = ToastKind.Ok, ToastAction? action = null)
+    public Toast Show(string text, ToastKind kind = ToastKind.Ok, ToastAction? action = null, bool sticky = false)
     {
         var toast = new Toast(Guid.NewGuid(), text, kind, action);
         _toasts.Add(toast);
         Changed?.Invoke();
-        _ = RemoveLaterAsync(toast, action is not null ? ActionMs : kind == ToastKind.Error ? ErrorMs : DefaultMs);
+        if (!sticky) _ = RemoveLaterAsync(toast, action is not null ? ActionMs : kind == ToastKind.Error ? ErrorMs : DefaultMs);
+        return toast;
     }
+
+    /// <summary>Closes the toast without running its action.</summary>
+    public void Dismiss(Toast toast) => Remove(toast);
 
     /// <summary>Closes the toast and runs its action once.</summary>
     public async Task RunAsync(Toast toast)
