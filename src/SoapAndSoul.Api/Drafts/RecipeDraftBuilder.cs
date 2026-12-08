@@ -41,7 +41,7 @@ public sealed class RecipeDraftBuilder(ILlmClient llm, IngredientService ingredi
 
         Recipe fields: fill only what the user actually said and leave the rest null. name and description
         stay in Ukrainian, cleaned of filler words; description holds preparation steps or notes, not the
-        ingredient list. weight is the weight of one piece and timeMinutes the preparation time.
+        ingredient list. weight is the weight of one piece and timeMinutes the time of making one batch.
 
         notes: short remarks in Ukrainian about anything you could not interpret; an empty list otherwise.
         """;

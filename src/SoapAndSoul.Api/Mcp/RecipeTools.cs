@@ -47,7 +47,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         [LinesDescription("Product line: {lines}.")] CosmeticLine line,
         [Description("Name in Ukrainian.")] string name,
         [Description("Preparation steps or notes.")] string? description = null,
-        [Description("Preparation time, minutes.")] int? timeMinutes = null,
+        [Description("Time of making one batch, minutes.")] int? timeMinutes = null,
         [Description("Pieces of the first batch (default 1); later batches start from the last one's count.")] int? batchSize = null,
         [LinesDescription("Weight of one piece, in the unit of the capacity ({capacities}); a {vessels} sets it automatically.")] decimal? weight = null,
         CancellationToken ct = default)
@@ -65,7 +65,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         [Description("New name.")] string? name = null,
         [Description("New description (replaces the old one).")] string? description = null,
         [Description("Weight of one piece.")] decimal? weight = null,
-        [Description("Preparation time, minutes.")] int? timeMinutes = null,
+        [Description("Time of making one batch, minutes.")] int? timeMinutes = null,
         CancellationToken ct = default) =>
         await EditAsync(id, (r, _) => (r with
         {

@@ -118,6 +118,8 @@ empty recipe. The current app's swipe stays on the list, adds «(копія)» a
   the recipe survives, which is the safe way to fail;
 - deleting from the recipe screen returns to the list and shows the toast there.
 
+_Status: superseded. Deleting an ingredient is now a soft delete with «Повернути» and no confirmation (`v4-renewal.md`, «Undo, amounts, brewing time and labour»)._
+
 **Ingredients keep the confirmation** (as in v4). Deleting an ingredient also removes it from every recipe, which an
 undo can't cleanly restore. Make the message concrete: «Зникне з довідника і з 2 рецептів». The difference from
 recipes is fine because deleting an ingredient is rare and sits behind the form's trash icon.
@@ -155,8 +157,8 @@ Soap strings are shown. For perfume, see decision 1.
 | «Ще нічого не додано» | Brewing picture title before the first tick (the same for every line) | — |
 | «Основу залито» · «Додано колір» · «Додано екстракт» · «Додано аромат» · «Пакування готове» · «Інструменти напоготові» · «Основу налито» · «Флакон на місці» · «Форма на місці» | Brewing picture title after a tick, by category of the last ticked ingredient (soap base, pigment, extract, fragrance and essential oil, packaging, tools; perfume base, bottle; mold). If that ingredient is unticked again, the title falls back to «Додано 2 з 5» | — |
 | «Усе додано. Залишилось натиснути «Партію зварено»» | Brewing picture note when everything is ticked (the finish word of the line) | — |
-| «Мило готове» / «Парфуми готові» · «Партію записано: 6 шт» | Brewing picture title and note after the batch is recorded | — |
-| «Готово» · «Повернути» | Footer of the finished brewing screen: «Готово» closes the screen (it never records data), «Повернути» takes the batch back and returns to the ticked session | — |
+| «Мило готове» / «Парфуми готові» · «Усе додано. Залишилось натиснути …» | Brewing picture title once everything is ticked (the finished piece shows at once) | — |
+| _(removed)_ | The finished brewing screen with «Готово» / «Повернути» no longer exists: recording closes the screen and the toast offers «Повернути» | — |
 | «Закінчилось» | Brewing row toggle: constant label, pressed state | «Ще є» |
 | «Партію зварено» | Brewing finish button | «Готово» (side note) |
 | «Партію записано: 6 шт» + «Повернути» | Toast | «… · рецепт перевірений» |
@@ -164,7 +166,7 @@ Soap strings are shown. For perfume, see decision 1.
 | «Варили 5 дн. тому · 6 шт» («сьогодні», «вчора») | Card line 2; recipe screen under the title | «Остання партія … · усього партій: N», «Ще не варили» |
 | «Чернетка» | Non-interactive tag on card and recipe title | «Перевірений» (no positive tag) |
 | «Не обрано: колір, екстракт» | Under «Зварити» in the cost bar | «Бракує: …» |
-| «Обов’язково» · «Обов’язкові 3/5» · «Усе обов’язкове є» | Slots (unchanged) | — |
+| _(removed)_ «Обов’язково» · «Обов’язкові 3/5» · «Усе обов’язкове є» | Gone from the slots and the «Склад» header; «Не обрано: …» under «Зварити» stays | — |
 | «В наявності» | Picker tab; ingredient form option | — |
 | «Немає» | Ingredient form option (under the label «Наявність») | «Лише в довіднику» |
 | «Немає в наявності» | Slot item caption; brewing row caption | «Закінчилось · у списку покупок» |
@@ -295,7 +297,7 @@ Rule of thumb:
   keep the screen open with a spinner on the button. On error, show «Не вдалося записати партію» and leave the button
   ready to retry.
 - **High.** The count and ticks are lost on «Вийти», on the Android back gesture, or on reload. Fix:
-  - keep the brewing session for each recipe in memory and in `sessionStorage` until a batch is recorded;
+  - keep the brewing session for each recipe in memory and in `localStorage` until a batch is recorded (status: done, 12 h);
   - «Зварити» resumes it;
   - give brewing its own URL so that back returns to where she came from.
 - **Medium.** «Партію зварено» is enabled at 0 of 4 and is a big target. An accidental tap records a batch and changes

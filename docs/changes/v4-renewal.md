@@ -260,7 +260,7 @@ The owner asked for stages 5 and 6 to run without a stop in between, with one ap
 ### What changed for the user
 
 - **«Зварити»** (perfume «Змішати») is on every card that has something to add, and on the recipe screen's cost bar,
-  where it replaces the batch stepper; «Не обрано: …» moved under it. On the card it is an icon (the label is read
+  where it replaces the batch stepper; «Не обрано: …» moved under it. On the card it is an icon (_from 720 px the label is shown too, see the last section_; the label is read
   out by screen readers): a labelled button cut the recipe names short in the tablet's two- and three-column grids.
   A recipe with nothing on the checklist (empty, or only a mold) has no «Зварити».
 - **The brewing screen** has its own address, so the Android Back gesture works:
@@ -369,7 +369,7 @@ and filter. Fixed from the findings:
 
 Not changed, for the owner to decide (none is a regression of this renewal):
 
-- Item steppers move by 5 г / 5 мл (since the PWA rewrite): a 1 г pigment cannot be nudged by one; typing works.
+- _Resolved later:_ item steppers move by 5 г / 5 мл (since the PWA rewrite): a 1 г pigment cannot be nudged by one; typing works. The step now depends on the value (see the last section).
 - «Разом» and the weight metric are the mold capacity × pieces, as in v4; when the amounts add up to more than the
   mold nothing warns about it.
 - «Партію зварено» records with rows unticked, and «Зварити» stays on with a required slot empty («Не обрано: …» is
@@ -519,7 +519,7 @@ request each: (1) the picture engine with soap and perfume, no database change; 
 
 ### Owner decisions
 
-- After «Партію зварено» / «Партію змішано» the screen stays open with the finished piece, «Готово» and «Повернути».
+- _Superseded:_ after «Партію зварено» / «Партію змішано» the screen closes and the toast offers «Повернути» (see the last section). Earlier: the screen stayed open with the finished piece, «Готово» and «Повернути».
 - The finished picture shows every layer of the recipe, not only what was ticked.
 - «Вийти» on the finished screen is «Готово»; Back shows the same toast once; a batch recorded after the user left shows the
   toast at once. While finished, ticks and the stepper are disabled; «Закінчилось» is not.
