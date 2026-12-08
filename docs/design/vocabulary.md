@@ -30,6 +30,7 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | Soap / perfume / candles | «лінія» (only in messages; the switch shows the line names) | «лінійка» |
 | The size an ingredient is sold in (quantity + price); the chosen one is what is bought and what the cost uses | «Фасовка», «Додати фасовку», «Прибрати фасовку» | «Покупка», «Упаковка» («Пакування» is a category) |
 | A supplier site | «сайт»: «aromasoap.com.ua · оновлено вчора», «немає на сайті» | «магазин» |
+| Reading new prices and products from the supplier sites | «Ціни з сайтів» (section of «Налаштування», one row per site: «aromasoap.com.ua» / «оновлено 5 дн. тому»), «Оновити ціни», «Оновити» (grey line, `aria-label` «Оновити ціни з сайту») | «Синхронізувати», «Оновити каталог» |
 | Hourly rate | «Ставка за годину, грн» in «Налаштування» | — |
 
 ## Per-line words
@@ -62,7 +63,8 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 | «Скасувати» | close without a change | forms, voice, menus |
 | «Готово» | close a sheet whose changes are already saved; never records data | picker, «Купити», amount panel |
 | «Повернути» | undo the action in the toast | every undo toast |
-| «Оновити» | load the new app version — nothing else | «Доступна нова версія» |
+| «Оновити» | load the new app version | «Доступна нова версія» |
+| «Оновити ціни», «Оновити» | read the prices (and new products) from the supplier sites; the owner's exception to the line above, «Оновити» in the grey line only next to a site | «Налаштування» (all sites), the grey line of a pack (this ingredient) |
 | «Закінчилось» | mark out of stock while brewing | brewing row |
 | «Куплено» | mark bought | «Купити» row |
 | «Партію …» (per line) | record a batch and close brewing | brewing finish |
@@ -74,7 +76,7 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 - «Не обрано» is only an empty slot.
 - «Готово» never records data. «Зберегти» and «Партію …» do.
 - «Прибрати» is from a recipe; «Видалити» is everywhere.
-- «Оновити» is only the app; a saved ingredient says «Збережено».
+- «Оновити» is the app («Доступна нова версія») and, by the owner's decision, prices from the sites («Оновити ціни», «Оновити» in the grey line); a saved ingredient says «Збережено».
 - «Довідник» everywhere; the word «каталог» is not shown.
 - Per-piece values say «1 шт»; per-batch values say «партія».
 
@@ -82,9 +84,12 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 
 One pattern, «Що сталося: що»:
 «Прибрано: Лаванда», «Замінено: Овал → Квадрат», «Видалено: Лавандове мило», «Збережено: Лаванда», «Додано: Лаванда»,
-«Куплено: 2», «Партію записано: 6 шт», «Не знайдено в довіднику: …».
+«Куплено: 2», «Партію записано: 6 шт», «Оновлено ціни: 37» (the number of ingredients whose packs changed or were added),
+«Не знайдено в довіднику: …».
 Exceptions that explain a rule or need no name: «Запашки прибрано» / «Ефірні олії прибрано», «Фото замінено»,
-«Створено варіант», «Додано з голосу». Errors: «Не вдалося …» («Не вдалося зберегти», «Не вдалося видалити»).
+«Створено варіант», «Додано з голосу», «Ціни без змін». Errors: «Не вдалося …» («Не вдалося зберегти», «Не вдалося видалити»,
+«Не вдалося оновити: aromasoap.com.ua» when a site fails, «Не вдалося оновити ціни» when our own server cannot be reached;
+a failed undo of a refresh says «Не вдалося повернути»).
 Every toast of an action that removes, replaces or overwrites offers «Повернути».
 
 ## Numbers and units

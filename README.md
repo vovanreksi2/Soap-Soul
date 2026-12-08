@@ -18,8 +18,8 @@ Every environment (production included) seeds the supplier catalog from aromasoa
 colors, fragrances and extracts with prices, capacities and photos — from `src/SoapAndSoul.Data/Catalog/aromasoap.json`
 (`Database:SeedCatalog`). Entries are only ever added: ones you edit or delete are left alone. Each entry has one pack
 (its size and price) with the product page as its source; the sizes and prices are those of the day it was read
-(2026-09-29) and are not refreshed from the site yet. To rebuild the catalog file,
-run `python tools/aromasoap/scrape.py` (standard library only; pages are cached in `tools/aromasoap/.cache`).
+(2026-09-29). «Оновити ціни» in «Налаштування» (and «Оновити» in an ingredient's form) reads the site again: new prices, new sizes
+as tiles, new products in «Довідник», «Повернути» takes it back. The JSON is the frozen seed of a fresh database.
 
 ```bash
 dotnet build                                           # once, before installing the browser
@@ -166,7 +166,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 - **Labour cost**: one hourly rate (the «Налаштування» sheet, gear in the list header, stored on the server) turns the recipe's
   time into labour per piece (rate × time ÷ pieces of the last batch; a batch's labour scales with the count, an estimate the measured time corrects). The cost bar shows «Матеріали … · Робота …» when the rate is set.
 - **Undo** («Повернути», 8 s) for removing or replacing an ingredient, the automatic removal of aromas, a voice draft, a new
-  recipe photo, saving or deleting an ingredient (packs included) and «Купити» (ticked «Куплено»).
+  recipe photo, saving or deleting an ingredient (packs included), «Купити» (ticked «Куплено») and a price refresh from the sites.
 
 ## Architecture decisions
 

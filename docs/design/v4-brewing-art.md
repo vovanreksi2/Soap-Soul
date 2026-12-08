@@ -53,7 +53,7 @@ PerfumeBase, Wax, Dye and Decor. Scent, Vessel, Wick, Wrap and None never do (a 
   so an ingredient without a colour looks as before. Colours appear with the layer, i.e. when ticked.
 - **Never** put a colour in a `style` attribute (or `MarkupString`) without `Palette.IsValid`; the swatches do the same.
 - **Catalog**: `aromasoap.json` has `color` for SoapBase, Pigment and Extract entries, from a keyword map in
-  `tools/aromasoap/scrape.py` (`--colors-only` refreshes only that field, offline). Catalog rows are inserted without the API
+  `Api/Sites/NameColors.cs` (it also colours products added by a price refresh; the JSON is frozen). Catalog rows are inserted without the API
   validator, so `CatalogSeedTests` checks that every catalog colour is valid, in the palette and on a colour category.
   New catalog entries are inserted with their colour. Rows that already exist get it from the `IngredientColor` migration
   itself (a frozen list of ids and colours in `Data/Migrations/IngredientColorBackfill.cs`, applied by both providers' migration),
