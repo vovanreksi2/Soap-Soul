@@ -628,14 +628,14 @@ is saved and pressed on reopening, a custom colour is one more swatch that stays
 ## Ingredient packs («Фасовка»), part 1
 
 Design and rules: `docs/design/packs.md` (mockup: the Claude Design page «Фасовки інгредієнта»). Part 2 («Ціни з сайтів»: a site reader,
-«Оновити», «Оновити ціни», undo of a refresh, new products in «Довідник», replacing the Python scraper) is a separate change.
+«Оновити», «Оновити ціни», undo of a refresh, new products in «Довідник», replacing the Python scraper) is the next section.
 
 ### Owner decisions
 
 - Two changes: this one is packs only (model with the source columns, migration, form, cost, «Купити», MCP, seed).
 - The chosen pack is the one bought and the one the cost uses; exactly one per ingredient.
 - Editing the quantity or price of a site pack by hand makes it the owner's own (its source is cleared). A pack no longer on the site
-  keeps `Gone` («немає на сайті»); nothing sets it yet.
+  keeps `Gone` («немає на сайті»); nothing set it in part 1 (part 2 does).
 - A site pack removed with «Прибрати фасовку» is not remembered (it comes back with the next refresh), so packs are a plain child table
   replaced from the DTO, like recipe items.
 
@@ -718,3 +718,54 @@ Owner decisions are in the task; this is what was built, in the order of the com
 
 Real-device behaviour of the wake lock and of page visibility (screen off, another app) on Android; the voice draft's undo has no UI test (the
 voice provider is off in tests) and relies on the same `RecipeUndo` path that the Domain tests and the other toasts cover.
+
+## Ingredient packs («Фасовка»), part 2: «Ціни з сайтів»
+
+Rules: `docs/design/packs.md` («Refresh»). Wording: `docs/design/vocabulary.md` (the owner's exception for «Оновити ціни» / «Оновити»).
+Mockup: the Claude Design page «Фасовки інгредієнта» (the grey line with «Оновити», the «Налаштування» frame).
+
+### Owner decisions
+
+1. Editing a site pack's quantity or price by hand makes it the owner's own (part 1): a refresh never touches own packs.
+2. A pack no longer on the site stays and says «немає на сайті» (`Gone`); the mark goes when it is back.
+3. A full refresh adds new products of the site to «Довідник» (`InStock = false`) and new sizes of a known product as tiles; the chosen pack
+   never changes by a refresh (only its price, if it is a site pack).
+4. «Оновити ціни» and «Оновити» are allowed for prices (a vocabulary exception); saves still say «Збережено».
+5. The Python scraper is ported to C# (`Api/Sites/AromasoapReader`) and `tools/aromasoap` is deleted; `aromasoap.json` stays as the frozen seed.
+6. «Повернути» restores everything the refresh changed: prices, «немає на сайті» marks, added tiles, new «Довідник» entries (unless used in a
+   recipe or saved since). The «оновлено» dates stay.
+7. A site pack removed with «Прибрати фасовку» is added again by the next refresh (no memory of removals).
+8. Anyone can start a refresh (the API has no authentication); one refresh applies at a time.
+9. The 5-minute pause is a reuse of the last read: a site is read at most once per 5 minutes (`Sites:PauseMinutes`), a failed read included,
+   simultaneous refreshes share one read. No refusal, no 429, no new string.
+10. Molds sold in sets keep part 1's rule: one pack «1 шт» priced per piece from the smallest set, so the 401 seeded set prices keep matching.
+
+### What was done
+
+- **Domain**: `SiteDto`, `PriceRefreshRequest`, `PriceRefreshDto`; `Formatting.Refreshed` (used by `PackSourceStatus`). No entity change, no migration.
+- **Api `Sites/`**: `ISiteReader`/`SiteProduct`/`SitePack`; `AromasoapReader` (listing parser, sizes, units, filters, the scraper's single pick as
+  `ChosenQuantity`, every size as a pack, a product page only for a NEW mold whose weight is not in its name, at most 20 per read, only for
+  addresses that pass `PackSource.IsUrl`); `NameColors`; `AddSiteReader<T>` (fixed address, no redirects, 30 s, 32 MB, generic User-Agent);
+  `PriceRefreshState` (the read per site reused for the pause with its own 60 s budget, the apply lock, the last 20 refreshes for 15 min);
+  `Services/PriceRefreshService` (matching by `(SourceUrl, Quantity)`, `Gone`, new tiles up to 30 packs, new products on a full refresh only, the
+  guard against a broken page, one `SaveChanges` per site with one retry on a concurrency conflict, `Version` bumped only for more than a date;
+  undo skips ingredients saved since). Endpoints `GET /api/sites`, `PUT|DELETE /api/price-refreshes/{id}`. No MCP tool.
+- **Client**: `ISiteStore`; `Services/PriceRefresh` (running flag, reload of the loaded lines, the toasts, «Повернути»); `SettingsSheet` section
+  «Ціни з сайтів»; `IngredientSheet` «Оновити» in the grey line, and the open form takes the refreshed packs and `Version` through a `_base` copy
+  (`OnSaved` now also passes the values the save replaced, so «Повернути» after a save restores the refreshed ones).
+- **Deleted**: `tools/aromasoap` and its `.gitignore` lines.
+
+### Tests
+
+The parser tests run on fixtures built to the shapes the scraper's regexes expect (`tests/SoapAndSoul.Api.Tests/Fixtures/aromasoap`); their expected
+values (`expected.json` and the inline data) were produced by running the Python scraper's functions on the same fixtures (its `fetch` patched to read
+them) before the script was deleted. The live site could not be reached from the sandbox, so the real markup is unchecked: the first production run may
+fail, and the reason of every failure is logged. API: `PriceRefreshApiTests` (prices and counts, dates only, `Gone` set and cleared, own packs, a pack
+removed by hand, the 30-pack limit, new products, deleted and same-name products, the guard, an empty page / 500 / redirect / oversize page, one
+ingredient, the repeat of an id, the pause and its reuse after a failure, undo including edited and used entries, the oldest date of `/api/sites`).
+UI: `PriceRefreshTests` in their own collection and app. Nothing reaches the network: `ApiFactory` always installs `FakeSite`.
+
+### Notes
+
+- The state of refreshes is in memory: it needs one App Service instance (as today) and an undo is lost on a restart («Не вдалося повернути»).
+- The first production refresh adds the other sizes of most products as tiles: N will be about 2000 and most catalog ingredients get a new `Version`.
