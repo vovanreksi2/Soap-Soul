@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
 using static SoapAndSoul.Api.Tests.TestCatalog;
@@ -116,14 +115,34 @@ public class PackApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("http://www.aromasoap.com.ua/x")]
     [InlineData("https://evil.example/x")]
     [InlineData("javascript:alert(1)")]
-    public async Task When_a_pack_source_is_not_https_on_its_site_Then_the_save_is_refused(string url)
+    public async Task When_a_pack_source_is_not_https_on_its_site_Then_it_is_saved_without_a_source(string url)
     {
         var oil = Fragrance(name: Unique("Чужа")) with { Packs = [Pack(30, 100, chosen: true, source: Site(url))] };
 
-        var res = await _http.PutAsJsonAsync($"/api/ingredients/{oil.Id}", oil);
+        var saved = await _http.SaveAsync(oil);
 
-        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-        Assert.Contains("Packs", (await res.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors.Keys);
+        Assert.Null(saved.Packs.Single().Source);
+        Assert.Null((await GetAsync(saved.Id)).Packs.Single().Source);
+    }
+
+    [Fact]
+    public async Task When_a_stored_pack_source_is_invalid_Then_the_ingredient_can_still_be_saved_and_set_in_stock()
+    {
+        var saved = await _http.SaveAsync(Fragrance(name: Unique("Стара")) with { InStock = false, Packs = [Pack(30, 100, chosen: true, source: Site())] });
+        await factory.WithDbAsync(async db =>
+        {
+            var pack = db.IngredientPacks.Single(p => p.IngredientId == saved.Id);
+            pack.SourceUrl = "javascript:alert(1)";
+            await db.SaveChangesAsync();
+            return 0;
+        });
+        var stored = await GetAsync(saved.Id);
+        Assert.Equal("javascript:alert(1)", stored.Packs[0].Source!.Url);
+
+        var again = await _http.SaveAsync(stored with { InStock = true });
+
+        Assert.True(again.InStock);
+        Assert.Equal("javascript:alert(1)", again.Packs[0].Source!.Url);
     }
 
     [Fact]

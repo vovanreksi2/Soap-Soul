@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SoapAndSoul.Data.Entities;
+using SoapAndSoul.Domain.Validation;
 
 namespace SoapAndSoul.Data;
 
@@ -36,8 +37,8 @@ public class SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options
         {
             // Ids come from the client or the migration: a pack added to a loaded ingredient is new, not an update.
             e.Property(x => x.Id).ValueGeneratedNever();
-            e.Property(x => x.Site).HasMaxLength(IngredientPack.MaxSiteLength);
-            e.Property(x => x.SourceUrl).HasMaxLength(IngredientPack.MaxUrlLength);
+            e.Property(x => x.Site).HasMaxLength(PackSource.MaxSiteLength);
+            e.Property(x => x.SourceUrl).HasMaxLength(PackSource.MaxUrlLength);
             e.HasIndex(x => x.IngredientId);
             // A deleted ingredient hides its packs (they stay stored, so a restore brings them back).
             e.HasQueryFilter(x => !x.Ingredient.IsDeleted);

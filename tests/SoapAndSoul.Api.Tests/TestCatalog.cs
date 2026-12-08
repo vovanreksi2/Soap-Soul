@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
+using Xunit;
 
 namespace SoapAndSoul.Api.Tests;
 
@@ -46,6 +47,13 @@ public static class TestCatalog
         new(Guid.CreateVersion7(), line, name, "", 100, 30, 1, null, items);
 
     public static RecipeDto Recipe(string name, params RecipeItemDto[] items) => Recipe(CosmeticLine.Soap, name, items);
+
+    /// <summary>Every field equal, the packs compared by their items (the record compares the list by reference).</summary>
+    public static void AssertSame(IngredientDto expected, IngredientDto actual)
+    {
+        Assert.Equal(expected with { Packs = [] }, actual with { Packs = [] });
+        Assert.Equal(expected.Packs, actual.Packs);
+    }
 
     public static async Task<IngredientDto> SaveAsync(this HttpClient http, IngredientDto ingredient) =>
         await PutAsync(http, $"/api/ingredients/{ingredient.Id}", ingredient);

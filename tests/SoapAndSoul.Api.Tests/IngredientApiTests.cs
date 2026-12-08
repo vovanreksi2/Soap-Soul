@@ -33,7 +33,7 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(250, second.ChosenPack()!.Price);
         Assert.NotEqual(first.Version, second.Version);
 
-        Assert.Equal(second, (await ListAsync(CosmeticLine.Soap)).Single(i => i.Id == mold.Id));
+        AssertSame(second, (await ListAsync(CosmeticLine.Soap)).Single(i => i.Id == mold.Id));
     }
 
     [Fact]
@@ -97,7 +97,8 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var res = await _http.PutAsJsonAsync($"/api/ingredients/{first.Id}", first with { Name = "Застаріла" });
 
         Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
-        Assert.Equal(second, await res.Content.ReadFromJsonAsync<IngredientDto>());
+        var current = (await res.Content.ReadFromJsonAsync<IngredientDto>())!;
+        AssertSame(second, current);
     }
 
     [Fact]

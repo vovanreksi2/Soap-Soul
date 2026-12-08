@@ -69,7 +69,11 @@ public class ValidationTests
     [InlineData("localhost", "https://localhost/x", false)]
     [InlineData("aromasoap.com.ua/x", "https://aromasoap.com.ua/x", false)]
     public void When_a_pack_has_a_source_Then_only_a_plain_host_with_an_https_url_on_it_is_valid(string site, string url, bool valid) =>
-        Assert.Equal(valid, IngredientValidator.Validate(WithPacks(Pack(source: Source(site, url)))).IsValid);
+        Assert.Equal(valid, PackSource.IsValid(Source(site, url)));
+
+    [Fact]
+    public void When_a_pack_has_an_invalid_source_Then_the_ingredient_is_still_valid() =>
+        Assert.True(IngredientValidator.Validate(WithPacks(Pack(source: Source("aromasoap.com.ua", "javascript:alert(1)")))).IsValid);
 
     [Fact]
     public void When_a_mold_has_no_capacity_Then_it_is_invalid()

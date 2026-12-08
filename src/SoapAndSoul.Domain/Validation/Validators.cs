@@ -54,7 +54,6 @@ public static class IngredientValidator
         if (packs.Count(p => p.Chosen) != 1) e.Add(field, "Оберіть одну фасовку.");
         if (packs.Any(p => p.Quantity <= 0)) e.Add(field, "Кількість у фасовці має бути більше нуля.");
         if (packs.Any(p => p.Price <= 0)) e.Add(field, "Ціна має бути більше нуля.");
-        if (packs.Any(p => p.Source is { } source && !PackSource.IsValid(source))) e.Add(field, "Джерело фасовки некоректне.");
         if (packs.Select(p => p.Id).Distinct().Count() != packs.Count) e.Add(field, "Фасовка повторюється.");
     }
 }
@@ -65,13 +64,14 @@ public static class IngredientValidator
 /// </summary>
 public static class PackSource
 {
+    public const int MaxSiteLength = 100;
     public const int MaxUrlLength = 2000;
 
     public static bool IsValid(PackSourceDto source) => IsSite(source.Site) && IsUrl(source.Url, source.Site);
 
     public static bool IsSite(string? site)
     {
-        if (site is not { Length: > 0 and <= 100 } || !site.Contains('.')) return false;
+        if (site is not { Length: > 0 and <= MaxSiteLength } || !site.Contains('.')) return false;
         return site.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '.' or '-')
             && !site.StartsWith('.') && !site.EndsWith('.') && !site.Contains("..") && !site.StartsWith('-')
             && Uri.CheckHostName(site) == UriHostNameType.Dns;

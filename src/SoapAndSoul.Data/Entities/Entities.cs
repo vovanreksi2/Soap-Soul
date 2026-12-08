@@ -40,9 +40,6 @@ public class Ingredient : TrackedEntity
 /// </summary>
 public class IngredientPack
 {
-    public const int MaxSiteLength = 100;
-    public const int MaxUrlLength = 2000;
-
     public Guid Id { get; set; }
     public Guid IngredientId { get; set; }
     public decimal Quantity { get; set; }
