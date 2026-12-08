@@ -2,7 +2,11 @@ using SoapAndSoul.Domain.Catalog;
 
 namespace SoapAndSoul.Domain.Contracts;
 
-/// <summary>An ingredient (component) with its purchase price.</summary>
+/// <summary>An ingredient (component) with the packs it is sold in.</summary>
+/// <param name="Packs">
+/// The sizes it is sold in (1–30): exactly one is chosen, the one bought and the one the cost uses.
+/// Their unit is <see cref="Catalog.Units.PurchaseUnit"/> of <see cref="Unit"/>.
+/// </param>
 /// <param name="TypicalAmount">Default amount added to a recipe; 1 for mold/bottle.</param>
 /// <param name="Capacity">Mold weight (г) or bottle volume (мл); only for categories with capacity.</param>
 /// <param name="UsesPerItem">How many recipes one purchased item serves (molds are reused); 1 otherwise.</param>
@@ -19,14 +23,30 @@ public sealed record IngredientDto(
     string Name,
     MeasureUnit Unit,
     decimal TypicalAmount,
-    decimal PurchaseQuantity,
-    decimal PurchasePrice,
+    IReadOnlyList<PackDto> Packs,
     decimal? Capacity,
     int UsesPerItem,
     string? PhotoUrl,
     bool InStock = true,
     Guid? Version = null,
-    string? Color = null);
+    string? Color = null)
+{
+    /// <summary>The pack that is bought (a method, so it is not serialized); null only for an invalid ingredient with no packs.</summary>
+    public PackDto? ChosenPack() => Packs.FirstOrDefault(p => p.Chosen) ?? Packs.FirstOrDefault();
+}
+
+/// <summary>One size an ingredient is sold in.</summary>
+/// <param name="Quantity">In <see cref="Catalog.Units.PurchaseUnit"/> of the ingredient's unit.</param>
+/// <param name="Price">UAH for the whole pack.</param>
+/// <param name="Chosen">The pack that is bought and costed; exactly one per ingredient.</param>
+/// <param name="Source">Where it came from; null for a pack typed by hand.</param>
+public sealed record PackDto(Guid Id, decimal Quantity, decimal Price, bool Chosen, PackSourceDto? Source = null);
+
+/// <summary>A supplier site a pack was read from.</summary>
+/// <param name="Site">A plain host name such as <c>aromasoap.com.ua</c>.</param>
+/// <param name="Url">The product page, https on <paramref name="Site"/>.</param>
+/// <param name="Gone">The pack is no longer on the site.</param>
+public sealed record PackSourceDto(string Site, string Url, DateTimeOffset RefreshedAt, bool Gone = false);
 
 public sealed record RecipeItemDto(Guid IngredientId, decimal Amount);
 

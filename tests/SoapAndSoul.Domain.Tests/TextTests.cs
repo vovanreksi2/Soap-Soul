@@ -60,6 +60,38 @@ public class TextTests
         Assert.Equal("сьогодні", Formatting.DaysAgo(justAfterMidnight, DateTimeOffset.Parse("2026-10-25T12:00:00+02:00"), Kyiv));
     }
 
+    private static PackDto Pack(decimal qty, decimal price = 100, PackSourceDto? source = null) => new(Guid.NewGuid(), qty, price, true, source);
+
+    [Theory]
+    [InlineData(50, MeasureUnit.Milliliter, "50 мл")]
+    [InlineData(50, MeasureUnit.Drop, "50 мл")]          // drops are bought in millilitres
+    [InlineData(1000, MeasureUnit.Gram, "1 кг")]
+    [InlineData(500, MeasureUnit.Gram, "500 г")]
+    [InlineData(2500, MeasureUnit.Milliliter, "2,5 л")]
+    [InlineData(1, MeasureUnit.Piece, "1 шт")]
+    [InlineData(12, MeasureUnit.Piece, "12 шт")]
+    public void When_a_pack_is_shown_Then_its_size_is_in_the_purchase_unit(decimal quantity, MeasureUnit unit, string expected) =>
+        Assert.Equal(expected, Formatting.PackQuantity(quantity, unit));
+
+    [Fact]
+    public void When_a_shopping_row_names_a_pack_Then_a_single_piece_adds_nothing()
+    {
+        Assert.Equal("50 мл", Formatting.PackSuffix(Pack(50), MeasureUnit.Drop));
+        Assert.Equal("12 шт", Formatting.PackSuffix(Pack(12), MeasureUnit.Piece));
+        Assert.Null(Formatting.PackSuffix(Pack(1), MeasureUnit.Piece));
+    }
+
+    [Fact]
+    public void When_a_pack_has_a_source_Then_the_grey_line_says_how_old_it_is_or_that_it_is_gone()
+    {
+        var now = DateTimeOffset.Parse("2026-03-10T12:00:00+02:00");
+        PackSourceDto Src(int daysAgo, bool gone = false) => new("aromasoap.com.ua", "https://www.aromasoap.com.ua/x", now.AddDays(-daysAgo), gone);
+
+        Assert.Equal("оновлено вчора", Formatting.PackSourceStatus(Src(1), now, Kyiv));
+        Assert.Equal("оновлено 5 дн. тому", Formatting.PackSourceStatus(Src(5), now, Kyiv));
+        Assert.Equal("немає на сайті", Formatting.PackSourceStatus(Src(5, gone: true), now, Kyiv));
+    }
+
     [Fact]
     public void When_the_last_batch_is_described_Then_the_line_words_are_used()
     {

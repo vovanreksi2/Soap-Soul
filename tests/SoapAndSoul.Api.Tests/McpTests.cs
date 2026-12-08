@@ -220,6 +220,74 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_an_ingredient_is_created_through_mcp_Then_it_has_one_own_chosen_pack_and_updates_change_that_pack()
+    {
+        await using var mcp = await ConnectAsync();
+        var created = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Soap", ["category"] = "Pigment", ["name"] = "Барвник MCP фасовка", ["purchasePrice"] = 90, ["purchaseQuantity"] = 10, ["typicalAmount"] = 3,
+        });
+        var id = created.GetProperty("id").GetString();
+
+        var pack = Assert.Single(created.GetProperty("packs").EnumerateArray());
+        Assert.True(pack.GetProperty("chosen").GetBoolean());
+        Assert.Equal(10, pack.GetProperty("quantity").GetDecimal());
+        Assert.Equal(90, pack.GetProperty("price").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, pack.GetProperty("site").ValueKind);
+        Assert.False(created.TryGetProperty("purchasePrice", out _));
+
+        var repriced = await Call(mcp, "update_ingredient", new() { ["id"] = id, ["purchasePrice"] = 120 });
+        Assert.Equal(120, Assert.Single(repriced.GetProperty("packs").EnumerateArray()).GetProperty("price").GetDecimal());
+        Assert.Equal(0.6m, repriced.GetProperty("unitPrice").GetDecimal()); // 120 грн / (10 мл × 20 крап)
+    }
+
+    [Fact]
+    public async Task When_an_ingredient_with_a_site_pack_is_edited_through_mcp_Then_the_source_shows_and_repricing_the_own_chosen_pack_leaves_it_alone()
+    {
+        var http = factory.CreateClient();
+        var oil = TestCatalog.Fragrance(name: TestCatalog.Unique("Запашка MCP сайт")) with
+        {
+            Packs =
+            [
+                new(Guid.CreateVersion7(), 10, 45, false, new PackSourceDto("aromasoap.com.ua", "https://www.aromasoap.com.ua/ua/x.html", DateTimeOffset.Parse("2026-09-29T00:00:00Z"))),
+                new(Guid.CreateVersion7(), 50, 165, true),
+            ],
+        };
+        await http.SaveAsync(oil);
+        await using var mcp = await ConnectAsync(http);
+
+        var renamed = await Call(mcp, "update_ingredient", new() { ["id"] = oil.Id.ToString(), ["name"] = oil.Name + " 2" });
+        var packs = renamed.GetProperty("packs").EnumerateArray().ToList();
+        Assert.Equal("aromasoap.com.ua", packs[0].GetProperty("site").GetString());
+        Assert.Equal("https://www.aromasoap.com.ua/ua/x.html", packs[0].GetProperty("url").GetString());
+
+        // The chosen pack is the own one: changing its price leaves the site pack alone.
+        var repriced = await Call(mcp, "update_ingredient", new() { ["id"] = oil.Id.ToString(), ["purchasePrice"] = 170 });
+        packs = repriced.GetProperty("packs").EnumerateArray().ToList();
+        Assert.Equal("aromasoap.com.ua", packs[0].GetProperty("site").GetString());
+        Assert.Equal(170, packs[1].GetProperty("price").GetDecimal());
+    }
+
+    [Fact]
+    public async Task When_the_chosen_site_pack_is_repriced_through_mcp_Then_its_source_is_cleared()
+    {
+        var http = factory.CreateClient();
+        var oil = TestCatalog.Fragrance(name: TestCatalog.Unique("Запашка MCP ціна")) with
+        {
+            Packs = [new(Guid.CreateVersion7(), 10, 45, true, new PackSourceDto("aromasoap.com.ua", "https://www.aromasoap.com.ua/ua/x.html", DateTimeOffset.Parse("2026-09-29T00:00:00Z")))],
+        };
+        await http.SaveAsync(oil);
+        await using var mcp = await ConnectAsync(http);
+
+        var repriced = await Call(mcp, "update_ingredient", new() { ["id"] = oil.Id.ToString(), ["purchasePrice"] = 60 });
+
+        var pack = Assert.Single(repriced.GetProperty("packs").EnumerateArray());
+        Assert.Equal(60, pack.GetProperty("price").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, pack.GetProperty("site").ValueKind);
+        Assert.Equal(JsonValueKind.Null, pack.GetProperty("url").ValueKind);
+    }
+
+    [Fact]
     public async Task When_create_gets_a_padded_or_none_colour_Then_it_is_trimmed_or_means_no_colour()
     {
         await using var mcp = await ConnectAsync();

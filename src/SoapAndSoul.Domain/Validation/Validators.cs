@@ -15,6 +15,7 @@ public sealed class ValidationErrors : Dictionary<string, string[]>
 public static class IngredientValidator
 {
     public const int MaxNameLength = 200;
+    public const int MaxPacks = 30;
 
     public static ValidationErrors Validate(IngredientDto i)
     {
@@ -32,8 +33,7 @@ public static class IngredientValidator
             if (i.Capacity is not > 0) e.Add(nameof(i.Capacity), "Вкажіть об’єм більше нуля.");
         }
         else if (i.TypicalAmount <= 0) e.Add(nameof(i.TypicalAmount), "Порція має бути більше нуля.");
-        if (i.PurchaseQuantity <= 0) e.Add(nameof(i.PurchaseQuantity), "Кількість покупки має бути більше нуля.");
-        if (i.PurchasePrice <= 0) e.Add(nameof(i.PurchasePrice), "Ціна має бути більше нуля.");
+        ValidatePacks(i.Packs ?? [], e); // null: a client from before the packs left them out
         if (i.UsesPerItem < 1) e.Add(nameof(i.UsesPerItem), "Кількість використань — щонайменше 1.");
         if (i.Color is not null)
         {
@@ -41,6 +41,48 @@ public static class IngredientValidator
             else if (!Palette.IsValid(i.Color)) e.Add(nameof(i.Color), "Колір має бути у вигляді #RRGGBB.");
         }
         return e;
+    }
+
+    private static void ValidatePacks(IReadOnlyList<PackDto> packs, ValidationErrors e)
+    {
+        const string field = nameof(IngredientDto.Packs);
+        if (packs.Count is < 1 or > MaxPacks)
+        {
+            e.Add(field, $"Фасовок має бути від 1 до {MaxPacks}.");
+            return;
+        }
+        if (packs.Count(p => p.Chosen) != 1) e.Add(field, "Оберіть одну фасовку.");
+        if (packs.Any(p => p.Quantity <= 0)) e.Add(field, "Кількість у фасовці має бути більше нуля.");
+        if (packs.Any(p => p.Price <= 0)) e.Add(field, "Ціна має бути більше нуля.");
+        if (packs.Select(p => p.Id).Distinct().Count() != packs.Count) e.Add(field, "Фасовка повторюється.");
+    }
+}
+
+/// <summary>
+/// The only check before a pack's source reaches an <c>href</c> or the database: a plain lower-case host name and an
+/// https address on that host (with or without <c>www.</c>), no credentials, port or fragment.
+/// </summary>
+public static class PackSource
+{
+    public const int MaxSiteLength = 100;
+    public const int MaxUrlLength = 2000;
+
+    public static bool IsValid(PackSourceDto source) => IsSite(source.Site) && IsUrl(source.Url, source.Site);
+
+    public static bool IsSite(string? site)
+    {
+        if (site is not { Length: > 0 and <= MaxSiteLength } || !site.Contains('.')) return false;
+        return site.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '.' or '-')
+            && !site.StartsWith('.') && !site.EndsWith('.') && !site.Contains("..") && !site.StartsWith('-')
+            && Uri.CheckHostName(site) == UriHostNameType.Dns;
+    }
+
+    public static bool IsUrl(string? url, string site)
+    {
+        if (url is not { Length: > 0 and <= MaxUrlLength } || url.Any(c => c <= ' ' || c == '\\')) return false;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+        return uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0 && uri.IsDefaultPort && uri.Fragment.Length == 0
+            && (uri.Host == site || uri.Host == "www." + site);
     }
 }
 

@@ -11,10 +11,10 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private readonly HttpClient _http = factory.CreateClient();
 
     private static IngredientDto Mold() => new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.Mold, "Форма",
-        MeasureUnit.Piece, 1, 1, 180, 100, 100, null);
+        MeasureUnit.Piece, 1, TestCatalog.Packs(1, 180), 100, 100, null);
 
     private static IngredientDto Base() => new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.SoapBase, "Основа",
-        MeasureUnit.Gram, 100, 1000, 420, null, 1, null);
+        MeasureUnit.Gram, 100, TestCatalog.Packs(1000, 420), null, 1, null);
 
     private async Task<T> Put<T>(string url, T body)
     {

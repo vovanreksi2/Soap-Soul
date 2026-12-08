@@ -23,8 +23,6 @@ public class Ingredient : TrackedEntity
     public string Name { get; set; } = "";
     public MeasureUnit Unit { get; set; }
     public decimal TypicalAmount { get; set; }
-    public decimal PurchaseQuantity { get; set; }
-    public decimal PurchasePrice { get; set; }
     public decimal? Capacity { get; set; }
     public int UsesPerItem { get; set; } = 1;
     public string? PhotoUrl { get; set; }
@@ -32,6 +30,29 @@ public class Ingredient : TrackedEntity
     public bool InStock { get; set; } = true;
     /// <summary><c>#RRGGBB</c> upper case for the brewing picture; null means «Без кольору».</summary>
     public string? Color { get; set; }
+    /// <summary>The sizes it is sold in; replaced as a set from the DTO (no tombstones). Always loaded with the ingredient.</summary>
+    public List<IngredientPack> Packs { get; set; } = [];
+}
+
+/// <summary>
+/// One size an ingredient is sold in. The ingredient's <see cref="TrackedEntity.Version"/> covers its packs.
+/// Exactly one is chosen (the one bought and costed). A pack read from a supplier site has a <see cref="Site"/>.
+/// </summary>
+public class IngredientPack
+{
+    public Guid Id { get; set; }
+    public Guid IngredientId { get; set; }
+    public decimal Quantity { get; set; }
+    public decimal Price { get; set; }
+    public bool IsChosen { get; set; }
+    /// <summary>Host name of the supplier site, e.g. <c>aromasoap.com.ua</c>; null for a pack typed by hand.</summary>
+    public string? Site { get; set; }
+    public string? SourceUrl { get; set; }
+    public DateTimeOffset? RefreshedAt { get; set; }
+    /// <summary>The site no longer lists this pack.</summary>
+    public bool IsGone { get; set; }
+
+    public Ingredient Ingredient { get; set; } = null!;
 }
 
 public class Recipe : TrackedEntity

@@ -27,13 +27,13 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(mold.Name.Trim(), first.Name);
         Assert.NotNull(first.Version);
 
-        var updated = await _http.PutAsJsonAsync($"/api/ingredients/{mold.Id}", first with { PurchasePrice = 250 });
+        var updated = await _http.PutAsJsonAsync($"/api/ingredients/{mold.Id}", first with { Packs = [first.Packs[0] with { Price = 250 }] });
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
         var second = (await updated.Content.ReadFromJsonAsync<IngredientDto>())!;
-        Assert.Equal(250, second.PurchasePrice);
+        Assert.Equal(250, second.ChosenPack()!.Price);
         Assert.NotEqual(first.Version, second.Version);
 
-        Assert.Equal(second, (await ListAsync(CosmeticLine.Soap)).Single(i => i.Id == mold.Id));
+        AssertSame(second, (await ListAsync(CosmeticLine.Soap)).Single(i => i.Id == mold.Id));
     }
 
     [Fact]
@@ -50,11 +50,26 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var res = await _http.PutAsJsonAsync($"/api/ingredients/{id}", new
         {
             id, line = "Soap", category = "Mold", name = Unique("Без прапорця"), unit = "Piece",
-            typicalAmount = 1, purchaseQuantity = 1, purchasePrice = 100, capacity = 90, usesPerItem = 100,
+            typicalAmount = 1, packs = new[] { new { id = Guid.CreateVersion7(), quantity = 1, price = 100, chosen = true } },
+            capacity = 90, usesPerItem = 100,
         });
         res.EnsureSuccessStatusCode();
         Assert.True((await res.Content.ReadFromJsonAsync<IngredientDto>())!.InStock);
         Assert.False(reference.InStock);
+    }
+
+    [Fact]
+    public async Task When_a_client_from_before_the_packs_saves_Then_the_missing_packs_are_a_validation_problem()
+    {
+        var id = Guid.CreateVersion7();
+        var res = await _http.PutAsJsonAsync($"/api/ingredients/{id}", new
+        {
+            id, line = "Soap", category = "Mold", name = Unique("Стара форма"), unit = "Piece",
+            typicalAmount = 1, purchaseQuantity = 1, purchasePrice = 100, capacity = 90, usesPerItem = 100,
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("Packs", (await res.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors.Keys);
     }
 
     [Fact]
@@ -82,7 +97,8 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var res = await _http.PutAsJsonAsync($"/api/ingredients/{first.Id}", first with { Name = "Застаріла" });
 
         Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
-        Assert.Equal(second, await res.Content.ReadFromJsonAsync<IngredientDto>());
+        var current = (await res.Content.ReadFromJsonAsync<IngredientDto>())!;
+        AssertSame(second, current);
     }
 
     [Fact]
@@ -100,13 +116,13 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task When_an_ingredient_is_invalid_Then_the_problem_fields_are_returned()
     {
-        var bad = Mold(" ") with { Unit = MeasureUnit.Gram, Capacity = 0, PurchasePrice = 0 };
+        var bad = Mold(" ") with { Unit = MeasureUnit.Gram, Capacity = 0, Packs = [] };
 
         var res = await _http.PutAsJsonAsync($"/api/ingredients/{bad.Id}", bad);
 
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
         var problem = (await res.Content.ReadFromJsonAsync<ValidationProblemDetails>())!;
-        Assert.Equal(["Capacity", "Name", "PurchasePrice", "Unit"], problem.Errors.Keys.Order());
+        Assert.Equal(["Capacity", "Name", "Packs", "Unit"], problem.Errors.Keys.Order());
     }
 
     [Fact]

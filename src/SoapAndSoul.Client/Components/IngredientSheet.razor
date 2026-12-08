@@ -1,3 +1,4 @@
+@using SoapAndSoul.Domain.Validation
 @inject CatalogState Catalog
 @inject ToastService Toasts
 @inject PhotoUploader Photos
@@ -60,18 +61,59 @@
     </div>
 
     <div class="field">
-        <label>Покупка</label>
-        <div class="purchase">
-            <div class="suffixed">
-                <input class="input" type="number" inputmode="decimal" placeholder="0" aria-label="Кількість" value="@_buyQty" @oninput="e => _buyQty = e.Value?.ToString() ?? string.Empty" />
-                <span>@_unit.PurchaseUnit().Label()</span>
-            </div>
-            <span class="times">за</span>
-            <div class="suffixed">
-                <input class="input" type="number" inputmode="decimal" placeholder="0" aria-label="Ціна" value="@_buyPrice" @oninput="e => _buyPrice = e.Value?.ToString() ?? string.Empty" />
-                <span>грн</span>
-            </div>
+        <label id="ing-packs-label">Фасовка</label>
+        <div class="packs" role="group" aria-labelledby="ing-packs-label">
+            @foreach (var pack in _packs)
+            {
+                var chosen = pack.Id == _chosenId;
+                <button type="button" class="pack @(chosen ? "on" : "")" @key="pack.Id"
+                        aria-pressed="@(chosen ? "true" : "false")"
+                        aria-expanded="@(chosen ? (_editing ? "true" : "false") : null)"
+                        aria-controls="@(chosen ? "ing-pack-editor" : null)"
+                        @onclick="() => TapPack(pack)">
+                    <b>@QuantityText(pack)</b><span>@PriceText(pack)</span>
+                </button>
+            }
+            <button type="button" class="pack add" aria-label="Додати фасовку" @onclick="AddPack"><i class="ph ph-plus"></i></button>
         </div>
+        @if (_editing && Chosen is { } editing)
+        {
+            <div class="pack-edit" id="ing-pack-editor">
+                <div class="purchase">
+                    <div class="suffixed">
+                        <input class="input" type="number" inputmode="decimal" placeholder="0" aria-label="Кількість" value="@editing.Quantity" @oninput="e => editing.Quantity = e.Value?.ToString() ?? string.Empty" />
+                        <span>@_unit.PurchaseUnit().Label()</span>
+                    </div>
+                    <span class="times">за</span>
+                    <div class="suffixed">
+                        <input class="input" type="number" inputmode="decimal" placeholder="0" aria-label="Ціна" value="@editing.Price" @oninput="e => editing.Price = e.Value?.ToString() ?? string.Empty" />
+                        <span>грн</span>
+                    </div>
+                </div>
+                @if (_packs.Count > 1)
+                {
+                    <button type="button" class="pack-remove" @onclick="RemovePack"><i class="ph ph-x"></i>Прибрати фасовку</button>
+                }
+            </div>
+        }
+        @if (Chosen is { } picked && SourceOf(picked) is { } source)
+        {
+            <div class="pack-src">
+                <i class="ph ph-globe"></i>
+                <span>
+                    @if (PackSource.IsValid(source))
+                    {
+                        <a href="@source.Url" target="_blank" rel="noopener">@source.Site</a>
+                    }
+                    else
+                    {
+                        @source.Site
+                    }
+                    · @Formatting.PackSourceStatus(source, DateTimeOffset.UtcNow, TimeZoneInfo.Local)
+                </span>
+            </div>
+        }
+        <FieldError Errors="_errors" Field="@nameof(IngredientDto.Packs)" />
     </div>
 
     @if (Category.Amortized)
@@ -147,8 +189,12 @@
     private string _name = "";
     private MeasureUnit _unit;
     private string _portion = "";
-    private string _buyQty = "";
-    private string _buyPrice = "";
+    private readonly List<PackRow> _packs = [];
+    private Guid _chosenId;
+    /// <summary>The pack that was chosen before the current one, so removing the current one gives the choice back to it.</summary>
+    private Guid? _previousId;
+    /// <summary>The editor under the tiles is open for the chosen pack.</summary>
+    private bool _editing;
     private string _uses = "";
     private string? _photo;
     private bool _inStock = true;
@@ -173,12 +219,14 @@
         if (Existing is not { } e)
         {
             _uses = Category.Amortized ? Categories.DefaultMoldUses.ToString(CultureInfo.InvariantCulture) : "";
+            AddPack(); // a new ingredient opens with one empty pack, ready to be filled
             return;
         }
         _name = e.Name;
         _portion = Formatting.Input(Category.HasCapacity ? e.Capacity ?? 0 : e.TypicalAmount);
-        _buyQty = Formatting.Input(e.PurchaseQuantity);
-        _buyPrice = Formatting.Input(e.PurchasePrice);
+        _packs.AddRange(e.Packs.Select(p => new PackRow(p.Id, Formatting.Input(p.Quantity), Formatting.Input(p.Price), p.Quantity, p.Price, p.Source)));
+        _chosenId = e.ChosenPack()?.Id ?? Guid.Empty;
+        if (_packs.Count == 0) AddPack();
         _uses = e.UsesPerItem.ToString(CultureInfo.InvariantCulture);
         _photo = e.PhotoUrl;
         _inStock = e.InStock;
@@ -203,18 +251,18 @@
     {
         var portion = Parse.Decimal(_portion) ?? 0;
         var uses = Category.Amortized ? (int)(Parse.Decimal(_uses) ?? Categories.DefaultMoldUses) : 1;
+        var (rows, chosenId) = Settled();
         var dto = new IngredientDto(
             Existing?.Id ?? _newId, Line, Category.Key, _name.Trim(), _unit,
             TypicalAmount: Category.HasCapacity ? 1 : portion,
-            PurchaseQuantity: Parse.Decimal(_buyQty) ?? 0,
-            PurchasePrice: Parse.Decimal(_buyPrice) ?? 0,
+            Packs: [.. rows.Select(p => new PackDto(p.Id, Parse.Decimal(p.Quantity) ?? 0, Parse.Decimal(p.Price) ?? 0, p.Id == chosenId, p.Source))],
             Capacity: Category.HasCapacity ? portion : null,
             UsesPerItem: uses,
             PhotoUrl: _photo,
             InStock: _inStock,
             Version: Existing?.Version,
             Color: UsesColor ? _color : null);
-        return (dto, SoapAndSoul.Domain.Validation.IngredientValidator.Validate(dto).IsValid);
+        return (dto, IngredientValidator.Validate(dto).IsValid);
     }
 
     private readonly Guid _newId = Guid.CreateVersion7();
@@ -224,8 +272,8 @@
         get
         {
             var (dto, _) = Build();
-            if (dto.PurchaseQuantity <= 0 || dto.PurchasePrice <= 0) return "Вкажіть покупку, і ми порахуємо ціну за одиницю";
-            var perUnit = Formatting.Money(CostCalculator.UnitPrice(dto.Unit, dto.PurchaseQuantity, dto.PurchasePrice));
+            if (dto.ChosenPack() is not { Quantity: > 0, Price: > 0 } pack) return "Вкажіть фасовку, і ми порахуємо ціну за одиницю";
+            var perUnit = Formatting.Money(CostCalculator.UnitPrice(dto.Unit, pack.Quantity, pack.Price));
             var text = $"Ціна за {dto.Unit.Label()}: {perUnit}";
             if (dto.Unit == MeasureUnit.Drop) text += $" (1 мл = {Units.DropsPerMilliliter} крап)";
             if (Category.Amortized && dto.UsesPerItem > 1) text += $". У рецепт: {Formatting.Money(CostCalculator.UnitPrice(dto))}";
@@ -233,11 +281,98 @@
         }
     }
 
+    private PackRow? Chosen => _packs.FirstOrDefault(p => p.Id == _chosenId);
+
+    /// <summary>A pack not chosen is chosen; the chosen one opens or closes its editor.</summary>
+    private void TapPack(PackRow pack)
+    {
+        if (pack.Id == _chosenId)
+        {
+            _editing = !_editing;
+            if (!_editing) SortPacks();
+            return;
+        }
+        _previousId = _chosenId;
+        _chosenId = pack.Id;
+        _editing = false;
+        _packs.RemoveAll(p => p.Id != pack.Id && IsBlank(p) && _packs.Count > 1);
+        if (_previousId is { } previous && _packs.All(p => p.Id != previous)) _previousId = null;
+        SortPacks();
+    }
+
+    /// <summary>A new pack is chosen at once, with its editor open, at the end until it is filled.</summary>
+    private void AddPack()
+    {
+        var pack = new PackRow(Guid.CreateVersion7(), "", "", 0, 0, null);
+        if (_packs.Count > 0) _previousId = _chosenId;
+        _packs.Add(pack);
+        _chosenId = pack.Id;
+        _editing = true;
+    }
+
+    /// <summary>
+    /// Takes the chosen pack out; the pack that was chosen before it is chosen again (else its neighbour), so the bought
+    /// pack does not change by itself. The last pack stays (the button is hidden then).
+    /// </summary>
+    private void RemovePack()
+    {
+        var index = _packs.FindIndex(p => p.Id == _chosenId);
+        if (index < 0 || _packs.Count < 2) return;
+        _packs.RemoveAt(index);
+        _chosenId = _previousId is { } previous && _packs.Any(p => p.Id == previous)
+            ? previous
+            : _packs[Math.Max(0, index - 1)].Id;
+        _previousId = null;
+        _editing = false;
+    }
+
+    private static bool IsBlank(PackRow pack) => string.IsNullOrWhiteSpace(pack.Quantity) && string.IsNullOrWhiteSpace(pack.Price);
+
+    /// <summary>Tiles are in size order; a pack without a size stays at the end. Only when an editor closes, never while typing.</summary>
+    private void SortPacks()
+    {
+        var sorted = _packs.OrderBy(p => Parse.Decimal(p.Quantity) is > 0 and var q ? q : decimal.MaxValue).ToList();
+        _packs.Clear();
+        _packs.AddRange(sorted);
+    }
+
+    /// <summary>The packs as they will be saved: blank ones left out (when others remain), the choice moved off a blank one.</summary>
+    private (List<PackRow> Rows, Guid Chosen) Settled()
+    {
+        var rows = _packs.Where(p => !IsBlank(p)).ToList();
+        if (rows.Count == 0) return (_packs, _chosenId);
+        var chosen = rows.Any(p => p.Id == _chosenId) ? _chosenId
+            : _previousId is { } previous && rows.Any(p => p.Id == previous) ? previous
+            : rows[0].Id;
+        return (rows, chosen);
+    }
+
+    private string QuantityText(PackRow pack) => Parse.Decimal(pack.Quantity) is > 0 and var q
+        ? Formatting.PackQuantity(q, _unit)
+        : "—";
+
+    private static string PriceText(PackRow pack) => Parse.Decimal(pack.Price) is > 0 and var p ? Formatting.Money(p) : "—";
+
+    /// <summary>The source of the pack as it was stored, while its quantity and price are still the site's (editing makes it the owner's own).</summary>
+    private static PackSourceDto? SourceOf(PackRow pack) =>
+        pack.Source is not null && Parse.Decimal(pack.Quantity) == pack.StoredQuantity && Parse.Decimal(pack.Price) == pack.StoredPrice
+            ? pack.Source : null;
+
+    private sealed class PackRow(Guid id, string quantity, string price, decimal storedQuantity, decimal storedPrice, PackSourceDto? source)
+    {
+        public Guid Id { get; } = id;
+        public string Quantity { get; set; } = quantity;
+        public string Price { get; set; } = price;
+        public decimal StoredQuantity { get; } = storedQuantity;
+        public decimal StoredPrice { get; } = storedPrice;
+        public PackSourceDto? Source { get; } = source;
+    }
+
     private static string UnitIcon(MeasureUnit unit) => unit switch
     {
         MeasureUnit.Drop => "ph-drop",
         MeasureUnit.Gram => "ph-scales",
-        MeasureUnit.Milliliter => "ph-beaker",
+        MeasureUnit.Milliliter => "ph-flask",
         _ => "ph-hash",
     };
 
@@ -253,6 +388,9 @@
     {
         var (dto, valid) = Build();
         if (!valid) return;
+        var (rows, chosen) = Settled();
+        _packs.RemoveAll(p => !rows.Contains(p));
+        _chosenId = chosen;
         _saving = true;
         var result = await Catalog.SaveIngredientAsync(dto);
         _saving = false;

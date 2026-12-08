@@ -625,6 +625,46 @@ colours are valid palette colours on colour categories, reseeding never refills 
 latest gets the catalog colours and keeps non-catalog rows null. `MigrationTests` covers both providers. UI: the palette shows for a pigment and not for a mold, a chosen swatch
 is saved and pressed on reopening, a custom colour is one more swatch that stays after another is picked and can be chosen again, the jar's tint takes the first dye with a colour, the picture root carries the colour once ticked.
 
+## Ingredient packs («Фасовка»), part 1
+
+Design and rules: `docs/design/packs.md` (mockup: the Claude Design page «Фасовки інгредієнта»). Part 2 («Ціни з сайтів»: a site reader,
+«Оновити», «Оновити ціни», undo of a refresh, new products in «Довідник», replacing the Python scraper) is a separate change.
+
+### Owner decisions
+
+- Two changes: this one is packs only (model with the source columns, migration, form, cost, «Купити», MCP, seed).
+- The chosen pack is the one bought and the one the cost uses; exactly one per ingredient.
+- Editing the quantity or price of a site pack by hand makes it the owner's own (its source is cleared). A pack no longer on the site
+  keeps `Gone` («немає на сайті»); nothing sets it yet.
+- A site pack removed with «Прибрати фасовку» is not remembered (it comes back with the next refresh), so packs are a plain child table
+  replaced from the DTO, like recipe items.
+
+### What was done
+
+- **Domain**: `IngredientDto.Packs` (`PackDto`, `PackSourceDto`) replaces `PurchaseQuantity`/`PurchasePrice`; `ChosenPack()`;
+  `CostCalculator.UnitPrice(IngredientDto)` uses the chosen pack; `IngredientValidator` (1–30 packs, quantity and price above zero, exactly
+  one chosen, unique ids) and `PackSource` (plain lower-case host, https URL on that host or `www.` of it, no credentials or port);
+  `Formatting.PackQuantity`, `PackSuffix`, `PackSourceLine`, `PackSourceStatus`. `IngredientDto` compares its packs by value.
+- **Data**: table `IngredientPacks` (cascade, no soft delete, ids never generated); `Ingredient.Packs` is auto-included. `Mapping.Apply`
+  replaces the set and applies the source rule (stored site pack with the same quantity and price keeps its source, a changed one loses it,
+  an own or new pack takes a valid incoming source so «Повернути» after a save re-attaches it). Migration `IngredientPacks` in both projects:
+  create table, copy every purchase into one chosen pack (pack id = ingredient id, deleted rows included; portable SQL), attach the source
+  to catalog rows still holding the catalog's quantity and price from a frozen list (`Migrations/IngredientPackSourceBackfill.cs`, one portable
+  `UPDATE` per entry, numeric comparison with a tolerance), then drop the old columns. `CatalogSeed` gives each new entry one chosen pack with its source.
+- **API/MCP**: `IngredientView.Packs` (`PackView`); `create_ingredient` makes one own pack; `update_ingredient`'s `purchasePrice`/`purchaseQuantity`
+  change the chosen pack. A client from before the packs gets `400` on `Packs` until the app updates itself.
+- **Client**: field «Фасовка» in `IngredientSheet` (tiles, editor under the chosen one, «+», «Прибрати фасовку», grey source line); «Купити» rows
+  name the pack («Лаванда французька · 50 мл», nothing for «1 шт»).
+
+### Tests
+
+Domain: cost from the chosen pack (drops, molds), the validator, pack and grey-line texts. API: a database migrated from before the packs
+(chosen packs, ids, sources only for unedited catalog rows, deleted rows), every catalog URL is a valid source, seeded entries have a pack,
+the source rule (kept, cleared on edit, re-attached, gone flag), refused sources and pack sets, restore brings packs back, MCP. UI: a new
+ingredient opens with an empty pack, tap = choose, tap the chosen = editor, add/edit/remove saved with «Зберегти», no removal of the last pack,
+the grey line and its link, hiding on edit, «немає на сайті», three columns of 44 px tiles at 390, 768 and 1280 px, the pack in «Купити».
+Existing tests changed on purpose: the form's «Додати» button is matched exactly (the «+» tile is «Додати фасовку»).
+
 ## UX fixes: amounts, brewing time, labour, undo, persistence
 
 Owner decisions are in the task; this is what was built, in the order of the commits.

@@ -233,6 +233,26 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_an_ingredient_is_to_be_bought_Then_the_row_names_the_chosen_pack_and_a_single_piece_adds_nothing()
+    {
+        var oil = await Api.SaveAsync(Fragrance(CosmeticLine.Soap, Unique("Лаванда")) with
+        {
+            InStock = false,
+            Packs = [new(Guid.CreateVersion7(), 10, 45, false), new(Guid.CreateVersion7(), 50, 165, true)],
+        });
+        var mold = await Api.SaveAsync(Mold(Unique("Форма до купівлі")) with { InStock = false });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Мило до купівлі"), new RecipeItemDto(oil.Id, 10), new RecipeItemDto(mold.Id, 1)));
+        await RecordBatchAsync(recipe.Id, 6);
+        await OpenAsync("/soap");
+
+        await Page.Locator(".shop-btn").ClickAsync();
+        var sheet = Dialog("Купити");
+
+        await Expect(sheet.Locator(".shop-row", new() { HasText = oil.Name }).Locator(".name")).ToHaveTextAsync($"{oil.Name} · 50 мл");
+        await Expect(sheet.Locator(".shop-row", new() { HasText = mold.Name }).Locator(".name")).ToHaveTextAsync(mold.Name);
+    }
+
+    [Fact]
     public async Task When_the_app_is_reopened_Then_the_last_line_and_the_sort_of_each_line_are_remembered()
     {
         await OpenAsync("/soap");

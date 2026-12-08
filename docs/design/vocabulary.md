@@ -28,6 +28,8 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | Essential oils | «Ефірна олія», «Ефірні олії» | «Ефірне масло» |
 | Fragrance oils | «Запашка», «Запашки» | «аромат» |
 | Soap / perfume / candles | «лінія» (only in messages; the switch shows the line names) | «лінійка» |
+| The size an ingredient is sold in (quantity + price); the chosen one is what is bought and what the cost uses | «Фасовка», «Додати фасовку», «Прибрати фасовку» | «Покупка», «Упаковка» («Пакування» is a category) |
+| A supplier site | «сайт»: «aromasoap.com.ua · оновлено вчора», «немає на сайті» | «магазин» |
 | Hourly rate | «Ставка за годину, грн» in «Налаштування» | — |
 
 ## Per-line words
@@ -53,9 +55,9 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 |---|---|---|
 | «Обрати» | open the picker for an empty slot | empty slot |
 | «Замінити» (⇄) | swap the single item of a category | mold, base, bottle, container, wax |
-| «Прибрати» (×) | take out of this recipe; the ingredient stays | recipe items, a photo in the form |
+| «Прибрати» (×) | take out of this recipe; the ingredient stays | recipe items, a photo in the form, «Прибрати фасовку» (a form edit saved with «Зберегти»; `ph-x`, not the trash) |
 | «Видалити» | remove everywhere, with «Повернути» | recipe, ingredient |
-| «Додати» | put something new in | ingredient form (new), voice draft |
+| «Додати» | put something new in | ingredient form (new), voice draft, «Додати фасовку» |
 | «Зберегти» | write changes that are not auto-saved | ingredient form (existing), «Налаштування» |
 | «Скасувати» | close without a change | forms, voice, menus |
 | «Готово» | close a sheet whose changes are already saved; never records data | picker, «Купити», amount panel |
@@ -68,7 +70,7 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 
 ## Rules of thumb
 
-- «Немає …» is only about stock (not «Немає в довіднику», not «Немає з’єднання» in new strings).
+- «Немає …» is only about stock (not «Немає в довіднику», not «Немає з’єднання» in new strings). The one exception, by the owner's decision: a pack no longer sold on its site says «немає на сайті».
 - «Не обрано» is only an empty slot.
 - «Готово» never records data. «Зберегти» and «Партію …» do.
 - «Прибрати» is from a recipe; «Видалити» is everywhere.
@@ -89,7 +91,7 @@ Every toast of an action that removes, replaces or overwrites offers «Пове�
 
 - Units: «г», «мл», «крап», «шт», «грн», «хв», «кг», «л»; drops are «крап» (1 мл = 20 крап).
 - Decimal comma, thin grouping: always through `Domain/Text/Formatting` («5,5», «1,2 кг»).
-- Prices: unit price «4,80 грн / г», piece price «37 грн / шт», purchase «5 г за 24 грн».
+- Prices: unit price «4,80 грн / г», piece price «37 грн / шт», purchase «5 г за 24 грн». A pack tile shows «50 мл» over «1 290 грн»; «Купити» shows «Лаванда французька · 50 мл» (a single-piece pack «1 шт» adds no suffix).
 - Batch amounts: «200 г × 6», approximate values with «≈».
 - Dates: «сьогодні», «вчора», «5 дн. тому».
 
@@ -98,7 +100,7 @@ Every toast of an action that removes, replaces or overwrites offers «Пове�
 - Sentence case; short; no exclamation marks in new strings.
 - Ask with the polite imperative: «Вкажіть назву.», «Сфотографуйте інгредієнт».
 - Typographic characters: apostrophe ’ (об’єм), guillemets «» for names of buttons and items, ellipsis …, dash —, minus −.
-- Field labels are nouns («Назва», «Покупка», «Наявність»), button labels are verbs.
+- Field labels are nouns («Назва», «Фасовка», «Наявність»), button labels are verbs.
 
 ## Retired words
 
@@ -107,7 +109,8 @@ Never shown in the app. Each «…» below is checked as a substring of `src/` c
 <!-- retired:start -->
 - «Ефірне масло», «Ефірні масла» → «Ефірна олія», «Ефірні олії»
 - «каталог», «Каталог» → «Довідник»
-- «лінійк» → «лінія»
+- «лінійк», «Лінійк» → «лінія»
+- «Покупка», «покупк» → «Фасовка»
 - «Типова порція» → «Порція на 1 шт»
 - «на штуку» → «на 1 шт»
 - «Інгредієнт оновлено», «Інгредієнт видалено» → «Збережено: …», «Видалено: …»

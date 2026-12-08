@@ -21,7 +21,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         Categories.For(line).Select(c => c.ToView()).ToList();
 
     [McpServerTool(Name = "list_ingredients", ReadOnly = true, Idempotent = true)]
-    [Description("Lists the ingredients of a product line with purchase data and unit price (UAH). " +
+    [Description("Lists the ingredients of a product line with their packs (sizes it is sold in; the chosen one is bought and costed) and unit price (UAH). " +
                  "The list includes the supplier catalog (reference entries with inStock false); " +
                  "optionally filtered by stock, category and a typo-tolerant name search.")]
     public async Task<IReadOnlyList<IngredientView>> ListIngredients(
@@ -41,7 +41,7 @@ public sealed class IngredientTools(IngredientService ingredients)
     }
 
     [McpServerTool(Name = "create_ingredient")]
-    [Description("Adds an ingredient to the catalog. Prices are in UAH for purchaseQuantity units; " +
+    [Description("Adds an ingredient to the catalog with one pack (the chosen one). Prices are in UAH for purchaseQuantity units; " +
                  "drops are bought in millilitres (1 ml = 20 drops), so for a Drop ingredient give purchaseQuantity in ml.")]
     public async Task<IngredientView> CreateIngredient(
         [LinesDescription("Product line: {lines}.")] CosmeticLine line,
@@ -61,7 +61,7 @@ public sealed class IngredientTools(IngredientService ingredients)
             ?? throw new McpException($"Category {category} does not exist in line {line}. Use list_categories.");
         var dto = new IngredientDto(
             Guid.CreateVersion7(), line, category, name, unit ?? cat.DefaultUnit,
-            typicalAmount ?? (cat.HasCapacity ? 1 : 0), purchaseQuantity, purchasePrice,
+            typicalAmount ?? (cat.HasCapacity ? 1 : 0), [new PackDto(Guid.CreateVersion7(), purchaseQuantity, purchasePrice, Chosen: true)],
             cat.HasCapacity ? capacity : null,
             usesPerItem ?? (cat.Amortized ? Categories.DefaultMoldUses : 1),
             PhotoUrl: null,
@@ -71,12 +71,13 @@ public sealed class IngredientTools(IngredientService ingredients)
     }
 
     [McpServerTool(Name = "update_ingredient", Idempotent = true)]
-    [Description("Changes fields of an ingredient; omitted fields stay as they are. Line and category cannot change.")]
+    [Description("Changes fields of an ingredient; omitted fields stay as they are. Line and category cannot change. " +
+                 "purchasePrice and purchaseQuantity change the chosen pack; editing them makes a pack that came from a site the user's own.")]
     public async Task<IngredientView> UpdateIngredient(
         [Description("Ingredient id.")] Guid id,
         [Description("New name.")] string? name = null,
-        [Description("Price paid for purchaseQuantity, UAH.")] decimal? purchasePrice = null,
-        [Description("How much was bought.")] decimal? purchaseQuantity = null,
+        [Description("Price of the chosen pack, UAH.")] decimal? purchasePrice = null,
+        [Description("Quantity of the chosen pack (ml for drops).")] decimal? purchaseQuantity = null,
         [Description("Unit used in recipes.")] MeasureUnit? unit = null,
         [Description("Default amount added to a recipe.")] decimal? typicalAmount = null,
         [LinesDescription("Capacity of the vessel: {capacities}.")] decimal? capacity = null,
@@ -89,8 +90,9 @@ public sealed class IngredientTools(IngredientService ingredients)
         var dto = current with
         {
             Name = name ?? current.Name,
-            PurchasePrice = purchasePrice ?? current.PurchasePrice,
-            PurchaseQuantity = purchaseQuantity ?? current.PurchaseQuantity,
+            Packs = [.. current.Packs.Select(p => p.Chosen
+                ? p with { Price = purchasePrice ?? p.Price, Quantity = purchaseQuantity ?? p.Quantity }
+                : p)],
             Unit = unit ?? current.Unit,
             TypicalAmount = typicalAmount ?? current.TypicalAmount,
             Capacity = capacity ?? current.Capacity,

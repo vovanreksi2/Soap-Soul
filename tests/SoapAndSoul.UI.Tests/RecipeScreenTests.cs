@@ -134,7 +134,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("10");
         await form.GetByLabel("Ціна").FillAsync("90");
         await Expect(form.Locator(".hint-box")).ToContainTextAsync("Ціна за");
-        await form.GetByRole(AriaRole.Button, new() { Name = "Додати" }).ClickAsync();
+        await form.GetByRole(AriaRole.Button, new() { Name = "Додати", Exact = true }).ClickAsync();
 
         await Expect(form).ToHaveCountAsync(0);
         await Expect(Toast($"Додано: {name}")).ToBeVisibleAsync();
@@ -144,7 +144,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var catalog = await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap");
         var created = Assert.Single(catalog!, i => i.Name == name);
         Assert.Equal(CategoryKey.Pigment, created.Category);
-        Assert.Equal(90, created.PurchasePrice);
+        Assert.Equal(90, created.ChosenPack()!.Price);
         await SavedRecipeAsync(recipe.Id, r => r.Items.SequenceEqual([new RecipeItemDto(created.Id, 5)]));
     }
 

@@ -12,6 +12,7 @@ namespace SoapAndSoul.Data.Catalog;
 /// Supplier catalog (<c>aromasoap.json</c>, built by <c>tools/aromasoap/scrape.py</c>) seeded as ingredients.
 /// Ids are derived from the product URL, so seeding is idempotent and never brings back
 /// an entry the user has edited, renamed or deleted; new catalog entries are added on the next start.
+/// Each entry gets one chosen pack with its source (the product page).
 /// Entries start out of stock: the catalog is a reference the user picks what they own from.
 /// </summary>
 public static class CatalogSeed
@@ -22,6 +23,10 @@ public static class CatalogSeed
     {
         public Guid Id { get; } = IdFor(Source);
     }
+
+    /// <summary>The supplier of every entry and when its prices in <c>aromasoap.json</c> were read.</summary>
+    public const string Site = "aromasoap.com.ua";
+    public static readonly DateTimeOffset ScrapedAt = new(2026, 9, 29, 0, 0, 0, TimeSpan.Zero);
 
     private static readonly Lazy<IReadOnlyList<Entry>> Catalog = new(Load);
 
@@ -41,8 +46,17 @@ public static class CatalogSeed
         db.Ingredients.AddRange(missing.Select(e => new Ingredient
         {
             Id = e.Id, Line = e.Line, Category = e.Category, Name = e.Name, Unit = e.Unit, TypicalAmount = e.TypicalAmount,
-            PurchaseQuantity = e.PurchaseQuantity, PurchasePrice = e.PurchasePrice, Capacity = e.Capacity,
-            UsesPerItem = e.UsesPerItem, PhotoUrl = e.PhotoUrl, InStock = false, Color = e.Color, CreatedAt = now, UpdatedAt = now, Version = Guid.NewGuid(),
+            Capacity = e.Capacity, UsesPerItem = e.UsesPerItem, PhotoUrl = e.PhotoUrl, InStock = false, Color = e.Color,
+            CreatedAt = now, UpdatedAt = now, Version = Guid.NewGuid(),
+            // The pack's id is the entry's: unique, and the same one the migration gave the packs of existing rows.
+            Packs =
+            [
+                new IngredientPack
+                {
+                    Id = e.Id, IngredientId = e.Id, Quantity = e.PurchaseQuantity, Price = e.PurchasePrice, IsChosen = true,
+                    Site = Site, SourceUrl = e.Source, RefreshedAt = ScrapedAt,
+                },
+            ],
         }));
         await db.SaveChangesAsync(ct);
         return missing.Count;

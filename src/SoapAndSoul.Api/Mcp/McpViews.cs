@@ -13,10 +13,18 @@ public sealed record CategoryView(
     CategoryKey Key, string Label, string Hint, IReadOnlyList<MeasureUnit> Units,
     bool Required, bool Single, bool HasCapacity, bool Amortized, bool HasColor);
 
+/// <param name="Packs">The sizes it is sold in; the chosen one is what is bought and what <paramref name="UnitPrice"/> uses.</param>
 /// <param name="UnitPrice">Price of one <see cref="Unit"/> in a recipe, UAH (molds already amortized).</param>
 public sealed record IngredientView(
     Guid Id, CosmeticLine Line, CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
-    decimal PurchaseQuantity, decimal PurchasePrice, decimal? Capacity, int UsesPerItem, decimal UnitPrice, bool InStock, string? Color);
+    IReadOnlyList<PackView> Packs, decimal? Capacity, int UsesPerItem, decimal UnitPrice, bool InStock, string? Color);
+
+/// <param name="Quantity">In the purchase unit (ml for drops).</param>
+/// <param name="Price">UAH for the whole pack.</param>
+/// <param name="Chosen">The pack that is bought; exactly one per ingredient.</param>
+/// <param name="Site">The supplier site it was read from; null for a pack typed by hand.</param>
+/// <param name="Gone">No longer on the site.</param>
+public sealed record PackView(Guid Id, decimal Quantity, decimal Price, bool Chosen, string? Site, string? Url, DateTimeOffset? RefreshedAt, bool Gone);
 
 /// <param name="TimeMinutes">The time of making one batch.</param>
 /// <param name="BatchSize">Pieces the next batch starts with (the last batch's count, otherwise the recipe's).</param>
@@ -47,7 +55,8 @@ internal static class McpViews
         new(c.Key, c.Label, c.Hint, c.Units, c.Required, c.Single, c.HasCapacity, c.Amortized, Palette.UsesColor(c.Art));
 
     public static IngredientView ToView(this IngredientDto i) =>
-        new(i.Id, i.Line, i.Category, i.Name, i.Unit, i.TypicalAmount, i.PurchaseQuantity, i.PurchasePrice,
+        new(i.Id, i.Line, i.Category, i.Name, i.Unit, i.TypicalAmount,
+            i.Packs.Select(p => new PackView(p.Id, p.Quantity, p.Price, p.Chosen, p.Source?.Site, p.Source?.Url, p.Source?.RefreshedAt, p.Source?.Gone ?? false)).ToList(),
             i.Capacity, i.UsesPerItem, Money(CostCalculator.UnitPrice(i)), i.InStock, i.Color);
 
     public static RecipeSummary ToSummary(this RecipeDto r, Func<Guid, IngredientDto?> lookup, decimal hourlyRate)
