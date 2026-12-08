@@ -9,7 +9,7 @@ using SoapAndSoul.Domain.Catalog;
 namespace SoapAndSoul.Data.Catalog;
 
 /// <summary>
-/// Supplier catalog (<c>aromasoap.json</c>, built by <c>tools/aromasoap/scrape.py</c>) seeded as ingredients.
+/// Supplier catalog (<c>aromasoap.json</c>, read once from the site and frozen: later reads are <c>Api/Sites</c>) seeded as ingredients.
 /// Ids are derived from the product URL, so seeding is idempotent and never brings back
 /// an entry the user has edited, renamed or deleted; new catalog entries are added on the next start.
 /// Each entry gets one chosen pack with its source (the product page).
