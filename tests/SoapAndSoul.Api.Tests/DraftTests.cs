@@ -32,7 +32,7 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static async Task<IngredientDto> SaveOil(HttpClient http, string name)
     {
         var oil = new IngredientDto(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.EssentialOil, name,
-            MeasureUnit.Drop, 5, 10, 200, null, 1, null);
+            MeasureUnit.Drop, 5, TestCatalog.Packs(10, 200), null, 1, null);
         (await http.PutAsJsonAsync($"/api/ingredients/{oil.Id}", oil)).EnsureSuccessStatusCode();
         return oil;
     }

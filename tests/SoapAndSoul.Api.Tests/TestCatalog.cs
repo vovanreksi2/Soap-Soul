@@ -10,34 +10,37 @@ public static class TestCatalog
     /// <summary>A name no other test uses, so tests sharing a database do not see each other's rows.</summary>
     public static string Unique(string name) => $"{name} {Guid.NewGuid().ToString("N")[..6]}";
 
+    /// <summary>One chosen pack typed by hand.</summary>
+    public static IReadOnlyList<PackDto> Packs(decimal quantity, decimal price) => [new(Guid.CreateVersion7(), quantity, price, true)];
+
     public static IngredientDto Mold(string name = "Форма", decimal capacity = 100, decimal price = 180, int uses = Categories.DefaultMoldUses) =>
-        new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.Mold, name, MeasureUnit.Piece, 1, 1, price, capacity, uses, null);
+        new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.Mold, name, MeasureUnit.Piece, 1, Packs(1, price), capacity, uses, null);
 
     /// <summary>Soap base bought by the kilogram.</summary>
     public static IngredientDto SoapBase(string name = "Основа", decimal pricePerKg = 400) =>
-        new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.SoapBase, name, MeasureUnit.Gram, 100, 1000, pricePerKg, null, 1, null);
+        new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.SoapBase, name, MeasureUnit.Gram, 100, Packs(1000, pricePerKg), null, 1, null);
 
     public static IngredientDto Pigment(string name = "Колір", decimal typicalDrops = 3) =>
-        new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.Pigment, name, MeasureUnit.Drop, typicalDrops, 10, 100, null, 1, null);
+        new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.Pigment, name, MeasureUnit.Drop, typicalDrops, Packs(10, 100), null, 1, null);
 
     public static IngredientDto Fragrance(CosmeticLine line = CosmeticLine.Soap, string name = "Запашка") =>
-        new(Guid.CreateVersion7(), line, CategoryKey.Fragrance, name, MeasureUnit.Drop, 10, 10, 150, null, 1, null);
+        new(Guid.CreateVersion7(), line, CategoryKey.Fragrance, name, MeasureUnit.Drop, 10, Packs(10, 150), null, 1, null);
 
     public static IngredientDto EssentialOil(string name = "Ефірна олія") =>
-        new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.EssentialOil, name, MeasureUnit.Drop, 10, 10, 200, null, 1, null);
+        new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.EssentialOil, name, MeasureUnit.Drop, 10, Packs(10, 200), null, 1, null);
 
     public static IngredientDto Bottle(string name = "Флакон", decimal volume = 30) =>
-        new(Guid.CreateVersion7(), CosmeticLine.Perfume, CategoryKey.Bottle, name, MeasureUnit.Piece, 1, 1, 45, volume, 1, null);
+        new(Guid.CreateVersion7(), CosmeticLine.Perfume, CategoryKey.Bottle, name, MeasureUnit.Piece, 1, Packs(1, 45), volume, 1, null);
 
     public static IngredientDto Container(string name = "Склянка", decimal grams = 170) =>
-        new(Guid.CreateVersion7(), CosmeticLine.Candle, CategoryKey.Container, name, MeasureUnit.Piece, 1, 1, 38, grams, 1, null);
+        new(Guid.CreateVersion7(), CosmeticLine.Candle, CategoryKey.Container, name, MeasureUnit.Piece, 1, Packs(1, 38), grams, 1, null);
 
     public static IngredientDto Wax(string name = "Віск", decimal pricePerKg = 390) =>
-        new(Guid.CreateVersion7(), CosmeticLine.Candle, CategoryKey.Wax, name, MeasureUnit.Gram, 100, 1000, pricePerKg, null, 1, null);
+        new(Guid.CreateVersion7(), CosmeticLine.Candle, CategoryKey.Wax, name, MeasureUnit.Gram, 100, Packs(1000, pricePerKg), null, 1, null);
 
     /// <summary>A candle ingredient of any category except the container (which needs a capacity).</summary>
     public static IngredientDto CandleItem(CategoryKey category, string name, MeasureUnit unit, decimal typical = 1) =>
-        new(Guid.CreateVersion7(), CosmeticLine.Candle, category, name, unit, typical, 100, 100, null, 1, null);
+        new(Guid.CreateVersion7(), CosmeticLine.Candle, category, name, unit, typical, Packs(100, 100), null, 1, null);
 
     public static RecipeDto Recipe(CosmeticLine line, string name, params RecipeItemDto[] items) =>
         new(Guid.CreateVersion7(), line, name, "", 100, 30, 1, null, items);
