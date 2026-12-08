@@ -33,7 +33,7 @@ public static class IngredientValidator
             if (i.Capacity is not > 0) e.Add(nameof(i.Capacity), "Вкажіть об’єм більше нуля.");
         }
         else if (i.TypicalAmount <= 0) e.Add(nameof(i.TypicalAmount), "Порція має бути більше нуля.");
-        ValidatePacks(i.Packs, e);
+        ValidatePacks(i.Packs ?? [], e); // null: a client from before the packs left them out
         if (i.UsesPerItem < 1) e.Add(nameof(i.UsesPerItem), "Кількість використань — щонайменше 1.");
         if (i.Color is not null)
         {

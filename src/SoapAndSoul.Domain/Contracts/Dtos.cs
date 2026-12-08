@@ -33,6 +33,15 @@ public sealed record IngredientDto(
 {
     /// <summary>The pack that is bought (a method, so it is not serialized); null only for an invalid ingredient with no packs.</summary>
     public PackDto? ChosenPack() => Packs.FirstOrDefault(p => p.Chosen) ?? Packs.FirstOrDefault();
+
+    // Value equality as before the packs: the list is compared by its items, not by reference.
+    public bool Equals(IngredientDto? other) => other is not null
+        && Id == other.Id && Line == other.Line && Category == other.Category && Name == other.Name && Unit == other.Unit
+        && TypicalAmount == other.TypicalAmount && Packs.SequenceEqual(other.Packs) && Capacity == other.Capacity
+        && UsesPerItem == other.UsesPerItem && PhotoUrl == other.PhotoUrl && InStock == other.InStock
+        && Version == other.Version && Color == other.Color;
+
+    public override int GetHashCode() => HashCode.Combine(Id, Name, Unit, Packs.Count, Capacity, InStock, Version, Color);
 }
 
 /// <summary>One size an ingredient is sold in.</summary>

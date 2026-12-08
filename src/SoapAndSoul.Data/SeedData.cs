@@ -14,6 +14,19 @@ namespace SoapAndSoul.Data;
 /// </summary>
 public static class SeedData
 {
+    private static Ingredient NewIngredient(CosmeticLine line, CategoryKey cat, string name, MeasureUnit unit, decimal typical,
+        decimal qty, decimal price, decimal? capacity, int uses, bool inStock, string? color, DateTimeOffset now)
+    {
+        var id = Guid.CreateVersion7();
+        return new Ingredient
+        {
+            Id = id, Line = line, Category = cat, Name = name, Unit = unit, TypicalAmount = typical,
+            Packs = [new IngredientPack { Id = Guid.CreateVersion7(), IngredientId = id, Quantity = qty, Price = price, IsChosen = true }],
+            Capacity = capacity, UsesPerItem = uses, InStock = inStock, Color = color,
+            CreatedAt = now, UpdatedAt = now, Version = Guid.NewGuid(),
+        };
+    }
+
     public static async Task SeedIfEmptyAsync(SoapAndSoulDbContext db, CancellationToken ct = default)
     {
         await CatalogSeed.SeedAsync(db, ct);
@@ -25,12 +38,7 @@ public static class SeedData
 
         void I(string key, CosmeticLine line, CategoryKey cat, string name, MeasureUnit unit, decimal typical,
             decimal qty, decimal price, decimal? capacity = null, int uses = 1, bool inStock = true, string? color = null) =>
-            ingredients[key] = new Ingredient
-            {
-                Id = Guid.CreateVersion7(), Line = line, Category = cat, Name = name, Unit = unit, TypicalAmount = typical,
-                PurchaseQuantity = qty, PurchasePrice = price, Capacity = capacity, UsesPerItem = uses, InStock = inStock, Color = color,
-                CreatedAt = now, UpdatedAt = now, Version = Guid.NewGuid(),
-            };
+            ingredients[key] = NewIngredient(line, cat, name, unit, typical, qty, price, capacity, uses, inStock, color, now);
 
         void C(string key, CategoryKey cat, string name) => ids[key] = CatalogSeed.Get(cat, name).Id;
 

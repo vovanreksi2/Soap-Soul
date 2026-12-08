@@ -94,14 +94,6 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<decimal>("PurchasePrice")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<decimal>("PurchaseQuantity")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
                     b.Property<decimal>("TypicalAmount")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -126,6 +118,46 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
                     b.HasIndex("Line", "Category");
 
                     b.ToTable("Ingredients");
+                });
+
+            modelBuilder.Entity("SoapAndSoul.Data.Entities.IngredientPack", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IngredientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsChosen")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsGone")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTimeOffset?>("RefreshedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Site")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IngredientId");
+
+                    b.ToTable("IngredientPacks");
                 });
 
             modelBuilder.Entity("SoapAndSoul.Data.Entities.Recipe", b =>
@@ -254,6 +286,17 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
                     b.ToTable("RecipeItems");
                 });
 
+            modelBuilder.Entity("SoapAndSoul.Data.Entities.IngredientPack", b =>
+                {
+                    b.HasOne("SoapAndSoul.Data.Entities.Ingredient", "Ingredient")
+                        .WithMany("Packs")
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ingredient");
+                });
+
             modelBuilder.Entity("SoapAndSoul.Data.Entities.RecipeBatch", b =>
                 {
                     b.HasOne("SoapAndSoul.Data.Entities.Recipe", null)
@@ -280,6 +323,11 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
                     b.Navigation("Ingredient");
 
                     b.Navigation("Recipe");
+                });
+
+            modelBuilder.Entity("SoapAndSoul.Data.Entities.Ingredient", b =>
+                {
+                    b.Navigation("Packs");
                 });
 
             modelBuilder.Entity("SoapAndSoul.Data.Entities.Recipe", b =>

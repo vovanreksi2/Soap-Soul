@@ -6,6 +6,7 @@ namespace SoapAndSoul.Data;
 public class SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options) : DbContext(options)
 {
     public DbSet<Ingredient> Ingredients => Set<Ingredient>();
+    public DbSet<IngredientPack> IngredientPacks => Set<IngredientPack>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<RecipeItem> RecipeItems => Set<RecipeItem>();
     public DbSet<RecipeBatch> RecipeBatches => Set<RecipeBatch>();
@@ -27,6 +28,19 @@ public class SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options
             e.Property(x => x.Version).IsConcurrencyToken();
             e.HasIndex(x => new { x.Line, x.Category });
             e.HasQueryFilter(x => !x.IsDeleted);
+            e.HasMany(x => x.Packs).WithOne(x => x.Ingredient).HasForeignKey(x => x.IngredientId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(x => x.Packs).AutoInclude();
+        });
+
+        b.Entity<IngredientPack>(e =>
+        {
+            // Ids come from the client or the migration: a pack added to a loaded ingredient is new, not an update.
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Site).HasMaxLength(IngredientPack.MaxSiteLength);
+            e.Property(x => x.SourceUrl).HasMaxLength(IngredientPack.MaxUrlLength);
+            e.HasIndex(x => x.IngredientId);
+            // A deleted ingredient hides its packs (they stay stored, so a restore brings them back).
+            e.HasQueryFilter(x => !x.Ingredient.IsDeleted);
         });
 
         b.Entity<Recipe>(e =>

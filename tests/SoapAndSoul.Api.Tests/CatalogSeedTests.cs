@@ -20,8 +20,8 @@ public class CatalogSeedTests
         Assert.NotEmpty(CatalogSeed.Entries);
         Assert.All(CatalogSeed.Entries, e =>
         {
-            var dto = new IngredientDto(e.Id, e.Line, e.Category, e.Name, e.Unit, e.TypicalAmount, e.PurchaseQuantity,
-                e.PurchasePrice, e.Capacity, e.UsesPerItem, e.PhotoUrl, Color: e.Color);
+            var dto = new IngredientDto(e.Id, e.Line, e.Category, e.Name, e.Unit, e.TypicalAmount,
+                [new PackDto(e.Id, e.PurchaseQuantity, e.PurchasePrice, true, new PackSourceDto(CatalogSeed.Site, e.Source, CatalogSeed.ScrapedAt))], e.Capacity, e.UsesPerItem, e.PhotoUrl, Color: e.Color);
             Assert.True(IngredientValidator.Validate(dto).IsValid, e.Name);
         });
         Assert.Equal(CatalogSeed.Entries.Count, CatalogSeed.Entries.Select(e => e.Id).Distinct().Count());
@@ -128,5 +128,101 @@ public class CatalogSeedTests
         await CatalogSeed.SeedAsync(db);
 
         Assert.Null((await db.Ingredients.AsNoTracking().SingleAsync(i => i.Id == violet.Id)).Color);
+    }
+
+    [Fact]
+    public void When_catalog_urls_are_checked_Then_every_source_is_a_valid_pack_source()
+    {
+        Assert.All(CatalogSeed.Entries, e =>
+            Assert.True(PackSource.IsValid(new PackSourceDto(CatalogSeed.Site, e.Source, CatalogSeed.ScrapedAt)), e.Source));
+    }
+
+    [Fact]
+    public async Task When_the_catalog_is_seeded_Then_every_entry_gets_one_chosen_pack_with_its_source()
+    {
+        await using var factory = new ApiFactory { SeedCatalog = true };
+        var http = factory.CreateClient();
+
+        var soap = await http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap");
+
+        Assert.All(soap!, i =>
+        {
+            var pack = Assert.Single(i.Packs);
+            Assert.True(pack.Chosen);
+            Assert.Equal(i.Id, pack.Id);
+            Assert.Equal(CatalogSeed.Site, pack.Source!.Site);
+            Assert.Equal(CatalogSeed.ScrapedAt, pack.Source.RefreshedAt);
+            Assert.False(pack.Source.Gone);
+        });
+        var violet = CatalogSeed.Get(CategoryKey.Pigment, "Рідкий барвник фіолетовий");
+        var seeded = soap!.Single(i => i.Id == violet.Id).ChosenPack()!;
+        Assert.Equal((violet.PurchaseQuantity, violet.PurchasePrice, violet.Source), (seeded.Quantity, seeded.Price, seeded.Source!.Url));
+    }
+
+    [Fact]
+    public async Task When_a_database_from_before_the_packs_is_migrated_Then_every_purchase_becomes_a_chosen_pack_and_the_catalog_ones_get_their_source()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<SoapAndSoulDbContext>().UseSqlite(connection).Options;
+        await using var db = new SoapAndSoulDbContext(options);
+        var migrator = db.GetService<IMigrator>();
+        var migrations = db.Database.GetMigrations().ToList();
+        var packsMigration = migrations.Single(m => m.EndsWith("_IngredientPacks", StringComparison.Ordinal));
+        await migrator.MigrateAsync(migrations[migrations.IndexOf(packsMigration) - 1]);
+
+        // Rows as the old app left them: one purchase per ingredient. The catalog's prices are written with another scale
+        // («39» for 39.0), as a form save does, and must still match.
+        var entries = CatalogSeed.Entries.Where(e => e.Category == CategoryKey.Mold).Take(3).ToList();
+        var untouched = entries[0];
+        var repriced = entries[1];
+        var requantified = entries[2];
+        var own = Guid.CreateVersion7();
+        var deletedOwn = Guid.CreateVersion7();
+        static string Text(decimal value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+        var rows = new[]
+        {
+            (untouched.Id, Text(untouched.PurchaseQuantity), Text(untouched.PurchasePrice), 0),
+            (repriced.Id, Text(repriced.PurchaseQuantity), Text(repriced.PurchasePrice + 5), 0),
+            (requantified.Id, Text(requantified.PurchaseQuantity + 1), Text(requantified.PurchasePrice), 0),
+            (own, "1", "180", 0),
+            (deletedOwn, "2", "70", 1),
+        };
+        foreach (var (id, quantity, price, deleted) in rows)
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO Ingredients (Id, CreatedAt, UpdatedAt, Version, IsDeleted, Line, Category, Name, Unit, TypicalAmount,
+                    PurchaseQuantity, PurchasePrice, UsesPerItem, InStock)
+                VALUES ({id}, '2026-01-01 00:00:00+00:00', '2026-01-01 00:00:00+00:00', {Guid.NewGuid()}, {deleted}, 'Soap', 'Mold', {"форма " + id}, 'Piece', '1',
+                    {quantity}, {price}, 1, 0)
+                """);
+
+        await db.Database.MigrateAsync();
+
+        var packs = await db.IngredientPacks.IgnoreQueryFilters().ToListAsync();
+        Assert.Equal(rows.Length, packs.Count);
+        Assert.All(packs, p =>
+        {
+            Assert.Equal(p.IngredientId, p.Id);
+            Assert.True(p.IsChosen);
+            Assert.False(p.IsGone);
+        });
+        var fromCatalog = packs.Single(p => p.Id == untouched.Id);
+        Assert.Equal((untouched.PurchaseQuantity, untouched.PurchasePrice), (fromCatalog.Quantity, fromCatalog.Price));
+        Assert.Equal((CatalogSeed.Site, untouched.Source, CatalogSeed.ScrapedAt), (fromCatalog.Site, fromCatalog.SourceUrl, fromCatalog.RefreshedAt));
+        // Edited by the owner, or never from the catalog: their own packs.
+        Assert.All(new[] { repriced.Id, requantified.Id, own, deletedOwn }, id =>
+        {
+            var pack = packs.Single(p => p.Id == id);
+            Assert.Null(pack.Site);
+            Assert.Null(pack.SourceUrl);
+            Assert.Null(pack.RefreshedAt);
+        });
+        Assert.Equal((repriced.PurchasePrice + 5), packs.Single(p => p.Id == repriced.Id).Price);
+        Assert.Equal((2m, 70m), (packs.Single(p => p.Id == deletedOwn).Quantity, packs.Single(p => p.Id == deletedOwn).Price));
+
+        // The packs come back through the model: the DTO of a migrated ingredient has its chosen pack and source.
+        var dto = (await db.Ingredients.AsNoTracking().SingleAsync(i => i.Id == untouched.Id)).ToDto();
+        Assert.Equal(untouched.Source, dto.ChosenPack()!.Source!.Url);
+        Assert.DoesNotContain(nameof(IngredientDto.Packs), IngredientValidator.Validate(dto).Keys);
     }
 }
