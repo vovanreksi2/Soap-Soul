@@ -1,0 +1,124 @@
+# UI vocabulary
+
+The words the app shows. Every change that adds or edits a visible string — code, design canvas, prototype, MCP or voice
+output a person reads — uses these words. Check this file before writing a string; if a concept is missing, add it here in
+the same change.
+
+Authority: this file wins over `v4-ux-review.md` §4 (the history of how the words were chosen) and over the wording in the
+design prototypes (`soap-and-soul-v4*.html`), which keep some old words. Designers changing the Claude Design canvas use
+these words too.
+
+Section «Retired words» is checked by `VocabularyTests` (Domain tests): a retired word in `src/` fails the build.
+
+## One word per concept
+
+| Concept | Word | Not |
+|---|---|---|
+| A thing a recipe is made of | «Інгредієнт» | — |
+| The supplier catalog / all known ingredients | «Довідник» | «каталог» |
+| Has it at home | «В наявності» (tab, form option) | «Є» |
+| Doesn't have it at home | «Немає», «Немає в наявності», «Немає: A, B» | «Закінчилось · у списку покупок», «Бракує» |
+| The shopping list | «Купити» | «список покупок» |
+| An empty slot of a recipe | «Не обрано: …» | «Бракує: …» |
+| A recipe never made | «Чернетка» | «Перевірений» (no positive tag) |
+| A copy of a recipe | «Варіант», «Створити варіант», «… — варіант» | «Дублювати», «(копія)» |
+| One piece | «1 шт»: «Собівартість 1 шт», «Вага 1 шт», «Порція на 1 шт», «84 г на 1 шт» | «на штуку», «на рецепт», «· 1 шт» |
+| A batch | «партія»: «Час партії», «Собівартість партії», «Партію записано» | — |
+| Colour ingredients (every line) | «Барвник» | «Колір» (that word is only the picture colour: «Колір на картинці») |
+| Essential oils | «Ефірна олія», «Ефірні олії» | «Ефірне масло» |
+| Fragrance oils | «Запашка», «Запашки» | «аромат» |
+| Soap / perfume / candles | «лінія» (only in messages; the switch shows the line names) | «лінійка» |
+| Hourly rate | «Ставка за годину, грн» in «Налаштування» | — |
+
+## Per-line words
+
+Never hard-code them: they come from `Categories.Lines` (`LineWords`, `Measure`).
+
+| | Мило | Парфуми | Свічки |
+|---|---|---|---|
+| Make button | «Зварити» | «Змішати» | «Виготовити» |
+| Brewing heading | «Варіння» | «Змішування» | «Виготовлення» |
+| Last batch | «Варили 5 дн. тому · 6 шт» | «Змішували …» | «Виготовляли …» |
+| Finish button | «Партію зварено» | «Партію змішано» | «Партію виготовлено» |
+| Finished picture | «Мило готове» | «Парфуми готові» | «Свічка готова» |
+| Recipe measure | «Вага 1 шт» (г) | «Об’єм 1 шт» (мл) | «Вага 1 шт» (г) |
+
+Categories, in order: soap — Форма, Основа, Барвник, Екстракт, Запашка, Ефірна олія, Пакування, Інструменти;
+perfume — Флакон, Основа, Запашка; candles — Ємність, Ґніт, Віск, Барвник, Запашка, Декор, Пакування.
+Inside a sentence the label is lower case («Ще барвник», «Не обрано: екстракт»).
+
+## Actions
+
+| Word | Means | Used for |
+|---|---|---|
+| «Обрати» | open the picker for an empty slot | empty slot |
+| «Замінити» (⇄) | swap the single item of a category | mold, base, bottle, container, wax |
+| «Прибрати» (×) | take out of this recipe; the ingredient stays | recipe items, a photo in the form |
+| «Видалити» | remove everywhere, with «Повернути» | recipe, ingredient |
+| «Додати» | put something new in | ingredient form (new), voice draft |
+| «Зберегти» | write changes that are not auto-saved | ingredient form (existing), «Налаштування» |
+| «Скасувати» | close without a change | forms, voice, menus |
+| «Готово» | close a sheet whose changes are already saved; never records data | picker, «Купити», amount panel |
+| «Повернути» | undo the action in the toast | every undo toast |
+| «Оновити» | load the new app version — nothing else | «Доступна нова версія» |
+| «Закінчилось» | mark out of stock while brewing | brewing row |
+| «Куплено» | mark bought | «Купити» row |
+| «Партію …» (per line) | record a batch and close brewing | brewing finish |
+| «Вийти» | leave brewing without recording | brewing only |
+
+## Rules of thumb
+
+- «Немає …» is only about stock (not «Немає в довіднику», not «Немає з’єднання» in new strings).
+- «Не обрано» is only an empty slot.
+- «Готово» never records data. «Зберегти» and «Партію …» do.
+- «Прибрати» is from a recipe; «Видалити» is everywhere.
+- «Оновити» is only the app; a saved ingredient says «Збережено».
+- «Довідник» everywhere; the word «каталог» is not shown.
+- Per-piece values say «1 шт»; per-batch values say «партія».
+
+## Toasts
+
+One pattern, «Що сталося: що»:
+«Прибрано: Лаванда», «Замінено: Овал → Квадрат», «Видалено: Лавандове мило», «Збережено: Лаванда», «Додано: Лаванда»,
+«Куплено: 2», «Партію записано: 6 шт», «Не знайдено в довіднику: …».
+Exceptions that explain a rule or need no name: «Запашки прибрано» / «Ефірні олії прибрано», «Фото замінено»,
+«Створено варіант», «Додано з голосу». Errors: «Не вдалося …» («Не вдалося зберегти», «Не вдалося видалити»).
+Every toast of an action that removes, replaces or overwrites offers «Повернути».
+
+## Numbers and units
+
+- Units: «г», «мл», «крап», «шт», «грн», «хв», «кг», «л»; drops are «крап» (1 мл = 20 крап).
+- Decimal comma, thin grouping: always through `Domain/Text/Formatting` («5,5», «1,2 кг»).
+- Prices: unit price «4,80 грн / г», piece price «37 грн / шт», purchase «5 г за 24 грн».
+- Batch amounts: «200 г × 6», approximate values with «≈».
+- Dates: «сьогодні», «вчора», «5 дн. тому».
+
+## Style
+
+- Sentence case; short; no exclamation marks in new strings.
+- Ask with the polite imperative: «Вкажіть назву.», «Сфотографуйте інгредієнт».
+- Typographic characters: apostrophe ’ (об’єм), guillemets «» for names of buttons and items, ellipsis …, dash —, minus −.
+- Field labels are nouns («Назва», «Покупка», «Наявність»), button labels are verbs.
+
+## Retired words
+
+Never shown in the app. Each «…» below is checked as a substring of `src/` code by `VocabularyTests`.
+
+<!-- retired:start -->
+- «Ефірне масло», «Ефірні масла» → «Ефірна олія», «Ефірні олії»
+- «каталог», «Каталог» → «Довідник»
+- «лінійк» → «лінія»
+- «Типова порція» → «Порція на 1 шт»
+- «на штуку» → «на 1 шт»
+- «Інгредієнт оновлено», «Інгредієнт видалено» → «Збережено: …», «Видалено: …»
+- «Позначено куплене» → «Куплено: N»
+- «Додано аромат» → «Додано запашку», «Додано ефірну олію»
+- «Бракує» → «Не обрано» (slot) or «Немає» (stock)
+- «Перевірений» → no tag
+- «список покупок» → «Купити»
+- «Дублювати», «(копія)» → «Створити варіант», «… — варіант»
+- «Рецепт оновлено» → no toast
+- «Ще є» → «Закінчилось»
+- «Лише в довіднику» → «Немає»
+- «Новий: », «Редагувати: » → «Новий інгредієнт», the ingredient's name
+<!-- retired:end -->

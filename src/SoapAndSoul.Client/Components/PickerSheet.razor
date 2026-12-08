@@ -70,7 +70,7 @@
         {
             <button type="button" class="btn btn-secondary pick-more" @onclick="() => _limit += PageSize">Показати ще</button>
         }
-        <button type="button" class="pick-add" @onclick="Add"><span><i class="ph ph-plus"></i></span>Новий: @Category.Label.ToLowerInvariant()</button>
+        <button type="button" class="pick-add" @onclick="Add"><span><i class="ph ph-plus"></i></span>Новий інгредієнт</button>
     </div>
     <div class="pick-foot">
         <div class="pick-foot-info">
@@ -144,6 +144,6 @@
             var text = $"{Formatting.Amount(i.Capacity ?? 0, Categories.CapacityUnit(i.Line))} · {unitPrice}";
             return i.UsesPerItem > 1 ? $"{text} за використання" : text;
         }
-        return $"{unitPrice} / {i.Unit.Label()} · типово {Formatting.Amount(i.TypicalAmount, i.Unit)}";
+        return $"{unitPrice} / {i.Unit.Label()} · порція {Formatting.Amount(i.TypicalAmount, i.Unit)}";
     }
 }

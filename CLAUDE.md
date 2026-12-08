@@ -2,6 +2,14 @@
 
 Guidance for Claude Code in this repository. UI text and domain terms are Ukrainian; code, comments and all documentation (README, docs) are English only.
 
+## UI wording
+
+Every change that adds or edits text a person sees (UI, toasts, errors, MCP or voice output, design prototypes) uses the
+words in `docs/design/vocabulary.md`: one word per concept, the per-line words from `Categories.Lines`, the action verbs,
+the rules of thumb, the toast pattern «Що сталося: що», units and number formats. Read it before writing a string. A new
+concept gets a row there in the same change; a word that is replaced goes to its «Retired words», which `VocabularyTests`
+checks against `src/` (a retired word fails the tests). Plans and reviews check wording against it too.
+
 ## Commands
 
 ```bash
@@ -35,7 +43,7 @@ Migrations are applied at API startup.
 
 - `SoapAndSoul.Domain` — shared by client and server; must stay free of EF/ASP.NET/Blazor references.
   - `Catalog/Categories.cs`: one `LineDefinition` per line in `Categories.Lines` (slug, label, icon, base, capacity unit,
-    per-line words such as «Зварити»/«Змішати»/«Виготовити» and the make icon (`LineWords.MakeIcon`), categories) — never branch on a line ("soap, otherwise perfume");
+    per-line words such as «Зварити»/«Змішати»/«Виготовити» and the make icon (`LineWords.MakeIcon`), what the recipe weight is called (`Measure`: «Вага»/«Об’єм», as in «Вага 1 шт»), categories) — never branch on a line ("soap, otherwise perfume");
     categories carry flags `Single`, `HasCapacity`, `Amortized`, `Required`. Lines, in order: soap, perfume, candles («Свічки»,
     slug `candle`; container → wick → wax → dye → fragrance → decor → packaging). The enum order of `CosmeticLine` equals the
     order of `Lines`; enums are stored as strings, so a new line or category needs no migration.
@@ -97,7 +105,7 @@ Migrations are applied at API startup.
     `--art-tint` (first dye with a colour, for the jar) and the petal/bud tokens on its root only for colours that pass `Palette.IsValid`.
   - `Components/Thumb`: photo or category icon (zoom/empty taps optional). Photo URLs go only into `<img src>`, never an inline `background-image`.
   - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter; the last line and the sort per line are kept in localStorage, the search and the filter are not), `DeviceStorage` (localStorage, synchronous, never throws; keys `soapandsoul:brew:v1`, `soapandsoul:list:v1`, read before the first render), `RecipeEditor`
-    (working copy + debounced auto-save + conflict handling). Undo toasts for edits made on the recipe screen (`×`, replacing a single item, the automatic notices, a voice draft, a replaced photo) are built from `RecipeUndo` and dismissed when the screen is left. The ingredient form has no confirmation: deleting is a soft delete with a «Повернути» toast (`CatalogState.RestoreIngredientAsync`), saving an existing ingredient offers «Повернути» with the previous values. `SettingsSheet` («Налаштування», the hourly rate) opens from the gear in the list header. «Купити» closes with one «Позначено куплене: N» toast («Повернути»).
+    (working copy + debounced auto-save + conflict handling). Undo toasts for edits made on the recipe screen (`×`, replacing a single item, the automatic notices, a voice draft, a replaced photo) are built from `RecipeUndo` and dismissed when the screen is left. The ingredient form has no confirmation: deleting is a soft delete with a «Повернути» toast (`CatalogState.RestoreIngredientAsync`), saving an existing ingredient offers «Повернути» with the previous values. `SettingsSheet` («Налаштування», the hourly rate) opens from the gear in the list header. «Купити» closes with one «Куплено: N» toast («Повернути»).
   - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots, a «⋯» menu and bottom sheets (the page
     instance is reused when the id changes, e.g. after «Створити варіант»: `LeaveAsync` flushes the old editor and
     discards an untouched new recipe via `RecipeActions`)
@@ -125,13 +133,12 @@ Deployment: `infra/main.bicep` (App Service + Azure SQL + Blob Storage + Key Vau
 is deployed by `.github/workflows/deploy.yml` before the app on every push to `main`. API keys live only in Key Vault
 (`KeyVault:Uri` → loaded into configuration at startup by `KeyVault.cs`; secret `Llm--ApiKey` = `Llm:ApiKey`) and are
 set by hand with `infra/set-secrets.sh`, never by the template or pipeline. Setup in `docs/deploy/azure.md`.
-
 Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) and `docs/design/soap-and-soul-v4-brewing.html` (the page «Soap and Soul v4 Brewing»,
 exported the same way; notes and what is not ported in `docs/design/v4-brewing-art.md`) with the agreed changes in `docs/design/v4-ux-review.md`;
 the app is moving from v2/v3 to it in stages (`docs/changes/v4-renewal.md`, plan in `docs/changes/v4-technical-plan.md`).
 The prototype is an export of the page «Soap and Soul v4» of the Claude Design canvas: copy that page over it after changing it
 there, byte for byte, and keep `support.js` and `_ds/` beside it (it loads React and Babel from unpkg). It shows the gradient look,
-the landscape tiles and the phone/tablet scheme, but keeps some of v4's wording («Перевірений», «Бракує: …»): the review's vocabulary (§4) wins over it.
+the landscape tiles and the phone/tablet scheme, but keeps some of v4's wording («Перевірений», «Бракує: …»): `docs/design/vocabulary.md` wins over it.
 Built from them: photo cards in the picker (footer, 60 + «Показати ще», no `Virtualize`) and the photo-first ingredient form
 (`PhotoPicker Inline`) at every width (`docs/design/v4-picker.md`); from 1024 px the recipe screen shows photo tiles with the left
 column fixed and only the ingredients scrolling, CSS only on the same markup (`docs/design/v4-recipe-landscape.md`).

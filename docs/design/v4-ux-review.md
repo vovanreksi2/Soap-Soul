@@ -145,6 +145,9 @@ only visible button on a card is a compact «Зварити» (§5.1).
 
 ## 4. Vocabulary
 
+> Superseded by [`vocabulary.md`](vocabulary.md), which holds the current words (including the changes agreed in
+> December 2026: «Барвник», «Ефірна олія», «1 шт», the toast pattern). This section is kept as the history of the choice.
+
 Soap strings are shown. For perfume, see decision 1.
 
 | UI string | Where | Replaces |
@@ -155,7 +158,7 @@ Soap strings are shown. For perfume, see decision 1.
 | «Разом 504 г» · «Собівартість партії 204 грн» | Brewing totals | — |
 | «Додано 2 з 5» / «Усе додано» | Brewing progress | — |
 | «Ще нічого не додано» | Brewing picture title before the first tick (the same for every line) | — |
-| «Основу залито» · «Додано колір» · «Додано екстракт» · «Додано аромат» · «Пакування готове» · «Інструменти напоготові» · «Основу налито» · «Флакон на місці» · «Форма на місці» | Brewing picture title after a tick, by category of the last ticked ingredient (soap base, pigment, extract, fragrance and essential oil, packaging, tools; perfume base, bottle; mold). If that ingredient is unticked again, the title falls back to «Додано 2 з 5» | — |
+| «Основу залито» · «Додано барвник» · «Додано екстракт» · «Додано запашку» · «Додано ефірну олію» · «Пакування готове» · «Інструменти напоготові» · «Основу налито» · «Флакон на місці» · «Форма на місці» | Brewing picture title after a tick, by category of the last ticked ingredient (soap base, pigment, extract, fragrance and essential oil, packaging, tools; perfume base, bottle; mold). If that ingredient is unticked again, the title falls back to «Додано 2 з 5» | — |
 | «Усе додано. Залишилось натиснути «Партію зварено»» | Brewing picture note when everything is ticked (the finish word of the line) | — |
 | «Мило готове» / «Парфуми готові» · «Усе додано. Залишилось натиснути …» | Brewing picture title once everything is ticked (the finished piece shows at once) | — |
 | _(removed)_ | The finished brewing screen with «Готово» / «Повернути» no longer exists: recording closes the screen and the toast offers «Повернути» | — |
@@ -182,7 +185,7 @@ Soap strings are shown. For perfume, see decision 1.
 | «… — варіант» | Name of the copy | «… (копія)» |
 | «Створено варіант» | Toast | «Чернетка на основі «…»», «Рецепт продубльовано» |
 | «Видалити» | Swipe, «⋯» menu, ingredient form | — |
-| «„Назва“ видалено» + «Повернути» | Toast | «Рецепт видалено» |
+| «Видалено: Назва» + «Повернути» | Toast (recipe or ingredient) | «„Назва“ видалено», «Рецепт видалено», «Інгредієнт видалено» |
 | «Готово» | Closes sheets whose changes are already saved: picker, «Купити» | — |
 | «Скасувати» | Closes without a change: ingredient form, voice, «⋯» menu, confirmation | — |
 | «Додати» / «Зберегти» | Ingredient form submit (new / edit) | «Оновити» |
@@ -193,7 +196,10 @@ Rule of thumb:
 - «Немає …» always means stock.
 - «Не обрано» always means an empty slot.
 - «Закінчилось» is only the action in brewing.
-- «Готово» never records data. «Партію зварено» does.
+- «Готово» never records data. «Партію зварено» and «Зберегти» do.
+- «Прибрати» takes something out of a recipe; «Видалити» removes it everywhere (with «Повернути»).
+- «Оновити» is only the new app version; a saved ingredient says «Збережено».
+- «Довідник» is the catalog everywhere; the word «каталог» is not shown.
 
 ## 5. Findings by screen
 

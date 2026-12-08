@@ -19,16 +19,16 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         await OpenAsync($"/soap/recipes/{recipe.Id}");
         if (existing is null)
         {
-            await Page.Locator(".slot-empty", new() { HasText = "Колір" }).ClickAsync();
-            await Dialog("Колір").GetByRole(AriaRole.Button, new() { Name = "Новий: колір" }).ClickAsync();
-            return Dialog("Новий: колір");
+            await Page.Locator(".slot-empty", new() { HasText = "Барвник" }).ClickAsync();
+            await Dialog("Барвник").GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
+            return Dialog("Новий інгредієнт · Барвник");
         }
         await Page.Locator(".slots .item", new() { HasText = existing.Name }).Locator(".item-main").ClickAsync();
         // The shared database holds many colours by now: search, or the pigment may be past the first page of the picker.
-        var search = Dialog("Колір").GetByPlaceholder("Пошук");
+        var search = Dialog("Барвник").GetByPlaceholder("Пошук");
         if (await search.CountAsync() > 0) await search.FillAsync(existing.Name);
-        await Dialog("Колір").Locator(".pick", new() { HasText = existing.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
-        return Dialog("Редагувати: колір");
+        await Dialog("Барвник").Locator(".pick", new() { HasText = existing.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        return Dialog("· Барвник");
     }
 
     private async Task<string?> PhotoOfAsync(Guid id) =>
@@ -54,8 +54,8 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         var recipe = await Api.SaveAsync(Recipe(Unique("Без форми")) with { Weight = 0 });
         await OpenAsync($"/soap/recipes/{recipe.Id}");
         await Page.Locator(".slot-empty", new() { HasText = "Форма" }).ClickAsync();
-        await Dialog("Форма").GetByRole(AriaRole.Button, new() { Name = "Новий: форма" }).ClickAsync();
-        var mold = Dialog("Новий: форма");
+        await Dialog("Форма").GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
+        var mold = Dialog("Новий інгредієнт · Форма");
         await Expect(mold.GetByLabel("Назва")).ToBeVisibleAsync();
         await Expect(mold.GetByText("Колір на картинці")).ToHaveCountAsync(0);
         await Expect(mold.Locator(".swatches")).ToHaveCountAsync(0);
@@ -68,7 +68,7 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         var name = Unique("Бузкова");
 
         await form.GetByLabel("Назва").FillAsync(name);
-        await form.GetByLabel("Типова порція на рецепт").FillAsync("5");
+        await form.GetByLabel("Порція на 1 шт").FillAsync("5");
         await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("10");
         await form.GetByLabel("Ціна").FillAsync("90");
         var lilac = form.GetByRole(AriaRole.Button, new() { Name = "Бузковий" });
@@ -161,7 +161,7 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         var name = Unique("З фото");
 
         await form.GetByLabel("Назва").FillAsync(name);
-        await form.GetByLabel("Типова порція на рецепт").FillAsync("5");
+        await form.GetByLabel("Порція на 1 шт").FillAsync("5");
         await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("10");
         await form.GetByLabel("Ціна").FillAsync("90");
         await form.Locator("input[accept^='image/p']").SetInputFilesAsync(new FilePayload { Name = "a.png", MimeType = "image/png", Buffer = Png });

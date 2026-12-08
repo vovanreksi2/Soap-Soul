@@ -29,7 +29,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
         await Page.SetViewportSizeAsync(390, 844);
         await OpenAsync($"/soap/recipes/{recipe.Id}");
         await Page.Locator(".slots .item", new() { HasText = owned.Name }).Locator(".item-main").ClickAsync();
-        var picker = Dialog("Колір");
+        var picker = Dialog("Барвник");
 
         await Expect(picker.Locator(".pick-count")).ToHaveTextAsync("Обрано: 2");
         await Expect(picker.Locator(".pick-names")).ToContainTextAsync(owned.Name);
@@ -50,7 +50,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
         var owned = await Api.SaveAsync(Pigment(Unique("Свій")));
         var reference = await Api.SaveAsync(Pigment(Unique("Довідковий")) with { InStock = false });
         var recipe = await Api.SaveAsync(Recipe(Unique("Мітка")) with { Weight = 0 });
-        var picker = await OpenPickerAsync(recipe, "Колір");
+        var picker = await OpenPickerAsync(recipe, "Барвник");
 
         await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
         await Expect(picker.Locator(".pick", new() { HasText = owned.Name }).Locator(".pick-stock")).ToHaveTextAsync("В наявності");
@@ -98,7 +98,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
         var prefix = Unique("Клавіша");
         for (var i = 0; i < 20; i++) await Api.SaveAsync(Pigment($"{prefix} {i:00}"));
         var recipe = await Api.SaveAsync(Recipe(Unique("Клавіатура")) with { Weight = 0 });
-        var picker = await OpenPickerAsync(recipe, "Колір");
+        var picker = await OpenPickerAsync(recipe, "Барвник");
         var box = picker.GetByRole(AriaRole.Checkbox, new() { Name = $"{prefix} 00" });
 
         await box.FocusAsync();
@@ -119,7 +119,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Назва")) with { PhotoUrl = "/icon-192.png" });
         var recipe = await Api.SaveAsync(Recipe(Unique("Ім’я")) with { Weight = 0 });
-        var picker = await OpenPickerAsync(recipe, "Колір");
+        var picker = await OpenPickerAsync(recipe, "Барвник");
         var card = picker.Locator(".pick", new() { HasText = pigment.Name });
 
         var name = await card.GetByRole(AriaRole.Checkbox).EvaluateAsync<string>("e => e.textContent.replace(/\\s+/g, ' ').trim()");
@@ -138,7 +138,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
     public async Task When_on_a_tablet_Then_cards_form_a_grid(int width, int columns)
     {
         var recipe = await Api.SaveAsync(Recipe(Unique("Сітка")) with { Weight = 0 });
-        var picker = await OpenPickerAsync(recipe, "Колір", width, width == 800 ? 1280 : 800);
+        var picker = await OpenPickerAsync(recipe, "Барвник", width, width == 800 ? 1280 : 800);
 
         var count = await picker.Locator(".pick-list").EvaluateAsync<int>("e => getComputedStyle(e).gridTemplateColumns.split(' ').length");
         Assert.Equal(columns, count);
@@ -151,7 +151,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
     {
         await Api.SaveAsync(Pigment(Unique("Рядок")) with { PhotoUrl = "/icon-192.png" });
         var recipe = await Api.SaveAsync(Recipe(Unique("Телефон")) with { Weight = 0 });
-        var picker = await OpenPickerAsync(recipe, "Колір");
+        var picker = await OpenPickerAsync(recipe, "Барвник");
 
         var photo = (await picker.Locator(".pick .thumb").First.BoundingBoxAsync())!;
         Assert.Equal(64, photo.Width);

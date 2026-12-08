@@ -2,10 +2,13 @@
 @inject ToastService Toasts
 @inject PhotoUploader Photos
 
-<Sheet Variant="form" Class="form-sheet" Top="true" Label="@Title" OnClose="OnClose">
+<Sheet Variant="form" Class="form-sheet" Top="true" Label="@($"{Title} · {Category.Label}")" OnClose="OnClose">
     <div class="grabber"></div>
     <div class="form-head">
-        <div class="dialog-title">@Title</div>
+        <div class="form-title">
+            <div class="dialog-title">@Title</div>
+            <small>@Category.Label</small>
+        </div>
         @if (Existing is not null)
         {
             <button type="button" class="btn btn-icon" aria-label="Видалити інгредієнт" @onclick="DeleteAsync"><i class="ph ph-trash"></i></button>
@@ -63,7 +66,7 @@
                 <input class="input" type="number" inputmode="decimal" placeholder="0" aria-label="Кількість" value="@_buyQty" @oninput="e => _buyQty = e.Value?.ToString() ?? string.Empty" />
                 <span>@_unit.PurchaseUnit().Label()</span>
             </div>
-            <span class="times">×</span>
+            <span class="times">за</span>
             <div class="suffixed">
                 <input class="input" type="number" inputmode="decimal" placeholder="0" aria-label="Ціна" value="@_buyPrice" @oninput="e => _buyPrice = e.Value?.ToString() ?? string.Empty" />
                 <span>грн</span>
@@ -155,13 +158,14 @@
     private bool _saving;
     private IReadOnlyDictionary<string, string[]>? _errors;
 
-    private string Title => (Existing is null ? "Новий: " : "Редагувати: ") + Category.Label.ToLowerInvariant();
+    /// <summary>«Новий інгредієнт» or the ingredient's saved name; the category is shown under it.</summary>
+    private string Title => Existing is { Name: { Length: > 0 } name } ? name : "Новий інгредієнт";
 
     private MeasureUnit PortionUnit => Category.HasCapacity ? Categories.CapacityUnit(Line) : _unit;
 
     private string PortionLabel => Category.HasCapacity
         ? Categories.Line(Line).CapacityLabel
-        : "Типова порція на рецепт";
+        : "Порція на 1 шт";
 
     protected override void OnInitialized()
     {

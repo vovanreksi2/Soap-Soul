@@ -21,7 +21,7 @@ public static class IngredientValidator
         var e = new ValidationErrors();
         if (Categories.Find(i.Line, i.Category) is not { } cat)
         {
-            e.Add(nameof(i.Category), "Категорія не належить до цієї лінійки.");
+            e.Add(nameof(i.Category), "Категорія не належить до цієї лінії.");
             return e;
         }
         if (string.IsNullOrWhiteSpace(i.Name)) e.Add(nameof(i.Name), "Вкажіть назву.");
@@ -31,7 +31,7 @@ public static class IngredientValidator
         {
             if (i.Capacity is not > 0) e.Add(nameof(i.Capacity), "Вкажіть об’єм більше нуля.");
         }
-        else if (i.TypicalAmount <= 0) e.Add(nameof(i.TypicalAmount), "Типова порція має бути більше нуля.");
+        else if (i.TypicalAmount <= 0) e.Add(nameof(i.TypicalAmount), "Порція має бути більше нуля.");
         if (i.PurchaseQuantity <= 0) e.Add(nameof(i.PurchaseQuantity), "Кількість покупки має бути більше нуля.");
         if (i.PurchasePrice <= 0) e.Add(nameof(i.PurchasePrice), "Ціна має бути більше нуля.");
         if (i.UsesPerItem < 1) e.Add(nameof(i.UsesPerItem), "Кількість використань — щонайменше 1.");
@@ -68,7 +68,7 @@ public static class RecipeValidator
         {
             var ing = lookup(item.IngredientId);
             if (ing is null) e.Add(nameof(r.Items), $"Інгредієнт {item.IngredientId} не знайдено.");
-            else if (ing.Line != r.Line) e.Add(nameof(r.Items), $"«{ing.Name}» з іншої лінійки.");
+            else if (ing.Line != r.Line) e.Add(nameof(r.Items), $"«{ing.Name}» з іншої лінії.");
             else categories.Add(ing.Category);
             if (item.Amount < 0) e.Add(nameof(r.Items), "Кількість не може бути від’ємною.");
         }
@@ -79,7 +79,7 @@ public static class RecipeValidator
                 e.Add(nameof(r.Items), $"«{cat.Label}» може бути лише одна.");
             if (Categories.ExclusiveWith(r.Line, cat.Key) is { } other && cat.Key < other
                 && categories.Contains(cat.Key) && categories.Contains(other))
-                e.Add(nameof(r.Items), "Запашки й ефірні масла не поєднуються.");
+                e.Add(nameof(r.Items), "Запашки й ефірні олії не поєднуються.");
         }
         return e;
     }

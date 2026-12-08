@@ -18,7 +18,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа")));
         var colours = new List<IngredientDto>();
         for (var i = 0; i < pigments; i++)
-            colours.Add(await Api.SaveAsync(Pigment(Unique($"Барвник {i:00}")) with { PhotoUrl = "/icon-192.png" }));
+            colours.Add(await Api.SaveAsync(Pigment(Unique($"Відтінок {i:00}")) with { PhotoUrl = "/icon-192.png" }));
         var items = new[] { new RecipeItemDto(mold.Id, 1), new RecipeItemDto(soapBase.Id, 110) }
             .Concat(colours.Select(c => new RecipeItemDto(c.Id, 3))).ToArray();
         var recipe = await Api.SaveAsync(Recipe(Unique("Альбом"), items) with { Description = description ?? "" });
@@ -100,8 +100,8 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".chips-add .extras-label")).ToHaveTextAsync("Додати");
         await Expect(Page.Locator(".chips-add .swap, .extras .swap")).ToHaveCountAsync(0); // ⇄ is only «Замінити» on single items
 
-        await chips.Filter(new() { HasText = "Колір" }).ClickAsync();
-        await Expect(Dialog("Колір")).ToBeVisibleAsync();
+        await chips.Filter(new() { HasText = "Барвник" }).ClickAsync();
+        await Expect(Dialog("Барвник")).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -114,12 +114,12 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         await tile.Locator(".tile-photo .zoom").ClickAsync();
         var viewer = Dialog(pigments[0].Name);
         await Expect(viewer).ToBeVisibleAsync();
-        await Expect(Dialog("Колір")).ToHaveCountAsync(0);
+        await Expect(Dialog("Барвник")).ToHaveCountAsync(0);
         await viewer.ClickAsync();
         await Expect(viewer).ToHaveCountAsync(0);
 
         await tile.Locator(".item-main").ClickAsync();
-        await Expect(Dialog("Колір")).ToBeVisibleAsync();
+        await Expect(Dialog("Барвник")).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
 
         Assert.Equal("none", await Item(gone.Name).Locator(".tile-flag").EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents"));
         await Item(gone.Name).Locator(".tile-photo .thumb").ClickAsync(new() { Position = new() { X = 20, Y = 12 } });
-        await Expect(Dialog("Колір")).ToBeVisibleAsync();
+        await Expect(Dialog("Барвник")).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         await Dialog($"Кількість: {pigments[0].Name}").GetByLabel("Кількість", new() { Exact = true }).FillAsync("7");
         await Dialog($"Кількість: {pigments[0].Name}").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
         await Item(pigments[0].Name).Locator(".item-main").ClickAsync();
-        var picker = Dialog("Колір");
+        var picker = Dialog("Барвник");
         await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
 
         await Page.SetViewportSizeAsync(1280, 800);

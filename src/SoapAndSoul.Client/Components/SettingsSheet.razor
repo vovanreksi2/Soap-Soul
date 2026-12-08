@@ -14,7 +14,10 @@
         </div>
         <FieldError Errors="_errors" Field="@nameof(SettingsDto.HourlyRate)" />
     </div>
-    <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">Готово</button>
+    <div class="form-actions">
+        <button type="button" class="btn btn-secondary" @onclick="OnClose">Скасувати</button>
+        <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">Зберегти</button>
+    </div>
 </Sheet>
 
 @code {
