@@ -35,7 +35,7 @@ Migrations are applied at API startup.
 
 - `SoapAndSoul.Domain` — shared by client and server; must stay free of EF/ASP.NET/Blazor references.
   - `Catalog/Categories.cs`: one `LineDefinition` per line in `Categories.Lines` (slug, label, icon, base, capacity unit,
-    per-line words such as «Зварити»/«Змішати»/«Виготовити», categories) — never branch on a line ("soap, otherwise perfume");
+    per-line words such as «Зварити»/«Змішати»/«Виготовити» and the make icon (`LineWords.MakeIcon`), categories) — never branch on a line ("soap, otherwise perfume");
     categories carry flags `Single`, `HasCapacity`, `Amortized`, `Required`. Lines, in order: soap, perfume, candles («Свічки»,
     slug `candle`; container → wick → wax → dye → fragrance → decor → packaging). The enum order of `CosmeticLine` equals the
     order of `Lines`; enums are stored as strings, so a new line or category needs no migration.
@@ -45,11 +45,15 @@ Migrations are applied at API startup.
   - `Catalog/Palette.cs`: ingredient colours for the brewing picture. Only categories whose art role is Fill, Tint, Inclusion or
     Decor have one (`UsesColor`; the validator rejects others). `IsValid` is the only check (a leading `#` and six ASCII hex digits;
     no regex): a colour reaches a `style` attribute or the picture only after it, never via `MarkupString`.
-  - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`.
+  - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`; labour per piece = hourly rate × `TimeMinutes` (the time of one batch) / `NextBatchSize()`, so a batch's labour scales with the count (an estimate from the last batch; the measured time corrects it). The rate is the single `Settings` row (`/api/settings`, the «Налаштування» sheet).
+  - `Selection/RecipeMerge.cs`: three-way merge of a recipe after a `409` (base = the last saved copy: local edits win, server-only changes are taken, items merge per ingredient; null when both sides changed the same thing differently, then the server copy wins with a toast).
+  - `Selection/RecipeUndo.cs`: `Revert(before, after, current, lookup)` takes back one action on a recipe (an item removed or replaced, a voice draft, a photo; name, description, time, weight, items)
+    without undoing later edits: each part (items, amounts, weight, photo) is restored only while the current recipe still holds what the action left; an invalid result is not applied.
+  - `Catalog/Amounts.cs`: the amount step rule of the ± buttons (drops/pieces 1, otherwise by value range), presets for the amount panel.
   - `Brewing/BrewPlan.cs`: what a batch involves; `Amortized` categories (the soap mold) are not on the checklist (the candle
     container is not amortized: one is used up per candle, so it is ticked).
   - `Brewing/BrewArt.cs`: the brewing picture as data (layers, caption, count) from the plan, the ticks, the last tick and the
-    finished flag. Layers come from each category's `ArtRole` and `Caption`; the line's `ArtShape` (`Mold`, `Bottle`, `Jar`) decides how they
+    all-ticked state (the finished picture). Layers come from each category's `ArtRole` and `Caption`; the line's `ArtShape` (`Mold`, `Bottle`, `Jar`) decides how they
     are drawn and what finishing looks like (no separate finish setting). Never branch on the line; order of ticks does not matter.
   - `Validation/`: used by the API before saving and by the client before auto-save.
   - `Drafts/RecipeDraftApplier.cs`: merges a voice draft into a recipe through the selection rules (ml ↔ drops via `Units.Convert`).
@@ -61,8 +65,8 @@ Migrations are applied at API startup.
   (`Apply` never writes them), so load `Items` and `Batches` wherever a `RecipeDto` is built (`RecipeService.Documents()`).
 - `SoapAndSoul.Api` — minimal APIs in `Features/`, thin over `Services/` (`IngredientService`, `RecipeService`
   return `SaveOutcome<T>`), which the MCP tools share. Upserts are `PUT /api/{ingredients|recipes}/{id}`;
-  a stale `Version` returns `409` with the current copy. Deleting an ingredient removes it from recipes.
-  Batches: `PUT|DELETE /api/recipes/{id}/batches/{batchId}` (idempotent, never touch the recipe's `Version`);
+  a stale `Version` returns `409` with the current copy. Deleting an ingredient is a soft delete that hides it (and its items) from recipes; `POST /api/ingredients/{id}/restore` brings it back with its places.
+  Batches: `PUT|DELETE /api/recipes/{id}/batches/{batchId}` (idempotent; a batch with only a count never touches the recipe's `Version`, one with minutes/weight writes `TimeMinutes`/`Weight` and bumps it, and undo restores them);
   `POST /api/recipes/{id}/restore` undoes a delete.
   - `Mcp/`: MCP server at `/mcp` (Streamable HTTP, stateless; `Mcp:ApiKey` bearer, or `Mcp:AllowAnonymous` in
     development; neither → off). Tools edit whole
@@ -79,7 +83,7 @@ Migrations are applied at API startup.
   - `Services/`: `IRecipeStore`/`IIngredientStore`/`IImageStore`/`IRecipeDraftService` (HTTP implementation now; keep UI on these
     interfaces so an offline store can be added), `ToastService` (optional action such as «Повернути»), `RecipeActions`
     (new recipe, variant, delete with undo, discarding an untouched new recipe; app-lifetime, so undo survives navigation),
-    `Brewing` (opens the brewing page, keeps a session per recipe in memory, records the batch, `UndoAsync` returns the restored session), `PhotoUploader` (resizes in browser),
+    `Brewing` (opens the brewing page, keeps a session per recipe (localStorage, this device), records the batch, `UndoAsync` returns the restored session), `PhotoUploader` (resizes in browser),
     `ISpeechRecognizer` (Web Speech API in `js/app.js`, on-device when the browser allows).
     `AppUpdates`: the service worker (`service-worker.published.js`, registered in `js/app.js`) caches a new version and
     takes over; the app also asks it to look when it returns to the screen and hourly, since an installed PWA rarely
@@ -92,24 +96,24 @@ Migrations are applied at API startup.
   - `IngredientSheet` shows the «Колір на картинці» swatches for colour categories; `BrewPicture` sets `--art-fill`, `--art-tint-1/2`, `--art-speck`
     `--art-tint` (first dye with a colour, for the jar) and the petal/bud tokens on its root only for colours that pass `Palette.IsValid`.
   - `Components/Thumb`: photo or category icon (zoom/empty taps optional). Photo URLs go only into `<img src>`, never an inline `background-image`.
-  - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
-    (working copy + debounced auto-save + conflict handling).
+  - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter; the last line and the sort per line are kept in localStorage, the search and the filter are not), `DeviceStorage` (localStorage, synchronous, never throws; keys `soapandsoul:brew:v1`, `soapandsoul:list:v1`, read before the first render), `RecipeEditor`
+    (working copy + debounced auto-save + conflict handling). Undo toasts for edits made on the recipe screen (`×`, replacing a single item, the automatic notices, a voice draft, a replaced photo) are built from `RecipeUndo` and dismissed when the screen is left. The ingredient form has no confirmation: deleting is a soft delete with a «Повернути» toast (`CatalogState.RestoreIngredientAsync`), saving an existing ingredient offers «Повернути» with the previous values. `SettingsSheet` («Налаштування», the hourly rate) opens from the gear in the list header. «Купити» closes with one «Позначено куплене: N» toast («Повернути»).
   - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots, a «⋯» menu and bottom sheets (the page
     instance is reused when the id changes, e.g. after «Створити варіант»: `LeaveAsync` flushes the old editor and
     discards an untouched new recipe via `RecipeActions`)
     (`VoiceSheet`: dictate → review → apply); `/{line}/recipes/{id}/brew` brewing (`BrewPage`, checklist from
     `Domain/Brewing/BrewPlan`; amounts via `Formatting.BatchAmount`; wake lock via `soapAndSoul.keepAwake`).
     `Components/BrewPicture` draws the picture: one inline SVG per `ArtShape`, switched by `data-on`/`data-finished` in CSS
-    (`app.css`, «Brewing picture», which has its own named colour tokens scoped to `.brew-art`; add a shape there and in the component, not a line). After the batch is recorded the screen
-    stays open (`_finished`) with the finished piece, «Готово» (= «Вийти»; shows the «Партію записано» toast once, also on Back
-    or when the page is disposed) and «Повернути» (`Brewing.UndoAsync`, back to the ticked session); ticks and the stepper are
-    disabled while recording and finished, «Закінчилось» is not; the swapped-in footer buttons are disabled for 400 ms (double-tap guard).
+    (`app.css`, «Brewing picture», which has its own named colour tokens scoped to `.brew-art`; add a shape there and in the component, not a line). The picture shows the finished piece as soon as everything is ticked (unticking returns it). «Партію …» records the
+    batch (with the measured minutes whenever the timer ran, minimum 1, and the weight when everything is ticked; a typed «Час» wins), closes the screen and shows the toast «Партію записано» with «Повернути»
+    (`Brewing.UndoAsync`: removes the batch, restores the recipe's time and weight, brings the ticked session back); there is no finished screen. The timer
+    (starts at the first tick, paused while the screen is closed or the app hidden) and the session live in localStorage on this device.
     «Зварити» on the recipe screen flushes the editor first: brewing reads the saved recipe from `CatalogState`.
   - Styles: `wwwroot/css/nocturne.css` (design-system tokens, don't edit casually) + `wwwroot/css/app.css`.
     Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors (`--color-warn` for problems such as
     «Немає: …», never the accent). The look is a lavender → rose gradient (last section of `app.css`): `--grad` for
     primary actions and progress, `--grad-soft` for selected states, `--surface-lift` + `--lift` for cards, `--glow` behind
-    the app; rose (`--color-rose`) is decoration only. Toasts sit at the bottom, clear of the header controls: centred above the floating button or cost bar on phones, bottom-left from 720px, above the footer on the brewing page.
+    the app; rose (`--color-rose`) is decoration only. Toasts that undo an edit made on the recipe screen are dismissed when the screen is left (an exception to «actions must not depend on the page»: their undo needs the editor); other undo toasts (recipe delete, batch, ingredient delete, «Купити») outlive the page. Toasts sit at the bottom, clear of the header controls: centred above the floating button or cost bar on phones, bottom-left from 720px, above the footer on the brewing page.
     Responsive: phone layout below 720px; ≥ 720px (tablet portrait) full width, card grid, sheets as centered dialogs;
     ≥ 1024px (tablet landscape/desktop) the recipe screen splits into `.recipe-info` | `.recipe-parts` columns.
   - `InvariantGlobalization` is on: format numbers with `Domain/Text/Formatting`, sort with `UkrainianComparer`.

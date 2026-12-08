@@ -55,6 +55,26 @@ public class RecipeBatch : TrackedEntity
 {
     public Guid RecipeId { get; set; }
     public int Pieces { get; set; }
+    /// <summary>The measured time the batch wrote into <see cref="Recipe.TimeMinutes"/>; null when it did not.</summary>
+    public int? Minutes { get; set; }
+    /// <summary>The recipe's time before this batch wrote <see cref="Minutes"/>, so undo can restore it.</summary>
+    public int? PreviousMinutes { get; set; }
+    /// <summary>The weight of one piece the batch wrote into <see cref="Recipe.Weight"/>; null when it did not.</summary>
+    public decimal? PieceWeight { get; set; }
+    /// <summary>The recipe's weight before this batch wrote <see cref="PieceWeight"/>.</summary>
+    public decimal? PreviousWeight { get; set; }
+}
+
+/// <summary>The one row of settings shared by every device.</summary>
+public class AppSettings
+{
+    public const int SingleId = 1;
+    public static readonly Guid InitialVersion = new("5e771d65-0000-4000-8000-000000000001");
+
+    public int Id { get; set; } = SingleId;
+    public decimal HourlyRate { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public Guid Version { get; set; } = InitialVersion;
 }
 
 public class RecipeItem

@@ -1,0 +1,66 @@
+@using SoapAndSoul.Domain.Validation
+@inject CatalogState Catalog
+@inject ToastService Toasts
+
+<Sheet Variant="form" Class="settings-sheet" Top="true" Label="Налаштування" OnClose="OnClose">
+    <div class="grabber"></div>
+    <div class="dialog-title">Налаштування</div>
+    <div class="field">
+        <label for="hourly-rate">Ставка за годину, грн</label>
+        <div class="suffixed">
+            <input id="hourly-rate" class="input" type="number" inputmode="decimal" placeholder="0" value="@_rate"
+                   @oninput="e => _rate = e.Value?.ToString() ?? string.Empty" />
+            <span>грн</span>
+        </div>
+        <FieldError Errors="_errors" Field="@nameof(SettingsDto.HourlyRate)" />
+    </div>
+    <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">Готово</button>
+</Sheet>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string _rate = string.Empty;
+    private bool _saving;
+    private IReadOnlyDictionary<string, string[]>? _errors;
+
+    protected override void OnInitialized() =>
+        _rate = Catalog.HourlyRate > 0 ? Formatting.Input(Catalog.HourlyRate) : string.Empty;
+
+    private async Task SaveAsync()
+    {
+        var rate = string.IsNullOrWhiteSpace(_rate) ? 0m : Parse.Decimal(_rate);
+        if (rate is null)
+        {
+            _errors = new Dictionary<string, string[]> { [nameof(SettingsDto.HourlyRate)] = ["Введіть число."] };
+            return;
+        }
+        var dto = new SettingsDto(rate.Value);
+        var invalid = SettingsValidator.Validate(dto);
+        if (!invalid.IsValid) { _errors = invalid; return; }
+        if (rate.Value == Catalog.HourlyRate) { await OnClose.InvokeAsync(); return; }
+
+        _saving = true;
+        var result = await Catalog.SaveSettingsAsync(dto);
+        _saving = false;
+        switch (result)
+        {
+            case SaveResult<SettingsDto>.Saved:
+                await OnClose.InvokeAsync();
+                break;
+            case SaveResult<SettingsDto>.Conflict:
+                Toasts.Show("Налаштування змінили на іншому пристрої — перевірте ставку", ToastKind.Info);
+                _rate = Catalog.HourlyRate > 0 ? Formatting.Input(Catalog.HourlyRate) : string.Empty;
+                break;
+            case SaveResult<SettingsDto>.Invalid { Errors: var errors }:
+                _errors = errors;
+                break;
+            case SaveResult<SettingsDto>.Failed { Message: var message }:
+                Toasts.Show(message, ToastKind.Error);
+                break;
+            default:
+                Toasts.Show("Не вдалося зберегти", ToastKind.Error);
+                break;
+        }
+    }
+}

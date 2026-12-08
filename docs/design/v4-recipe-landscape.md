@@ -43,12 +43,12 @@ One markup, CSS only: the same DOM serves every width, so focus, typed values an
   name area opens the picker for that category (`OpenPicker`). The badge is a separate button that also opens the
   picker; never nest buttons. The picker keeps today's semantics: choosing in a `Single` category replaces the item
   and closes it (`SingleInCategoryRule`).
-- An empty required category is a dashed tile with the category icon, its name, «Обов’язково» and «Обрати».
+- An empty required category is a dashed tile with the category icon, its name and «Обрати» («Обов’язково» was removed).
   This is the only place where a category name appears in the grid.
 - Below the grid, «Додати»: always one «+ <Категорія>» chip per non-`Single` category of the line, even when that
   category also shows a dashed tile, so the row does not jump (soap: colour, extract, fragrance, essential oil,
   packaging, tools; perfume: only «+ Запашка»). A chip that would replace something (essential oil ↔ fragrance)
-  keeps the swap mark, as in the v4 «Додати за бажанням» row (which is «Додати за бажанням» below 1024 px). These
+  no longer carries a swap mark (⇄ means «Замінити» on `Single` slots only; the «Запашки прибрано» toast explains the replacement). The v4 «Додати за бажанням» row is the same below 1024 px. These
   replace the «Ще …» buttons of the v4 slots.
 
 ## Considered and not chosen

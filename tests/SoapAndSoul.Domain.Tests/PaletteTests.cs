@@ -128,7 +128,7 @@ public class PaletteTests
         var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "Мило", "", 84, 0, 1, null, [.. all.Select(i => new RecipeItemDto(i.Id, 1))]);
         var plan = BrewPlan.For(recipe, Lookup(all));
 
-        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid>(plan.Checklist.Select(i => i.Ingredient.Id)), null, false, 1);
+        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid>(plan.Checklist.Select(i => i.Ingredient.Id)), null);
 
         Assert.Equal(["#F3EAD9"], art.Layer(ArtRole.Fill).Colors);
         Assert.Equal(["#8E6AD8", null], art.Layer(ArtRole.Tint).Colors);
@@ -143,7 +143,7 @@ public class PaletteTests
         var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "Мило", "", 84, 0, 1, null, [.. all.Select(i => new RecipeItemDto(i.Id, 1))]);
         var plan = BrewPlan.For(recipe, Lookup(all));
 
-        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid>(plan.Checklist.Select(i => i.Ingredient.Id)), null, false, 1);
+        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid>(plan.Checklist.Select(i => i.Ingredient.Id)), null);
 
         Assert.Equal([null], art.Layer(ArtRole.Fill).Colors);
         Assert.Equal([null], art.Layer(ArtRole.Tint).Colors);

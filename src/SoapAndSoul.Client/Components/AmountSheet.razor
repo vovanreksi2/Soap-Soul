@@ -1,0 +1,71 @@
+@* The amount panel («дотик до числа»): a tap on an item's amount opens it. Big value, coarse and fine steps, quick amounts. *@
+<Sheet Variant="form" Class="amount-sheet" Top="true" Label="@($"Кількість: {Ingredient.Name}")" OnClose="OnClose">
+    <div class="grabber"></div>
+    <div class="amount-head">
+        <Thumb Class="amount-photo" Photo="@Ingredient.PhotoUrl" Icon="@Category.Icon" />
+        <div>
+            <b>@Ingredient.Name</b>
+            <small>@Category.Label · @Formatting.Money(Price) / @Ingredient.Unit.Label()</small>
+        </div>
+    </div>
+    <div class="amount-val">
+        <button type="button" class="amount-step" @onclick="() => Set(Amounts.Down(Ingredient.Unit, Value, Amounts.CoarseFactor))">−@(Formatting.Plain(CoarseDown))</button>
+        <button type="button" class="amount-step" @onclick="() => Set(Amounts.Down(Ingredient.Unit, Value))">−@(Formatting.Plain(FineDown))</button>
+        <label class="amount-num">
+            <input @key="_typed" type="number" inputmode="decimal" aria-label="Кількість" value="@Formatting.Input(Value)"
+                   @onchange="OnTyped" />
+            <small>@Ingredient.Unit.Label()</small>
+        </label>
+        <button type="button" class="amount-step" @onclick="() => Set(Amounts.Up(Ingredient.Unit, Value))">+@(Formatting.Plain(Fine))</button>
+        <button type="button" class="amount-step" @onclick="() => Set(Amounts.Up(Ingredient.Unit, Value, Amounts.CoarseFactor))">+@(Formatting.Plain(Coarse))</button>
+    </div>
+    @if (Presets.Count > 0)
+    {
+        <div class="amount-presets">
+            <span>Швидко:</span>
+            @foreach (var preset in Presets)
+            {
+                <button type="button" class="chip @(preset == Value ? "on" : "")" aria-pressed="@(preset == Value ? "true" : "false")"
+                        @onclick="() => Set(preset)">@Formatting.Plain(preset)</button>
+            }
+        </div>
+    }
+    <button type="button" class="btn btn-primary" @onclick="OnClose">Готово</button>
+</Sheet>
+
+@code {
+    [Parameter, EditorRequired] public IngredientDto Ingredient { get; set; } = null!;
+    [Parameter, EditorRequired] public CategoryDefinition Category { get; set; } = null!;
+    [Parameter] public decimal Value { get; set; }
+    [Parameter] public IReadOnlyList<decimal> Presets { get; set; } = [];
+    [Parameter] public EventCallback<decimal> ValueChanged { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Changes when a typed value is replaced (≤ 0 becomes the minimum), so the field shows what is kept.</summary>
+    private int _typed;
+
+    private decimal Fine => Amounts.Fine(Ingredient.Unit, Value);
+    private decimal Coarse => Fine * Amounts.CoarseFactor;
+    // «−» moves by the step of the range below the value, which is not always the step of «+» (at 50 г: −1, +5).
+    private decimal FineDown => Amounts.FineBelow(Ingredient.Unit, Value);
+    private decimal CoarseDown => FineDown * Amounts.CoarseFactor;
+    private decimal Price => CostCalculator.UnitPrice(Ingredient);
+
+    /// <summary>A typed value ≤ 0 becomes the minimum; an empty field keeps the previous value.</summary>
+    private Task OnTyped(ChangeEventArgs e)
+    {
+        if (Parse.Decimal(e.Value) is not { } typed)
+        {
+            _typed++;
+            return Task.CompletedTask;
+        }
+        return Set(typed);
+    }
+
+    private Task Set(decimal value)
+    {
+        var kept = value > 0 ? value : Amounts.Min(Ingredient.Unit);
+        if (kept != value) _typed++;
+        return ValueChanged.InvokeAsync(kept);
+    }
+}

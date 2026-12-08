@@ -106,7 +106,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         color?.Trim() is { } c && !c.Equals("none", StringComparison.OrdinalIgnoreCase) ? c : null;
 
     [McpServerTool(Name = "delete_ingredient", Destructive = true, Idempotent = true)]
-    [Description("Deletes an ingredient and removes it from every recipe that uses it.")]
+    [Description("Deletes an ingredient; recipes stop showing it until the app restores it.")]
     public async Task<string> DeleteIngredient([Description("Ingredient id.")] Guid id, CancellationToken ct = default) =>
         await ingredients.DeleteAsync(id, ct) ? "Deleted." : "Nothing to delete: the ingredient does not exist.";
 }

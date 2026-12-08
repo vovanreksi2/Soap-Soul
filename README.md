@@ -146,21 +146,29 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   Swipe a card for «Варіант» (a draft copy without the photo and batches) and «Видалити» (undo from the toast).
 - **Recipe screen**: «⋯» offers the same «Створити варіант» and «Видалити» (back to the list, undo from the toast).
   The cost bar names the empty required slots («Не обрано: …»). A new recipe left untouched (still «Новий рецепт»,
-  nothing added or filled in) is discarded on leaving. Deleting an ingredient asks first and says how many recipes lose it.
+  nothing added or filled in) is discarded on leaving. Deleting an ingredient needs no confirmation: it is a soft delete that hides it from recipes, and the toast «Інгредієнт видалено» offers «Повернути».
 - **Brewing** («Зварити», perfume «Змішати», candles «Виготовити») from the card or the cost bar opens `/{line}/recipes/{id}/brew`: the
   number of pieces (starts from the last batch), totals for the batch, the mold in the count band (reusable, so not
   on the checklist), and one row per ingredient with the amount for the whole batch. «Закінчилось» marks an
   ingredient out of stock. «Партію зварено» records the batch; if that fails the screen stays and the retry sends the
-  same batch id, so it is recorded once. A picture of the product (soap mold, perfume bottle, candle jar that lights when the batch is made) builds up as ingredients are
-  ticked. After recording, the screen stays open with the finished piece: «Готово» closes it and shows the toast with
-  «Повернути», and «Повернути» on the screen takes the batch back to the ticked session. The count and ticks are kept per
-  recipe (in memory, 12 h) until the batch is recorded, so «Вийти» and Back lose nothing. The screen stays on while brewing.
+  same batch id, so it is recorded once. A picture of the product (soap mold, perfume bottle, candle jar) builds up as ingredients are
+  ticked and shows the finished piece as soon as the last one is ticked (the candle lights). A timer starts at the first tick
+  and pauses while the screen is closed or the app is hidden. When everything is ticked, «Час» (the measured minutes as in the title,
+  editable) and «Вага 1 шт» appear next to the count; the time is recorded whenever the timer ran (at least a minute), the weight only when everything is ticked. «Партію зварено» records the batch with its time, writes the time and
+  weight into the recipe, closes the screen and shows the toast «Партію записано: N шт» with «Повернути», which takes the
+  batch back, restores the recipe's previous time and weight and brings the ticked session back. The count, ticks and timer are
+  kept per recipe on this device (localStorage, 12 h) until the batch is recorded, so «Вийти» and a reload lose nothing. The screen stays on while brewing.
+- **Labour cost**: one hourly rate (the «Налаштування» sheet, gear in the list header, stored on the server) turns the recipe's
+  time into labour per piece (rate × time ÷ pieces of the last batch; a batch's labour scales with the count, an estimate the measured time corrects). The cost bar shows «Матеріали … · Робота …» when the rate is set.
+- **Undo** («Повернути», 8 s) for removing or replacing an ingredient, the automatic removal of aromas, a voice draft, a new
+  recipe photo, saving or deleting an ingredient and «Купити» (ticked «Куплено»).
 
 ## Architecture decisions
 
 - **A recipe is saved as a whole document** (`PUT /api/recipes/{id}`) with its full composition.
-- **Batches made are separate records** (`PUT /api/recipes/{id}/batches/{batchId}`, undo with `DELETE`): recording one
-  never changes the recipe's `Version`, and a retry with the same batch id records it once. A new recipe is a draft
+- **Batches made are separate records** (`PUT /api/recipes/{id}/batches/{batchId}`, undo with `DELETE`): a batch that
+  only carries a count never changes the recipe's `Version`; one that carries minutes or weight also writes them into the
+  recipe (bumping its `Version`) and undo restores them. A retry with the same batch id records it once. A new recipe is a draft
   until its first batch; the last batch's count is the next batch's default. A deleted recipe can be brought back
   with `POST /api/recipes/{id}/restore`.
 - **Auto-save**: ~1 s after the last change, and immediately when leaving the screen or backgrounding the app.

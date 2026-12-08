@@ -51,9 +51,8 @@
         var r = _editor.Draft;
         var capUnit = Categories.CapacityUnit(line);
         var slots = BuildSlots(line, r);
-        var required = slots.Where(s => s.Category.Required).ToList();
         var missing = Categories.MissingRequired(r, Catalog.Lookup);
-        var cost = CostCalculator.RecipeCost(r, Catalog.Lookup);
+        var cost = Catalog.Cost(r);
         var lastBatch = Formatting.LastBatch(r, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
 
         <div class="scroll recipe-scroll noscroll">
@@ -130,10 +129,6 @@
                 <div class="recipe-parts">
                     <div class="section-head">
                         <h4>Склад</h4>
-                        <div class="req">
-                            <span>@(missing.Count == 0 ? "Усе обов’язкове є" : $"Обов’язкові {required.Count - missing.Count}/{required.Count}")</span>
-                            <div class="req-dots">@foreach (var s in required) {<span class="@(s.Filled ? "on" : "")"></span>}</div>
-                        </div>
                     </div>
 
                     <div class="slots">
@@ -147,7 +142,6 @@
                                         <span class="icon"><i class="ph @cat.Icon"></i></span>
                                         <span class="text">
                                             <span class="label">@cat.Label</span>
-                                            <span class="status @(cat.Required ? "required" : "")">@(cat.Required ? "Обов’язково" : "Не обрано")</span>
                                         </span>
                                         <span class="cta">Обрати<i class="ph ph-caret-right"></i></span>
                                     </button>
@@ -155,8 +149,7 @@
                                 @foreach (var (ing, amount) in slot.Items)
                                 {
                                     <div class="item" @key="ing.Id">
-                                        <Thumb Photo="@ing.PhotoUrl" Icon="@cat.Icon" OnZoom="() => _zoomed = ing" />
-                                        @* Tablet landscape (≥ 1024 px) shows this instead of the thumbnail; hidden below that. *@
+                                        @* One photo block at every width: 56 px on phones and tablets, a tile photo from 1024 px. «×» sits in its corner. *@
                                         <div class="tile-photo">
                                             <Thumb Photo="@ing.PhotoUrl" Icon="@cat.Icon" OnZoom="() => _zoomed = ing"
                                                    OnEmpty="() => OpenPicker(cat)" EmptyLabel="@($"Обрати: {cat.Label.ToLowerInvariant()}")" />
@@ -165,6 +158,9 @@
                                             {
                                                 <button type="button" class="tile-swap" aria-label="Замінити" @onclick="() => OpenPicker(cat)"><i class="ph ph-arrows-clockwise"></i></button>
                                             }
+                                            <button type="button" class="icon-btn remove" aria-label="Прибрати" @onclick="() => RemoveItem(ing)">
+                                                <i class="ph ph-x"></i>
+                                            </button>
                                         </div>
                                         <button type="button" class="item-main" @onclick="() => OpenPicker(cat)">
                                             <div class="text">
@@ -182,12 +178,11 @@
                                         }
                                         else
                                         {
-                                            <Stepper Value="amount" Step="ing.Unit.Step()" Unit="@ing.Unit.Label()" Label="@($"Кількість: {ing.Name}")"
+                                            <Stepper Value="amount" Min="Amounts.Min(ing.Unit)" Unit="@ing.Unit.Label()" Label="@($"Кількість: {ing.Name}")"
+                                                     Next="v => Amounts.Up(ing.Unit, v)" Previous="v => Amounts.Down(ing.Unit, v)"
+                                                     OnValueTap="() => _amountFor = ing.Id"
                                                      ValueChanged="v => _editor.Update(d => d with { Items = SelectionEngine.SetAmount(d.Items, ing.Id, v) })" />
                                         }
-                                        <button type="button" class="icon-btn remove" aria-label="Прибрати" @onclick="() => _editor.Update(d => d with { Items = SelectionEngine.Remove(d.Items, ing.Id) })">
-                                            <i class="ph ph-x"></i>
-                                        </button>
                                     </div>
                                 }
                                 @if (slot.Filled && !cat.Single)
@@ -203,10 +198,8 @@
                         <div class="extras">
                             @foreach (var cat in Categories.For(line).Where(c => !c.Single))
                             {
-                                var conflict = ReplacesFilled(line, cat, slots);
-                                <button type="button" class="extra chip-add @(conflict ? "conflict" : "")" @onclick="() => OpenPicker(cat)">
+                                <button type="button" class="extra chip-add" @onclick="() => OpenPicker(cat)">
                                     <i class="ph ph-plus"></i>@cat.Label
-                                    @if (conflict) { <i class="ph ph-arrows-left-right swap" aria-label="Замінить наявне"></i> }
                                 </button>
                             }
                         </div>
@@ -219,10 +212,8 @@
                         <div class="extras">
                             @foreach (var slot in extras)
                             {
-                                var conflict = ReplacesFilled(line, slot.Category, slots);
-                                <button type="button" class="extra @(conflict ? "conflict" : "")" @onclick="() => OpenPicker(slot.Category)">
+                                <button type="button" class="extra" @onclick="() => OpenPicker(slot.Category)">
                                     <i class="ph ph-plus"></i>@slot.Category.Label
-                                    @if (conflict) { <i class="ph ph-arrows-left-right swap" aria-label="Замінить наявне"></i> }
                                 </button>
                             }
                         </div>
@@ -234,11 +225,15 @@
         <div class="costbar">
             <div class="cost">
                 <small>Собівартість · 1 шт</small>
-                <b>@Formatting.Money(cost)</b>
+                <b>@Formatting.Money(cost.Total)</b>
+                @if (Catalog.HourlyRate > 0)
+                {
+                    <small class="cost-split">Матеріали @Formatting.Money(cost.Materials) · Робота @Formatting.Money(cost.Labour)</small>
+                }
             </div>
             <div class="brew-wrap">
                 <button type="button" class="btn btn-primary brew-cta" disabled="@(BrewPlan.For(r, Catalog.Lookup).Checklist.Count == 0)" @onclick="BrewAsync">
-                    <i class="ph ph-cooking-pot"></i>@Categories.Line(line).Words.Make
+                    <i class="ph @Categories.Line(line).Words.MakeIcon"></i>@Categories.Line(line).Words.Make
                 </button>
                 @if (missing.Count > 0)
                 {
@@ -262,6 +257,15 @@
 {
     <IngredientSheet Line="line" Category="form.Category" Existing="form.Existing"
                      OnClose="() => _form = null" OnSaved="IngredientSavedAsync" OnDeleted="DeleteIngredientAsync" />
+}
+
+@if (_editor is not null && _amountFor is { } amountId && Catalog.Ingredient(amountId) is { } amountIng
+     && _editor.Draft.Items.FirstOrDefault(i => i.IngredientId == amountId) is { } amountItem)
+{
+    <AmountSheet Ingredient="amountIng" Category="Categories.Get(line, amountIng.Category)" Value="amountItem.Amount"
+                 Presets="Amounts.Presets(amountIng, Catalog.Recipes(line), _editor.Draft.Id)"
+                 ValueChanged="v => _editor.Update(d => d with { Items = SelectionEngine.SetAmount(d.Items, amountId, v) })"
+                 OnClose="() => _amountFor = null" />
 }
 
 @if (_zoomed is { PhotoUrl: { } photo } zoomed)
@@ -299,10 +303,6 @@
         public bool Filled => Items.Count > 0;
     }
 
-    /// <summary>Picking from this category would replace the filled exclusive one (e.g. aroma and essential oil).</summary>
-    private static bool ReplacesFilled(CosmeticLine line, CategoryDefinition category, IReadOnlyList<Slot> slots) =>
-        Categories.ExclusiveWith(line, category.Key) is { } other && slots.Any(s => s.Category.Key == other && s.Filled);
-
     private CosmeticLine? _line;
     private RecipeEditor? _editor;
     private bool _loading = true;
@@ -321,9 +321,11 @@
     private CategoryDefinition? _picker;
     private (CategoryDefinition Category, IngredientDto? Existing)? _form;
     private IngredientDto? _zoomed;
+    private Guid? _amountFor;
     private DotNetObjectReference<RecipePage>? _selfRef;
     private IJSObjectReference? _hiddenHook;
     private IDisposable? _beforeReload;
+    private readonly List<Toast> _undoToasts = [];
 
     protected override async Task OnParametersSetAsync()
     {
@@ -339,6 +341,7 @@
         _menu = false;
         _picker = null;
         _form = null;
+        _amountFor = null;
         _voice = false;
         _editing = Field.None;
         _loading = true;
@@ -422,14 +425,50 @@
         if (_editor is null) return;
         var d = _editor.Draft;
         var result = SelectionEngine.Default.Toggle(d.Line, d.Items, d.Weight, ingredient, Catalog.Lookup);
-        _editor.Update(x => x with { Items = result.Items, Weight = result.Weight });
-        foreach (var notice in result.Notices) Toasts.Show(notice, ToastKind.Info);
+        var after = d with { Items = result.Items, Weight = result.Weight };
+        _editor.Update(_ => after);
+        var undo = UndoAction(d, after);
+        foreach (var notice in result.Notices) ShowUndo(notice, ToastKind.Info, undo);
+        if (result.Added && ReplacedSingle(d, ingredient) is { } replaced)
+            ShowUndo($"Замінено: {replaced.Name}", ToastKind.Info, undo);
+        if (!result.Added)
+            ShowUndo($"Прибрано: {ingredient.Name}", ToastKind.Deleted, undo);
         if (result.Added && result.ClosePicker)
         {
             await Task.Delay(180);
             _picker = null;
         }
     }
+
+    /// <summary>The item a new one of the same single-item category pushed out (mold, base, bottle, wax, container).</summary>
+    private IngredientDto? ReplacedSingle(RecipeDto before, IngredientDto added) =>
+        Categories.Get(before.Line, added.Category).Single
+            ? before.Items.Select(i => Catalog.Ingredient(i.IngredientId))
+                .FirstOrDefault(i => i is not null && i.Category == added.Category && i.Id != added.Id)
+            : null;
+
+    private void RemoveItem(IngredientDto ingredient)
+    {
+        if (_editor is null) return;
+        var before = _editor.Draft;
+        var after = before with { Items = SelectionEngine.Remove(before.Items, ingredient.Id) };
+        _editor.Update(_ => after);
+        ShowUndo($"Прибрано: {ingredient.Name}", ToastKind.Deleted, UndoAction(before, after));
+    }
+
+    /// <summary>«Повернути» for an action on this recipe: takes back only what the action did, not later edits.</summary>
+    private ToastAction UndoAction(RecipeDto before, RecipeDto after)
+    {
+        var editor = _editor!;
+        return new ToastAction("Повернути", () =>
+        {
+            if (!_left) editor.Update(current => RecipeUndo.Revert(before, after, current, Catalog.Lookup));
+            return Task.CompletedTask;
+        });
+    }
+
+    /// <summary>A toast whose undo needs this screen's editor: it goes away when the screen is left.</summary>
+    private void ShowUndo(string text, ToastKind kind, ToastAction action) => _undoToasts.Add(Toasts.Show(text, kind, action));
 
     private void OpenVoice()
     {
@@ -442,23 +481,44 @@
     {
         if (_editor is null) return;
         _voice = false;
-        var result = RecipeDraftApplier.Apply(_editor.Draft, draft, Catalog.Lookup);
+        var before = _editor.Draft;
+        var result = RecipeDraftApplier.Apply(before, draft, Catalog.Lookup);
         _editor.Update(_ => result.Recipe);
-        foreach (var notice in result.Notices) Toasts.Show(notice, ToastKind.Info);
+        var undo = UndoAction(before, result.Recipe);
+        foreach (var notice in result.Notices) ShowUndo(notice, ToastKind.Info, undo);
         if (result.Unmatched.Count > 0)
-            Toasts.Show($"Немає в каталозі: {string.Join(", ", result.Unmatched)}", ToastKind.Info);
-        else Toasts.Show("Додано з голосу");
+            ShowUndo($"Немає в каталозі: {string.Join(", ", result.Unmatched)}", ToastKind.Info, undo);
+        else ShowUndo("Додано з голосу", ToastKind.Ok, undo);
     }
 
     private async Task IngredientSavedAsync((IngredientDto Ingredient, bool Created) e)
     {
+        var previous = _form?.Existing;
         _form = null;
         if (e.Created)
         {
             await ToggleAsync(e.Ingredient);
             Toasts.Show("Додано в рецепт");
         }
+        else if (previous is not null) Toasts.Show("Інгредієнт оновлено", ToastKind.Ok, RestoreValuesAction(previous, e.Ingredient));
         else Toasts.Show("Інгредієнт оновлено");
+    }
+
+    /// <summary>Saves the values the ingredient had before the edit. Does not depend on this screen.</summary>
+    private ToastAction RestoreValuesAction(IngredientDto previous, IngredientDto saved)
+    {
+        var (catalog, toasts) = (Catalog, Toasts);
+        return new ToastAction("Повернути", async () =>
+        {
+            try
+            {
+                if (await catalog.SaveIngredientAsync(previous with { Version = saved.Version }) is SaveResult<IngredientDto>.Saved) return;
+            }
+            catch (Exception) // runs from a toast: report, never throw
+            {
+            }
+            toasts.Show("Не вдалося повернути інгредієнт", ToastKind.Error);
+        });
     }
 
     private async Task DeleteIngredientAsync(IngredientDto ingredient)
@@ -474,10 +534,21 @@
             Toasts.Show("Не вдалося видалити", ToastKind.Error);
             return;
         }
-        // The server removed it from every recipe and bumped their versions.
+        // The server hid its items in every recipe and bumped their versions.
         if (Catalog.Recipe(_editor.Line, _editor.Draft.Id) is { } fresh) _editor.ReplaceFromServer(fresh);
         _form = null;
-        Toasts.Show("Інгредієнт видалено", ToastKind.Deleted);
+        var (catalog, toasts) = (Catalog, Toasts);
+        Toasts.Show("Інгредієнт видалено", ToastKind.Deleted, new ToastAction("Повернути", async () =>
+        {
+            try
+            {
+                if (await catalog.RestoreIngredientAsync(ingredient)) return;
+            }
+            catch (Exception) // runs from a toast: report, never throw
+            {
+            }
+            toasts.Show("Не вдалося повернути інгредієнт", ToastKind.Error);
+        }));
     }
 
     private async Task UploadPhotoAsync(IBrowserFile file)
@@ -488,7 +559,13 @@
         {
             var url = await Photos.UploadAsync(file);
             // Still saved if she left meanwhile (the editor saves after it is disposed), but not into a deleted recipe.
-            if (!_deleted) editor.Update(d => d with { PhotoUrl = url });
+            if (!_deleted)
+            {
+                var before = editor.Draft;
+                var after = before with { PhotoUrl = url };
+                editor.Update(_ => after);
+                if (before.PhotoUrl is not null && !_left) ShowUndo("Фото замінено", ToastKind.Info, UndoAction(before, after));
+            }
         }
         catch (Exception)
         {
@@ -550,6 +627,8 @@
     {
         if (_editor is not { } editor || _left) return false;
         _left = true;
+        foreach (var toast in _undoToasts) Toasts.Dismiss(toast); // their undo works on this editor
+        _undoToasts.Clear();
         await editor.FlushAsync();
         // A photo still uploading will land in the recipe, so it is not untouched.
         var discarded = _isNew && !_uploading && await Actions.DiscardIfUntouchedAsync(editor.Draft);

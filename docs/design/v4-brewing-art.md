@@ -113,16 +113,11 @@ the last ticked item; if it is unticked again, it falls back to the count.
 
 ## Finish
 
-«Партію зварено» / «Партію змішано» / «Партію виготовлено» records the batch as before (idempotent PUT). The screen then **stays open** with
-the finished piece (every layer of the recipe, not only the ticked ones), the title «Мило готове» / «Парфуми готові» / «Свічка готова»
-and the note «Партію записано: N шт». The footer offers:
-
-- «Готово»: closes the screen and shows the toast «Партію записано: N шт» with «Повернути». «Вийти» does the same.
-  Back shows the same toast once. A batch recorded after the user already left shows the toast at once.
-- «Повернути»: takes the batch back and returns to the ticked session.
-
-While recording and while finished, the ticks and the stepper are disabled; right after the footer swaps its buttons are disabled for a moment, so a double tap cannot hit the new one; «Готово» does nothing while «Повернути» is in flight (if the undo succeeds there is no toast, if it fails the batch is still recorded and the toast shows) (changing the count would put a wrong number in the toast);
-«Закінчилось» stays usable.
+_Changed (see `docs/changes/v4-renewal.md`, «Undo, amounts, brewing time and labour»)._ There is no finished screen. The picture shows the
+finished piece (every layer of the recipe), the title «Мило готове» / «Парфуми готові» / «Свічка готова» and the candle lights as soon as
+the last ingredient is ticked; unticking one returns the normal picture. «Партію зварено» / «Партію змішано» / «Партію виготовлено» records
+the batch (idempotent PUT), closes the screen and shows the toast «Партію записано: N шт» with «Повернути», which removes the batch and
+brings the ticked session back.
 
 ## Layout
 

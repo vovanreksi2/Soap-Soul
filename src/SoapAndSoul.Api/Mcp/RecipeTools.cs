@@ -14,31 +14,32 @@ namespace SoapAndSoul.Api.Mcp;
 /// same validation and selection rules apply as in the app.
 /// </summary>
 [McpServerToolType]
-public sealed class RecipeTools(RecipeService recipes, IngredientService ingredients)
+public sealed class RecipeTools(RecipeService recipes, IngredientService ingredients, SettingsService settings)
 {
     [McpServerTool(Name = "list_recipes", ReadOnly = true, Idempotent = true)]
-    [Description("Lists the recipes of a product line with their cost per piece (UAH). Optional typo-tolerant name search.")]
+    [Description("Lists the recipes of a product line with their cost per piece (UAH; materials plus labour at the app's hourly rate). Optional typo-tolerant name search.")]
     public async Task<IReadOnlyList<RecipeSummary>> ListRecipes(
         [LinesDescription("Product line: {lines}.")] CosmeticLine line,
         [Description("Part of the name, in Ukrainian.")] string? search = null,
         CancellationToken ct = default)
     {
         var lookup = await LookupAsync(line, ct);
+        var rate = (await settings.GetAsync(ct)).HourlyRate;
         var all = await recipes.ListAsync(line, ct);
         return all
             .Where(r => FuzzyMatcher.Matches(search, r.Name))
             .OrderBy(r => r.Name, UkrainianComparer.Instance)
-            .Select(r => r.ToSummary(lookup))
+            .Select(r => r.ToSummary(lookup, rate))
             .ToList();
     }
 
     [McpServerTool(Name = "get_recipe", ReadOnly = true, Idempotent = true)]
     [Description("Returns a recipe with its composition, item costs, cost per piece and per batch, " +
-                 "and the required categories that are still missing.")]
+                 "labour (hourly rate × time ÷ pieces) and the required categories that are still missing.")]
     public async Task<RecipeView> GetRecipe([Description("Recipe id.")] Guid id, CancellationToken ct = default)
     {
         var recipe = await LoadAsync(id, ct);
-        return recipe.ToView(await LookupAsync(recipe.Line, ct));
+        return recipe.ToView(await LookupAsync(recipe.Line, ct), (await settings.GetAsync(ct)).HourlyRate);
     }
 
     [McpServerTool(Name = "create_recipe")]
@@ -47,7 +48,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         [LinesDescription("Product line: {lines}.")] CosmeticLine line,
         [Description("Name in Ukrainian.")] string name,
         [Description("Preparation steps or notes.")] string? description = null,
-        [Description("Preparation time, minutes.")] int? timeMinutes = null,
+        [Description("Time of making one batch, minutes.")] int? timeMinutes = null,
         [Description("Pieces of the first batch (default 1); later batches start from the last one's count.")] int? batchSize = null,
         [LinesDescription("Weight of one piece, in the unit of the capacity ({capacities}); a {vessels} sets it automatically.")] decimal? weight = null,
         CancellationToken ct = default)
@@ -55,7 +56,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         var dto = new RecipeDto(Guid.CreateVersion7(), line, name, description ?? "", weight ?? 0, timeMinutes ?? 0,
             batchSize ?? 1, PhotoUrl: null, Items: []);
         var saved = (await recipes.SaveAsync(dto, ct)).Unwrap("recipe");
-        return saved.ToView(await LookupAsync(line, ct));
+        return saved.ToView(await LookupAsync(line, ct), (await settings.GetAsync(ct)).HourlyRate);
     }
 
     [McpServerTool(Name = "update_recipe", Idempotent = true)]
@@ -65,7 +66,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         [Description("New name.")] string? name = null,
         [Description("New description (replaces the old one).")] string? description = null,
         [Description("Weight of one piece.")] decimal? weight = null,
-        [Description("Preparation time, minutes.")] int? timeMinutes = null,
+        [Description("Time of making one batch, minutes.")] int? timeMinutes = null,
         CancellationToken ct = default) =>
         await EditAsync(id, (r, _) => (r with
         {
@@ -138,7 +139,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         var lookup = await LookupAsync(current.Line, ct);
         var (updated, notices) = change(current, lookup);
         var saved = (await recipes.SaveAsync(updated, ct)).Unwrap("recipe");
-        return saved.ToView(lookup, notices);
+        return saved.ToView(lookup, (await settings.GetAsync(ct)).HourlyRate, notices);
     }
 
     private async Task<RecipeDto> LoadAsync(Guid id, CancellationToken ct) =>

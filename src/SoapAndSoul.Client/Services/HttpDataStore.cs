@@ -6,7 +6,7 @@ using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Client.Services;
 
-public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeStore, IImageStore, IRecipeDraftService
+public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeStore, ISettingsStore, IImageStore, IRecipeDraftService
 {
     private Task<FeaturesDto?>? _features;
 
@@ -18,6 +18,20 @@ public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeSt
 
     public async Task DeleteIngredientAsync(Guid id, CancellationToken ct = default) =>
         (await http.DeleteAsync($"api/ingredients/{id}", ct)).EnsureSuccessStatusCode();
+
+    public async Task<IngredientDto?> RestoreIngredientAsync(Guid id, CancellationToken ct = default)
+    {
+        var response = await http.PostAsync($"api/ingredients/{id}/restore", null, ct);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<IngredientDto>(ct);
+    }
+
+    public async Task<SettingsDto> GetSettingsAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<SettingsDto>("api/settings", ct) ?? new SettingsDto(0);
+
+    public Task<SaveResult<SettingsDto>> SaveSettingsAsync(SettingsDto settings, CancellationToken ct = default) =>
+        PutAsync("api/settings", settings, ct);
 
     public async Task<IReadOnlyList<RecipeDto>> ListRecipesAsync(CosmeticLine line, CancellationToken ct = default) =>
         await http.GetFromJsonAsync<List<RecipeDto>>($"api/recipes?line={line}", ct) ?? [];
@@ -34,8 +48,8 @@ public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeSt
     public async Task<RecipeDto?> RestoreRecipeAsync(Guid id, CancellationToken ct = default) =>
         await RecipeOrNullAsync(await http.PostAsync($"api/recipes/{id}/restore", null, ct), ct);
 
-    public async Task<RecipeDto?> RecordBatchAsync(Guid recipeId, Guid batchId, int pieces, CancellationToken ct = default) =>
-        await RecipeOrNullAsync(await http.PutAsJsonAsync($"api/recipes/{recipeId}/batches/{batchId}", new BatchRequest(pieces), ct), ct);
+    public async Task<RecipeDto?> RecordBatchAsync(Guid recipeId, Guid batchId, BatchRequest batch, CancellationToken ct = default) =>
+        await RecipeOrNullAsync(await http.PutAsJsonAsync($"api/recipes/{recipeId}/batches/{batchId}", batch, ct), ct);
 
     public async Task<RecipeDto?> UndoBatchAsync(Guid recipeId, Guid batchId, CancellationToken ct = default) =>
         await RecipeOrNullAsync(await http.DeleteAsync($"api/recipes/{recipeId}/batches/{batchId}", ct), ct);

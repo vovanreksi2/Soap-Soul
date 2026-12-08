@@ -69,10 +69,23 @@ public sealed record RecipeDto(
 public sealed record RecipeBatchDto(Guid Id, DateTimeOffset BrewedAt, int Pieces);
 
 /// <summary>Records a batch; the batch id is in the path, so a retried request records it once.</summary>
-public sealed record BatchRequest(int Pieces)
+/// <param name="Minutes">The measured time of the batch; becomes the recipe's <c>TimeMinutes</c>. Null: not measured, the recipe's time stays.</param>
+/// <param name="PieceWeight">The weight of one piece as made; becomes the recipe's <c>Weight</c>. Null: the recipe's weight stays.</param>
+public sealed record BatchRequest(int Pieces, int? Minutes = null, decimal? PieceWeight = null)
 {
     public const int MinPieces = 1;
     public const int MaxPieces = 999;
+    public const int MinMinutes = 1;
+    public const int MaxMinutes = 10080; // a week
+    public const decimal MaxPieceWeight = 1_000_000;
+}
+
+/// <summary>Settings shared by every device.</summary>
+/// <param name="HourlyRate">What an hour of work costs, UAH; 0 means labour is not counted.</param>
+/// <param name="Version">Optimistic-concurrency token, as for the other documents.</param>
+public sealed record SettingsDto(decimal HourlyRate, Guid? Version = null)
+{
+    public const decimal MaxHourlyRate = 100_000;
 }
 
 public sealed record ImageUploadResult(string Url);

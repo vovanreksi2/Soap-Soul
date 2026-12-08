@@ -2,13 +2,12 @@
 @inject CatalogState Catalog
 @inject ToastService Toasts
 @* «Купити»: out-of-stock ingredients that recipes use. Ticked rows stay until the sheet closes, so unticking is the undo. *@
-<Sheet Variant="tall" Top="true" Label="Купити" OnClose="OnClose">
+<Sheet Variant="tall" Top="true" Label="Купити" OnClose="CloseAsync">
     <div class="sheet-head">
         <div class="grabber"></div>
         <div class="sheet-title-row">
             <i class="ph ph-shopping-cart"></i>
             <div class="dialog-title">Купити</div>
-            <button type="button" class="btn btn-ghost" @onclick="OnClose">Готово</button>
         </div>
         <div class="sheet-hint"><i class="ph ph-info"></i><span>Інгредієнти з ваших рецептів, яких немає в наявності. Позначте куплене — воно повернеться в наявність.</span></div>
     </div>
@@ -23,6 +22,9 @@
             @Section(split ? "Для рецептів" : null, _list.ForRecipes)
             @Section(split ? "Лише для чернеток" : null, _list.DraftsOnly)
         }
+    </div>
+    <div class="shop-foot">
+        <button type="button" class="btn btn-primary" @onclick="CloseAsync">Готово</button>
     </div>
 </Sheet>
 
@@ -47,7 +49,39 @@
         StateHasChanged();
     });
 
-    public void Dispose() => Catalog.Changed -= OnCatalogChanged;
+    public void Dispose()
+    {
+        Catalog.Changed -= OnCatalogChanged;
+        Announce(); // closed some other way (e.g. Back): the ticks still get their toast
+    }
+
+    private async Task CloseAsync()
+    {
+        Announce();
+        await OnClose.InvokeAsync();
+    }
+
+    private bool _announced;
+
+    /// <summary>One toast for the rows bought while the sheet was open, with «Повернути». Shown once.</summary>
+    private void Announce()
+    {
+        if (_announced) return;
+        _announced = true;
+        var bought = _ticked.Select(Catalog.Ingredient).OfType<IngredientDto>().Where(i => i.InStock).ToList();
+        if (bought.Count == 0) return;
+        var (catalog, toasts) = (Catalog, Toasts);
+        toasts.Show($"Позначено куплене: {bought.Count}", ToastKind.Ok, new ToastAction("Повернути", async () =>
+        {
+            var failed = false;
+            foreach (var ingredient in bought)
+            {
+                try { failed |= !await catalog.SetInStockAsync(ingredient, false); }
+                catch (Exception) { failed = true; } // runs from a toast: report, never throw
+            }
+            if (failed) toasts.Show("Не вдалося повернути", ToastKind.Error);
+        }));
+    }
 
     private RenderFragment Section(string? label, IReadOnlyList<ShoppingItem> items) => __builder =>
     {

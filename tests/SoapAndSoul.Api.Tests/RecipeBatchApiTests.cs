@@ -13,12 +13,12 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private async Task<RecipeDto> GetAsync(Guid id) => (await _http.GetFromJsonAsync<RecipeDto>($"/api/recipes/{id}"))!;
 
-    private Task<HttpResponseMessage> PutBatchAsync(Guid recipeId, Guid batchId, int pieces) =>
-        _http.PutAsJsonAsync($"/api/recipes/{recipeId}/batches/{batchId}", new BatchRequest(pieces));
+    private Task<HttpResponseMessage> PutBatchAsync(Guid recipeId, Guid batchId, int pieces, int? minutes = null, decimal? weight = null) =>
+        _http.PutAsJsonAsync($"/api/recipes/{recipeId}/batches/{batchId}", new BatchRequest(pieces, minutes, weight));
 
-    private async Task<RecipeDto> RecordAsync(Guid recipeId, Guid batchId, int pieces)
+    private async Task<RecipeDto> RecordAsync(Guid recipeId, Guid batchId, int pieces, int? minutes = null, decimal? weight = null)
     {
-        var res = await PutBatchAsync(recipeId, batchId, pieces);
+        var res = await PutBatchAsync(recipeId, batchId, pieces, minutes, weight);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         return (await res.Content.ReadFromJsonAsync<RecipeDto>())!;
     }
@@ -45,7 +45,7 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task When_a_batch_is_recorded_Then_the_draft_clears_and_the_next_count_is_set_without_touching_the_version()
+    public async Task When_a_batch_carries_only_a_count_Then_the_draft_clears_and_the_next_count_is_set_without_touching_the_version()
     {
         var saved = await _http.SaveAsync(Recipe(Unique("Партія")));
         var batchId = Guid.CreateVersion7();
@@ -61,6 +61,107 @@ public class RecipeBatchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var edited = await _http.SaveAsync(saved with { Name = saved.Name + " змінено" });
         Assert.Equal(batchId, edited.LastBatch?.Id);
         Assert.False(edited.IsDraft);
+    }
+
+    [Fact]
+    public async Task When_a_batch_carries_minutes_and_weight_Then_the_recipe_takes_them_and_the_version_changes()
+    {
+        var saved = await _http.SaveAsync(Recipe(Unique("Час")) with { TimeMinutes = 40, Weight = 100 });
+
+        var after = await RecordAsync(saved.Id, Guid.CreateVersion7(), 6, minutes: 75, weight: 95.5m);
+
+        Assert.Equal(75, after.TimeMinutes);
+        Assert.Equal(95.5m, after.Weight);
+        Assert.NotEqual(saved.Version, after.Version);
+        Assert.Equal(6, after.LastBatch!.Pieces);
+        // The editor holding the old version gets the usual conflict, with the new values.
+        var stale = await _http.PutAsJsonAsync($"/api/recipes/{saved.Id}", saved with { Name = "Застаріле" });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        Assert.Equal(75, (await stale.Content.ReadFromJsonAsync<RecipeDto>())!.TimeMinutes);
+    }
+
+    [Fact]
+    public async Task When_a_batch_carries_the_values_the_recipe_has_Then_the_version_is_kept()
+    {
+        var saved = await _http.SaveAsync(Recipe(Unique("Ті самі")) with { TimeMinutes = 40, Weight = 100 });
+
+        var after = await RecordAsync(saved.Id, Guid.CreateVersion7(), 6, minutes: 40, weight: 100);
+
+        Assert.Equal(saved.Version, after.Version);
+    }
+
+    [Fact]
+    public async Task When_a_batch_with_minutes_is_undone_Then_the_recipe_gets_its_time_and_weight_back()
+    {
+        var saved = await _http.SaveAsync(Recipe(Unique("Назад")) with { TimeMinutes = 40, Weight = 100 });
+        var batchId = Guid.CreateVersion7();
+        var after = await RecordAsync(saved.Id, batchId, 6, minutes: 75, weight: 95.5m);
+
+        var undone = await UndoAsync(saved.Id, batchId);
+
+        Assert.Equal(40, undone.TimeMinutes);
+        Assert.Equal(100, undone.Weight);
+        Assert.NotEqual(after.Version, undone.Version);
+        Assert.True(undone.IsDraft);
+    }
+
+    [Fact]
+    public async Task When_the_recipe_was_edited_after_the_batch_Then_undo_keeps_the_later_edit()
+    {
+        var saved = await _http.SaveAsync(Recipe(Unique("Пізніше")) with { TimeMinutes = 40, Weight = 100 });
+        var batchId = Guid.CreateVersion7();
+        var after = await RecordAsync(saved.Id, batchId, 6, minutes: 75, weight: 95.5m);
+        await _http.SaveAsync(after with { TimeMinutes = 90 }); // time edited by hand; the weight is still the batch's
+
+        var undone = await UndoAsync(saved.Id, batchId);
+
+        Assert.Equal(90, undone.TimeMinutes);
+        Assert.Equal(100, undone.Weight);
+    }
+
+    [Fact]
+    public async Task When_a_batch_is_not_the_latest_Then_undoing_it_restores_nothing()
+    {
+        var saved = await _http.SaveAsync(Recipe(Unique("Не остання")) with { TimeMinutes = 40, Weight = 100 });
+        var first = Guid.CreateVersion7();
+        await RecordAsync(saved.Id, first, 6, minutes: 60, weight: 90);
+        await Task.Delay(10);
+        await RecordAsync(saved.Id, Guid.CreateVersion7(), 6, minutes: 70, weight: 80);
+
+        var undone = await UndoAsync(saved.Id, first);
+
+        Assert.Equal(70, undone.TimeMinutes);
+        Assert.Equal(80, undone.Weight);
+    }
+
+    [Fact]
+    public async Task When_a_batch_with_minutes_is_retried_Then_what_the_recipe_held_before_is_still_what_undo_restores()
+    {
+        var saved = await _http.SaveAsync(Recipe(Unique("Повтор часу")) with { TimeMinutes = 40, Weight = 100 });
+        var batchId = Guid.CreateVersion7();
+        await RecordAsync(saved.Id, batchId, 6, minutes: 75, weight: 95);
+        await RecordAsync(saved.Id, batchId, 6, minutes: 75, weight: 95);
+
+        var undone = await UndoAsync(saved.Id, batchId);
+
+        Assert.Equal(40, undone.TimeMinutes);
+        Assert.Equal(100, undone.Weight);
+        Assert.Equal(1, await factory.WithDbAsync(db => db.RecipeBatches.IgnoreQueryFilters().CountAsync(b => b.RecipeId == saved.Id)));
+    }
+
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(10081, null)]
+    [InlineData(null, 0)]
+    [InlineData(null, 2_000_000)]
+    public async Task When_the_minutes_or_weight_are_out_of_range_Then_the_batch_is_rejected(int? minutes, int? weight)
+    {
+        var saved = await _http.SaveAsync(Recipe(Unique("Межі часу")));
+
+        var res = await PutBatchAsync(saved.Id, Guid.CreateVersion7(), 6, minutes, weight);
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.True((await GetAsync(saved.Id)).IsDraft);
     }
 
     [Fact]

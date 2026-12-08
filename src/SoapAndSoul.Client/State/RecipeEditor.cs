@@ -1,6 +1,7 @@
 using SoapAndSoul.Client.Services;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
+using SoapAndSoul.Domain.Selection;
 using SoapAndSoul.Domain.Validation;
 
 namespace SoapAndSoul.Client.State;
@@ -23,9 +24,13 @@ public sealed class RecipeEditor : IDisposable
     private int _changeSeq;
     private int _savedSeq;
 
+    /// <summary>The copy last saved or received from the server: the common ancestor when a save conflicts.</summary>
+    private RecipeDto _base;
+
     public RecipeEditor(RecipeDto recipe, CatalogState catalog, ToastService toasts)
     {
         Draft = recipe;
+        _base = recipe;
         this.catalog = catalog;
         this.toasts = toasts;
         catalog.Changed += OnCatalogChanged;
@@ -92,11 +97,23 @@ public sealed class RecipeEditor : IDisposable
         {
             case SaveResult<RecipeDto>.Saved { Value: var saved }:
                 _savedSeq = seq;
+                _base = saved;
                 // Keep edits made while the request was in flight; take what only the server sets.
                 Draft = ReferenceEquals(Draft, snapshot) ? saved : WithServerFields(Draft, saved);
                 SetStatus(IsDirty ? SaveStatus.Pending : SaveStatus.Saved);
                 break;
             case SaveResult<RecipeDto>.Conflict { Current: var current }:
+                var ancestor = _base;
+                _base = current;
+                if (RecipeMerge.Merge(ancestor, Draft, current) is { } merged)
+                {
+                    // Our edits and the server's touch different fields/items (e.g. an undo of a batch bumped the
+                    // version): keep both and save once more with the server's version.
+                    Draft = merged;
+                    if (merged == current) _savedSeq = _changeSeq;
+                    SetStatus(IsDirty ? SaveStatus.Pending : SaveStatus.Saved);
+                    break;
+                }
                 Draft = current;
                 _savedSeq = _changeSeq;
                 SetStatus(SaveStatus.Saved);
@@ -130,12 +147,22 @@ public sealed class RecipeEditor : IDisposable
     };
 
     /// <summary>
-    /// A batch recorded or undone (e.g. «Повернути» in a toast) changes only the draft status and the last batch,
-    /// never the recipe's version: take those and keep the edits.
+    /// The catalog's copy changed under the editor. A batch recorded or undone while the recipe is on screen changes the
+    /// draft status and the last batch (same version: take those and keep the edits). It may also change the recipe's time
+    /// and weight (a newer version: take the whole copy, unless there are unsaved edits; those are saved next, the save
+    /// conflicts and the edits are merged on top of the newer copy, see <see cref="RecipeMerge"/>).
     /// </summary>
     private void OnCatalogChanged()
     {
-        if (catalog.Recipe(Line, Draft.Id) is not { } c || c.Version != Draft.Version) return;
+        if (catalog.Recipe(Line, Draft.Id) is not { } c) return;
+        if (c.Version != Draft.Version)
+        {
+            if (IsDirty || _saving is not null || c.UpdatedAt <= Draft.UpdatedAt) return;
+            Draft = c;
+            _base = c;
+            Changed?.Invoke();
+            return;
+        }
         if (c.IsDraft == Draft.IsDraft && c.LastBatch == Draft.LastBatch) return;
         Draft = Draft with { IsDraft = c.IsDraft, LastBatch = c.LastBatch };
         Changed?.Invoke();
@@ -146,6 +173,7 @@ public sealed class RecipeEditor : IDisposable
     {
         _debounce?.Cancel();
         Draft = current;
+        _base = current;
         _savedSeq = _changeSeq;
         SetStatus(SaveStatus.Saved);
     }

@@ -91,14 +91,32 @@ public sealed class RecipeService(SoapAndSoulDbContext db)
 
     /// <summary>
     /// Records that a batch was made, now. The batch id comes from the client, so a retried request records the
-    /// batch once (and sets its count again); a batch that was undone stays undone. Never changes the recipe row or
-    /// its <c>Version</c>.
+    /// batch once (and sets its count again); a batch that was undone stays undone. A batch with only a count never
+    /// touches the recipe row. One that carries minutes or weight also writes them into the recipe (<c>TimeMinutes</c>,
+    /// <c>Weight</c>) and, when that changes anything, bumps its <c>Version</c>; the values it replaced are kept on the
+    /// batch, so undo can restore them.
     /// </summary>
     public async Task<SaveOutcome<RecipeDto>> RecordBatchAsync(Guid recipeId, Guid batchId, BatchRequest request, CancellationToken ct)
     {
         var errors = BatchValidator.Validate(request);
         if (!errors.IsValid) return new SaveOutcome<RecipeDto>.Invalid(errors);
-        if (!await db.Recipes.AnyAsync(r => r.Id == recipeId, ct)) return new SaveOutcome<RecipeDto>.NotFound();
+
+        try
+        {
+            return await TryRecordBatchAsync(recipeId, batchId, request, ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The recipe was saved at the same moment: read it again and apply the batch once more.
+            db.ChangeTracker.Clear();
+            return await TryRecordBatchAsync(recipeId, batchId, request, ct);
+        }
+    }
+
+    private async Task<SaveOutcome<RecipeDto>> TryRecordBatchAsync(Guid recipeId, Guid batchId, BatchRequest request, CancellationToken ct)
+    {
+        var recipe = await db.Recipes.FirstOrDefaultAsync(r => r.Id == recipeId, ct);
+        if (recipe is null) return new SaveOutcome<RecipeDto>.NotFound();
 
         var now = DateTimeOffset.UtcNow;
         var batch = await db.RecipeBatches.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == batchId, ct);
@@ -112,13 +130,28 @@ public sealed class RecipeService(SoapAndSoulDbContext db)
         else if (batch.IsDeleted) return await CurrentAsync(); // a late retry must not revive an undone batch
 
         batch.Pieces = request.Pieces;
+        // What the recipe held is kept once, by the first request that brings the value, so a retry never overwrites it.
+        if (request.Minutes is not null && batch.Minutes is null) batch.PreviousMinutes = recipe.TimeMinutes;
+        if (request.PieceWeight is not null && batch.PieceWeight is null) batch.PreviousWeight = recipe.Weight;
+        batch.Minutes = request.Minutes;
+        batch.PieceWeight = request.PieceWeight;
         batch.UpdatedAt = now;
         batch.Version = Guid.NewGuid();
+
+        var changed = false;
+        if (request.Minutes is { } minutes && recipe.TimeMinutes != minutes) (recipe.TimeMinutes, changed) = (minutes, true);
+        if (request.PieceWeight is { } weight && recipe.Weight != weight) (recipe.Weight, changed) = (weight, true);
+        if (changed)
+        {
+            recipe.UpdatedAt = now;
+            recipe.Version = Guid.NewGuid();
+        }
+
         try
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException) when (inserted)
+        catch (DbUpdateException e) when (inserted && e is not DbUpdateConcurrencyException) // a concurrency failure goes to the caller, which reads the recipe again
         {
             // The same batch sent twice at once: the other request inserted it.
             db.ChangeTracker.Clear();
@@ -128,30 +161,66 @@ public sealed class RecipeService(SoapAndSoulDbContext db)
         }
         return await CurrentAsync();
 
-        async Task<SaveOutcome<RecipeDto>> CurrentAsync() => await GetAsync(recipeId, ct) is { } recipe
-            ? new SaveOutcome<RecipeDto>.Saved(recipe, Created: false)
+        async Task<SaveOutcome<RecipeDto>> CurrentAsync() => await GetAsync(recipeId, ct) is { } current
+            ? new SaveOutcome<RecipeDto>.Saved(current, Created: false)
             : new SaveOutcome<RecipeDto>.NotFound();
 
         static SaveOutcome<RecipeDto> OtherRecipe() => SaveOutcome<RecipeDto>.Invalid.Of("BatchId", "Ця партія належить іншому рецепту.");
     }
 
-    /// <summary>Undoes a recorded batch; one that is unknown or already undone changes nothing.</summary>
+    /// <summary>
+    /// Undoes a recorded batch; one that is unknown or already undone changes nothing. When it was the latest batch and
+    /// the recipe still holds the time and weight it wrote, they go back to what they were; a later edit is kept.
+    /// </summary>
     /// <returns>The recipe; null when it is unknown or deleted.</returns>
     public async Task<RecipeDto?> UndoBatchAsync(Guid recipeId, Guid batchId, CancellationToken ct)
     {
-        if (!await db.Recipes.AnyAsync(r => r.Id == recipeId, ct)) return null;
+        try
+        {
+            return await TryUndoBatchAsync(recipeId, batchId, ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            return await TryUndoBatchAsync(recipeId, batchId, ct);
+        }
+    }
+
+    private async Task<RecipeDto?> TryUndoBatchAsync(Guid recipeId, Guid batchId, CancellationToken ct)
+    {
+        var recipe = await db.Recipes.FirstOrDefaultAsync(r => r.Id == recipeId, ct);
+        if (recipe is null) return null;
         var batch = await db.RecipeBatches.FirstOrDefaultAsync(b => b.Id == batchId && b.RecipeId == recipeId, ct);
         if (batch is not null)
         {
+            var now = DateTimeOffset.UtcNow;
+            // Picked in memory because SQLite cannot compare DateTimeOffset in SQL.
+            var others = await db.RecipeBatches.Where(b => b.RecipeId == recipeId && b.Id != batchId).Select(b => b.CreatedAt).ToListAsync(ct);
+            var latest = others.All(at => at <= batch.CreatedAt);
             batch.IsDeleted = true;
-            batch.UpdatedAt = DateTimeOffset.UtcNow;
+            batch.UpdatedAt = now;
             batch.Version = Guid.NewGuid();
+            var changed = false;
+            if (latest && batch.Minutes is { } minutes && batch.PreviousMinutes is { } previousMinutes && recipe.TimeMinutes == minutes
+                && minutes != previousMinutes)
+                (recipe.TimeMinutes, changed) = (previousMinutes, true);
+            if (latest && batch.PieceWeight is { } weight && batch.PreviousWeight is { } previousWeight && recipe.Weight == weight
+                && weight != previousWeight)
+                (recipe.Weight, changed) = (previousWeight, true);
+            if (changed)
+            {
+                recipe.UpdatedAt = now;
+                recipe.Version = Guid.NewGuid();
+            }
             await db.SaveChangesAsync(ct);
         }
         return await GetAsync(recipeId, ct);
     }
 
-    /// <summary>Everything <see cref="Mapping.ToDto(Recipe)"/> needs. The filtered include also holds under IgnoreQueryFilters.</summary>
+    /// <summary>
+    /// Everything <see cref="Mapping.ToDto(Recipe)"/> needs. The filtered includes also hold under IgnoreQueryFilters: a save
+    /// must never load the items of a deleted ingredient, or replacing the item set would delete them for good.
+    /// </summary>
     private IQueryable<Recipe> Documents() =>
-        db.Recipes.Include(r => r.Items).Include(r => r.Batches.Where(b => !b.IsDeleted)).AsSplitQuery();
+        db.Recipes.Include(r => r.Items.Where(i => !i.Ingredient.IsDeleted)).Include(r => r.Batches.Where(b => !b.IsDeleted)).AsSplitQuery();
 }

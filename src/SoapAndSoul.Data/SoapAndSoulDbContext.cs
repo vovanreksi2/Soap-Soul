@@ -9,6 +9,7 @@ public class SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<RecipeItem> RecipeItems => Set<RecipeItem>();
     public DbSet<RecipeBatch> RecipeBatches => Set<RecipeBatch>();
+    public DbSet<AppSettings> Settings => Set<AppSettings>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -47,11 +48,19 @@ public class SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options
             e.HasQueryFilter(x => !x.IsDeleted);
         });
 
+        b.Entity<AppSettings>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Version).IsConcurrencyToken();
+            e.HasData(new AppSettings { Id = AppSettings.SingleId, HourlyRate = 0, Version = AppSettings.InitialVersion, UpdatedAt = new DateTimeOffset(2026, 12, 8, 0, 0, 0, TimeSpan.Zero) });
+        });
+
         b.Entity<RecipeItem>(e =>
         {
             e.HasKey(x => new { x.RecipeId, x.IngredientId });
             e.HasOne(x => x.Ingredient).WithMany().HasForeignKey(x => x.IngredientId).OnDelete(DeleteBehavior.Restrict);
-            // Items of a deleted ingredient are removed on delete, so this filter only mirrors the parent's.
+            // A deleted ingredient hides its items from recipes (they stay stored, so a restore brings them back).
             e.HasQueryFilter(x => !x.Ingredient.IsDeleted);
         });
     }

@@ -260,7 +260,7 @@ The owner asked for stages 5 and 6 to run without a stop in between, with one ap
 ### What changed for the user
 
 - **«Зварити»** (perfume «Змішати») is on every card that has something to add, and on the recipe screen's cost bar,
-  where it replaces the batch stepper; «Не обрано: …» moved under it. On the card it is an icon (the label is read
+  where it replaces the batch stepper; «Не обрано: …» moved under it. On the card it is an icon (_from 720 px the label is shown too, see the last section_; the label is read
   out by screen readers): a labelled button cut the recipe names short in the tablet's two- and three-column grids.
   A recipe with nothing on the checklist (empty, or only a mold) has no «Зварити».
 - **The brewing screen** has its own address, so the Android Back gesture works:
@@ -369,7 +369,7 @@ and filter. Fixed from the findings:
 
 Not changed, for the owner to decide (none is a regression of this renewal):
 
-- Item steppers move by 5 г / 5 мл (since the PWA rewrite): a 1 г pigment cannot be nudged by one; typing works.
+- _Resolved later:_ item steppers move by 5 г / 5 мл (since the PWA rewrite): a 1 г pigment cannot be nudged by one; typing works. The step now depends on the value (see the last section).
 - «Разом» and the weight metric are the mold capacity × pieces, as in v4; when the amounts add up to more than the
   mold nothing warns about it.
 - «Партію зварено» records with rows unticked, and «Зварити» stays on with a required slot empty («Не обрано: …» is
@@ -519,7 +519,7 @@ request each: (1) the picture engine with soap and perfume, no database change; 
 
 ### Owner decisions
 
-- After «Партію зварено» / «Партію змішано» the screen stays open with the finished piece, «Готово» and «Повернути».
+- _Superseded:_ after «Партію зварено» / «Партію змішано» the screen closes and the toast offers «Повернути» (see the last section). Earlier: the screen stayed open with the finished piece, «Готово» and «Повернути».
 - The finished picture shows every layer of the recipe, not only what was ticked.
 - «Вийти» on the finished screen is «Готово»; Back shows the same toast once; a batch recorded after the user left shows the
   toast at once. While finished, ticks and the stepper are disabled; «Закінчилось» is not.
@@ -624,3 +624,57 @@ upper-case round trip, 400 for a malformed colour and for a colour on a mold, MC
 colours are valid palette colours on colour categories, reseeding never refills a cleared colour, a database migrated up to the migration before `IngredientColor` and then to the
 latest gets the catalog colours and keeps non-catalog rows null. `MigrationTests` covers both providers. UI: the palette shows for a pigment and not for a mold, a chosen swatch
 is saved and pressed on reopening, a custom colour is one more swatch that stays after another is picked and can be chosen again, the jar's tint takes the first dye with a colour, the picture root carries the colour once ticked.
+
+## UX fixes: amounts, brewing time, labour, undo, persistence
+
+Owner decisions are in the task; this is what was built, in the order of the commits.
+
+### What was done
+
+- **Amounts.** `Domain/Catalog/Amounts.cs` replaced `Units.Step()`: the fine step depends on the value (drops and pieces 1,
+  otherwise a table by range), `Up`/`Down` snap to the step of their range, `Min` is the smallest amount, `Presets` offers the typical
+  amount and the amounts used in other recipes of the line (at most five). The `Stepper` buttons are 48 px filled; the amount is a
+  button that opens `AmountSheet` (photo, name, unit price, the amount typed or stepped with −/+ fine and coarse, «Швидко:» chips,
+  «Готово»). A typed value ≤ 0 becomes the minimum. «Обов’язково» and the «Склад» counter are gone (the dashed empty slots, «Не обрано: …» and the `Required` flag stay).
+  On phones an item is a row (56 px photo, name, stepper, «×» in the photo's corner), from 720 px a flex row with a 64 px photo, from 1024 px the tiles.
+- **Brewing.** No finished screen: the last tick draws the finished picture (`BrewArt.Finished` = everything ticked) and the
+  caption «Усе додано. Залишилось натиснути «<Words.Done>»» («Партію зварено» for soap); that button records the batch, leaves the screen and shows «Партію записано: N шт» with «Повернути».
+  The timer starts at the first tick, counts only while the screen is open and the app visible (`soapAndSoul.onVisibility`), shows
+  «Виготовлення · 12 хв» (`LineWords.Session`) and is kept in the session. When everything is ticked «Час» (showing the same measured minutes as the title; a typed value wins) and «Вага 1 шт» appear.
+  The measured time is recorded whenever the timer ran (at least one tick; minimum 1 minute when recording); the weight only when everything is
+  ticked. They are sent as `BatchRequest.Minutes`, `PieceWeight` and written to the recipe (`TimeMinutes`, `Weight`; the recipe's `Version` bumps).
+  Undo removes the batch and restores the recipe's time and weight only if it is the latest batch and the recipe still holds what the batch wrote.
+- **Labour.** One hourly rate (`AppSettings`, one row, `GET|PUT /api/settings`, `Version` conflict): labour per piece = rate × time ÷ pieces of
+  the last batch. `CostCalculator.PieceCost` gives materials, labour and total; the list and the recipe screen show the total, the cost bar
+  «Матеріали X грн · Робота Y грн» when the rate is above 0. The labour of a batch scales with the count (per-piece labour × pieces): it is an estimate from
+  the last batch, and the measured time corrects it. MCP: `costPerPiece` is the total, plus `materialsPerPiece` and `labourPerPiece`.
+- **Undo.** `RecipeUndo` (Domain) restores only what the action changed and later edits did not. Toasts: «Прибрано: <назва>», «Замінено: <назва>»
+  (the item that left), «Фото замінено», the automatic «Запашки прибрано» / «Ефірні масла прибрано», the voice draft, «Позначено куплене: N»,
+  «Інгредієнт видалено», «Інгредієнт оновлено». Ingredient delete is a soft delete that only hides it and its items in recipes; `POST /api/ingredients/{id}/restore` brings
+  them back (an item that now breaks a rule, such as a second single item, is dropped). `ConfirmSheet` is gone.
+- **Persistence.** `DeviceStorage` (localStorage) keeps brewing sessions (12 h, loaded paused), the last line and the sort per line.
+  Damaged, unknown or expired values are ignored.
+- **Other.** `LineWords.MakeIcon` (pot, eyedropper, flame) on the card and the cost bar button; the card button shows its word from 720 px;
+  «Купити» has a primary «Готово» in a footer; the chips for extra ingredients lose the ⇄ mark.
+
+### Review fixes
+
+- The amount panel got its styles (`.amount-*` in `app.css`, after the design's `.pop*`); its «−» buttons are labelled with the step `Down` really takes (`Amounts.FineBelow`), and an empty field keeps the previous value.
+- «Час» / «Вага 1 шт» share the width of the count card (`min-width: 0`, `width: 100%` on the inputs).
+- `RecipeUndo` also restores `Name`, `Description` and `TimeMinutes` (a voice draft writes them) and takes out an added item whatever its amount now; `Amounts.Down` never raises a value.
+- The automatic notices are tracked undo toasts (dismissed when the screen is left); unticking an ingredient in the picker offers «Прибрано: <назва>» with «Повернути».
+- The amount button's accessible name carries the value and unit.
+- A save that conflicts (e.g. an undone batch bumped the version while an edit was pending) is merged three-way by `Domain/Selection/RecipeMerge` (base = the last saved copy: local changes win, server-only changes are taken, items are merged per ingredient) and saved again; only a field or item changed on both sides to different values keeps «Рецепт змінили на іншому пристрої».
+
+### Design notes and deviations
+
+- The photo of an item is 56 px on phones and 64 px from 720 px; the remove hit area is 36 px on phones, 44 px from 720 px (it overhangs the photo's corner).
+- The list header has the gear next to «Купити»; below 720 px the three line buttons are icon-only (the label stays as `aria-label`).
+- Undo toasts of the recipe screen are dismissed when it is left, because their action edits that screen's editor (an exception to «toast actions must not depend on the page»).
+- The save of an ingredient is undone by saving its previous values with the version it was saved at; a later change makes it a conflict and an error toast.
+- The timer is persisted on every change and every 30 s while the brewing screen is open.
+
+### Not verified here
+
+Real-device behaviour of the wake lock and of page visibility (screen off, another app) on Android; the voice draft's undo has no UI test (the
+voice provider is off in tests) and relies on the same `RecipeUndo` path that the Domain tests and the other toasts cover.

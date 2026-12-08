@@ -32,18 +32,17 @@ public sealed record BrewArt(
     /// <param name="line">Needed for the shape and the words: an empty plan has no categories to ask.</param>
     /// <param name="ticked">Ids of ingredients ticked off; ids not on the checklist are ignored.</param>
     /// <param name="lastTicked">The ingredient ticked last; its caption is shown while it is still ticked.</param>
-    /// <param name="finished">The batch is recorded: every ingredient of the plan counts, ticked or not.</param>
-    /// <param name="pieces">The batch size, for the finished note.</param>
-    public static BrewArt For(
-        CosmeticLine line, BrewPlan plan, IReadOnlySet<Guid> ticked, Guid? lastTicked, bool finished, int pieces)
+    public static BrewArt For(CosmeticLine line, BrewPlan plan, IReadOnlySet<Guid> ticked, Guid? lastTicked)
     {
         var definition = Categories.Line(line);
         var total = plan.Checklist.Count;
         var done = plan.Checklist.Count(i => ticked.Contains(i.Ingredient.Id));
+        // The last tick finishes the picture at once; unticking one brings the normal picture back.
+        var finished = total > 0 && done == total;
 
         // Reusable items (the mold) are not ticked off: they are there from the start.
         var marks = plan.Reusable
-            .Concat(plan.Checklist.Where(i => finished || ticked.Contains(i.Ingredient.Id)))
+            .Concat(plan.Checklist.Where(i => ticked.Contains(i.Ingredient.Id)))
             .ToList();
         var layers = Enum.GetValues<ArtRole>()
             .Where(r => r != ArtRole.None)
@@ -55,19 +54,8 @@ public sealed record BrewArt(
             ? plan.Checklist.FirstOrDefault(i => i.Ingredient.Id == id)
             : null;
 
-        string title, note;
-        if (finished)
-        {
-            title = definition.Words.Finished;
-            note = $"Партію записано: {pieces} шт";
-        }
-        else
-        {
-            title = last?.Category.Caption ?? (done > 0 ? count : EmptyTitle);
-            note = total > 0 && done == total
-                ? $"Усе додано. Залишилось натиснути «{definition.Words.Done}»"
-                : EmptyNote;
-        }
+        var title = finished ? definition.Words.Finished : last?.Category.Caption ?? (done > 0 ? count : EmptyTitle);
+        var note = finished ? $"Усе додано. Залишилось натиснути «{definition.Words.Done}»" : EmptyNote;
         return new(definition.Shape, finished, layers, title, note, count);
     }
 }

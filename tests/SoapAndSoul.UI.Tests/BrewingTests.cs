@@ -18,11 +18,6 @@ public class BrewingTests(AppFixture app) : UiTest(app)
 
     private ILocator Finish => Page.Locator(".brew-done");
 
-    /// <summary>«Готово» and «Повернути» on the finished screen (by class: the toast has its own «Повернути»).</summary>
-    private ILocator Close => Page.Locator(".brew-close");
-
-    private ILocator Undo => Page.Locator(".brew-undo");
-
     private ILocator Art => Page.Locator(".brew-art");
 
     private ILocator Caption => Page.Locator(".brew-art .cap");
@@ -105,9 +100,8 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Check(pigment.Name)).ToHaveAttributeAsync("aria-checked", "true");
         await Expect(Page.Locator(".brew-foot .progress")).ToHaveTextAsync("Усе додано");
         await Finish.ClickAsync();
-        await Expect(Close).ToBeVisibleAsync();
-        await Close.ClickAsync();
 
+        // Recording closes the screen at once: back to the list, with the toast.
         await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
         var toast = Toast("Партію записано: 3 шт");
         await Expect(toast).ToBeVisibleAsync();
@@ -205,7 +199,6 @@ public class BrewingTests(AppFixture app) : UiTest(app)
 
         await Page.UnrouteAllAsync();
         await Finish.ClickAsync();
-        await Close.ClickAsync();
 
         var toast = Toast("Партію записано: 1 шт");
         await Expect(toast).ToBeVisibleAsync();
@@ -309,13 +302,15 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Art).ToHaveAttributeAsync("data-on", "vessel tint scent");
         await Expect(Caption).ToContainTextAsync("Додано аромат");
 
-        await Check(soapBase.Name).ClickAsync();
+        await Check(soapBase.Name).ClickAsync(); // the last tick: the finished piece shows at once
         await Expect(Art).ToHaveAttributeAsync("data-on", "vessel fill tint scent");
-        await Expect(Caption).ToContainTextAsync("Основу залито");
+        await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
+        await Expect(Caption).ToContainTextAsync("Мило готове");
         await Expect(Page.Locator(".brew-foot .progress")).ToHaveTextAsync("Усе додано");
         await Expect(Caption).ToContainTextAsync("Залишилось натиснути «Партію зварено»");
 
-        await Check(soapBase.Name).ClickAsync(); // un-ticked: the caption falls back to the count
+        await Check(soapBase.Name).ClickAsync(); // un-ticked: the normal picture, the caption falls back to the count
+        await Expect(Art).ToHaveAttributeAsync("data-finished", "false");
         await Expect(Art).ToHaveAttributeAsync("data-on", "vessel tint scent");
         await Expect(Caption).ToContainTextAsync("Додано 2 з 3");
         await Expect(Page.Locator(".brew-foot .progress")).ToHaveTextAsync("Додано 2 з 3");
@@ -323,95 +318,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_the_batch_is_recorded_Then_the_screen_stays_with_the_finished_piece_and_the_ticks_are_locked()
-    {
-        var (_, _, pigment, _, recipe) = await FullSoapAsync("Готове мило");
-        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
-        await Check(pigment.Name).ClickAsync();
-
-        await Finish.ClickAsync();
-
-        await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
-        // Every layer of the recipe, not only what was ticked.
-        await Expect(Art).ToHaveAttributeAsync("data-on", "vessel fill tint scent");
-        await Expect(Caption).ToContainTextAsync("Мило готове");
-        await Expect(Caption).ToContainTextAsync("Партію записано: 1 шт");
-        await Expect(Page).ToHaveURLAsync(new Regex("/brew$"));
-        await Expect(Check(pigment.Name)).ToBeDisabledAsync();
-        await Expect(Count).ToBeDisabledAsync();
-        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Більше" })).ToBeDisabledAsync();
-        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = $"Закінчилось: {pigment.Name}" })).ToBeEnabledAsync();
-        await Expect(Finish).ToHaveCountAsync(0);
-        Assert.NotNull((await GetAsync(recipe.Id))!.LastBatch);
-        await Expect(Toast("Партію записано")).ToHaveCountAsync(0); // the toast comes when the screen is left
-    }
-
-    [Fact]
-    public async Task When_the_finished_screen_is_undone_Then_the_batch_is_gone_and_the_ticks_are_back_and_it_can_finish_again()
-    {
-        var (_, _, pigment, _, recipe) = await FullSoapAsync("Передумала");
-        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
-        await Check(pigment.Name).ClickAsync();
-        await Finish.ClickAsync();
-        await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
-
-        await Undo.ClickAsync();
-
-        await Expect(Art).ToHaveAttributeAsync("data-finished", "false");
-        await Expect(Art).ToHaveAttributeAsync("data-on", "vessel tint");
-        await Expect(Check(pigment.Name)).ToHaveAttributeAsync("aria-checked", "true");
-        await Expect(Check(pigment.Name)).ToBeEnabledAsync();
-        await Expect(Count).ToBeEnabledAsync();
-        await Expect(Finish).ToBeEnabledAsync();
-        await Expect(Caption).ToContainTextAsync("Додано колір");
-        Assert.Null((await GetAsync(recipe.Id))!.LastBatch);
-
-        await Finish.ClickAsync();
-        await Close.ClickAsync();
-
-        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
-        var toast = Toast("Партію записано: 1 шт");
-        await Expect(toast).ToBeVisibleAsync();
-        await toast.GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
-        await WaitAsync(async () => (await GetAsync(recipe.Id))!.LastBatch is null, "The batch was not taken back.");
-    }
-
-    [Fact]
-    public async Task When_the_finished_screen_is_left_with_exit_or_back_Then_the_toast_is_shown_once()
-    {
-        var (_, _, pigment, _, recipe) = await FullSoapAsync("Вихід");
-        var other = await FullSoapAsync("Назад");
-        await OpenAsync("/soap");
-        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
-        await Check(pigment.Name).ClickAsync();
-        await Finish.ClickAsync();
-        await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
-
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Вийти" }).ClickAsync();
-
-        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
-        await Expect(Toast("Партію записано: 1 шт")).ToHaveCountAsync(1);
-        await Page.WaitForTimeoutAsync(500); // a late duplicate would show up now
-        await Expect(Toast("Партію записано: 1 шт")).ToHaveCountAsync(1);
-
-        // Back from the finished screen: opened from the list, then the browser's Back.
-        await Row(other.Recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{other.Recipe.Id}/brew$"));
-        await Count.Locator("..").GetByRole(AriaRole.Button, new() { Name = "Більше" }).ClickAsync(); // 2 pieces: not the earlier toast
-        await Finish.ClickAsync();
-        await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
-
-        await Page.GoBackAsync();
-
-        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
-        await Expect(Toast("Партію записано: 2 шт")).ToHaveCountAsync(1);
-        await Page.WaitForTimeoutAsync(500);
-        await Expect(Toast("Партію записано: 2 шт")).ToHaveCountAsync(1);
-        Assert.NotNull((await GetAsync(other.Recipe.Id))!.LastBatch);
-    }
-
-    [Fact]
-    public async Task When_perfume_is_brewed_Then_the_bottle_is_drawn_and_the_finish_is_in_the_words_of_perfume()
+    public async Task When_perfume_is_brewed_Then_the_bottle_is_drawn_and_the_finished_picture_is_in_the_words_of_perfume()
     {
         var bottle = await Api.SaveAsync(Bottle(Unique("Ролер"), volume: 10));
         var perfume = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Аромат"), new RecipeItemDto(bottle.Id, 1)));
@@ -419,12 +326,11 @@ public class BrewingTests(AppFixture app) : UiTest(app)
 
         await Expect(Art).ToHaveAttributeAsync("data-shape", "bottle");
         await Expect(Art).ToHaveAttributeAsync("data-on", ""); // the bottle is used up, so it appears when ticked
-        await Check(bottle.Name).ClickAsync();
+        await Expect(Art).ToHaveAttributeAsync("data-finished", "false");
+
+        await Check(bottle.Name).ClickAsync(); // the only ingredient: ticking it finishes the picture
+
         await Expect(Art).ToHaveAttributeAsync("data-on", "vessel");
-        await Expect(Caption).ToContainTextAsync("Флакон на місці");
-
-        await Finish.ClickAsync();
-
         await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
         await Expect(Caption).ToContainTextAsync("Парфуми готові");
     }
@@ -446,7 +352,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_a_candle_is_made_Then_the_jar_is_drawn_from_the_first_tick_and_the_candle_lights_when_the_batch_is_recorded()
+    public async Task When_a_candle_is_made_Then_the_jar_is_drawn_from_the_first_tick_and_the_candle_lights_on_the_last_tick()
     {
         var (all, recipe) = await FullCandleAsync("Лавандова");
         await OpenAsync("/candle");
@@ -470,22 +376,22 @@ public class BrewingTests(AppFixture app) : UiTest(app)
             [CategoryKey.Decor] = ("vessel wick fill tint scent decor", "Декор на поверхні"),
             [CategoryKey.Packaging] = ("vessel wick fill tint scent decor wrap", "Пакування готове"),
         };
-        foreach (var item in all)
+        foreach (var item in all[..^1])
         {
             await Check(item.Name).ClickAsync();
             await Expect(Art).ToHaveAttributeAsync("data-on", expected[item.Category].On);
             await Expect(Caption).ToContainTextAsync(expected[item.Category].Caption);
+            await Expect(Art).ToHaveAttributeAsync("data-finished", "false");
         }
+
+        await Check(all[^1].Name).ClickAsync(); // the last tick lights the candle
+
         await Expect(Page.Locator(".brew-foot .progress")).ToHaveTextAsync("Усе додано");
-        await Expect(Art).ToHaveAttributeAsync("data-finished", "false");
-
-        await Finish.ClickAsync();
-
         await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
         await Expect(Caption).ToContainTextAsync("Свічка готова");
         await Expect(Page.Locator(".brew-art .art-light")).ToHaveCSSAsync("opacity", "1");
-        await Expect(Close).ToBeVisibleAsync();
-        await Close.ClickAsync();
+
+        await Finish.ClickAsync();
 
         await Expect(Page).ToHaveURLAsync(new Regex("/candle$"));
         await Expect(Toast("Партію записано: 1 шт")).ToBeVisibleAsync();
@@ -496,11 +402,11 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     [Fact]
     public async Task When_a_candle_has_no_wick_Then_the_finished_jar_is_not_lit()
     {
-        var (_, recipe) = await FullCandleAsync("Без ґноту", withWick: false);
+        var (all, recipe) = await FullCandleAsync("Без ґноту", withWick: false);
         await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce }); // no transition: the opacity is final at once
         await OpenAsync($"/candle/recipes/{recipe.Id}/brew");
 
-        await Finish.ClickAsync();
+        foreach (var item in all) await Check(item.Name).ClickAsync();
 
         await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
         await Expect(Art).Not.ToHaveAttributeAsync("data-on", new Regex("wick"));
@@ -510,72 +416,24 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     [Fact]
     public async Task When_motion_is_reduced_Then_a_finished_candle_with_a_wick_is_lit_without_a_flicker()
     {
-        var (_, recipe) = await FullCandleAsync("Без руху");
+        var (all, recipe) = await FullCandleAsync("Без руху");
         await Page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
         await OpenAsync($"/candle/recipes/{recipe.Id}/brew");
 
-        await Finish.ClickAsync();
+        foreach (var item in all) await Check(item.Name).ClickAsync();
 
         await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
         await Expect(Page.Locator(".brew-art .art-light")).ToHaveCSSAsync("opacity", "1");
         await Expect(Page.Locator(".brew-art .art-flame")).ToHaveCSSAsync("animation-name", "none");
     }
 
-    /// <summary>Delays the DELETE of a batch (the undo) so the test can act while it is in flight.</summary>
-    private Task DelayUndoAsync(int ms) => Page.RouteAsync("**/api/recipes/*/batches/*", async route =>
-    {
-        if (route.Request.Method == "DELETE") await Task.Delay(ms);
-        await route.ContinueAsync();
-    });
-
     [Fact]
-    public async Task When_done_is_pressed_while_the_undo_is_in_flight_Then_nothing_closes_and_no_toast_is_shown()
+    public async Task When_the_batch_is_being_recorded_Then_the_count_and_ticks_are_locked_and_the_screen_closes_with_the_toast()
     {
-        var (_, _, pigment, _, recipe) = await FullSoapAsync("Undo в польоті");
+        var (_, soapBase, pigment, fragrance, recipe) = await FullSoapAsync("Фіксація");
         await OpenAsync("/soap");
         await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
-        await Check(pigment.Name).ClickAsync();
-        await Finish.ClickAsync();
-        await Expect(Close).ToBeEnabledAsync();
-        await DelayUndoAsync(1500);
-
-        await Undo.ClickAsync();
-        await Expect(Close).ToBeDisabledAsync();
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Вийти" }).ClickAsync(); // does nothing meanwhile
-
-        await Expect(Finish).ToBeEnabledAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex("/brew$"));
-        await Expect(Toast("Партію записано")).ToHaveCountAsync(0);
-        Assert.Null((await GetAsync(recipe.Id))!.LastBatch);
-    }
-
-    [Fact]
-    public async Task When_back_is_pressed_while_the_undo_is_in_flight_Then_a_successful_undo_shows_no_toast()
-    {
-        var (_, _, pigment, _, recipe) = await FullSoapAsync("Назад в польоті");
-        await OpenAsync("/soap");
-        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
-        await Check(pigment.Name).ClickAsync();
-        await Finish.ClickAsync();
-        await Expect(Close).ToBeEnabledAsync();
-        await DelayUndoAsync(1000);
-
-        await Undo.ClickAsync();
-        await Page.GoBackAsync();
-
-        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
-        await WaitAsync(async () => (await GetAsync(recipe.Id))!.LastBatch is null, "The batch was not taken back.");
-        await Page.WaitForTimeoutAsync(500);
-        await Expect(Toast("Партію записано")).ToHaveCountAsync(0);
-    }
-
-    [Fact]
-    public async Task When_the_batch_is_being_recorded_Then_the_count_and_ticks_are_locked_and_the_toast_matches_the_server()
-    {
-        var (_, _, pigment, _, recipe) = await FullSoapAsync("Фіксація");
-        await OpenAsync("/soap");
-        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
-        await Check(pigment.Name).ClickAsync();
+        foreach (var ingredient in new[] { soapBase, pigment, fragrance }) await Check(ingredient.Name).ClickAsync();
         await Page.RouteAsync("**/api/recipes/*/batches/*", async route =>
         {
             await Task.Delay(1000);
@@ -587,50 +445,232 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Count).ToBeDisabledAsync();
         await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Більше" })).ToBeDisabledAsync();
         await Expect(Check(pigment.Name)).ToBeDisabledAsync();
-        await Expect(Close).ToBeEnabledAsync();
-        await Close.ClickAsync();
-        await Expect(Toast("Партію записано: 1 шт")).ToBeVisibleAsync();
+        await Expect(Page.GetByLabel("Час", new() { Exact = true })).ToBeDisabledAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await Expect(Toast("Партію записано: 1 шт")).ToHaveCountAsync(1);
         Assert.Equal(1, (await GetAsync(recipe.Id))!.LastBatch?.Pieces);
     }
 
     [Fact]
-    public async Task When_the_footer_swaps_Then_the_new_buttons_are_disabled_for_a_moment_and_then_enabled()
+    public async Task When_the_time_and_weight_fields_are_shown_Then_only_when_everything_is_ticked_and_recorded_into_the_recipe()
     {
-        var (_, _, pigment, _, recipe) = await FullSoapAsync("Подвійний тап");
+        var (_, soapBase, pigment, fragrance, recipe) = await FullSoapAsync("Час і вага");
+        recipe = await Api.SaveAsync(recipe with { Weight = 100, TimeMinutes = 30 });
         await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        var minutes = Page.GetByLabel("Час", new() { Exact = true });
+        var weight = Page.GetByLabel("Вага 1 шт");
+
+        await Expect(minutes).ToHaveCountAsync(0);
+        await Check(soapBase.Name).ClickAsync();
         await Check(pigment.Name).ClickAsync();
-        // Watch the DOM: the disabled window is short, polling could miss it.
-        await Page.EvaluateAsync(@"() => {
-            window.__seen = { close: false, undo: false, done: false };
-            new MutationObserver(() => {
-                const close = document.querySelector('.brew-close'), undo = document.querySelector('.brew-undo'), done = document.querySelector('.brew-done');
-                if (close && close.disabled) window.__seen.close = true;
-                if (undo && undo.disabled) window.__seen.undo = true;
-                if (done && done.disabled && !done.getAttribute('aria-busy')?.includes('true')) window.__seen.done = true;
-            }).observe(document.body, { subtree: true, childList: true, attributes: true });
-        }");
+        await Expect(minutes).ToHaveCountAsync(0); // one still to add
+        await Check(fragrance.Name).ClickAsync();
+
+        await Expect(minutes).ToBeVisibleAsync();
+        await Expect(minutes).ToHaveValueAsync("0"); // the measured time, as in the title
+        await Expect(weight).ToHaveValueAsync("100"); // the recipe's weight
+        await minutes.FillAsync("25");
+        await weight.FillAsync("95.5");
+        await Finish.ClickAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
+        var saved = await GetAsync(recipe.Id);
+        Assert.Equal(25, saved!.TimeMinutes);
+        Assert.Equal(95.5m, saved.Weight);
+        await Expect(Page.Locator(".metric").Nth(1)).ToHaveTextAsync("25 хв");
+
+        await Toast("Партію записано: 1 шт").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await WaitAsync(async () => (await GetAsync(recipe.Id))! is { TimeMinutes: 30, Weight: 100, LastBatch: null }, "The recipe's time and weight were not restored.");
+        await Expect(Page.Locator(".metric").Nth(1)).ToHaveTextAsync("30 хв"); // the open recipe screen follows
+    }
+
+    [Fact]
+    public async Task When_not_everything_is_ticked_Then_the_measured_time_is_recorded_but_not_the_weight()
+    {
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Не все");
+        recipe = await Api.SaveAsync(recipe with { Weight = 100, TimeMinutes = 30 });
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(soapBase.Name).ClickAsync();
 
         await Finish.ClickAsync();
-        await Expect(Close).ToBeEnabledAsync();
-        await Expect(Undo).ToBeEnabledAsync();
-        Assert.True(await Page.EvaluateAsync<bool>("window.__seen.close && window.__seen.undo"), "The footer's buttons were never disabled.");
 
-        await Undo.ClickAsync();
-        await Expect(Finish).ToBeEnabledAsync();
-        Assert.True(await Page.EvaluateAsync<bool>("window.__seen.done"), "«Партію зварено» was never disabled after the swap.");
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
+        var saved = await GetAsync(recipe.Id);
+        Assert.NotNull(saved!.LastBatch);
+        Assert.Equal(1, saved.TimeMinutes); // the timer ran: at least a minute
+        Assert.Equal(100, saved.Weight);
+    }
+
+    [Fact]
+    public async Task When_the_timer_ran_and_not_everything_is_ticked_Then_the_measured_minutes_become_the_recipes_time()
+    {
+        await Page.Clock.InstallAsync();
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Час частково");
+        recipe = await Api.SaveAsync(recipe with { Weight = 100, TimeMinutes = 30 });
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(soapBase.Name).ClickAsync();
+        await Page.Clock.FastForwardAsync(12 * 60 * 1000);
+        await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 12 хв");
+        await Expect(Page.GetByLabel("Час", new() { Exact = true })).ToHaveCountAsync(0);
+
+        await Finish.ClickAsync();
+
+        await WaitAsync(async () => (await GetAsync(recipe.Id))! is { TimeMinutes: 12, Weight: 100, LastBatch: not null }, "The measured time was not recorded.");
+    }
+
+    [Fact]
+    public async Task When_everything_is_ticked_Then_the_time_field_shows_the_same_minutes_as_the_title()
+    {
+        await Page.Clock.InstallAsync();
+        var (_, soapBase, pigment, fragrance, recipe) = await FullSoapAsync("Те саме");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(soapBase.Name).ClickAsync();
+        await Page.Clock.FastForwardAsync(7 * 60 * 1000);
+        await Check(pigment.Name).ClickAsync();
+        await Check(fragrance.Name).ClickAsync();
+
+        await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 7 хв");
+        await Expect(Page.GetByLabel("Час", new() { Exact = true })).ToHaveValueAsync("7");
+    }
+
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(1280, 800)]
+    public async Task When_everything_is_ticked_Then_the_time_and_weight_fields_stay_inside_the_count_card(int width, int height)
+    {
+        await Page.SetViewportSizeAsync(width, height);
+        var (_, soapBase, pigment, fragrance, recipe) = await FullSoapAsync("Вмістилось");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        foreach (var ingredient in new[] { soapBase, pigment, fragrance }) await Check(ingredient.Name).ClickAsync();
+
+        var measure = (await Page.Locator(".brew-measure").BoundingBoxAsync())!;
+        var card = (await Page.Locator(".brew-count").BoundingBoxAsync())!;
+        Assert.True(measure.X + measure.Width <= card.X + card.Width + 0.5, $"Measure ends at {measure.X + measure.Width}, the card at {card.X + card.Width}.");
+        var weight = (await Page.GetByLabel("Вага 1 шт").BoundingBoxAsync())!;
+        Assert.True(weight.X + weight.Width <= card.X + card.Width + 0.5, "The weight field is cut off.");
+        var minutes = (await Page.GetByLabel("Час", new() { Exact = true }).BoundingBoxAsync())!;
+        Assert.True(minutes.X + minutes.Width <= weight.X, "The two fields overlap.");
+    }
+
+    [Fact]
+    public async Task When_the_timer_runs_Then_the_title_shows_the_minutes_in_the_words_of_the_line_and_it_pauses_while_hidden()
+    {
+        await Page.Clock.InstallAsync();
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Таймер");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        var title = Page.Locator(".brew-title small");
+        await Expect(title).ToHaveTextAsync("Варіння"); // not started before the first tick
+
+        await Check(soapBase.Name).ClickAsync();
+        await Page.Clock.FastForwardAsync(12 * 60 * 1000);
+        await Expect(title).ToHaveTextAsync("Варіння · 12 хв");
+
+        // Hidden: the time that passes does not count.
+        await SetVisibilityAsync("hidden");
+        await Page.Clock.FastForwardAsync(30 * 60 * 1000);
+        await SetVisibilityAsync("visible");
+        await Page.Clock.FastForwardAsync(3 * 60 * 1000);
+
+        await Expect(title).ToHaveTextAsync("Варіння · 15 хв");
+    }
+
+    [Fact]
+    public async Task When_the_app_is_closed_while_brewing_Then_reopening_keeps_the_ticks_the_pieces_and_the_paused_timer()
+    {
+        await Page.Clock.InstallAsync();
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Відновити");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Count.Locator("..").GetByRole(AriaRole.Button, new() { Name = "Більше" }).ClickAsync();
+        var pieces = await Count.InputValueAsync();
+        await Check(soapBase.Name).ClickAsync();
+        await Page.Clock.FastForwardAsync(7 * 60 * 1000);
+        await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 7 хв");
+
+        await Page.ReloadAsync();
+        await Expect(Page.Locator(".screen")).ToBeVisibleAsync();
+
+        await Expect(Check(soapBase.Name)).ToHaveAttributeAsync("aria-checked", "true");
+        Assert.Equal(pieces, await Count.InputValueAsync());
+        await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 7 хв");
+    }
+
+    [Theory]
+    [InlineData("not json {")]
+    [InlineData("[{\"RecipeId\":\"00000000-0000-0000-0000-000000000000\"}]")]
+    [InlineData("[null, 5, \"x\"]")]
+    public async Task When_the_stored_session_is_damaged_Then_it_is_ignored_and_brewing_starts_clean(string stored)
+    {
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Пошкоджене");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Page.EvaluateAsync("s => localStorage.setItem('soapandsoul:brew:v1', s)", stored);
+
+        await Page.ReloadAsync();
+        await Expect(Page.Locator(".screen")).ToBeVisibleAsync();
+
+        await Expect(Check(soapBase.Name)).ToHaveAttributeAsync("aria-checked", "false");
+    }
+
+    [Fact]
+    public async Task When_the_stored_session_is_older_than_twelve_hours_Then_brewing_starts_over()
+    {
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Давнє");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(soapBase.Name).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Вийти" }).ClickAsync(); // leaving pauses and stores the session
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
+        await Page.EvaluateAsync("""
+            () => { const k = 'soapandsoul:brew:v1', list = JSON.parse(localStorage.getItem(k));
+                    list.forEach(s => s.StartedAt = new Date(Date.now() - 13 * 3600 * 1000).toISOString());
+                    localStorage.setItem(k, JSON.stringify(list)); }
+            """);
+
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+
+        await Expect(Check(soapBase.Name)).ToHaveAttributeAsync("aria-checked", "false");
+    }
+
+    [Fact]
+    public async Task When_the_batch_is_recorded_Then_nothing_is_kept_on_the_device()
+    {
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Записане");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(soapBase.Name).ClickAsync();
+        Assert.NotNull(await Page.EvaluateAsync<string?>("() => localStorage.getItem('soapandsoul:brew:v1')"));
+
+        foreach (var box in await Page.GetByRole(AriaRole.Checkbox).AllAsync())
+            if (await box.GetAttributeAsync("aria-checked") != "true") await box.ClickAsync();
+        await Finish.ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
+
+        Assert.Null(await Page.EvaluateAsync<string?>("() => localStorage.getItem('soapandsoul:brew:v1')"));
+    }
+
+    private Task SetVisibilityAsync(string state) => Page.EvaluateAsync(@"state => {
+        Object.defineProperty(document, 'visibilityState', { get: () => state, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    }", state);
+
+    [Fact]
+    public async Task When_the_screen_is_closed_Then_the_timer_does_not_run_and_it_goes_on_when_reopened()
+    {
+        await Page.Clock.InstallAsync();
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Таймер закрито");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(soapBase.Name).ClickAsync();
+        await Page.Clock.FastForwardAsync(5 * 60 * 1000);
+        await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 5 хв");
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Вийти" }).ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
+        await Page.Clock.FastForwardAsync(60 * 60 * 1000);
+        await Page.Locator(".costbar").GetByRole(AriaRole.Button, new() { Name = "Зварити" }).ClickAsync();
+        await Page.Clock.FastForwardAsync(2 * 60 * 1000);
+
+        await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 7 хв");
     }
 
     private async Task WaitForStockAsync(Guid id, bool inStock) =>
         await WaitAsync(async () => (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!
             .Single(i => i.Id == id).InStock == inStock, $"The ingredient's stock did not become {inStock}.");
-
-    private static async Task WaitAsync(Func<Task<bool>> condition, string message)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (!await condition())
-        {
-            if (DateTime.UtcNow > deadline) Assert.Fail(message);
-            await Task.Delay(200);
-        }
-    }
 }

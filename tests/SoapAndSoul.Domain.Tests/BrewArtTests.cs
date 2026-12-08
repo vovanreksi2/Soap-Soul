@@ -74,8 +74,8 @@ public class BrewArtTests
         foreach (var id in ids) forward.Add(id);
         foreach (var id in Enumerable.Reverse(ids)) backward.Add(id);
 
-        var a = BrewArt.For(CosmeticLine.Soap, plan, forward, ids[0], false, 6);
-        var b = BrewArt.For(CosmeticLine.Soap, plan, backward, ids[0], false, 6);
+        var a = BrewArt.For(CosmeticLine.Soap, plan, forward, ids[0]);
+        var b = BrewArt.For(CosmeticLine.Soap, plan, backward, ids[0]);
 
         Assert.Equal(Projection(a), Projection(b));
         Assert.Equal(2, a.Layer(ArtRole.Tint).Colors.Count);
@@ -87,7 +87,7 @@ public class BrewArtTests
         var (plan, _) = SoapPlan();
         var pigment = plan.Checklist.First(i => i.Category.Key == CategoryKey.Pigment).Ingredient.Id;
 
-        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { pigment }, pigment, false, 6);
+        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { pigment }, pigment);
 
         Assert.True(art.Layer(ArtRole.Tint).On);
         Assert.False(art.Layer(ArtRole.Fill).On);
@@ -98,7 +98,7 @@ public class BrewArtTests
     {
         var (plan, _) = SoapPlan();
 
-        var art = BrewArt.For(CosmeticLine.Soap, plan, None, null, false, 6);
+        var art = BrewArt.For(CosmeticLine.Soap, plan, None, null);
 
         Assert.Equal(ArtShape.Mold, art.Shape);
         Assert.True(art.Layer(ArtRole.Vessel).On);
@@ -110,8 +110,8 @@ public class BrewArtTests
     {
         var (plan, bottle, _) = PerfumePlan();
 
-        var before = BrewArt.For(CosmeticLine.Perfume, plan, None, null, false, 6);
-        var after = BrewArt.For(CosmeticLine.Perfume, plan, new HashSet<Guid> { bottle.Id }, bottle.Id, false, 6);
+        var before = BrewArt.For(CosmeticLine.Perfume, plan, None, null);
+        var after = BrewArt.For(CosmeticLine.Perfume, plan, new HashSet<Guid> { bottle.Id }, bottle.Id);
 
         Assert.Equal(ArtShape.Bottle, before.Shape);
         Assert.False(before.Layer(ArtRole.Vessel).On);
@@ -124,7 +124,7 @@ public class BrewArtTests
         var (plan, _) = SoapPlan();
         var soapBase = plan.Checklist.First(i => i.Category.Key == CategoryKey.SoapBase).Ingredient.Id;
 
-        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { soapBase }, soapBase, false, 6);
+        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { soapBase }, soapBase);
 
         Assert.Equal("Основу залито", art.Title);
     }
@@ -135,7 +135,7 @@ public class BrewArtTests
         var (plan, _) = SoapPlan();
         var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToList();
 
-        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { ids[0], ids[1] }, ids[2], false, 6);
+        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { ids[0], ids[1] }, ids[2]);
 
         Assert.Equal($"Додано 2 з {ids.Count}", art.Title);
         Assert.Equal(art.Title, art.Count);
@@ -146,7 +146,7 @@ public class BrewArtTests
     {
         var (plan, _) = SoapPlan();
 
-        var art = BrewArt.For(CosmeticLine.Soap, plan, None, null, false, 6);
+        var art = BrewArt.For(CosmeticLine.Soap, plan, None, null);
 
         Assert.Equal("Ще нічого не додано", art.Title);
         Assert.Equal($"Додано 0 з {plan.Checklist.Count}", art.Count);
@@ -158,7 +158,7 @@ public class BrewArtTests
         var (plan, _) = SoapPlan();
         var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToHashSet();
 
-        var art = BrewArt.For(CosmeticLine.Soap, plan, ids, ids.First(), false, 6);
+        var art = BrewArt.For(CosmeticLine.Soap, plan, ids, ids.First());
 
         Assert.Equal("Усе додано", art.Count);
         Assert.Equal("Усе додано. Залишилось натиснути «Партію зварено»", art.Note);
@@ -167,22 +167,25 @@ public class BrewArtTests
     [Fact]
     public void When_the_note_has_no_line_noun_Then_it_is_the_same_for_every_line()
     {
-        var soap = BrewArt.For(CosmeticLine.Soap, SoapPlan().Plan, None, null, false, 6);
-        var perfume = BrewArt.For(CosmeticLine.Perfume, PerfumePlan().Plan, None, null, false, 6);
+        var soap = BrewArt.For(CosmeticLine.Soap, SoapPlan().Plan, None, null);
+        var perfume = BrewArt.For(CosmeticLine.Perfume, PerfumePlan().Plan, None, null);
 
         Assert.Equal(soap.Note, perfume.Note);
     }
 
     [Fact]
-    public void When_the_batch_is_finished_Then_every_layer_of_the_plan_is_on_and_the_words_are_the_lines()
+    public void When_the_last_ingredient_is_ticked_Then_the_picture_is_finished_at_once_with_every_layer_on()
     {
         var (plan, _) = SoapPlan();
+        var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToList();
 
-        var art = BrewArt.For(CosmeticLine.Soap, plan, None, null, true, 6);
+        var almost = BrewArt.For(CosmeticLine.Soap, plan, ids.Take(ids.Count - 1).ToHashSet(), ids[^2]);
+        var art = BrewArt.For(CosmeticLine.Soap, plan, ids.ToHashSet(), ids[^1]);
 
+        Assert.False(almost.Finished);
         Assert.True(art.Finished);
         Assert.Equal("Мило готове", art.Title);
-        Assert.Equal("Партію записано: 6 шт", art.Note);
+        Assert.Equal("Усе додано. Залишилось натиснути «Партію зварено»", art.Note);
         // Every role the recipe has is on; roles no category of the line plays (soap has no wick) stay off.
         var played = plan.Checklist.Concat(plan.Reusable).Select(i => i.Category.Art).ToHashSet();
         Assert.All(art.Layers, l => Assert.Equal(played.Contains(l.Role), l.On));
@@ -197,21 +200,37 @@ public class BrewArtTests
     {
         var (plan, _, _) = PerfumePlan();
 
-        var art = BrewArt.For(CosmeticLine.Perfume, plan, None, null, true, 3);
+        var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToHashSet();
+
+        var art = BrewArt.For(CosmeticLine.Perfume, plan, ids, ids.First());
 
         Assert.Equal("Парфуми готові", art.Title);
-        Assert.Equal("Партію записано: 3 шт", art.Note);
     }
 
     [Fact]
-    public void When_the_plan_is_empty_Then_the_picture_still_has_the_shape_and_the_words_of_the_line()
+    public void When_a_finished_ingredient_is_unticked_Then_the_normal_picture_comes_back()
+    {
+        var (plan, _) = SoapPlan();
+        var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToHashSet();
+        var removed = ids.First();
+        ids.Remove(removed);
+
+        var art = BrewArt.For(CosmeticLine.Soap, plan, ids, null);
+
+        Assert.False(art.Finished);
+        Assert.NotEqual("Мило готове", art.Title);
+        Assert.Equal($"Додано {ids.Count} з {ids.Count + 1}", art.Count);
+    }
+
+    [Fact]
+    public void When_the_plan_is_empty_Then_the_picture_still_has_the_shape_of_the_line_and_is_not_finished()
     {
         var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Perfume, "Порожній", "", 0, 0, 1, null, []);
 
-        var art = BrewArt.For(CosmeticLine.Perfume, BrewPlan.For(recipe, Lookup()), None, null, true, 1);
+        var art = BrewArt.For(CosmeticLine.Perfume, BrewPlan.For(recipe, Lookup()), None, null);
 
         Assert.Equal(ArtShape.Bottle, art.Shape);
-        Assert.Equal("Парфуми готові", art.Title);
+        Assert.False(art.Finished);
     }
 
     [Fact]
@@ -219,7 +238,7 @@ public class BrewArtTests
     {
         var (plan, _) = SoapPlan();
 
-        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { Guid.NewGuid() }, null, false, 6);
+        var art = BrewArt.For(CosmeticLine.Soap, plan, new HashSet<Guid> { Guid.NewGuid() }, null);
 
         Assert.Equal("Ще нічого не додано", art.Title);
     }
@@ -254,7 +273,7 @@ public class CandleBrewArtTests
     {
         var (plan, _) = Plan();
 
-        var art = BrewArt.For(CosmeticLine.Candle, plan, None, null, false, 4);
+        var art = BrewArt.For(CosmeticLine.Candle, plan, None, null);
 
         Assert.Equal(ArtShape.Jar, art.Shape);
         Assert.Equal(
@@ -268,8 +287,8 @@ public class CandleBrewArtTests
         var (plan, all) = Plan();
         var container = IdOf(all, CategoryKey.Container);
 
-        var before = BrewArt.For(CosmeticLine.Candle, plan, None, null, false, 4);
-        var after = BrewArt.For(CosmeticLine.Candle, plan, new HashSet<Guid> { container }, container, false, 4);
+        var before = BrewArt.For(CosmeticLine.Candle, plan, None, null);
+        var after = BrewArt.For(CosmeticLine.Candle, plan, new HashSet<Guid> { container }, container);
 
         Assert.Empty(plan.Reusable);
         Assert.Contains(plan.Checklist, i => i.Category.Key == CategoryKey.Container);
@@ -284,7 +303,7 @@ public class CandleBrewArtTests
         var (plan, all) = Plan();
         var ticked = new HashSet<Guid> { IdOf(all, CategoryKey.Wick), IdOf(all, CategoryKey.Decor) };
 
-        var art = BrewArt.For(CosmeticLine.Candle, plan, ticked, IdOf(all, CategoryKey.Decor), false, 4);
+        var art = BrewArt.For(CosmeticLine.Candle, plan, ticked, IdOf(all, CategoryKey.Decor));
 
         Assert.True(art.Layer(ArtRole.Wick).On);
         Assert.True(art.Layer(ArtRole.Decor).On);
@@ -297,13 +316,15 @@ public class CandleBrewArtTests
     {
         var (plan, _) = Plan();
 
-        var art = BrewArt.For(CosmeticLine.Candle, plan, None, null, true, 4);
+        var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToHashSet();
+
+        var art = BrewArt.For(CosmeticLine.Candle, plan, ids, ids.First());
 
         var played = Categories.For(CosmeticLine.Candle).Select(c => c.Art).ToHashSet();
         Assert.All(art.Layers, l => Assert.Equal(played.Contains(l.Role), l.On));
         Assert.True(art.Layer(ArtRole.Wick).On);
         Assert.Equal("Свічка готова", art.Title);
-        Assert.Equal("Партію записано: 4 шт", art.Note);
+        Assert.True(art.Finished);
     }
 
     [Fact]
@@ -312,7 +333,7 @@ public class CandleBrewArtTests
         var (plan, _) = Plan();
         var ids = plan.Checklist.Select(i => i.Ingredient.Id).ToHashSet();
 
-        var art = BrewArt.For(CosmeticLine.Candle, plan, ids, ids.First(), false, 4);
+        var art = BrewArt.For(CosmeticLine.Candle, plan, ids, ids.First());
 
         Assert.Equal("Усе додано. Залишилось натиснути «Партію виготовлено»", art.Note);
     }

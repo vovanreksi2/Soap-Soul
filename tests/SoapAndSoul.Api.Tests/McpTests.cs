@@ -128,6 +128,39 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_an_hourly_rate_is_set_Then_mcp_costs_include_labour()
+    {
+        var http = factory.CreateClient();
+        var settings = (await http.GetFromJsonAsync<SettingsDto>("/api/settings"))!;
+        await using var mcp = await ConnectAsync();
+        var oil = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Soap", ["category"] = "EssentialOil", ["name"] = "Олія MCP робота", ["purchasePrice"] = 200, ["purchaseQuantity"] = 10, ["typicalAmount"] = 10,
+        });
+        var recipe = await Call(mcp, "create_recipe", new() { ["line"] = "Soap", ["name"] = "Робота MCP", ["timeMinutes"] = 60, ["batchSize"] = 4 });
+        var id = recipe.GetProperty("id").GetString()!;
+        await Call(mcp, "add_recipe_ingredient", new() { ["recipeId"] = id, ["ingredientId"] = oil.GetProperty("id").GetString(), ["amount"] = 10 });
+        var put = await http.PutAsJsonAsync("/api/settings", settings with { HourlyRate = 120 });
+        put.EnsureSuccessStatusCode();
+        try
+        {
+            var view = await Call(mcp, "get_recipe", new() { ["id"] = id });
+
+            Assert.Equal(30, view.GetProperty("labourPerPiece").GetDecimal()); // 120 грн/год × 1 год / 4 шт
+            var materials = view.GetProperty("materialsPerPiece").GetDecimal();
+            Assert.Equal(materials + 30, view.GetProperty("costPerPiece").GetDecimal());
+            Assert.Equal((materials + 30) * 4, view.GetProperty("costPerBatch").GetDecimal());
+            var summary = (await Call(mcp, "list_recipes", new() { ["line"] = "Soap", ["search"] = "Робота MCP" })).EnumerateArray().Single();
+            Assert.Equal(30, summary.GetProperty("labourPerPiece").GetDecimal());
+        }
+        finally
+        {
+            var current = (await http.GetFromJsonAsync<SettingsDto>("/api/settings"))!;
+            await http.PutAsJsonAsync("/api/settings", current with { HourlyRate = settings.HourlyRate });
+        }
+    }
+
+    [Fact]
     public async Task When_recipes_are_viewed_through_mcp_Then_drafts_and_the_last_batch_are_shown()
     {
         await using var mcp = await ConnectAsync();
