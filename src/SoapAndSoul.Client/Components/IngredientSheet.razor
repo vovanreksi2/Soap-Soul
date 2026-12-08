@@ -191,6 +191,8 @@
     private string _portion = "";
     private readonly List<PackRow> _packs = [];
     private Guid _chosenId;
+    /// <summary>The pack that was chosen before the current one, so removing the current one gives the choice back to it.</summary>
+    private Guid? _previousId;
     /// <summary>The editor under the tiles is open for the chosen pack.</summary>
     private bool _editing;
     private string _uses = "";
@@ -223,7 +225,7 @@
         _name = e.Name;
         _portion = Formatting.Input(Category.HasCapacity ? e.Capacity ?? 0 : e.TypicalAmount);
         _packs.AddRange(e.Packs.Select(p => new PackRow(p.Id, Formatting.Input(p.Quantity), Formatting.Input(p.Price), p.Quantity, p.Price, p.Source)));
-        _chosenId = (e.ChosenPack() ?? e.Packs.FirstOrDefault())?.Id ?? Guid.Empty;
+        _chosenId = e.ChosenPack()?.Id ?? Guid.Empty;
         if (_packs.Count == 0) AddPack();
         _uses = e.UsesPerItem.ToString(CultureInfo.InvariantCulture);
         _photo = e.PhotoUrl;
@@ -249,10 +251,11 @@
     {
         var portion = Parse.Decimal(_portion) ?? 0;
         var uses = Category.Amortized ? (int)(Parse.Decimal(_uses) ?? Categories.DefaultMoldUses) : 1;
+        var (rows, chosenId) = Settled();
         var dto = new IngredientDto(
             Existing?.Id ?? _newId, Line, Category.Key, _name.Trim(), _unit,
             TypicalAmount: Category.HasCapacity ? 1 : portion,
-            Packs: [.. _packs.Select(p => new PackDto(p.Id, Parse.Decimal(p.Quantity) ?? 0, Parse.Decimal(p.Price) ?? 0, p.Id == _chosenId, p.Source))],
+            Packs: [.. rows.Select(p => new PackDto(p.Id, Parse.Decimal(p.Quantity) ?? 0, Parse.Decimal(p.Price) ?? 0, p.Id == chosenId, p.Source))],
             Capacity: Category.HasCapacity ? portion : null,
             UsesPerItem: uses,
             PhotoUrl: _photo,
@@ -283,35 +286,69 @@
     /// <summary>A pack not chosen is chosen; the chosen one opens or closes its editor.</summary>
     private void TapPack(PackRow pack)
     {
-        if (pack.Id == _chosenId) _editing = !_editing;
-        else
+        if (pack.Id == _chosenId)
         {
-            _chosenId = pack.Id;
-            _editing = false;
+            _editing = !_editing;
+            if (!_editing) SortPacks();
+            return;
         }
+        _previousId = _chosenId;
+        _chosenId = pack.Id;
+        _editing = false;
+        _packs.RemoveAll(p => p.Id != pack.Id && IsBlank(p) && _packs.Count > 1);
+        if (_previousId is { } previous && _packs.All(p => p.Id != previous)) _previousId = null;
+        SortPacks();
     }
 
-    /// <summary>A new pack is chosen at once, with its editor open.</summary>
+    /// <summary>A new pack is chosen at once, with its editor open, at the end until it is filled.</summary>
     private void AddPack()
     {
         var pack = new PackRow(Guid.CreateVersion7(), "", "", 0, 0, null);
+        if (_packs.Count > 0) _previousId = _chosenId;
         _packs.Add(pack);
         _chosenId = pack.Id;
         _editing = true;
     }
 
-    /// <summary>Takes the chosen pack out; its neighbour is chosen. The last pack stays (the button is hidden then).</summary>
+    /// <summary>
+    /// Takes the chosen pack out; the pack that was chosen before it is chosen again (else its neighbour), so the bought
+    /// pack does not change by itself. The last pack stays (the button is hidden then).
+    /// </summary>
     private void RemovePack()
     {
         var index = _packs.FindIndex(p => p.Id == _chosenId);
         if (index < 0 || _packs.Count < 2) return;
         _packs.RemoveAt(index);
-        _chosenId = _packs[Math.Max(0, index - 1)].Id;
+        _chosenId = _previousId is { } previous && _packs.Any(p => p.Id == previous)
+            ? previous
+            : _packs[Math.Max(0, index - 1)].Id;
+        _previousId = null;
         _editing = false;
     }
 
+    private static bool IsBlank(PackRow pack) => string.IsNullOrWhiteSpace(pack.Quantity) && string.IsNullOrWhiteSpace(pack.Price);
+
+    /// <summary>Tiles are in size order; a pack without a size stays at the end. Only when an editor closes, never while typing.</summary>
+    private void SortPacks()
+    {
+        var sorted = _packs.OrderBy(p => Parse.Decimal(p.Quantity) is > 0 and var q ? q : decimal.MaxValue).ToList();
+        _packs.Clear();
+        _packs.AddRange(sorted);
+    }
+
+    /// <summary>The packs as they will be saved: blank ones left out (when others remain), the choice moved off a blank one.</summary>
+    private (List<PackRow> Rows, Guid Chosen) Settled()
+    {
+        var rows = _packs.Where(p => !IsBlank(p)).ToList();
+        if (rows.Count == 0) return (_packs, _chosenId);
+        var chosen = rows.Any(p => p.Id == _chosenId) ? _chosenId
+            : _previousId is { } previous && rows.Any(p => p.Id == previous) ? previous
+            : rows[0].Id;
+        return (rows, chosen);
+    }
+
     private string QuantityText(PackRow pack) => Parse.Decimal(pack.Quantity) is > 0 and var q
-        ? Formatting.PackQuantity(new PackDto(pack.Id, q, 0, false), _unit)
+        ? Formatting.PackQuantity(q, _unit)
         : "—";
 
     private static string PriceText(PackRow pack) => Parse.Decimal(pack.Price) is > 0 and var p ? Formatting.Money(p) : "—";
@@ -335,7 +372,7 @@
     {
         MeasureUnit.Drop => "ph-drop",
         MeasureUnit.Gram => "ph-scales",
-        MeasureUnit.Milliliter => "ph-beaker",
+        MeasureUnit.Milliliter => "ph-flask",
         _ => "ph-hash",
     };
 
@@ -351,6 +388,9 @@
     {
         var (dto, valid) = Build();
         if (!valid) return;
+        var (rows, chosen) = Settled();
+        _packs.RemoveAll(p => !rows.Contains(p));
+        _chosenId = chosen;
         _saving = true;
         var result = await Catalog.SaveIngredientAsync(dto);
         _saving = false;

@@ -29,7 +29,12 @@ An ingredient is sold in one or more sizes, like shoe sizes in a shop. Each size
   `.purchase` row «Кількість за Ціна» and «Прибрати фасовку» with `ph-x`); the chosen tile has `aria-expanded` and
   `aria-controls`.
 - A dashed «+» tile (`aria-label` «Додати фасовку») adds a new chosen pack with the editor open.
-- «Прибрати фасовку» is hidden while there is only one pack. Like all form edits it is saved with «Зберегти».
+- «Прибрати фасовку» is hidden while there is only one pack. Like all form edits it is saved with «Зберегти». The pack
+  that was chosen before the removed one is chosen again (else its neighbour), so the bought pack never changes by itself.
+- Tiles are in size order. A new pack sits at the end while it is filled; the tiles are re-sorted when the editor closes
+  (tapping the chosen tile again or another tile), never while typing.
+- A pack whose quantity and price are both blank is dropped when another tile is chosen and when the form is saved (a partly
+  filled one stays and shows «—»).
 - A new ingredient opens with one empty chosen pack and its editor open.
 - One grey line under the tiles for the chosen pack: «aromasoap.com.ua · оновлено вчора» (the site is a link to the
   product URL, opened in a new tab, only after the URL validates), or «aromasoap.com.ua · немає на сайті» when gone.
@@ -45,7 +50,14 @@ An ingredient is sold in one or more sizes, like shoe sizes in a shop. Each size
 | own pack, or a new pack | a source that validates | accepted (so «Повернути» after saving an ingredient re-attaches it) |
 | own pack, or a new pack | none or invalid | stays own |
 
+An invalid stored source never blocks saving: the validator does not check it; `Mapping.ApplyPacks` is the single gate
+for an incoming source, and the client shows the link only after `PackSource.IsValid`.
+
 ## Next (not in this change)
 
 A second change adds «Ціни з сайтів»: a reader of the supplier site, the «Оновити» button in the grey line and «Оновити ціни»
 in «Налаштування», one toast «Оновлено ціни: N» with «Повернути», adding new products to «Довідник», and setting `Gone`.
+
+How the second change matches a site variant to a pack: by `(SourceUrl, Quantity)`. The site and the product URL identify
+the product, not the size, and editing the quantity by hand makes the pack the owner's own (rule 3), so a pack that still
+has a source always has the site's quantity. No extra column and no migration are needed.

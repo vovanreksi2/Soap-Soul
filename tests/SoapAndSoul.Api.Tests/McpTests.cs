@@ -242,7 +242,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task When_an_ingredient_with_a_site_pack_is_edited_through_mcp_Then_the_source_shows_until_the_price_changes()
+    public async Task When_an_ingredient_with_a_site_pack_is_edited_through_mcp_Then_the_source_shows_and_repricing_the_own_chosen_pack_leaves_it_alone()
     {
         var http = factory.CreateClient();
         var oil = TestCatalog.Fragrance(name: TestCatalog.Unique("Запашка MCP сайт")) with
@@ -266,6 +266,25 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         packs = repriced.GetProperty("packs").EnumerateArray().ToList();
         Assert.Equal("aromasoap.com.ua", packs[0].GetProperty("site").GetString());
         Assert.Equal(170, packs[1].GetProperty("price").GetDecimal());
+    }
+
+    [Fact]
+    public async Task When_the_chosen_site_pack_is_repriced_through_mcp_Then_its_source_is_cleared()
+    {
+        var http = factory.CreateClient();
+        var oil = TestCatalog.Fragrance(name: TestCatalog.Unique("Запашка MCP ціна")) with
+        {
+            Packs = [new(Guid.CreateVersion7(), 10, 45, true, new PackSourceDto("aromasoap.com.ua", "https://www.aromasoap.com.ua/ua/x.html", DateTimeOffset.Parse("2026-09-29T00:00:00Z")))],
+        };
+        await http.SaveAsync(oil);
+        await using var mcp = await ConnectAsync(http);
+
+        var repriced = await Call(mcp, "update_ingredient", new() { ["id"] = oil.Id.ToString(), ["purchasePrice"] = 60 });
+
+        var pack = Assert.Single(repriced.GetProperty("packs").EnumerateArray());
+        Assert.Equal(60, pack.GetProperty("price").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, pack.GetProperty("site").ValueKind);
+        Assert.Equal(JsonValueKind.Null, pack.GetProperty("url").ValueKind);
     }
 
     [Fact]

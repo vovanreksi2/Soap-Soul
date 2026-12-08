@@ -311,7 +311,7 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         await Expect(tiles).ToHaveCountAsync(3);
         await Expect(tiles.Nth(2)).ToHaveAttributeAsync("aria-pressed", "true");
         await Expect(tiles.Nth(2)).ToHaveAttributeAsync("aria-expanded", "true");
-        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" })).ToBeDisabledAsync();
+        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" })).ToBeEnabledAsync(); // a blank pack is left out of the save
         await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("500");
         await form.GetByLabel("Ціна").FillAsync("1290");
         await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" })).ToBeEnabledAsync();
@@ -320,7 +320,7 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         await tiles.Nth(0).ClickAsync();
         await form.GetByRole(AriaRole.Button, new() { Name = "Прибрати фасовку" }).ClickAsync();
         await Expect(tiles).ToHaveCountAsync(2);
-        await Expect(tiles.Nth(0)).ToHaveAttributeAsync("aria-pressed", "true"); // the neighbour is chosen
+        await Expect(tiles.Nth(1)).ToHaveAttributeAsync("aria-pressed", "true"); // the pack chosen before 10 мл (500 мл) is chosen again
         await Expect(form.GetByLabel("Кількість", new() { Exact = true })).ToHaveCountAsync(0);
         Assert.Equal(2, (await FromApiAsync(pigment.Id)).Packs.Count); // nothing is saved before «Зберегти»
 
@@ -329,7 +329,66 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
 
         var saved = await FromApiAsync(pigment.Id);
         Assert.Equal([50m, 500m], saved.Packs.Select(p => p.Quantity));
-        Assert.Equal(50, Assert.Single(saved.Packs, p => p.Chosen).Quantity);
+        Assert.Equal(500, Assert.Single(saved.Packs, p => p.Chosen).Quantity);
+    }
+
+    [Fact]
+    public async Task When_the_chosen_pack_is_removed_Then_the_pack_chosen_before_it_is_chosen_again()
+    {
+        var pigment = await SavedWithPacksAsync("Повернення вибору",
+            new PackDto(Guid.CreateVersion7(), 10, 45, false), new PackDto(Guid.CreateVersion7(), 50, 165, true), new PackDto(Guid.CreateVersion7(), 100, 290, false));
+        var form = await OpenFormAsync(pigment);
+        var tiles = Tiles(form);
+
+        await tiles.Nth(0).ClickAsync();
+        await tiles.Nth(0).ClickAsync();
+        await form.GetByRole(AriaRole.Button, new() { Name = "Прибрати фасовку" }).ClickAsync();
+
+        await Expect(tiles).ToHaveCountAsync(2);
+        await Expect(tiles.Nth(0)).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(tiles.Nth(0)).ToContainTextAsync("50 мл");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
+        Assert.Equal(50, Assert.Single((await FromApiAsync(pigment.Id)).Packs, p => p.Chosen).Quantity);
+    }
+
+    [Fact]
+    public async Task When_a_blank_pack_is_left_by_choosing_another_tile_Then_it_is_dropped_and_saving_stays_possible()
+    {
+        var pigment = await SavedWithPacksAsync("Порожня фасовка",
+            new PackDto(Guid.CreateVersion7(), 10, 45, true), new PackDto(Guid.CreateVersion7(), 50, 165, false));
+        var form = await OpenFormAsync(pigment);
+        var tiles = Tiles(form);
+
+        await form.GetByRole(AriaRole.Button, new() { Name = "Додати фасовку" }).ClickAsync();
+        await Expect(tiles).ToHaveCountAsync(3);
+        await tiles.Nth(1).ClickAsync();
+
+        await Expect(tiles).ToHaveCountAsync(2);
+        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" })).ToBeEnabledAsync();
+        await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
+        Assert.Equal([10m, 50m], (await FromApiAsync(pigment.Id)).Packs.Select(p => p.Quantity));
+    }
+
+    [Fact]
+    public async Task When_a_new_pack_is_filled_and_its_editor_closes_Then_the_tiles_are_in_size_order()
+    {
+        var pigment = await SavedWithPacksAsync("Порядок плиток",
+            new PackDto(Guid.CreateVersion7(), 10, 45, true), new PackDto(Guid.CreateVersion7(), 100, 290, false), new PackDto(Guid.CreateVersion7(), 500, 1290, false));
+        var form = await OpenFormAsync(pigment);
+        var tiles = Tiles(form);
+
+        await form.GetByRole(AriaRole.Button, new() { Name = "Додати фасовку" }).ClickAsync();
+        await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("200");
+        await form.GetByLabel("Ціна").FillAsync("550");
+        await Expect(tiles.Nth(3)).ToContainTextAsync("200 мл"); // not moved while typing
+
+        await tiles.Nth(3).ClickAsync();
+
+        await Expect(tiles.Nth(2)).ToContainTextAsync("200 мл");
+        await Expect(tiles.Nth(2)).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(tiles.Nth(3)).ToContainTextAsync("500 мл");
     }
 
     [Fact]

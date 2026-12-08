@@ -71,11 +71,7 @@ public class TextTests
     [InlineData(1, MeasureUnit.Piece, "1 шт")]
     [InlineData(12, MeasureUnit.Piece, "12 шт")]
     public void When_a_pack_is_shown_Then_its_size_is_in_the_purchase_unit(decimal quantity, MeasureUnit unit, string expected) =>
-        Assert.Equal(expected, Formatting.PackQuantity(Pack(quantity), unit));
-
-    [Fact]
-    public void When_a_pack_price_is_shown_Then_it_is_grouped() =>
-        Assert.Equal("1\u00A0290 грн", Formatting.PackPrice(Pack(500, 1290)));
+        Assert.Equal(expected, Formatting.PackQuantity(quantity, unit));
 
     [Fact]
     public void When_a_shopping_row_names_a_pack_Then_a_single_piece_adds_nothing()
@@ -86,15 +82,14 @@ public class TextTests
     }
 
     [Fact]
-    public void When_a_pack_has_a_source_Then_the_grey_line_names_the_site_and_the_age()
+    public void When_a_pack_has_a_source_Then_the_grey_line_says_how_old_it_is_or_that_it_is_gone()
     {
         var now = DateTimeOffset.Parse("2026-03-10T12:00:00+02:00");
         PackSourceDto Src(int daysAgo, bool gone = false) => new("aromasoap.com.ua", "https://www.aromasoap.com.ua/x", now.AddDays(-daysAgo), gone);
 
-        Assert.Equal("aromasoap.com.ua · оновлено вчора", Formatting.PackSourceLine(Pack(50, source: Src(1)), now, Kyiv));
-        Assert.Equal("aromasoap.com.ua · оновлено 5 дн. тому", Formatting.PackSourceLine(Pack(50, source: Src(5)), now, Kyiv));
-        Assert.Equal("aromasoap.com.ua · немає на сайті", Formatting.PackSourceLine(Pack(50, source: Src(5, gone: true)), now, Kyiv));
-        Assert.Null(Formatting.PackSourceLine(Pack(50), now, Kyiv));
+        Assert.Equal("оновлено вчора", Formatting.PackSourceStatus(Src(1), now, Kyiv));
+        Assert.Equal("оновлено 5 дн. тому", Formatting.PackSourceStatus(Src(5), now, Kyiv));
+        Assert.Equal("немає на сайті", Formatting.PackSourceStatus(Src(5, gone: true), now, Kyiv));
     }
 
     [Fact]

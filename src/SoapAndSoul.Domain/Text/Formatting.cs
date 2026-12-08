@@ -32,25 +32,14 @@ public static class Formatting
     public static string Plain(decimal n) => Input(n).Replace('.', ',');
 
     /// <summary>A pack's size in the units it is bought in, «50 мл», «1 кг» (drops are bought in millilitres).</summary>
-    public static string PackQuantity(PackDto pack, MeasureUnit unit) => Measured(pack.Quantity, unit.PurchaseUnit());
-
-    /// <summary>A pack on a tile or in «Купити»: «50 мл» over «1 290 грн».</summary>
-    public static string PackPrice(PackDto pack) => Money(pack.Price);
+    public static string PackQuantity(decimal quantity, MeasureUnit unit) => Measured(quantity, unit.PurchaseUnit());
 
     /// <summary>
     /// What a shopping row adds after the name: «50 мл», but nothing for a single piece («1 шт» after a name reads as a
     /// count, not a size).
     /// </summary>
     public static string? PackSuffix(PackDto pack, MeasureUnit unit) =>
-        unit == MeasureUnit.Piece && pack.Quantity == 1 ? null : PackQuantity(pack, unit);
-
-    /// <summary>
-    /// The grey line under the pack tiles: «aromasoap.com.ua · оновлено вчора», or «aromasoap.com.ua · немає на сайті»
-    /// when the pack is gone; null for a pack typed by hand.
-    /// </summary>
-    public static string? PackSourceLine(PackDto pack, DateTimeOffset now, TimeZoneInfo zone) => pack.Source is { } s
-        ? $"{s.Site} · {PackSourceStatus(s, now, zone)}"
-        : null;
+        unit == MeasureUnit.Piece && pack.Quantity == 1 ? null : PackQuantity(pack.Quantity, unit);
 
     /// <summary>The part of the grey line after the site: «оновлено вчора» or «немає на сайті».</summary>
     public static string PackSourceStatus(PackSourceDto source, DateTimeOffset now, TimeZoneInfo zone) =>
