@@ -180,7 +180,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
     {
         var bottle = await Api.SaveAsync(Bottle(Unique("Флакон"), volume: 30));
         var perfumeBase = await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CosmeticLine.Perfume, CategoryKey.PerfumeBase,
-            Unique("Спирт"), MeasureUnit.Milliliter, 10, 100, 500, null, 1, null));
+            Unique("Спирт"), MeasureUnit.Milliliter, 10, Packs(100, 500), null, 1, null));
         var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Аромат"),
             new RecipeItemDto(bottle.Id, 1), new RecipeItemDto(perfumeBase.Id, 30)));
         await Page.SetViewportSizeAsync(1280, 800);

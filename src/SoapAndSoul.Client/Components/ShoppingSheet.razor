@@ -99,13 +99,17 @@
                     disabled="@_saving.Contains(ingredient.Id)" @key="ingredient.Id" @onclick="() => ToggleAsync(ingredient, !bought)">
                 <i class="ph @category.Icon"></i>
                 <span class="text">
-                    <span class="name">@ingredient.Name</span>
+                    <span class="name">@ingredient.Name@(PackSuffix(ingredient))</span>
                     <small>@category.Label · @string.Join(", ", item.UsedIn)</small>
                 </span>
                 <span class="bought"><i class="ph @(bought ? "ph-check-square" : "ph-square")"></i>Куплено</span>
             </button>
         }
     };
+
+    /// <summary>« · 50 мл»: the pack to buy; nothing for a single piece.</summary>
+    private static string PackSuffix(IngredientDto ingredient) =>
+        ingredient.ChosenPack() is { } pack && Formatting.PackSuffix(pack, ingredient.Unit) is { } suffix ? " · " + suffix : "";
 
     private async Task ToggleAsync(IngredientDto ingredient, bool inStock)
     {
