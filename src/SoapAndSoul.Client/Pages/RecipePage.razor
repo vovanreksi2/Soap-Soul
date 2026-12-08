@@ -51,7 +51,6 @@
         var r = _editor.Draft;
         var capUnit = Categories.CapacityUnit(line);
         var slots = BuildSlots(line, r);
-        var required = slots.Where(s => s.Category.Required).ToList();
         var missing = Categories.MissingRequired(r, Catalog.Lookup);
         var cost = CostCalculator.RecipeCost(r, Catalog.Lookup);
         var lastBatch = Formatting.LastBatch(r, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
@@ -130,10 +129,6 @@
                 <div class="recipe-parts">
                     <div class="section-head">
                         <h4>Склад</h4>
-                        <div class="req">
-                            <span>@(missing.Count == 0 ? "Усе обов’язкове є" : $"Обов’язкові {required.Count - missing.Count}/{required.Count}")</span>
-                            <div class="req-dots">@foreach (var s in required) {<span class="@(s.Filled ? "on" : "")"></span>}</div>
-                        </div>
                     </div>
 
                     <div class="slots">
@@ -147,7 +142,6 @@
                                         <span class="icon"><i class="ph @cat.Icon"></i></span>
                                         <span class="text">
                                             <span class="label">@cat.Label</span>
-                                            <span class="status @(cat.Required ? "required" : "")">@(cat.Required ? "Обов’язково" : "Не обрано")</span>
                                         </span>
                                         <span class="cta">Обрати<i class="ph ph-caret-right"></i></span>
                                     </button>

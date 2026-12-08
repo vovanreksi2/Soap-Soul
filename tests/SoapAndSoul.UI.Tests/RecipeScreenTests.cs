@@ -29,7 +29,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var mold = await Api.SaveAsync(Mold(Unique("Форма"), capacity: 110, price: 200));
         var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа"), pricePerKg: 400));
         var recipe = await OpenNewRecipeAsync();
-        await Expect(Page.Locator(".req")).ToContainTextAsync("Обов’язкові 0/5");
+        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(5);
 
         await EmptySlot("Форма").ClickAsync();
         await Dialog("Форма").Locator(".pick", new() { HasText = mold.Name }).ClickAsync();
@@ -42,13 +42,25 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".metric").First).ToHaveTextAsync("110 г");
         await Expect(Item(soapBase.Name).GetByLabel($"Кількість: {soapBase.Name}")).ToContainTextAsync("110");
         await Expect(Page.Locator(".costbar .cost b")).ToHaveTextAsync("46 грн");
-        await Expect(Page.Locator(".req")).ToContainTextAsync("Обов’язкові 2/5");
+        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(3);
 
 
         var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Count == 2);
         Assert.Equal([new(mold.Id, 1), new(soapBase.Id, 110)], saved.Items);
         Assert.Equal(110, saved.Weight);
         await Expect(Page.Locator(".save-state")).ToHaveTextAsync("Збережено");
+    }
+
+    [Fact]
+    public async Task When_slots_are_empty_Then_they_are_dashed_without_a_mandatory_word_or_counter()
+    {
+        await OpenNewRecipeAsync();
+
+        await Expect(Page.Locator(".slot-empty").First).ToBeVisibleAsync();
+        await Expect(Page.Locator(".section-head")).ToHaveTextAsync("Склад");
+        await Expect(Page.Locator(".req")).ToHaveCountAsync(0);
+        await Expect(Page.GetByText("Обов’язков")).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".costbar .missing")).ToContainTextAsync("Не обрано:"); // «Не обрано: …» under «Зварити» stays
     }
 
     [Fact]

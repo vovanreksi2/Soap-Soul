@@ -80,6 +80,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         await Expect(Item(soapBase.Name).Locator(".tile-swap")).ToBeVisibleAsync();
         await Expect(Item(pigments[0].Name).Locator(".tile-swap")).ToHaveCountAsync(0);
         await Expect(Page.Locator(".slot-empty .label").First).ToBeVisibleAsync(); // dashed tiles for the other required categories
+        await Expect(Page.GetByText("Обов’язков")).ToHaveCountAsync(0);
 
         var swap = (await Item(mold.Name).Locator(".tile-swap").BoundingBoxAsync())!;
         Assert.True(swap.Width >= 44 && swap.Height >= 44, $"The badge hit area is {swap.Width}×{swap.Height}.");
