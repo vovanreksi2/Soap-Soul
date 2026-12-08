@@ -93,6 +93,15 @@ public class TextTests
     }
 
     [Fact]
+    public void When_a_site_read_is_described_Then_it_is_the_same_text_as_the_grey_line()
+    {
+        var now = DateTimeOffset.Parse("2026-03-10T12:00:00+02:00");
+
+        Assert.Equal("оновлено сьогодні", Formatting.Refreshed(now, now, Kyiv));
+        Assert.Equal("оновлено 5 дн. тому", Formatting.Refreshed(now.AddDays(-5), now, Kyiv));
+    }
+
+    [Fact]
     public void When_the_last_batch_is_described_Then_the_line_words_are_used()
     {
         var now = DateTimeOffset.Parse("2026-03-10T12:00:00+02:00");

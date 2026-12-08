@@ -48,6 +48,20 @@ public sealed record PackDto(Guid Id, decimal Quantity, decimal Price, bool Chos
 /// <param name="Gone">The pack is no longer on the site.</param>
 public sealed record PackSourceDto(string Site, string Url, DateTimeOffset RefreshedAt, bool Gone = false);
 
+/// <summary>A supplier site the app can read prices from.</summary>
+/// <param name="Site">A plain host name such as <c>aromasoap.com.ua</c>.</param>
+/// <param name="RefreshedAt">The oldest read of the site's live packs; null while none has a source from it.</param>
+public sealed record SiteDto(string Site, DateTimeOffset? RefreshedAt);
+
+/// <summary>Starts a refresh (the client generates the id of <c>PUT /api/price-refreshes/{id}</c>, so a repeat is idempotent).</summary>
+/// <param name="IngredientId">Refresh only this ingredient (no new products); null reads every site and adds new products.</param>
+public sealed record PriceRefreshRequest(Guid? IngredientId = null);
+
+/// <summary>What a refresh did.</summary>
+/// <param name="Changed">Ingredients whose packs changed or were added, plus new products.</param>
+/// <param name="Failed">The sites that could not be read (nothing was written for them).</param>
+public sealed record PriceRefreshDto(Guid Id, int Changed, IReadOnlyList<string> Failed);
+
 public sealed record RecipeItemDto(Guid IngredientId, decimal Amount);
 
 /// <summary>A recipe saved as one document: metadata and its full composition.</summary>
