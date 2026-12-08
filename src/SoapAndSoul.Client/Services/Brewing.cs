@@ -10,10 +10,22 @@ namespace SoapAndSoul.Client.Services;
 /// <param name="BatchId">Sent with every attempt to record it, so a retry records it once.</param>
 public sealed class BrewSession(Guid recipeId, Guid batchId, int pieces, DateTimeOffset startedAt)
 {
+    private int _pieces = pieces;
+    private decimal? _pieceWeight;
+    private int? _minutes;
+
     public Guid RecipeId { get; } = recipeId;
     public Guid BatchId { get; } = batchId;
     public DateTimeOffset StartedAt { get; } = startedAt;
-    public int Pieces { get; set; } = pieces;
+
+    /// <summary>Raised after every change worth keeping (for the device storage).</summary>
+    public event Action? Changed;
+
+    public int Pieces
+    {
+        get => _pieces;
+        set { _pieces = value; Changed?.Invoke(); }
+    }
 
     /// <summary>Ingredients ticked off as added.</summary>
     public HashSet<Guid> Added { get; } = [];
@@ -21,21 +33,89 @@ public sealed class BrewSession(Guid recipeId, Guid batchId, int pieces, DateTim
     /// <summary>The ingredient ticked last, for the picture's caption.</summary>
     public Guid? LastTicked { get; set; }
 
-    /// <summary>Ticks the ingredient, or unticks it.</summary>
-    public void Toggle(Guid ingredientId)
+    /// <summary>The minutes the user typed over the measured ones; null: the measured ones count.</summary>
+    public int? Minutes
     {
-        if (Added.Remove(ingredientId)) return;
+        get => _minutes;
+        set { _minutes = value; Changed?.Invoke(); }
+    }
+
+    /// <summary>The weight of one piece the user typed over the recipe's; null: the recipe's counts.</summary>
+    public decimal? PieceWeight
+    {
+        get => _pieceWeight;
+        set { _pieceWeight = value; Changed?.Invoke(); }
+    }
+
+    /// <summary>The timer has started (the first tick); it runs while the brewing screen is open and visible.</summary>
+    public bool TimerStarted { get; private set; }
+
+    private TimeSpan _elapsed;
+    private DateTimeOffset? _runningSince;
+
+    public bool IsRunning => _runningSince is not null;
+
+    /// <summary>What the timer has counted so far, running time included.</summary>
+    public TimeSpan Elapsed(DateTimeOffset now) => _elapsed + (_runningSince is { } since && now > since ? now - since : TimeSpan.Zero);
+
+    /// <summary>Whole minutes counted, rounded to the nearest; what «12 хв» shows.</summary>
+    public int MeasuredMinutes(DateTimeOffset now) => (int)Math.Round(Elapsed(now).TotalMinutes, MidpointRounding.AwayFromZero);
+
+    /// <summary>Counts from now, if the timer was started (it is not before the first tick).</summary>
+    public void Resume(DateTimeOffset now)
+    {
+        if (TimerStarted) _runningSince ??= now;
+    }
+
+    public void Pause(DateTimeOffset now)
+    {
+        if (_runningSince is not { } since) return;
+        _elapsed += now > since ? now - since : TimeSpan.Zero;
+        _runningSince = null;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Ticks the ingredient, or unticks it. The first tick starts the timer.</summary>
+    public void Toggle(Guid ingredientId, DateTimeOffset now)
+    {
+        if (Added.Remove(ingredientId))
+        {
+            Changed?.Invoke();
+            return;
+        }
         Added.Add(ingredientId);
         LastTicked = ingredientId;
+        if (!TimerStarted)
+        {
+            TimerStarted = true;
+            _runningSince = now;
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>A copy under a new batch id, with the ticks, the timer (paused) and the typed values, for «Повернути».</summary>
+    internal BrewSession Reopened(DateTimeOffset now)
+    {
+        Pause(now);
+        var copy = new BrewSession(RecipeId, Guid.CreateVersion7(), Pieces, StartedAt)
+        {
+            LastTicked = LastTicked,
+            _minutes = _minutes,
+            _pieceWeight = _pieceWeight,
+            TimerStarted = TimerStarted,
+            _elapsed = _elapsed,
+        };
+        copy.Added.UnionWith(Added);
+        return copy;
     }
 }
 
 public enum BrewOutcome { Failed, Recorded, RecipeGone }
 
 /// <summary>
-/// Brewing («Зварити»): opens the brewing screen, keeps one session per recipe in memory and records the batch.
-/// Lives as long as the app, so «Повернути» in the toast works after the brewing screen is gone. Navigation stays
-/// with the page: a response that arrives after she left must not move her.
+/// Brewing («Зварити»): opens the brewing screen, keeps one session per recipe and records the batch. Lives as long
+/// as the app, so «Повернути» in the toast works after the brewing screen is gone. Navigation stays with the page: a
+/// response that arrives after she left must not move her.
 /// </summary>
 public sealed class Brewing(CatalogState catalog, ToastService toasts, NavigationManager nav, IJSRuntime js)
 {
@@ -88,12 +168,18 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
         finally { nav.LocationChanged -= OnChanged; }
     }
 
-    /// <summary>Records the batch (the page lets one attempt run at a time). On failure the error is shown and the session is kept for a retry (same batch id).</summary>
-    public async Task<BrewOutcome> RecordAsync(RecipeDto recipe, BrewSession session)
+    /// <summary>
+    /// Records the batch (the page lets one attempt run at a time). The measured time and the weight are sent only when
+    /// everything was ticked (<paramref name="measured"/>). On failure the error is shown and the session is kept for a
+    /// retry (same batch id).
+    /// </summary>
+    /// <param name="measured">The time and the weight of one piece to write into the recipe.</param>
+    public async Task<BrewOutcome> RecordAsync(RecipeDto recipe, BrewSession session, (int Minutes, decimal? PieceWeight)? measured = null)
     {
         try
         {
-            if (await catalog.RecordBatchAsync(recipe, session.BatchId, session.Pieces) is null)
+            var request = new BatchRequest(session.Pieces, measured?.Minutes, measured?.PieceWeight);
+            if (await catalog.RecordBatchAsync(recipe, session.BatchId, request) is null)
             {
                 _sessions.Remove(recipe.Id);
                 toasts.Show("Цей рецепт видалили на іншому пристрої", ToastKind.Error);
@@ -117,9 +203,10 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
             new ToastAction("Повернути", () => UndoAsync(recipe, session)));
 
     /// <summary>
-    /// Removes the batch and, if it was the last one recorded, brings the session back under a new batch id.
-    /// Returns that session. Returns null in two cases: the batch could not be removed (an error toast is shown), or it was removed
-    /// but the session was not restored (another batch was recorded since, or a session already exists); nothing is shown then.
+    /// Removes the batch (the server also puts back the recipe's time and weight) and, if it was the last one recorded,
+    /// brings the ticked session back under a new batch id. Returns that session. Returns null in two cases: the batch could not be
+    /// removed (an error toast is shown), or it was removed but the session was not restored (another batch was recorded
+    /// since, or a session already exists); nothing is shown then.
     /// </summary>
     public async Task<BrewSession?> UndoAsync(RecipeDto recipe, BrewSession session)
     {
@@ -138,8 +225,6 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
         }
         if (_lastRecorded.GetValueOrDefault(recipe.Id) != session.BatchId || _sessions.ContainsKey(recipe.Id)) return null;
         _lastRecorded.Remove(recipe.Id);
-        var restored = new BrewSession(recipe.Id, Guid.CreateVersion7(), session.Pieces, session.StartedAt) { LastTicked = session.LastTicked };
-        restored.Added.UnionWith(session.Added);
-        return _sessions[recipe.Id] = restored;
+        return _sessions[recipe.Id] = session.Reopened(DateTimeOffset.UtcNow);
     }
 }

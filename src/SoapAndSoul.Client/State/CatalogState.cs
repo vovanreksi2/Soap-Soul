@@ -1,12 +1,13 @@
 using SoapAndSoul.Client.Services;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
+using SoapAndSoul.Domain.Costing;
 using SoapAndSoul.Domain.Shopping;
 
 namespace SoapAndSoul.Client.State;
 
 /// <summary>In-memory copy of ingredients and recipes per line, shared by all screens.</summary>
-public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore recipes)
+public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore recipes, ISettingsStore settings)
 {
     private sealed class LineData
     {
@@ -22,6 +23,26 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     public event Action? Changed;
 
+    /// <summary>Settings shared by every device; the hourly rate turns a recipe's time into labour.</summary>
+    public SettingsDto Settings { get; private set; } = new(0);
+
+    public decimal HourlyRate => Settings.HourlyRate;
+
+    /// <summary>The cost of one piece, materials and labour.</summary>
+    public PieceCost Cost(RecipeDto recipe) => CostCalculator.PieceCost(recipe, Lookup, HourlyRate);
+
+    /// <summary>Saves the hourly rate; on a conflict the server's copy is taken.</summary>
+    public async Task<SaveResult<SettingsDto>> SaveSettingsAsync(SettingsDto dto)
+    {
+        var result = await settings.SaveSettingsAsync(dto with { Version = Settings.Version });
+        if (Returned(result) is { } current && current != Settings)
+        {
+            Settings = current;
+            Changed?.Invoke();
+        }
+        return result;
+    }
+
     public Task EnsureLoadedAsync(CosmeticLine line, bool force = false)
     {
         var data = _lines[line];
@@ -33,10 +54,12 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     {
         var i = ingredients.ListIngredientsAsync(line);
         var r = recipes.ListRecipesAsync(line);
+        var s = settings.GetSettingsAsync();
         foreach (var old in data.Ingredients) _ingredientsById.Remove(old.Id);
         data.Ingredients = [.. await i];
         foreach (var ingredient in data.Ingredients) _ingredientsById[ingredient.Id] = ingredient;
         data.Recipes = [.. await r];
+        Settings = await s;
         Changed?.Invoke();
     }
 
@@ -131,8 +154,8 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     /// <summary>Records a batch; the list then shows it (last batch, draft status, «Нещодавні» order).</summary>
     /// <returns>The recipe; null when it was deleted meanwhile (it leaves the list).</returns>
-    public async Task<RecipeDto?> RecordBatchAsync(RecipeDto recipe, Guid batchId, int pieces) =>
-        Take(recipe, await recipes.RecordBatchAsync(recipe.Id, batchId, pieces));
+    public async Task<RecipeDto?> RecordBatchAsync(RecipeDto recipe, Guid batchId, BatchRequest batch) =>
+        Take(recipe, await recipes.RecordBatchAsync(recipe.Id, batchId, batch));
 
     /// <summary>Undoes a recorded batch.</summary>
     /// <returns>The recipe; null when it was deleted meanwhile.</returns>

@@ -62,7 +62,10 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
         return new SaveOutcome<IngredientDto>.Saved(entity.ToDto(), created);
     }
 
-    /// <summary>Soft-deletes the ingredient and removes it from every recipe that used it.</summary>
+    /// <summary>
+    /// Soft-deletes the ingredient. Recipes keep its items, hidden while it is deleted (so <see cref="RestoreAsync"/> can
+    /// bring back its places and amounts); their versions change, so an open editor learns about it.
+    /// </summary>
     /// <returns>False when there was nothing to delete.</returns>
     public async Task<bool> DeleteAsync(Guid id, CancellationToken ct)
     {
@@ -70,17 +73,50 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
         if (entity is null) return false;
 
         var now = DateTimeOffset.UtcNow;
-        var recipes = await db.Recipes.Include(r => r.Items).Where(r => r.Items.Any(i => i.IngredientId == id)).ToListAsync(ct);
-        foreach (var recipe in recipes)
-        {
-            recipe.Items.RemoveAll(i => i.IngredientId == id);
-            recipe.UpdatedAt = now;
-            recipe.Version = Guid.NewGuid();
-        }
+        var recipes = await db.Recipes.Where(r => r.Items.Any(i => i.IngredientId == id)).ToListAsync(ct);
+        foreach (var recipe in recipes) Touch(recipe, now);
         entity.IsDeleted = true;
         entity.UpdatedAt = now;
         entity.Version = Guid.NewGuid();
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    /// <summary>
+    /// Undoes a delete: the ingredient is back with its places in recipes. A place that would now break the recipe (another
+    /// mold or base was chosen meanwhile, or an aroma that excludes it) is dropped. Not deleted: returned as it is.
+    /// </summary>
+    /// <returns>Null when the ingredient never existed.</returns>
+    public async Task<IngredientDto?> RestoreAsync(Guid id, CancellationToken ct)
+    {
+        var entity = await db.Ingredients.IgnoreQueryFilters().FirstOrDefaultAsync(i => i.Id == id, ct);
+        if (entity is null) return null;
+        if (!entity.IsDeleted) return entity.ToDto();
+
+        var now = DateTimeOffset.UtcNow;
+        entity.IsDeleted = false;
+        entity.UpdatedAt = now;
+        entity.Version = Guid.NewGuid();
+        await db.SaveChangesAsync(ct);
+
+        var recipes = await db.Recipes.Include(r => r.Items).Where(r => r.Items.Any(i => i.IngredientId == id)).ToListAsync(ct);
+        foreach (var recipe in recipes)
+        {
+            var ingredientIds = recipe.Items.Select(i => i.IngredientId).ToList();
+            var lookup = await db.Ingredients.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.ToDto(), ct);
+            if (!RecipeValidator.Validate(recipe.ToDto(), lookup.GetValueOrDefault).IsValid)
+                recipe.Items.RemoveAll(i => i.IngredientId == id);
+            var position = 0;
+            foreach (var item in recipe.Items.OrderBy(i => i.Position)) item.Position = position++;
+            Touch(recipe, now);
+        }
+        await db.SaveChangesAsync(ct);
+        return entity.ToDto();
+    }
+
+    private static void Touch(Recipe recipe, DateTimeOffset now)
+    {
+        recipe.UpdatedAt = now;
+        recipe.Version = Guid.NewGuid();
     }
 }

@@ -92,6 +92,21 @@ public static class BatchValidator
         var e = new ValidationErrors();
         if (b.Pieces is < BatchRequest.MinPieces or > BatchRequest.MaxPieces)
             e.Add(nameof(b.Pieces), $"Кількість — від {BatchRequest.MinPieces} до {BatchRequest.MaxPieces} шт.");
+        if (b.Minutes is < BatchRequest.MinMinutes or > BatchRequest.MaxMinutes)
+            e.Add(nameof(b.Minutes), $"Час — від {BatchRequest.MinMinutes} до {BatchRequest.MaxMinutes} хв.");
+        if (b.PieceWeight is <= 0 or > BatchRequest.MaxPieceWeight)
+            e.Add(nameof(b.PieceWeight), "Вага має бути більше нуля.");
+        return e;
+    }
+}
+
+public static class SettingsValidator
+{
+    public static ValidationErrors Validate(SettingsDto s)
+    {
+        var e = new ValidationErrors();
+        if (s.HourlyRate is < 0 or > SettingsDto.MaxHourlyRate)
+            e.Add(nameof(s.HourlyRate), $"Ставка — від 0 до {SettingsDto.MaxHourlyRate:0} грн.");
         return e;
     }
 }

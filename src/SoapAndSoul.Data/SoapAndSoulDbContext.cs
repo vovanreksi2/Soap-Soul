@@ -9,6 +9,7 @@ public class SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<RecipeItem> RecipeItems => Set<RecipeItem>();
     public DbSet<RecipeBatch> RecipeBatches => Set<RecipeBatch>();
+    public DbSet<AppSettings> Settings => Set<AppSettings>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -45,6 +46,14 @@ public class SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options
             e.Property(x => x.Version).IsConcurrencyToken();
             e.HasIndex(x => x.RecipeId);
             e.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        b.Entity<AppSettings>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Version).IsConcurrencyToken();
+            e.HasData(new AppSettings { Id = AppSettings.SingleId, HourlyRate = 0, Version = AppSettings.InitialVersion, UpdatedAt = new DateTimeOffset(2026, 12, 8, 0, 0, 0, TimeSpan.Zero) });
         });
 
         b.Entity<RecipeItem>(e =>

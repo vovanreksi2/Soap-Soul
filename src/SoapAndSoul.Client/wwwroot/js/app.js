@@ -50,6 +50,20 @@ window.soapAndSoul = {
         };
     },
 
+    /** Calls dotnetRef.OnVisibilityChanged(visible) when the page is hidden or shown again (the brewing timer pauses while hidden). */
+    onVisibility(dotnetRef) {
+        const handler = () => dotnetRef.invokeMethodAsync('OnVisibilityChanged', document.visibilityState === 'visible');
+        const hide = () => dotnetRef.invokeMethodAsync('OnVisibilityChanged', false);
+        document.addEventListener('visibilitychange', handler);
+        window.addEventListener('pagehide', hide);
+        return {
+            dispose() {
+                document.removeEventListener('visibilitychange', handler);
+                window.removeEventListener('pagehide', hide);
+            },
+        };
+    },
+
     /** Scrolls a swipe row back to its resting position. */
     resetSwipe(el) {
         el?.scrollTo({ left: 0, behavior: 'smooth' });

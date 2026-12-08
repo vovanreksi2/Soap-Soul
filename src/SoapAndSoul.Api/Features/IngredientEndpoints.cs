@@ -12,6 +12,7 @@ public static class IngredientEndpoints
         g.MapGet("", List);
         g.MapPut("/{id:guid}", Upsert);
         g.MapDelete("/{id:guid}", Delete);
+        g.MapPost("/{id:guid}/restore", Restore);
     }
 
     private static async Task<IResult> List(CosmeticLine line, IngredientService ingredients, CancellationToken ct) =>
@@ -23,10 +24,14 @@ public static class IngredientEndpoints
         return (await ingredients.SaveAsync(dto, ct)).ToResult(i => $"/api/ingredients/{i.Id}");
     }
 
-    /// <summary>Soft-deletes the ingredient and removes it from every recipe that used it.</summary>
+    /// <summary>Soft-deletes the ingredient; recipes keep its places, hidden until it is restored.</summary>
     private static async Task<IResult> Delete(Guid id, IngredientService ingredients, CancellationToken ct)
     {
         await ingredients.DeleteAsync(id, ct);
         return Results.NoContent();
     }
+
+    /// <summary>Undoes a delete. Returns the ingredient.</summary>
+    private static async Task<IResult> Restore(Guid id, IngredientService ingredients, CancellationToken ct) =>
+        await ingredients.RestoreAsync(id, ct) is { } i ? Results.Ok(i) : Results.NotFound();
 }

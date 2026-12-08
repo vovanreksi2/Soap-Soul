@@ -24,6 +24,9 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
             return Dialog("Новий: колір");
         }
         await Page.Locator(".slots .item", new() { HasText = existing.Name }).Locator(".item-main").ClickAsync();
+        // The shared database holds many colours by now: search, or the pigment may be past the first page of the picker.
+        var search = Dialog("Колір").GetByPlaceholder("Пошук");
+        if (await search.CountAsync() > 0) await search.FillAsync(existing.Name);
         await Dialog("Колір").Locator(".pick", new() { HasText = existing.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         return Dialog("Редагувати: колір");
     }

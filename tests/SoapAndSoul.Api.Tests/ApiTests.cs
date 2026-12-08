@@ -68,7 +68,7 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task When_an_ingredient_is_deleted_Then_recipes_lose_it()
+    public async Task When_an_ingredient_is_deleted_Then_recipes_stop_showing_it_and_their_versions_change()
     {
         var mold = await Save(Mold());
         var soapBase = await Save(Base());
@@ -82,6 +82,53 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var list = await _http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap");
         Assert.DoesNotContain(list!, i => i.Id == soapBase.Id);
     }
+
+    [Fact]
+    public async Task When_a_deleted_ingredient_is_restored_Then_its_place_and_amount_in_the_recipe_come_back()
+    {
+        var mold = await Save(Mold());
+        var soapBase = await Save(Base());
+        var recipe = await Save(NewRecipe(new(mold.Id, 1), new(soapBase.Id, 80)));
+        await _http.DeleteAsync($"/api/ingredients/{soapBase.Id}");
+        // A save made while it is deleted must not lose the hidden item.
+        var shown = (await _http.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!;
+        await Save(shown with { Name = "Змінено, поки основи немає" });
+
+        var res = await _http.PostAsync($"/api/ingredients/{soapBase.Id}/restore", null);
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(soapBase.Id, (await res.Content.ReadFromJsonAsync<IngredientDto>())!.Id);
+        var loaded = (await _http.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!;
+        Assert.Equal([new RecipeItemDto(mold.Id, 1), new RecipeItemDto(soapBase.Id, 80)], loaded.Items);
+        Assert.Equal("Змінено, поки основи немає", loaded.Name);
+        var list = await _http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap");
+        Assert.Contains(list!, i => i.Id == soapBase.Id);
+        // Restoring again changes nothing.
+        Assert.Equal(HttpStatusCode.OK, (await _http.PostAsync($"/api/ingredients/{soapBase.Id}/restore", null)).StatusCode);
+        Assert.Equal(loaded.Version, (await _http.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!.Version);
+    }
+
+    [Fact]
+    public async Task When_a_restored_ingredient_would_break_a_recipe_Then_only_that_place_is_dropped()
+    {
+        var mold = await Save(Mold());
+        var otherMold = await Save(Mold() with { Name = "Інша форма" });
+        var recipe = await Save(NewRecipe(new RecipeItemDto(mold.Id, 1)));
+        await _http.DeleteAsync($"/api/ingredients/{mold.Id}");
+        var shown = (await _http.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!;
+        await Save(shown with { Items = [new RecipeItemDto(otherMold.Id, 1)] }); // another mold was chosen meanwhile
+
+        var res = await _http.PostAsync($"/api/ingredients/{mold.Id}/restore", null);
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var loaded = (await _http.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!;
+        Assert.Equal([otherMold.Id], loaded.Items.Select(i => i.IngredientId));
+        Assert.Contains((await _http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!, i => i.Id == mold.Id);
+    }
+
+    [Fact]
+    public async Task When_an_unknown_ingredient_is_restored_Then_404_is_returned() =>
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.PostAsync($"/api/ingredients/{Guid.CreateVersion7()}/restore", null)).StatusCode);
 
     [Fact]
     public async Task When_a_recipe_is_deleted_Then_it_disappears_from_the_list()

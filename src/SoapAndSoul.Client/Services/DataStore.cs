@@ -22,6 +22,10 @@ public interface IIngredientStore
     Task<IReadOnlyList<IngredientDto>> ListIngredientsAsync(CosmeticLine line, CancellationToken ct = default);
     Task<SaveResult<IngredientDto>> SaveIngredientAsync(IngredientDto ingredient, CancellationToken ct = default);
     Task DeleteIngredientAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Undoes a delete.</summary>
+    /// <returns>The restored ingredient; null when the server does not know it.</returns>
+    Task<IngredientDto?> RestoreIngredientAsync(Guid id, CancellationToken ct = default);
 }
 
 public interface IRecipeStore
@@ -37,13 +41,23 @@ public interface IRecipeStore
     /// <returns>The restored recipe; null when the server does not know it.</returns>
     Task<RecipeDto?> RestoreRecipeAsync(Guid id, CancellationToken ct = default);
 
-    /// <summary>Records a batch made now. Sending the same batch id again records it once.</summary>
+    /// <summary>
+    /// Records a batch made now. Sending the same batch id again records it once. A batch with minutes or weight also
+    /// writes them into the recipe.
+    /// </summary>
     /// <returns>The recipe with its new last batch; null when the recipe is gone.</returns>
-    Task<RecipeDto?> RecordBatchAsync(Guid recipeId, Guid batchId, int pieces, CancellationToken ct = default);
+    Task<RecipeDto?> RecordBatchAsync(Guid recipeId, Guid batchId, BatchRequest batch, CancellationToken ct = default);
 
     /// <summary>Undoes a recorded batch.</summary>
     /// <returns>The recipe; null when the recipe is gone.</returns>
     Task<RecipeDto?> UndoBatchAsync(Guid recipeId, Guid batchId, CancellationToken ct = default);
+}
+
+/// <summary>Settings shared by every device (the hourly rate).</summary>
+public interface ISettingsStore
+{
+    Task<SettingsDto> GetSettingsAsync(CancellationToken ct = default);
+    Task<SaveResult<SettingsDto>> SaveSettingsAsync(SettingsDto settings, CancellationToken ct = default);
 }
 
 public interface IImageStore

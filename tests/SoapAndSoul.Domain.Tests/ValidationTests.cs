@@ -87,4 +87,23 @@ public class ValidationTests
         Assert.Equal(created, (recipe with { LastBatch = new(Guid.NewGuid(), created.AddDays(-5), 6) }).RecentAt());
         Assert.Equal(DateTimeOffset.MinValue, (recipe with { CreatedAt = null }).RecentAt());
     }
+
+    [Theory]
+    [InlineData(6, 30, 95, true)]
+    [InlineData(6, null, null, true)]
+    [InlineData(6, 0, null, false)]
+    [InlineData(6, 20000, null, false)]
+    [InlineData(6, null, 0, false)]
+    [InlineData(6, null, 2_000_000, false)]
+    [InlineData(0, 30, null, false)]
+    public void When_a_batch_carries_minutes_and_weight_Then_they_are_bounded(int pieces, int? minutes, int? weight, bool valid) =>
+        Assert.Equal(valid, BatchValidator.Validate(new BatchRequest(pieces, minutes, weight)).IsValid);
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(120.5, true)]
+    [InlineData(-1, false)]
+    [InlineData(1_000_000, false)]
+    public void When_the_hourly_rate_is_set_Then_it_is_bounded(double rate, bool valid) =>
+        Assert.Equal(valid, SettingsValidator.Validate(new SettingsDto((decimal)rate)).IsValid);
 }

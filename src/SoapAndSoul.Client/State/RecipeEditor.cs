@@ -130,12 +130,21 @@ public sealed class RecipeEditor : IDisposable
     };
 
     /// <summary>
-    /// A batch recorded or undone (e.g. «Повернути» in a toast) changes only the draft status and the last batch,
-    /// never the recipe's version: take those and keep the edits.
+    /// The catalog's copy changed under the editor. A batch recorded or undone while the recipe is on screen changes the
+    /// draft status and the last batch (same version: take those and keep the edits). It may also change the recipe's time
+    /// and weight (a newer version: take the whole copy, unless there are unsaved edits, which win and then conflict as
+    /// any edit made on another device does).
     /// </summary>
     private void OnCatalogChanged()
     {
-        if (catalog.Recipe(Line, Draft.Id) is not { } c || c.Version != Draft.Version) return;
+        if (catalog.Recipe(Line, Draft.Id) is not { } c) return;
+        if (c.Version != Draft.Version)
+        {
+            if (IsDirty || _saving is not null || c.UpdatedAt <= Draft.UpdatedAt) return;
+            Draft = c;
+            Changed?.Invoke();
+            return;
+        }
         if (c.IsDraft == Draft.IsDraft && c.LastBatch == Draft.LastBatch) return;
         Draft = Draft with { IsDraft = c.IsDraft, LastBatch = c.LastBatch };
         Changed?.Invoke();

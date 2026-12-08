@@ -32,4 +32,36 @@ public class CostCalculatorTests
 
         Assert.Equal(1.8m + 42m, CostCalculator.RecipeCost(items, Lookup(mold, soapBase)));
     }
+
+    [Fact]
+    public void When_a_rate_is_set_Then_labour_is_the_rate_for_the_batch_time_shared_by_the_pieces_of_the_last_batch()
+    {
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "R", "", 100, 90, 2, null, []);
+
+        Assert.Equal(75m, CostCalculator.Labour(100, recipe)); // 100 грн/год × 1,5 год / 2 шт
+        var made = recipe with { LastBatch = new RecipeBatchDto(Guid.NewGuid(), DateTimeOffset.UtcNow, 6) };
+        Assert.Equal(25m, CostCalculator.Labour(100, made)); // shared by 6
+    }
+
+    [Fact]
+    public void When_there_is_no_rate_or_no_time_Then_labour_is_zero()
+    {
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "R", "", 100, 60, 1, null, []);
+
+        Assert.Equal(0, CostCalculator.Labour(0, recipe));
+        Assert.Equal(0, CostCalculator.Labour(100, recipe with { TimeMinutes = 0 }));
+    }
+
+    [Fact]
+    public void When_a_piece_is_costed_with_a_rate_Then_it_is_split_into_materials_and_labour()
+    {
+        var soapBase = Ing(CategoryKey.SoapBase, MeasureUnit.Gram, qty: 1000, price: 400);
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "R", "", 100, 30, 1, null, [new RecipeItemDto(soapBase.Id, 100)]);
+
+        var cost = CostCalculator.PieceCost(recipe, Lookup(soapBase), 60);
+
+        Assert.Equal(40, cost.Materials);
+        Assert.Equal(30, cost.Labour);
+        Assert.Equal(70, cost.Total);
+    }
 }

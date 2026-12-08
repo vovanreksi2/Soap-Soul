@@ -5,6 +5,8 @@ namespace SoapAndSoul.Data;
 
 public static class Mapping
 {
+    public static SettingsDto ToDto(this AppSettings e) => new(e.HourlyRate, e.Version);
+
     public static IngredientDto ToDto(this Ingredient e) => new(
         e.Id, e.Line, e.Category, e.Name, e.Unit, e.TypicalAmount, e.PurchaseQuantity, e.PurchasePrice,
         e.Capacity, e.UsesPerItem, e.PhotoUrl, e.InStock, e.Version, e.Color);

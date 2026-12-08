@@ -22,6 +22,36 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SoapAndSoul.Data.Entities.AppSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Settings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            HourlyRate = 0m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Version = new Guid("5e771d65-0000-4000-8000-000000000001")
+                        });
+                });
+
             modelBuilder.Entity("SoapAndSoul.Data.Entities.Ingredient", b =>
                 {
                     b.Property<Guid>("Id")
@@ -168,8 +198,22 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("Minutes")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("PieceWeight")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<int>("Pieces")
                         .HasColumnType("int");
+
+                    b.Property<int?>("PreviousMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("PreviousWeight")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<Guid>("RecipeId")
                         .HasColumnType("uniqueidentifier");

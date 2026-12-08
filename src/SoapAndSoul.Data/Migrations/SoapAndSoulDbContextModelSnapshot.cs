@@ -17,6 +17,36 @@ namespace SoapAndSoul.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("SoapAndSoul.Data.Entities.AppSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Settings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            HourlyRate = 0m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Version = new Guid("5e771d65-0000-4000-8000-000000000001")
+                        });
+                });
+
             modelBuilder.Entity("SoapAndSoul.Data.Entities.Ingredient", b =>
                 {
                     b.Property<Guid>("Id")
@@ -163,8 +193,22 @@ namespace SoapAndSoul.Data.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("Minutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("PieceWeight")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Pieces")
                         .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PreviousMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("PreviousWeight")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("RecipeId")
                         .HasColumnType("TEXT");

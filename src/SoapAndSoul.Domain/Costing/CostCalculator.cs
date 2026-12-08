@@ -28,4 +28,20 @@ public static class CostCalculator
 
     public static decimal RecipeCost(RecipeDto recipe, Func<Guid, IngredientDto?> lookup) =>
         RecipeCost(recipe.Items, lookup);
+
+    /// <summary>
+    /// Labour of one piece: the hourly rate for the time of one batch, shared by the pieces of the last batch
+    /// (<see cref="RecipeDto.NextBatchSize"/>). Zero when no rate or no time is set.
+    /// </summary>
+    public static decimal Labour(decimal hourlyRate, RecipeDto recipe) =>
+        hourlyRate <= 0 || recipe.TimeMinutes <= 0 ? 0 : hourlyRate * recipe.TimeMinutes / 60 / Math.Max(1, recipe.NextBatchSize());
+
+    public static PieceCost PieceCost(RecipeDto recipe, Func<Guid, IngredientDto?> lookup, decimal hourlyRate) =>
+        new(RecipeCost(recipe, lookup), Labour(hourlyRate, recipe));
+}
+
+/// <summary>The cost of one piece, split into what is bought and the work.</summary>
+public readonly record struct PieceCost(decimal Materials, decimal Labour)
+{
+    public decimal Total => Materials + Labour;
 }
