@@ -638,14 +638,16 @@ Owner decisions are in the task; this is what was built, in the order of the com
   «Готово»). A typed value ≤ 0 becomes the minimum. «Обов’язково» and the «Склад» counter are gone (the dashed empty slots, «Не обрано: …» and the `Required` flag stay).
   On phones an item is a row (56 px photo, name, stepper, «×» in the photo's corner), from 720 px a flex row with a 64 px photo, from 1024 px the tiles.
 - **Brewing.** No finished screen: the last tick draws the finished picture (`BrewArt.Finished` = everything ticked) and the
-  caption «Усе додано. Залишилось натиснути «Готово»»; «Готово» records the batch, leaves the screen and shows «Партію записано: N шт» with «Повернути».
+  caption «Усе додано. Залишилось натиснути «<Words.Done>»» («Партію зварено» for soap); that button records the batch, leaves the screen and shows «Партію записано: N шт» with «Повернути».
   The timer starts at the first tick, counts only while the screen is open and the app visible (`soapAndSoul.onVisibility`), shows
-  «Виготовлення · 12 хв» (`LineWords.Session`) and is kept in the session. When everything is ticked «Час» and «Вага 1 шт» appear; only
-  then they are sent (`BatchRequest.Minutes`, `PieceWeight`) and written to the recipe (`TimeMinutes`, `Weight`; the recipe's `Version` bumps).
+  «Виготовлення · 12 хв» (`LineWords.Session`) and is kept in the session. When everything is ticked «Час» (showing the same measured minutes as the title; a typed value wins) and «Вага 1 шт» appear.
+  The measured time is recorded whenever the timer ran (at least one tick; minimum 1 minute when recording); the weight only when everything is
+  ticked. They are sent as `BatchRequest.Minutes`, `PieceWeight` and written to the recipe (`TimeMinutes`, `Weight`; the recipe's `Version` bumps).
   Undo removes the batch and restores the recipe's time and weight only if it is the latest batch and the recipe still holds what the batch wrote.
 - **Labour.** One hourly rate (`AppSettings`, one row, `GET|PUT /api/settings`, `Version` conflict): labour per piece = rate × time ÷ pieces of
   the last batch. `CostCalculator.PieceCost` gives materials, labour and total; the list and the recipe screen show the total, the cost bar
-  «Матеріали X грн · Робота Y грн» when the rate is above 0. MCP: `costPerPiece` is the total, plus `materialsPerPiece` and `labourPerPiece`.
+  «Матеріали X грн · Робота Y грн» when the rate is above 0. The labour of a batch scales with the count (per-piece labour × pieces): it is an estimate from
+  the last batch, and the measured time corrects it. MCP: `costPerPiece` is the total, plus `materialsPerPiece` and `labourPerPiece`.
 - **Undo.** `RecipeUndo` (Domain) restores only what the action changed and later edits did not. Toasts: «Прибрано: <назва>», «Замінено: <назва>»
   (the item that left), «Фото замінено», the automatic «Запашки прибрано» / «Ефірні масла прибрано», the voice draft, «Позначено куплене: N»,
   «Інгредієнт видалено», «Інгредієнт оновлено». Ingredient delete is a soft delete that only hides it and its items in recipes; `POST /api/ingredients/{id}/restore` brings
@@ -654,6 +656,15 @@ Owner decisions are in the task; this is what was built, in the order of the com
   Damaged, unknown or expired values are ignored.
 - **Other.** `LineWords.MakeIcon` (pot, eyedropper, flame) on the card and the cost bar button; the card button shows its word from 720 px;
   «Купити» has a primary «Готово» in a footer; the chips for extra ingredients lose the ⇄ mark.
+
+### Review fixes
+
+- The amount panel got its styles (`.amount-*` in `app.css`, after the design's `.pop*`); its «−» buttons are labelled with the step `Down` really takes (`Amounts.FineBelow`), and an empty field keeps the previous value.
+- «Час» / «Вага 1 шт» share the width of the count card (`min-width: 0`, `width: 100%` on the inputs).
+- `RecipeUndo` also restores `Name`, `Description` and `TimeMinutes` (a voice draft writes them) and takes out an added item whatever its amount now; `Amounts.Down` never raises a value.
+- The automatic notices are tracked undo toasts (dismissed when the screen is left); unticking an ingredient in the picker offers «Прибрано: <назва>» with «Повернути».
+- The amount button's accessible name carries the value and unit.
+- A save that conflicts (e.g. an undone batch bumped the version while an edit was pending) is merged three-way by `Domain/Selection/RecipeMerge` (base = the last saved copy: local changes win, server-only changes are taken, items are merged per ingredient) and saved again; only a field or item changed on both sides to different values keeps «Рецепт змінили на іншому пристрої».
 
 ### Design notes and deviations
 

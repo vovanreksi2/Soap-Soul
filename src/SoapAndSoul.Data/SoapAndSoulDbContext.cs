@@ -60,7 +60,7 @@ public class SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options
         {
             e.HasKey(x => new { x.RecipeId, x.IngredientId });
             e.HasOne(x => x.Ingredient).WithMany().HasForeignKey(x => x.IngredientId).OnDelete(DeleteBehavior.Restrict);
-            // Items of a deleted ingredient are removed on delete, so this filter only mirrors the parent's.
+            // A deleted ingredient hides its items from recipes (they stay stored, so a restore brings them back).
             e.HasQueryFilter(x => !x.Ingredient.IsDeleted);
         });
     }

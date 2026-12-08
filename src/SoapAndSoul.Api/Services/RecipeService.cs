@@ -151,11 +151,7 @@ public sealed class RecipeService(SoapAndSoulDbContext db)
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw; // the caller reads the recipe again
-        }
-        catch (DbUpdateException) when (inserted)
+        catch (DbUpdateException e) when (inserted && e is not DbUpdateConcurrencyException) // a concurrency failure goes to the caller, which reads the recipe again
         {
             // The same batch sent twice at once: the other request inserted it.
             db.ChangeTracker.Clear();

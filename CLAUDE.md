@@ -45,8 +45,9 @@ Migrations are applied at API startup.
   - `Catalog/Palette.cs`: ingredient colours for the brewing picture. Only categories whose art role is Fill, Tint, Inclusion or
     Decor have one (`UsesColor`; the validator rejects others). `IsValid` is the only check (a leading `#` and six ASCII hex digits;
     no regex): a colour reaches a `style` attribute or the picture only after it, never via `MarkupString`.
-  - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`; labour per piece = hourly rate × `TimeMinutes` (the time of one batch) / `NextBatchSize()`. The rate is the single `Settings` row (`/api/settings`, the «Налаштування» sheet).
-  - `Selection/RecipeUndo.cs`: `Revert(before, after, current, lookup)` takes back one action on a recipe (an item removed or replaced, a voice draft, a photo)
+  - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`; labour per piece = hourly rate × `TimeMinutes` (the time of one batch) / `NextBatchSize()`, so a batch's labour scales with the count (an estimate from the last batch; the measured time corrects it). The rate is the single `Settings` row (`/api/settings`, the «Налаштування» sheet).
+  - `Selection/RecipeMerge.cs`: three-way merge of a recipe after a `409` (base = the last saved copy: local edits win, server-only changes are taken, items merge per ingredient; null when both sides changed the same thing differently, then the server copy wins with a toast).
+  - `Selection/RecipeUndo.cs`: `Revert(before, after, current, lookup)` takes back one action on a recipe (an item removed or replaced, a voice draft, a photo; name, description, time, weight, items)
     without undoing later edits: each part (items, amounts, weight, photo) is restored only while the current recipe still holds what the action left; an invalid result is not applied.
   - `Catalog/Amounts.cs`: the amount step rule of the ± buttons (drops/pieces 1, otherwise by value range), presets for the amount panel.
   - `Brewing/BrewPlan.cs`: what a batch involves; `Amortized` categories (the soap mold) are not on the checklist (the candle
@@ -104,7 +105,7 @@ Migrations are applied at API startup.
     `Domain/Brewing/BrewPlan`; amounts via `Formatting.BatchAmount`; wake lock via `soapAndSoul.keepAwake`).
     `Components/BrewPicture` draws the picture: one inline SVG per `ArtShape`, switched by `data-on`/`data-finished` in CSS
     (`app.css`, «Brewing picture», which has its own named colour tokens scoped to `.brew-art`; add a shape there and in the component, not a line). The picture shows the finished piece as soon as everything is ticked (unticking returns it). «Партію …» records the
-    batch (with its minutes and weight when everything is ticked), closes the screen and shows the toast «Партію записано» with «Повернути»
+    batch (with the measured minutes whenever the timer ran, minimum 1, and the weight when everything is ticked; a typed «Час» wins), closes the screen and shows the toast «Партію записано» with «Повернути»
     (`Brewing.UndoAsync`: removes the batch, restores the recipe's time and weight, brings the ticked session back); there is no finished screen. The timer
     (starts at the first tick, paused while the screen is closed or the app hidden) and the session live in localStorage on this device.
     «Зварити» on the recipe screen flushes the editor first: brewing reads the saved recipe from `CatalogState`.

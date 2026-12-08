@@ -100,10 +100,10 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
         await db.SaveChangesAsync(ct);
 
         var recipes = await db.Recipes.Include(r => r.Items).Where(r => r.Items.Any(i => i.IngredientId == id)).ToListAsync(ct);
+        var ingredientIds = recipes.SelectMany(r => r.Items.Select(i => i.IngredientId)).Distinct().ToList();
+        var lookup = await db.Ingredients.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.ToDto(), ct);
         foreach (var recipe in recipes)
         {
-            var ingredientIds = recipe.Items.Select(i => i.IngredientId).ToList();
-            var lookup = await db.Ingredients.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.ToDto(), ct);
             if (!RecipeValidator.Validate(recipe.ToDto(), lookup.GetValueOrDefault).IsValid)
                 recipe.Items.RemoveAll(i => i.IngredientId == id);
             var position = 0;
