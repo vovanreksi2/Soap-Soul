@@ -145,6 +145,9 @@ only visible button on a card is a compact «Зварити» (§5.1).
 
 ## 4. Vocabulary
 
+> Superseded by [`vocabulary.md`](vocabulary.md), which holds the current words (including the changes agreed in
+> December 2026: «Барвник», «Ефірна олія», «1 шт», the toast pattern). This section is kept as the history of the choice.
+
 Soap strings are shown. For perfume, see decision 1.
 
 | UI string | Where | Replaces |
@@ -188,26 +191,6 @@ Soap strings are shown. For perfume, see decision 1.
 | «Додати» / «Зберегти» | Ingredient form submit (new / edit) | «Оновити» |
 | «Збережено» / «Збережеться» | Recipe save indicator | Toast «Рецепт оновлено» (dropped) |
 | «Нещодавні» → «За назвою» → «Дешевші спершу» | Sort chip | «Дорожчі спершу» |
-
-Wording agreed after v4 (December 2026), applied across the app:
-
-| UI string | Where | Replaces |
-|---|---|---|
-| «Барвник» | The colour category in every line (soap and candles) | «Колір» (soap) |
-| «Ефірна олія» · «Ефірні олії прибрано» | Soap category and its automatic notice | «Ефірне масло», «Ефірні масла прибрано» |
-| «Не знайдено в довіднику: …» | Voice draft: dictated names with no ingredient | «Немає в каталозі» |
-| «Вага 1 шт» / «Об’єм 1 шт» (perfume) | Recipe header caption, brewing field (`LineDefinition.Measure`) | «Вага», no caption |
-| «Час партії» | Recipe header caption, brewing field | «Час», no caption |
-| «Собівартість 1 шт» · «84 г на 1 шт» · «Порція на 1 шт» · picker «порція 5 г» | Per-piece values: always «1 шт» | «Собівартість · 1 шт», «по 84 г на штуку», «Типова порція на рецепт», «типово 5 г» |
-| «5 г за 24 грн» | Ingredient form «Покупка» | «5 г × 24 грн» |
-| «Новий інгредієнт» / the ingredient's name, with the category under it | Picker add button, ingredient form title | «Новий: основа», «Редагувати: основа» |
-| «Скасувати» · «Зберегти» | «Налаштування» (saving is an action, so not «Готово») | «Готово» |
-| «Додано запашку» / «Додано ефірну олію» | Brewing picture captions | «Додано аромат» |
-| «лінія» | Validation messages | «лінійка» |
-
-Toasts follow one pattern, «Що сталося: що»: «Прибрано: Лаванда», «Замінено: Овал → Квадрат», «Видалено: Лавандове мило»,
-«Видалено: Лаванда», «Збережено: Лаванда», «Додано: Лаванда», «Куплено: 2», «Партію записано: 6 шт». Exceptions that explain
-a rule or need no name: «Запашки прибрано», «Фото замінено», «Створено варіант», «Додано з голосу».
 
 Rule of thumb:
 - «Немає …» always means stock.

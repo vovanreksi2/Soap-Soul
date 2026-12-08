@@ -42,6 +42,8 @@ Launch it in the background. Its prompt carries:
     `docs/changes/v4-renewal.md`), with `CLAUDE.md`, README and the actual code;
   - interaction with the components: read the code, cite `file:line`;
   - both product lines (`Categories.Lines`);
+  - wording: every new or changed visible string against `docs/design/vocabulary.md`; a new concept needs a row
+    there, a replaced word goes to «Retired words»;
   - tests affected;
   - security surface.
 - the output format, at most ~900 words, in these sections:
@@ -67,6 +69,7 @@ Launch the implementer in the background with a self-contained brief:
 - `CLAUDE.md` rules to follow;
 - the design docs and the path to the architect report;
 - **the owner decisions, which override both**;
+- visible text uses `docs/design/vocabulary.md` (words, per-line words, toast pattern); new concepts are added there;
 - the work as separate commits: docs fixes → each part → tests → docs (a new section in
   `docs/changes/v4-renewal.md`, `CLAUDE.md`, README);
 - the baseline test counts;
@@ -126,6 +129,8 @@ It checks, each finding with `file:line`, a severity (blocking / should / nit) a
 3. Over-engineering and what can be simplified.
 4. Maintainability.
 5. Security.
+6. Wording: every visible string the PR adds or changes against `docs/design/vocabulary.md` (one word per concept,
+   actions, toast pattern, «1 шт»); a new concept missing from the vocabulary is a finding.
 
 ## 7. Report to the owner
 

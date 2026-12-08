@@ -6,7 +6,7 @@ adds the ingredient colour.
 Mockup: Claude Design canvas «Soap and Soul Mobile App», page «Soap and Soul v4 Brewing», exported byte for byte (LF
 endings) to [`soap-and-soul-v4-brewing.html`](soap-and-soul-v4-brewing.html). Like the other prototype it loads
 `support.js` and `_ds/` from beside it. Where the prototype and the app differ, this note and the vocabulary in
-[`v4-ux-review.md`](v4-ux-review.md) §4 win.
+[`vocabulary.md`](vocabulary.md) win.
 
 ## What it is
 
