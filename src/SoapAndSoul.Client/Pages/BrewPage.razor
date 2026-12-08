@@ -7,7 +7,7 @@
 @inject IJSRuntime JS
 @inject AppUpdates Updates
 
-<PageTitle>@(Recipe?.Name ?? "Варіння") · Soap &amp; Soul</PageTitle>
+<PageTitle>@(Recipe?.Name ?? (_line is { } titleLine ? Categories.Line(titleLine).Words.Session : "Рецепт")) · Soap &amp; Soul</PageTitle>
 
 @if (_line is not { } line)
 {
@@ -37,6 +37,7 @@
         var art = BrewArt.For(line, plan, session.Added, session.LastTicked);
         var now = DateTimeOffset.UtcNow;
         var weightEach = session.PieceWeight ?? recipe.Weight;
+        var measure = Categories.Line(line).Measure;
 
         <div class="brew-top">
             <button type="button" class="btn btn-ghost brew-exit" @onclick="() => LeaveAsync(recipe)"><i class="ph ph-x"></i>Вийти</button>
@@ -56,9 +57,9 @@
                         @* Everything is added: the time measured and the weight as made can be corrected before they are recorded. *@
                         <div class="brew-measure">
                             <label class="measure">
-                                <span class="label">Час</span>
+                                <span class="label">Час партії</span>
                                 <span class="field">
-                                    <input type="number" inputmode="numeric" aria-label="Час" disabled="@_finishing"
+                                    <input type="number" inputmode="numeric" aria-label="Час партії" disabled="@_finishing"
                                            value="@(session.Minutes is { } typed ? (typed > 0 ? typed.ToString() : "") : session.MeasuredMinutes(now).ToString())"
                                            @oninput="e => session.Minutes = (int)Math.Clamp(Parse.Decimal(e.Value) ?? 0, 0, BatchRequest.MaxMinutes)"
                                            @onchange="_ => { if (session.Minutes is not > 0) session.Minutes = null; }" />
@@ -66,9 +67,9 @@
                                 </span>
                             </label>
                             <label class="measure">
-                                <span class="label">Вага 1 шт</span>
+                                <span class="label">@measure 1 шт</span>
                                 <span class="field">
-                                    <input type="number" inputmode="decimal" aria-label="Вага 1 шт" disabled="@_finishing"
+                                    <input type="number" inputmode="decimal" aria-label="@($"{measure} 1 шт")" disabled="@_finishing"
                                            value="@(session.PieceWeight is { } w ? (w > 0 ? Formatting.Input(w) : "") : (recipe.Weight > 0 ? Formatting.Input(recipe.Weight) : ""))"
                                            @oninput="e => session.PieceWeight = Math.Clamp(Parse.Decimal(e.Value) ?? 0, 0, BatchRequest.MaxPieceWeight)"
                                            @onchange="_ => { if (session.PieceWeight is not > 0) session.PieceWeight = null; }" />
@@ -92,7 +93,7 @@
                     {
                         <div class="reusable">
                             <i class="ph @item.Category.Icon"></i>
-                            <span>@item.Category.Label: @item.Ingredient.Name@(weightEach > 0 ? $" · по {Formatting.Amount(weightEach, Categories.CapacityUnit(line))} на штуку" : "")</span>
+                            <span>@item.Category.Label: @item.Ingredient.Name@(weightEach > 0 ? $" · {Formatting.Amount(weightEach, Categories.CapacityUnit(line))} на 1 шт" : "")</span>
                         </div>
                     }
                 </div>

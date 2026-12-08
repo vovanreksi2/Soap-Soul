@@ -35,7 +35,7 @@ Migrations are applied at API startup.
 
 - `SoapAndSoul.Domain` — shared by client and server; must stay free of EF/ASP.NET/Blazor references.
   - `Catalog/Categories.cs`: one `LineDefinition` per line in `Categories.Lines` (slug, label, icon, base, capacity unit,
-    per-line words such as «Зварити»/«Змішати»/«Виготовити» and the make icon (`LineWords.MakeIcon`), categories) — never branch on a line ("soap, otherwise perfume");
+    per-line words such as «Зварити»/«Змішати»/«Виготовити» and the make icon (`LineWords.MakeIcon`), what the recipe weight is called (`Measure`: «Вага»/«Об’єм», as in «Вага 1 шт»), categories) — never branch on a line ("soap, otherwise perfume");
     categories carry flags `Single`, `HasCapacity`, `Amortized`, `Required`. Lines, in order: soap, perfume, candles («Свічки»,
     slug `candle`; container → wick → wax → dye → fragrance → decor → packaging). The enum order of `CosmeticLine` equals the
     order of `Lines`; enums are stored as strings, so a new line or category needs no migration.
@@ -125,6 +125,8 @@ Deployment: `infra/main.bicep` (App Service + Azure SQL + Blob Storage + Key Vau
 is deployed by `.github/workflows/deploy.yml` before the app on every push to `main`. API keys live only in Key Vault
 (`KeyVault:Uri` → loaded into configuration at startup by `KeyVault.cs`; secret `Llm--ApiKey` = `Llm:ApiKey`) and are
 set by hand with `infra/set-secrets.sh`, never by the template or pipeline. Setup in `docs/deploy/azure.md`.
+
+UI wording follows the vocabulary in `docs/design/v4-ux-review.md` §4 (its rules of thumb and toast pattern) for every new string.
 
 Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) and `docs/design/soap-and-soul-v4-brewing.html` (the page «Soap and Soul v4 Brewing»,
 exported the same way; notes and what is not ported in `docs/design/v4-brewing-art.md`) with the agreed changes in `docs/design/v4-ux-review.md`;

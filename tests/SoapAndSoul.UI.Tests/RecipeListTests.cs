@@ -57,7 +57,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
             await Page.GetByRole(AriaRole.Button, new() { Name = "Налаштування" }).ClickAsync();
             var sheet = Dialog("Налаштування");
             await sheet.GetByLabel("Ставка за годину, грн").FillAsync("100");
-            await sheet.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+            await sheet.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
 
             // 46 грн of materials + 100 грн × 30 хв
             await Expect(Row(recipe.Name).Locator(".row-cost")).ToHaveTextAsync("96 грн / шт");
@@ -153,7 +153,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Видалити" }).ClickAsync();
 
         await Expect(Row(recipe.Name)).ToHaveCountAsync(0);
-        var toast = Toast($"„{recipe.Name}“ видалено");
+        var toast = Toast($"Видалено: {recipe.Name}");
         await Expect(toast).ToBeVisibleAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await Api.GetAsync($"/api/recipes/{recipe.Id}")).StatusCode);
 
@@ -322,11 +322,11 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".toast")).ToHaveCountAsync(0); // nothing until it closes
         await sheet.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
 
-        await Expect(Page.Locator(".toast", new() { HasText = "Позначено куплене" })).ToHaveCountAsync(1);
-        await Expect(Toast("Позначено куплене: 2")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".toast", new() { HasText = "Куплено:" })).ToHaveCountAsync(1);
+        await Expect(Toast("Куплено: 2")).ToBeVisibleAsync();
         Assert.True((await SavedIngredientAsync(first)).InStock);
 
-        await Toast("Позначено куплене: 2").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Toast("Куплено: 2").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
 
         await WaitAsync(async () => !(await SavedIngredientAsync(first)).InStock
             && !(await SavedIngredientAsync(second)).InStock, "The ingredients stayed in stock.");
@@ -376,7 +376,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Row(gone.Name).GetByRole(AriaRole.Button, new() { Name = "Видалити" }).ClickAsync();
         await Row(other.Name).Locator(".card-main").ClickAsync();
         await Expect(Page.Locator(".title-btn")).ToHaveTextAsync(other.Name);
-        await Toast($"„{gone.Name}“ видалено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Toast($"Видалено: {gone.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
 
         await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
         await Expect(Row(gone.Name)).ToBeVisibleAsync();

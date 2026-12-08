@@ -146,7 +146,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   Swipe a card for «Варіант» (a draft copy without the photo and batches) and «Видалити» (undo from the toast).
 - **Recipe screen**: «⋯» offers the same «Створити варіант» and «Видалити» (back to the list, undo from the toast).
   The cost bar names the empty required slots («Не обрано: …»). A new recipe left untouched (still «Новий рецепт»,
-  nothing added or filled in) is discarded on leaving. Deleting an ingredient needs no confirmation: it is a soft delete that hides it from recipes, and the toast «Інгредієнт видалено» offers «Повернути».
+  nothing added or filled in) is discarded on leaving. Deleting an ingredient needs no confirmation: it is a soft delete that hides it from recipes, and the toast «Видалено: <назва>» offers «Повернути».
 - **Brewing** («Зварити», perfume «Змішати», candles «Виготовити») from the card or the cost bar opens `/{line}/recipes/{id}/brew`: the
   number of pieces (starts from the last batch), totals for the batch, the mold in the count band (reusable, so not
   on the checklist), and one row per ingredient with the amount for the whole batch. «Закінчилось» marks an

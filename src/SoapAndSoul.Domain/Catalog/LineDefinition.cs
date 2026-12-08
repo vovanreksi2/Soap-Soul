@@ -5,6 +5,8 @@ namespace SoapAndSoul.Domain.Catalog;
 /// <param name="Base">The base category, whose amount follows the mold, bottle or container.</param>
 /// <param name="CapacityUnit">Unit of the recipe weight and of the capacity of the mold, bottle or container.</param>
 /// <param name="CapacityLabel">Label of the capacity field (mold, bottle or container) in the ingredient form.</param>
+/// <param name="Measure">What the recipe weight is called: «Вага» or «Об’єм» (as in «Вага 1 шт»).</param>
+/// <param name="MeasureIcon">Icon shown with it.</param>
 /// <param name="Shape">Silhouette of the brewing picture (it decides how the batch looks when finished).</param>
 /// <param name="Categories">The line's ingredient categories, in display order.</param>
 public sealed record LineDefinition(
@@ -15,6 +17,8 @@ public sealed record LineDefinition(
     CategoryKey Base,
     MeasureUnit CapacityUnit,
     string CapacityLabel,
+    string Measure,
+    string MeasureIcon,
     LineWords Words,
     ArtShape Shape,
     IReadOnlyList<CategoryDefinition> Categories);

@@ -124,7 +124,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var baseItem = view.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("category").GetString() == "SoapBase");
         Assert.Equal(110, baseItem.GetProperty("amount").GetDecimal());
         Assert.Equal(46, view.GetProperty("costPerPiece").GetDecimal()); // 110 г × 0,40 + 200 / 100
-        Assert.Contains("Колір", view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
+        Assert.Contains("Барвник", view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
     }
 
     [Fact]

@@ -39,7 +39,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(Dialog("Основа")).ToHaveCountAsync(0);
 
         // The mold's capacity became the weight and the base amount.
-        await Expect(Page.Locator(".metric").First).ToHaveTextAsync("110 г");
+        await Expect(Page.Locator(".metric").First.Locator(".metric-body > span")).ToHaveTextAsync("110 г");
         await Expect(Item(soapBase.Name).GetByLabel($"Кількість: {soapBase.Name}")).ToContainTextAsync("110");
         await Expect(Page.Locator(".costbar .cost b")).ToHaveTextAsync("46 грн");
         await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(3);
@@ -69,8 +69,8 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var pigment = await Api.SaveAsync(Pigment(Unique("Бірюза"), typicalDrops: 3));
         var recipe = await OpenNewRecipeAsync();
 
-        await EmptySlot("Колір").ClickAsync();
-        var picker = Dialog("Колір");
+        await EmptySlot("Барвник").ClickAsync();
+        var picker = Dialog("Барвник");
         await picker.Locator(".pick", new() { HasText = pigment.Name }).ClickAsync();
         await Expect(picker.Locator(".pick.on", new() { HasText = pigment.Name })).ToBeVisibleAsync();
         await picker.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
@@ -91,8 +91,8 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var reference = await Api.SaveAsync(Pigment(Unique("Кобальт")) with { InStock = false });
         await OpenNewRecipeAsync();
 
-        await EmptySlot("Колір").ClickAsync();
-        var picker = Dialog("Колір");
+        await EmptySlot("Барвник").ClickAsync();
+        var picker = Dialog("Барвник");
         var ownedRow = picker.Locator(".pick", new() { HasText = owned.Name });
         var referenceRow = picker.Locator(".pick", new() { HasText = reference.Name });
         await Expect(ownedRow).ToBeVisibleAsync();
@@ -102,7 +102,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
         await Expect(referenceRow.GetByRole(AriaRole.Button)).ToHaveCountAsync(1); // only «Редагувати»
         await referenceRow.GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
-        var form = Dialog($"Редагувати: колір");
+        var form = Dialog("· Барвник");
         await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Немає" })).ToHaveAttributeAsync("aria-pressed", "true");
         await form.GetByRole(AriaRole.Button, new() { Name = "В наявності" }).ClickAsync();
         await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
@@ -126,19 +126,19 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var name = Unique("Перламутр");
         var recipe = await OpenNewRecipeAsync();
 
-        await EmptySlot("Колір").ClickAsync();
-        await Dialog("Колір").GetByRole(AriaRole.Button, new() { Name = "Новий: колір" }).ClickAsync();
-        var form = Dialog("Новий: колір");
+        await EmptySlot("Барвник").ClickAsync();
+        await Dialog("Барвник").GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
+        var form = Dialog("Новий інгредієнт · Барвник");
         await form.GetByLabel("Назва").FillAsync(name);
-        await form.GetByLabel("Типова порція на рецепт").FillAsync("5");
+        await form.GetByLabel("Порція на 1 шт").FillAsync("5");
         await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("10");
         await form.GetByLabel("Ціна").FillAsync("90");
         await Expect(form.Locator(".hint-box")).ToContainTextAsync("Ціна за");
         await form.GetByRole(AriaRole.Button, new() { Name = "Додати" }).ClickAsync();
 
         await Expect(form).ToHaveCountAsync(0);
-        await Expect(Toast("Додано в рецепт")).ToBeVisibleAsync();
-        await Dialog("Колір").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+        await Expect(Toast($"Додано: {name}")).ToBeVisibleAsync();
+        await Dialog("Барвник").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
         await Expect(Item(name)).ToBeVisibleAsync();
 
         var catalog = await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap");
@@ -159,10 +159,10 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Page.GetByLabel("Назва рецепта").PressAsync("Enter");
         await Page.GetByLabel("Опис").FillAsync("З вівсяним борошном");
         await Page.Locator(".metric", new() { HasText = "хв" }).ClickAsync();
-        await Page.GetByLabel("Час, хв").FillAsync("50");
-        await Page.GetByLabel("Час, хв").PressAsync("Enter");
+        await Page.GetByLabel("Час партії, хв").FillAsync("50");
+        await Page.GetByLabel("Час партії, хв").PressAsync("Enter");
 
-        await Expect(Page.Locator(".metric", new() { HasText = "хв" })).ToHaveTextAsync("50 хв");
+        await Expect(Page.Locator(".metric", new() { HasText = "хв" }).Locator(".metric-body > span")).ToHaveTextAsync("50 хв");
         await SavedRecipeAsync(recipe.Id, r => r.Name == name && r.Description == "З вівсяним борошном" && r.TimeMinutes == 50);
         await Expect(Page).ToHaveTitleAsync($"{name} · Soap & Soul");
     }
@@ -179,7 +179,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".swipe", new() { HasText = recipe.Name })).ToHaveCountAsync(0);
         Assert.Equal(HttpStatusCode.NotFound, (await Api.GetAsync($"/api/recipes/{recipe.Id}")).StatusCode);
 
-        await Toast($"„{recipe.Name}“ видалено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Toast($"Видалено: {recipe.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
         await Expect(Page.Locator(".swipe", new() { HasText = recipe.Name })).ToBeVisibleAsync();
     }
 
@@ -311,9 +311,9 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var id = Guid.Parse(new Uri(Page.Url).Segments[^1]);
         await Page.GetByLabel("Назва рецепта").PressAsync("Escape");
         await Page.Locator(".metric", new() { HasText = "хв" }).ClickAsync();
-        await Page.GetByLabel("Час, хв").FillAsync("40");
-        await Page.GetByLabel("Час, хв").PressAsync("Enter");
-        await Expect(Page.Locator(".metric", new() { HasText = "хв" })).ToHaveTextAsync("40 хв");
+        await Page.GetByLabel("Час партії, хв").FillAsync("40");
+        await Page.GetByLabel("Час партії, хв").PressAsync("Enter");
+        await Expect(Page.Locator(".metric", new() { HasText = "хв" }).Locator(".metric-body > span")).ToHaveTextAsync("40 хв");
 
         await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
 
@@ -349,7 +349,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Page.GetByLabel("Опис").FillAsync("Щойно дописано");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Дії з рецептом" }).ClickAsync();
         await Dialog("Дії з рецептом").GetByRole(AriaRole.Button, new() { Name = "Видалити" }).ClickAsync();
-        await Toast($"„{recipe.Name}“ видалено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Toast($"Видалено: {recipe.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
 
         await Expect(Page.Locator(".swipe", new() { HasText = recipe.Name })).ToBeVisibleAsync();
         await SavedRecipeAsync(recipe.Id, r => r.Description == "Щойно дописано");
@@ -362,7 +362,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var recipe = await Api.SaveAsync(Recipe(Unique("Неповний"), new RecipeItemDto(mold.Id, 1)));
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
-        await Expect(Page.Locator(".costbar .missing")).ToHaveTextAsync("Не обрано: основа, колір, екстракт, пакування");
+        await Expect(Page.Locator(".costbar .missing")).ToHaveTextAsync("Не обрано: основа, барвник, екстракт, пакування");
         await Expect(Item(mold.Name).Locator(".item-warn")).ToHaveTextAsync("Немає в наявності");
         await Expect(Page.Locator(".recipe-status .tag-draft")).ToHaveTextAsync("Чернетка");
     }
@@ -376,22 +376,22 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
         await Item(pigment.Name).Locator(".item-main").ClickAsync();
-        await Dialog("Колір").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
-        await Dialog("Редагувати: колір").GetByRole(AriaRole.Button, new() { Name = "Видалити інгредієнт" }).ClickAsync();
+        await Dialog("Барвник").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        await Dialog("· Барвник").GetByRole(AriaRole.Button, new() { Name = "Видалити інгредієнт" }).ClickAsync();
 
         // No confirmation: the ingredient is gone, its places in recipes are hidden, the toast offers «Повернути».
-        await Expect(Dialog("Редагувати: колір")).ToHaveCountAsync(0);
-        await Expect(Toast("Інгредієнт видалено")).ToBeVisibleAsync();
+        await Expect(Dialog("· Барвник")).ToHaveCountAsync(0);
+        await Expect(Toast($"Видалено: {pigment.Name}")).ToBeVisibleAsync();
         await Expect(Item(pigment.Name)).ToHaveCountAsync(0);
         Assert.Empty((await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{other.Id}"))!.Items);
 
-        await Toast("Інгредієнт видалено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Toast($"Видалено: {pigment.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
 
         await Expect(Item(pigment.Name)).ToHaveCountAsync(1);
         Assert.Equal([new(pigment.Id, 3)], (await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{other.Id}"))!.Items);
         Assert.Equal([new(pigment.Id, 2)], (await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!.Items);
         // The editor took the restored copy, so the next edit is not a conflict.
-        await Dialog("Колір").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+        await Dialog("Барвник").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
         await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Більше" }).ClickAsync();
         await SavedRecipeAsync(recipe.Id, r => r.Items.Count == 1 && r.Items[0].Amount > 2);
         await Expect(Toast("змінили на іншому пристрої")).ToHaveCountAsync(0);
@@ -405,16 +405,16 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
         await Item(pigment.Name).Locator(".item-main").ClickAsync();
-        await Dialog("Колір").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
-        var form = Dialog("Редагувати: колір");
+        await Dialog("Барвник").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        var form = Dialog("· Барвник");
         var renamed = pigment.Name + " новий";
         await form.GetByLabel("Назва").FillAsync(renamed);
         await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
 
-        await Expect(Toast("Інгредієнт оновлено")).ToBeVisibleAsync();
+        await Expect(Toast($"Збережено: {renamed}")).ToBeVisibleAsync();
         Assert.Equal(renamed, (await SavedIngredientAsync(pigment)).Name);
 
-        await Toast("Інгредієнт оновлено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Toast($"Збережено: {renamed}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
 
         await WaitAsync(async () => (await SavedIngredientAsync(pigment)).Name == pigment.Name,
             "The ingredient kept the new name.");
@@ -454,14 +454,14 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Item(mold.Name).Locator(".item-main").ClickAsync();
         await Dialog("Форма").Locator(".pick", new() { HasText = newer.Name }).ClickAsync();
 
-        await Expect(Toast($"Замінено: {mold.Name}")).ToBeVisibleAsync();
-        await Expect(Page.Locator(".metric").First).ToHaveTextAsync("80 г");
+        await Expect(Toast($"Замінено: {mold.Name} → {newer.Name}")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".metric").First.Locator(".metric-body > span")).ToHaveTextAsync("80 г");
 
-        await Toast($"Замінено: {mold.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Toast($"Замінено: {mold.Name} → {newer.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
 
         await Expect(Item(mold.Name)).ToHaveCountAsync(1);
         await Expect(Item(newer.Name)).ToHaveCountAsync(0);
-        await Expect(Page.Locator(".metric").First).ToHaveTextAsync("110 г");
+        await Expect(Page.Locator(".metric").First.Locator(".metric-body > span")).ToHaveTextAsync("110 г");
         var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == mold.Id));
         Assert.Equal(110, saved.Weight);
         Assert.Equal(110, saved.Items.Single(i => i.IngredientId == soapBase.Id).Amount);
@@ -507,8 +507,8 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var recipe = await Api.SaveAsync(Recipe(Unique("Aроматні"), new RecipeItemDto(fragrance.Id, 5)));
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Ефірне масло" }).ClickAsync();
-        await Dialog("Ефірне масло").Locator(".pick", new() { HasText = oil.Name }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Ефірна олія" }).ClickAsync();
+        await Dialog("Ефірна олія").Locator(".pick", new() { HasText = oil.Name }).ClickAsync();
 
         await Expect(Toast("Запашки прибрано")).ToBeVisibleAsync();
         await Expect(Item(fragrance.Name)).ToHaveCountAsync(0);
@@ -738,7 +738,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var recipe = await Api.SaveAsync(Recipe(Unique("Зняти"), new RecipeItemDto(pigment.Id, 2)));
         await OpenAsync($"/soap/recipes/{recipe.Id}");
         await Item(pigment.Name).Locator(".item-main").ClickAsync();
-        var picker = Dialog("Колір");
+        var picker = Dialog("Барвник");
 
         await picker.Locator(".pick.on", new() { HasText = pigment.Name }).ClickAsync();
 
@@ -756,10 +756,10 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var oil = await Api.SaveAsync(EssentialOil(Unique("Лаванда")));
         var recipe = await Api.SaveAsync(Recipe(Unique("Піти з нотатком"), new RecipeItemDto(fragrance.Id, 5)));
         await OpenAsync($"/soap/recipes/{recipe.Id}");
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Ефірне масло" }).ClickAsync();
-        await Dialog("Ефірне масло").Locator(".pick", new() { HasText = oil.Name }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Ефірна олія" }).ClickAsync();
+        await Dialog("Ефірна олія").Locator(".pick", new() { HasText = oil.Name }).ClickAsync();
         await Expect(Toast("Запашки прибрано")).ToBeVisibleAsync();
-        await Dialog("Ефірне масло").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+        await Dialog("Ефірна олія").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
 
         await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
 
@@ -790,6 +790,6 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Single(i => i.IngredientId == soapBase.Id).Amount > 100);
         Assert.Equal(45, saved.TimeMinutes);
         await Expect(Toast("змінили на іншому пристрої")).ToHaveCountAsync(0);
-        await Expect(Page.Locator(".metric").Nth(1)).ToHaveTextAsync("45 хв");
+        await Expect(Page.Locator(".metric").Nth(1).Locator(".metric-body > span")).ToHaveTextAsync("45 хв");
     }
 }

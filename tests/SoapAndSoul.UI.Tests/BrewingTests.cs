@@ -157,7 +157,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         var recipe = await Api.SaveAsync(Recipe(Unique("Квадратне"), new RecipeItemDto(mold.Id, 1), new RecipeItemDto(pigment.Id, 3)));
         await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
 
-        await Expect(Page.Locator(".reusable")).ToHaveTextAsync($"Форма: {mold.Name} · по 100 г на штуку");
+        await Expect(Page.Locator(".reusable")).ToHaveTextAsync($"Форма: {mold.Name} · 100 г на 1 шт");
         await Expect(Page.GetByRole(AriaRole.Checkbox)).ToHaveCountAsync(1);
         var ranOut = Page.GetByRole(AriaRole.Button, new() { Name = $"Закінчилось: {pigment.Name}" });
         await Expect(ranOut).ToHaveAttributeAsync("aria-pressed", "false");
@@ -296,11 +296,11 @@ public class BrewingTests(AppFixture app) : UiTest(app)
 
         await Check(pigment.Name).ClickAsync();
         await Expect(Art).ToHaveAttributeAsync("data-on", "vessel tint");
-        await Expect(Caption).ToContainTextAsync("Додано колір");
+        await Expect(Caption).ToContainTextAsync("Додано барвник");
 
         await Check(fragrance.Name).ClickAsync();
         await Expect(Art).ToHaveAttributeAsync("data-on", "vessel tint scent");
-        await Expect(Caption).ToContainTextAsync("Додано аромат");
+        await Expect(Caption).ToContainTextAsync("Додано запашку");
 
         await Check(soapBase.Name).ClickAsync(); // the last tick: the finished piece shows at once
         await Expect(Art).ToHaveAttributeAsync("data-on", "vessel fill tint scent");
@@ -372,7 +372,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
             [CategoryKey.Wick] = ("vessel wick", "Ґніт закріплено"),
             [CategoryKey.Wax] = ("vessel wick fill", "Віск залито"),
             [CategoryKey.Dye] = ("vessel wick fill tint", "Віск забарвлено"),
-            [CategoryKey.Fragrance] = ("vessel wick fill tint scent", "Додано аромат"),
+            [CategoryKey.Fragrance] = ("vessel wick fill tint scent", "Додано запашку"),
             [CategoryKey.Decor] = ("vessel wick fill tint scent decor", "Декор на поверхні"),
             [CategoryKey.Packaging] = ("vessel wick fill tint scent decor wrap", "Пакування готове"),
         };
@@ -445,7 +445,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Count).ToBeDisabledAsync();
         await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Більше" })).ToBeDisabledAsync();
         await Expect(Check(pigment.Name)).ToBeDisabledAsync();
-        await Expect(Page.GetByLabel("Час", new() { Exact = true })).ToBeDisabledAsync();
+        await Expect(Page.GetByLabel("Час партії", new() { Exact = true })).ToBeDisabledAsync();
         await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
         await Expect(Toast("Партію записано: 1 шт")).ToHaveCountAsync(1);
         Assert.Equal(1, (await GetAsync(recipe.Id))!.LastBatch?.Pieces);
@@ -457,7 +457,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         var (_, soapBase, pigment, fragrance, recipe) = await FullSoapAsync("Час і вага");
         recipe = await Api.SaveAsync(recipe with { Weight = 100, TimeMinutes = 30 });
         await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
-        var minutes = Page.GetByLabel("Час", new() { Exact = true });
+        var minutes = Page.GetByLabel("Час партії", new() { Exact = true });
         var weight = Page.GetByLabel("Вага 1 шт");
 
         await Expect(minutes).ToHaveCountAsync(0);
@@ -477,12 +477,12 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         var saved = await GetAsync(recipe.Id);
         Assert.Equal(25, saved!.TimeMinutes);
         Assert.Equal(95.5m, saved.Weight);
-        await Expect(Page.Locator(".metric").Nth(1)).ToHaveTextAsync("25 хв");
+        await Expect(Page.Locator(".metric").Nth(1).Locator(".metric-body > span")).ToHaveTextAsync("25 хв");
 
         await Toast("Партію записано: 1 шт").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
 
         await WaitAsync(async () => (await GetAsync(recipe.Id))! is { TimeMinutes: 30, Weight: 100, LastBatch: null }, "The recipe's time and weight were not restored.");
-        await Expect(Page.Locator(".metric").Nth(1)).ToHaveTextAsync("30 хв"); // the open recipe screen follows
+        await Expect(Page.Locator(".metric").Nth(1).Locator(".metric-body > span")).ToHaveTextAsync("30 хв"); // the open recipe screen follows
     }
 
     [Fact]
@@ -512,7 +512,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Check(soapBase.Name).ClickAsync();
         await Page.Clock.FastForwardAsync(12 * 60 * 1000);
         await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 12 хв");
-        await Expect(Page.GetByLabel("Час", new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(Page.GetByLabel("Час партії", new() { Exact = true })).ToHaveCountAsync(0);
 
         await Finish.ClickAsync();
 
@@ -531,7 +531,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Check(fragrance.Name).ClickAsync();
 
         await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 7 хв");
-        await Expect(Page.GetByLabel("Час", new() { Exact = true })).ToHaveValueAsync("7");
+        await Expect(Page.GetByLabel("Час партії", new() { Exact = true })).ToHaveValueAsync("7");
     }
 
     [Theory]
@@ -549,7 +549,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         Assert.True(measure.X + measure.Width <= card.X + card.Width + 0.5, $"Measure ends at {measure.X + measure.Width}, the card at {card.X + card.Width}.");
         var weight = (await Page.GetByLabel("Вага 1 шт").BoundingBoxAsync())!;
         Assert.True(weight.X + weight.Width <= card.X + card.Width + 0.5, "The weight field is cut off.");
-        var minutes = (await Page.GetByLabel("Час", new() { Exact = true }).BoundingBoxAsync())!;
+        var minutes = (await Page.GetByLabel("Час партії", new() { Exact = true }).BoundingBoxAsync())!;
         Assert.True(minutes.X + minutes.Width <= weight.X, "The two fields overlap.");
     }
 

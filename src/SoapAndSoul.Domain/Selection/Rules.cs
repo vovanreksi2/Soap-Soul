@@ -23,7 +23,7 @@ public sealed class ExclusiveAromaRule : ISelectionRule
     {
         if (Categories.ExclusiveWith(ctx.Line, ctx.Category.Key) is not { } other) return;
         if (ctx.RemoveCategory(other) == 0) return;
-        ctx.Notices.Add(other == CategoryKey.Fragrance ? "Запашки прибрано" : "Ефірні масла прибрано");
+        ctx.Notices.Add(other == CategoryKey.Fragrance ? "Запашки прибрано" : "Ефірні олії прибрано");
     }
 }
 

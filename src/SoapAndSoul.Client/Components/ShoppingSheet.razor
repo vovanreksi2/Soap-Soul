@@ -71,7 +71,7 @@
         var bought = _ticked.Select(Catalog.Ingredient).OfType<IngredientDto>().Where(i => i.InStock).ToList();
         if (bought.Count == 0) return;
         var (catalog, toasts) = (Catalog, Toasts);
-        toasts.Show($"Позначено куплене: {bought.Count}", ToastKind.Ok, new ToastAction("Повернути", async () =>
+        toasts.Show($"Куплено: {bought.Count}", ToastKind.Ok, new ToastAction("Повернути", async () =>
         {
             var failed = false;
             foreach (var ingredient in bought)

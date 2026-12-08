@@ -23,7 +23,7 @@ public static class TestCatalog
     public static IngredientDto Fragrance(CosmeticLine line = CosmeticLine.Soap, string name = "Запашка") =>
         new(Guid.CreateVersion7(), line, CategoryKey.Fragrance, name, MeasureUnit.Drop, 10, 10, 150, null, 1, null);
 
-    public static IngredientDto EssentialOil(string name = "Ефірне масло") =>
+    public static IngredientDto EssentialOil(string name = "Ефірна олія") =>
         new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.EssentialOil, name, MeasureUnit.Drop, 10, 10, 200, null, 1, null);
 
     public static IngredientDto Bottle(string name = "Флакон", decimal volume = 30) =>

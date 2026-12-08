@@ -116,7 +116,7 @@ public sealed class RecipeActions(CatalogState catalog, IRecipeStore store, Toas
             toasts.Show("Не вдалося видалити", ToastKind.Error);
             return false;
         }
-        toasts.Show($"„{name}“ видалено", ToastKind.Deleted, new ToastAction("Повернути", () => RestoreAsync(recipe)));
+        toasts.Show($"Видалено: {name}", ToastKind.Deleted, new ToastAction("Повернути", () => RestoreAsync(recipe)));
         return true;
     }
 

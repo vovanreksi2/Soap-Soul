@@ -50,6 +50,7 @@
     {
         var r = _editor.Draft;
         var capUnit = Categories.CapacityUnit(line);
+        var lineDef = Categories.Line(line);
         var slots = BuildSlots(line, r);
         var missing = Categories.MissingRequired(r, Catalog.Lookup);
         var cost = Catalog.Cost(r);
@@ -93,30 +94,36 @@
                             }
                             <div class="metrics">
                                 <div class="metric @(_editing == Field.Weight ? "on" : "")" @onclick="() => StartEdit(Field.Weight)">
-                                    <i class="ph ph-scales"></i>
-                                    @if (_editing == Field.Weight)
-                                    {
-                                        <input @ref="_focusTarget" type="number" inputmode="decimal" value="@Formatting.Input(r.Weight)" aria-label="Вага"
-                                               @oninput="e => _editor.Update(d => d with { Weight = Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
-                                               @onblur="EndEdit" @onkeydown="OnKey" />
-                                    }
-                                    else
-                                    {
-                                        <span>@Formatting.Amount(r.Weight, capUnit)</span>
-                                    }
+                                    <i class="ph @lineDef.MeasureIcon"></i>
+                                    <span class="metric-body">
+                                        <small>@lineDef.Measure 1 шт</small>
+                                        @if (_editing == Field.Weight)
+                                        {
+                                            <input @ref="_focusTarget" type="number" inputmode="decimal" value="@Formatting.Input(r.Weight)" aria-label="@($"{lineDef.Measure} 1 шт")"
+                                                   @oninput="e => _editor.Update(d => d with { Weight = Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
+                                                   @onblur="EndEdit" @onkeydown="OnKey" />
+                                        }
+                                        else
+                                        {
+                                            <span>@Formatting.Amount(r.Weight, capUnit)</span>
+                                        }
+                                    </span>
                                 </div>
                                 <div class="metric @(_editing == Field.Time ? "on" : "")" @onclick="() => StartEdit(Field.Time)">
                                     <i class="ph ph-timer"></i>
-                                    @if (_editing == Field.Time)
-                                    {
-                                        <input @ref="_focusTarget" type="number" inputmode="numeric" value="@r.TimeMinutes" aria-label="Час, хв"
-                                               @oninput="e => _editor.Update(d => d with { TimeMinutes = (int)Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
-                                               @onblur="EndEdit" @onkeydown="OnKey" />
-                                    }
-                                    else
-                                    {
-                                        <span>@r.TimeMinutes хв</span>
-                                    }
+                                    <span class="metric-body">
+                                        <small>Час партії</small>
+                                        @if (_editing == Field.Time)
+                                        {
+                                            <input @ref="_focusTarget" type="number" inputmode="numeric" value="@r.TimeMinutes" aria-label="Час партії, хв"
+                                                   @oninput="e => _editor.Update(d => d with { TimeMinutes = (int)Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
+                                                   @onblur="EndEdit" @onkeydown="OnKey" />
+                                        }
+                                        else
+                                        {
+                                            <span>@r.TimeMinutes хв</span>
+                                        }
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -224,7 +231,7 @@
 
         <div class="costbar">
             <div class="cost">
-                <small>Собівартість · 1 шт</small>
+                <small>Собівартість 1 шт</small>
                 <b>@Formatting.Money(cost.Total)</b>
                 @if (Catalog.HourlyRate > 0)
                 {
@@ -430,7 +437,7 @@
         var undo = UndoAction(d, after);
         foreach (var notice in result.Notices) ShowUndo(notice, ToastKind.Info, undo);
         if (result.Added && ReplacedSingle(d, ingredient) is { } replaced)
-            ShowUndo($"Замінено: {replaced.Name}", ToastKind.Info, undo);
+            ShowUndo($"Замінено: {replaced.Name} → {ingredient.Name}", ToastKind.Info, undo);
         if (!result.Added)
             ShowUndo($"Прибрано: {ingredient.Name}", ToastKind.Deleted, undo);
         if (result.Added && result.ClosePicker)
@@ -487,7 +494,7 @@
         var undo = UndoAction(before, result.Recipe);
         foreach (var notice in result.Notices) ShowUndo(notice, ToastKind.Info, undo);
         if (result.Unmatched.Count > 0)
-            ShowUndo($"Немає в каталозі: {string.Join(", ", result.Unmatched)}", ToastKind.Info, undo);
+            ShowUndo($"Не знайдено в довіднику: {string.Join(", ", result.Unmatched)}", ToastKind.Info, undo);
         else ShowUndo("Додано з голосу", ToastKind.Ok, undo);
     }
 
@@ -498,10 +505,10 @@
         if (e.Created)
         {
             await ToggleAsync(e.Ingredient);
-            Toasts.Show("Додано в рецепт");
+            Toasts.Show($"Додано: {e.Ingredient.Name}");
         }
-        else if (previous is not null) Toasts.Show("Інгредієнт оновлено", ToastKind.Ok, RestoreValuesAction(previous, e.Ingredient));
-        else Toasts.Show("Інгредієнт оновлено");
+        else if (previous is not null) Toasts.Show($"Збережено: {e.Ingredient.Name}", ToastKind.Ok, RestoreValuesAction(previous, e.Ingredient));
+        else Toasts.Show($"Збережено: {e.Ingredient.Name}");
     }
 
     /// <summary>Saves the values the ingredient had before the edit. Does not depend on this screen.</summary>
@@ -538,7 +545,7 @@
         if (Catalog.Recipe(_editor.Line, _editor.Draft.Id) is { } fresh) _editor.ReplaceFromServer(fresh);
         _form = null;
         var (catalog, toasts) = (Catalog, Toasts);
-        Toasts.Show("Інгредієнт видалено", ToastKind.Deleted, new ToastAction("Повернути", async () =>
+        Toasts.Show($"Видалено: {ingredient.Name}", ToastKind.Deleted, new ToastAction("Повернути", async () =>
         {
             try
             {

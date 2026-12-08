@@ -206,6 +206,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   background: var(--color-surface); cursor: text; min-height: 36px; font-size: 14px; font-weight: 500; }
 .metric.on { box-shadow: inset 0 0 0 1px var(--color-accent); }
 .metric > i { color: var(--color-neutral-400); font-weight: 400; }
+.metric-body { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.metric-body small { font-size: 11px; font-weight: 400; color: var(--color-neutral-400); }
 .metric input { width: 100%; min-width: 0; background: none; border: 0; outline: 0; color: var(--color-text); font: inherit; }
 .desc { margin-top: 12px; min-height: 56px !important; font-size: 14px !important; line-height: 1.5; color: var(--color-neutral-300) !important;
   background: transparent !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px var(--field-edge);
@@ -469,6 +471,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
 /* Ingredient form */
 .form-head { display: flex; align-items: center; justify-content: space-between; }
+.form-title { min-width: 0; }
+.form-title small { display: block; font-size: 12px; color: var(--color-neutral-400); }
 .form-head .btn-icon { width: 44px; height: 44px; color: var(--color-neutral-300); }
 .form-head .btn-icon i { font-size: 20px; }
 /* Photo first: a 2:1 band on a phone, a square left column on a tablet with the fields on the right. */

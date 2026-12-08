@@ -106,7 +106,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var errors = await ItemErrorsAsync(await _http.PutAsJsonAsync($"/api/recipes/{recipe.Id}", recipe));
 
-        Assert.Contains(errors, e => e.Contains("з іншої лінійки"));
+        Assert.Contains(errors, e => e.Contains("з іншої лінії"));
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var errors = await ItemErrorsAsync(await _http.PutAsJsonAsync($"/api/recipes/{recipe.Id}", recipe));
 
-        Assert.Contains("Запашки й ефірні масла не поєднуються.", errors);
+        Assert.Contains("Запашки й ефірні олії не поєднуються.", errors);
     }
 
     [Fact]

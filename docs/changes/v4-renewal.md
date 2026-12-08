@@ -648,9 +648,9 @@ Owner decisions are in the task; this is what was built, in the order of the com
   the last batch. `CostCalculator.PieceCost` gives materials, labour and total; the list and the recipe screen show the total, the cost bar
   «Матеріали X грн · Робота Y грн» when the rate is above 0. The labour of a batch scales with the count (per-piece labour × pieces): it is an estimate from
   the last batch, and the measured time corrects it. MCP: `costPerPiece` is the total, plus `materialsPerPiece` and `labourPerPiece`.
-- **Undo.** `RecipeUndo` (Domain) restores only what the action changed and later edits did not. Toasts: «Прибрано: <назва>», «Замінено: <назва>»
-  (the item that left), «Фото замінено», the automatic «Запашки прибрано» / «Ефірні масла прибрано», the voice draft, «Позначено куплене: N»,
-  «Інгредієнт видалено», «Інгредієнт оновлено». Ingredient delete is a soft delete that only hides it and its items in recipes; `POST /api/ingredients/{id}/restore` brings
+- **Undo.** `RecipeUndo` (Domain) restores only what the action changed and later edits did not. Toasts: «Прибрано: <назва>», «Замінено: <стара> → <нова>»,
+  «Фото замінено», the automatic «Запашки прибрано» / «Ефірні олії прибрано», the voice draft, «Куплено: N»,
+  «Видалено: <назва>», «Збережено: <назва>» (wording as in `v4-ux-review.md` §4). Ingredient delete is a soft delete that only hides it and its items in recipes; `POST /api/ingredients/{id}/restore` brings
   them back (an item that now breaks a rule, such as a second single item, is dropped). `ConfirmSheet` is gone.
 - **Persistence.** `DeviceStorage` (localStorage) keeps brewing sessions (12 h, loaded paused), the last line and the sort per line.
   Damaged, unknown or expired values are ignored.
