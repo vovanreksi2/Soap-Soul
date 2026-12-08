@@ -51,6 +51,10 @@ public sealed class FakeSite : HttpMessageHandler
     /// <summary>Answers the URL with a status instead (500, 404, 302 …).</summary>
     public FakeSite Status(string url, HttpStatusCode status) => Route(url, () => Respond(status, ""));
 
+    /// <summary>Answers the URL with a page larger than the reader accepts.</summary>
+    public FakeSite Oversize(string url) =>
+        Route(url, () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[SiteSetup.MaxResponseBytes + 1]) });
+
     /// <summary>Makes every request fail with this status (a site that is down).</summary>
     public FakeSite Down(HttpStatusCode status = HttpStatusCode.InternalServerError)
     {

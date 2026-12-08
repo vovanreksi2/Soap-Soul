@@ -74,8 +74,11 @@ public static class CatalogSeed
         return JsonSerializer.Deserialize<List<Entry>>(stream, options) ?? [];
     }
 
-    /// <summary>Name-based (version 5) UUID of the product URL.</summary>
-    private static Guid IdFor(string source)
+    /// <summary>
+    /// Name-based (version 5) UUID of the product URL: the id of the catalog ingredient (and of its first pack). The prefix is the
+    /// same for every site, because the ids of the entries already stored depend on it.
+    /// </summary>
+    public static Guid IdFor(string source)
     {
         var hash = SHA1.HashData(Encoding.UTF8.GetBytes("aromasoap:" + source));
         var bytes = hash.AsSpan(0, 16).ToArray();

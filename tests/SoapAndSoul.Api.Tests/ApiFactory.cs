@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using SoapAndSoul.Api.Sites;
 using SoapAndSoul.Data;
 
 namespace SoapAndSoul.Api.Tests;
@@ -17,6 +19,15 @@ public class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Seed the supplier catalog at startup.</summary>
     public bool SeedCatalog { get; init; }
 
+    /// <summary>
+    /// What the supplier site answers. Every factory has its own fake, so a test never reaches the network (the real
+    /// reader's HTTP handler is always replaced).
+    /// </summary>
+    public FakeSite Site { get; } = new();
+
+    /// <summary>Minutes a read of a site is reused (<c>Sites:PauseMinutes</c>); 0 so every refresh in a test reads again.</summary>
+    public double PauseMinutes { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -30,6 +41,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Images:Path", _images);
         builder.UseSetting("Llm:Provider", "None");
         builder.UseSetting("Mcp:AllowAnonymous", "true");
+        builder.UseSetting("Sites:PauseMinutes", PauseMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.ConfigureTestServices(services => services.AddHttpClient<AromasoapReader>().ConfigurePrimaryHttpMessageHandler(() => Site));
     }
 
     /// <summary>Runs <paramref name="action"/> with a fresh DbContext, to check or arrange stored rows directly.</summary>
