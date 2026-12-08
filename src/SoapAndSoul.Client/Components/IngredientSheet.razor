@@ -8,7 +8,7 @@
         <div class="dialog-title">@Title</div>
         @if (Existing is not null)
         {
-            <button type="button" class="btn btn-icon" aria-label="Видалити інгредієнт" @onclick="() => _confirmDelete = true"><i class="ph ph-trash"></i></button>
+            <button type="button" class="btn btn-icon" aria-label="Видалити інгредієнт" @onclick="DeleteAsync"><i class="ph ph-trash"></i></button>
         }
     </div>
 
@@ -132,12 +132,6 @@
     </div>
 </Sheet>
 
-@if (_confirmDelete && Existing is not null)
-{
-    <ConfirmSheet Title="Видалити інгредієнт?" Message="@DeleteMessage(Existing)"
-                  OnConfirm="DeleteAsync" OnCancel="() => _confirmDelete = false" />
-}
-
 @code {
     [Parameter, EditorRequired] public CosmeticLine Line { get; set; }
     [Parameter, EditorRequired] public CategoryDefinition Category { get; set; } = null!;
@@ -159,7 +153,6 @@
     private string? _color;
     private bool _uploading;
     private bool _saving;
-    private bool _confirmDelete;
     private IReadOnlyDictionary<string, string[]>? _errors;
 
     private string Title => (Existing is null ? "Новий: " : "Редагувати: ") + Category.Label.ToLowerInvariant();
@@ -236,14 +229,6 @@
         }
     }
 
-    /// <summary>«Зникне з довідника і з 2 рецептів»: deleting also takes it out of every recipe, so say how many.</summary>
-    private string DeleteMessage(IngredientDto ingredient)
-    {
-        var used = Catalog.Recipes(Line).Count(r => r.Items.Any(i => i.IngredientId == ingredient.Id));
-        var recipes = used % 10 == 1 && used % 100 != 11 ? "рецепта" : "рецептів";
-        return used == 0 ? $"„{ingredient.Name}“ зникне з довідника." : $"„{ingredient.Name}“ зникне з довідника і з {used} {recipes}.";
-    }
-
     private static string UnitIcon(MeasureUnit unit) => unit switch
     {
         MeasureUnit.Drop => "ph-drop",
@@ -291,13 +276,9 @@
 
     private async Task DeleteAsync()
     {
-        try
-        {
-            await OnDeleted.InvokeAsync(Existing!);
-        }
-        finally
-        {
-            _confirmDelete = false;
-        }
+        if (_saving || Existing is null) return; // a double tap deletes once
+        _saving = true;
+        try { await OnDeleted.InvokeAsync(Existing); }
+        finally { _saving = false; }
     }
 }

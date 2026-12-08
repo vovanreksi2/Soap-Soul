@@ -49,4 +49,17 @@ public abstract class UiTest(AppFixture app) : IAsyncLifetime
             await Task.Delay(200);
         }
     }
+
+    protected static async Task WaitAsync(Func<Task<bool>> condition, string message)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!await condition())
+        {
+            if (DateTime.UtcNow > deadline) Assert.Fail(message);
+            await Task.Delay(200);
+        }
+    }
+
+    protected async Task<IngredientDto> SavedIngredientAsync(IngredientDto ingredient) =>
+        (await Api.GetFromJsonAsync<List<IngredientDto>>($"/api/ingredients?line={ingredient.Line}"))!.Single(i => i.Id == ingredient.Id);
 }

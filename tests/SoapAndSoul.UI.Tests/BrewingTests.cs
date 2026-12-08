@@ -551,14 +551,4 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     private async Task WaitForStockAsync(Guid id, bool inStock) =>
         await WaitAsync(async () => (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!
             .Single(i => i.Id == id).InStock == inStock, $"The ingredient's stock did not become {inStock}.");
-
-    private static async Task WaitAsync(Func<Task<bool>> condition, string message)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (!await condition())
-        {
-            if (DateTime.UtcNow > deadline) Assert.Fail(message);
-            await Task.Delay(200);
-        }
-    }
 }

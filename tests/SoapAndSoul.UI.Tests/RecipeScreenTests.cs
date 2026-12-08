@@ -368,18 +368,171 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_an_ingredient_is_deleted_from_its_form_Then_the_confirmation_says_how_many_recipes_lose_it()
+    public async Task When_an_ingredient_is_deleted_from_its_form_Then_it_goes_at_once_and_the_toast_brings_it_back_with_its_place()
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Індиго")));
         var recipe = await Api.SaveAsync(Recipe(Unique("Синє"), new RecipeItemDto(pigment.Id, 2)));
-        await Api.SaveAsync(Recipe(Unique("Теж синє"), new RecipeItemDto(pigment.Id, 2)));
+        var other = await Api.SaveAsync(Recipe(Unique("Теж синє"), new RecipeItemDto(pigment.Id, 3)));
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
         await Item(pigment.Name).Locator(".item-main").ClickAsync();
         await Dialog("Колір").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         await Dialog("Редагувати: колір").GetByRole(AriaRole.Button, new() { Name = "Видалити інгредієнт" }).ClickAsync();
 
-        await Expect(Dialog("Видалити інгредієнт?")).ToContainTextAsync($"„{pigment.Name}“ зникне з довідника і з 2 рецептів.");
+        // No confirmation: the ingredient is gone, its places in recipes are hidden, the toast offers «Повернути».
+        await Expect(Dialog("Редагувати: колір")).ToHaveCountAsync(0);
+        await Expect(Toast("Інгредієнт видалено")).ToBeVisibleAsync();
+        await Expect(Item(pigment.Name)).ToHaveCountAsync(0);
+        Assert.Empty((await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{other.Id}"))!.Items);
+
+        await Toast("Інгредієнт видалено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await Expect(Item(pigment.Name)).ToHaveCountAsync(1);
+        Assert.Equal([new(pigment.Id, 3)], (await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{other.Id}"))!.Items);
+        Assert.Equal([new(pigment.Id, 2)], (await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!.Items);
+        // The editor took the restored copy, so the next edit is not a conflict.
+        await Dialog("Колір").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+        await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Більше" }).ClickAsync();
+        await SavedRecipeAsync(recipe.Id, r => r.Items.Count == 1 && r.Items[0].Amount > 2);
+        await Expect(Toast("змінили на іншому пристрої")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_an_existing_ingredient_is_saved_Then_the_toast_brings_the_previous_values_back()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Кармін")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Рожеве"), new RecipeItemDto(pigment.Id, 2)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Item(pigment.Name).Locator(".item-main").ClickAsync();
+        await Dialog("Колір").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        var form = Dialog("Редагувати: колір");
+        var renamed = pigment.Name + " новий";
+        await form.GetByLabel("Назва").FillAsync(renamed);
+        await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+
+        await Expect(Toast("Інгредієнт оновлено")).ToBeVisibleAsync();
+        Assert.Equal(renamed, (await SavedIngredientAsync(pigment)).Name);
+
+        await Toast("Інгредієнт оновлено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await WaitAsync(async () => (await SavedIngredientAsync(pigment)).Name == pigment.Name,
+            "The ingredient kept the new name.");
+    }
+
+    [Fact]
+    public async Task When_an_item_is_removed_Then_the_toast_names_it_and_brings_it_back_without_undoing_later_edits()
+    {
+        var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа")));
+        var pigment = await Api.SaveAsync(Pigment(Unique("Охра")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Прибрати"), new RecipeItemDto(soapBase.Id, 100), new RecipeItemDto(pigment.Id, 2)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Прибрати" }).ClickAsync();
+
+        await Expect(Item(pigment.Name)).ToHaveCountAsync(0);
+        await Expect(Toast($"Прибрано: {pigment.Name}")).ToBeVisibleAsync();
+
+        await Item(soapBase.Name).GetByRole(AriaRole.Button, new() { Name = "Більше" }).ClickAsync(); // a later edit
+        await Toast($"Прибрано: {pigment.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await Expect(Item(pigment.Name)).ToHaveCountAsync(1);
+        // Both survive: the item is back and the amount edited after the removal stays.
+        var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Count == 2 && r.Items.Single(x => x.IngredientId == soapBase.Id).Amount > 100);
+        Assert.Contains(saved.Items, x => x.IngredientId == pigment.Id);
+    }
+
+    [Fact]
+    public async Task When_a_single_item_is_replaced_Then_the_toast_brings_back_the_old_one_and_the_weight_it_overwrote()
+    {
+        var mold = await Api.SaveAsync(Mold(Unique("Стара форма"), capacity: 110, price: 200));
+        var newer = await Api.SaveAsync(Mold(Unique("Нова форма"), capacity: 80, price: 100));
+        var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Заміна"), new RecipeItemDto(mold.Id, 1), new RecipeItemDto(soapBase.Id, 110)) with { Weight = 110 });
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Item(mold.Name).Locator(".item-main").ClickAsync();
+        await Dialog("Форма").Locator(".pick", new() { HasText = newer.Name }).ClickAsync();
+
+        await Expect(Toast($"Замінено: {mold.Name}")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".metric").First).ToHaveTextAsync("80 г");
+
+        await Toast($"Замінено: {mold.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await Expect(Item(mold.Name)).ToHaveCountAsync(1);
+        await Expect(Item(newer.Name)).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".metric").First).ToHaveTextAsync("110 г");
+        var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == mold.Id));
+        Assert.Equal(110, saved.Weight);
+        Assert.Equal(110, saved.Items.Single(i => i.IngredientId == soapBase.Id).Amount);
+    }
+
+    [Fact]
+    public async Task When_the_photo_is_replaced_Then_the_toast_brings_back_the_old_photo()
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Фото двічі")));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        var jpeg = await Page.EvaluateAsync<string>("""
+            () => { const c = document.createElement('canvas'); c.width = 64; c.height = 48;
+                    return c.toDataURL('image/jpeg').split(',')[1]; }
+            """);
+        async Task PickAsync(string name)
+        {
+            await Page.GetByRole(AriaRole.Button, new() { Name = "Змінити фото" }).ClickAsync();
+            var sheet = Dialog("Змінити фото");
+            var camera = sheet.Locator("label", new() { HasText = "Зробити фото" });
+            await Page.Locator($"#{await camera.GetAttributeAsync("for")}")
+                .SetInputFilesAsync(new FilePayload { Name = name, MimeType = "image/jpeg", Buffer = Convert.FromBase64String(jpeg) });
+            await Expect(sheet).ToHaveCountAsync(0);
+        }
+
+        await PickAsync("first.jpg");
+        var first = (await SavedRecipeAsync(recipe.Id, r => r.PhotoUrl is not null)).PhotoUrl;
+        await Expect(Toast("Фото замінено")).ToHaveCountAsync(0); // the first photo replaces nothing
+
+        await PickAsync("second.jpg");
+        await Expect(Toast("Фото замінено")).ToBeVisibleAsync();
+        await SavedRecipeAsync(recipe.Id, r => r.PhotoUrl != first);
+
+        await Toast("Фото замінено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await SavedRecipeAsync(recipe.Id, r => r.PhotoUrl == first);
+    }
+
+    [Fact]
+    public async Task When_picking_an_essential_oil_removes_the_fragrance_Then_the_notice_brings_it_back()
+    {
+        var fragrance = await Api.SaveAsync(Fragrance(name: Unique("Запашка")));
+        var oil = await Api.SaveAsync(EssentialOil(Unique("Мʼята")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Aроматні"), new RecipeItemDto(fragrance.Id, 5)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Ефірне масло" }).ClickAsync();
+        await Dialog("Ефірне масло").Locator(".pick", new() { HasText = oil.Name }).ClickAsync();
+
+        await Expect(Toast("Запашки прибрано")).ToBeVisibleAsync();
+        await Expect(Item(fragrance.Name)).ToHaveCountAsync(0);
+
+        await Toast("Запашки прибрано").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await Expect(Item(oil.Name)).ToHaveCountAsync(0);
+        await Expect(Item(fragrance.Name)).ToHaveCountAsync(1);
+        await SavedRecipeAsync(recipe.Id, r => r.Items.Count == 1 && r.Items[0].IngredientId == fragrance.Id);
+    }
+
+    [Fact]
+    public async Task When_the_recipe_is_left_Then_its_undo_toasts_go_away()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Умбра")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Піти"), new RecipeItemDto(pigment.Id, 2)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Прибрати" }).ClickAsync();
+        await Expect(Toast("Прибрано")).ToBeVisibleAsync();
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await Expect(Toast("Прибрано")).ToHaveCountAsync(0);
     }
 
     [Fact]

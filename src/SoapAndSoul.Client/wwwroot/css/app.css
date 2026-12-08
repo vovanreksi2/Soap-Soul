@@ -415,6 +415,9 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .pick-sheet .sheet-body { padding-bottom: 12px; }
 .pick-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + max(var(--safe-bottom), 12px));
   border-top: 1px solid var(--color-neutral-800); }
+.shop-foot { flex: none; display: flex; padding: 10px 16px calc(10px + max(var(--safe-bottom), 12px)); border-top: 1px solid var(--color-neutral-800); }
+.shop-foot .btn { flex: 1; min-height: 48px; }
+.sheet-body:has(+ .shop-foot) { padding-bottom: 12px; }
 .pick-foot-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
 .pick-foot-thumbs { display: flex; flex: none; }
 .pick-foot-thumbs .thumb { width: 36px; height: 36px; border-radius: var(--radius-sm); font-size: 16px; box-shadow: 0 0 0 2px var(--color-surface); }

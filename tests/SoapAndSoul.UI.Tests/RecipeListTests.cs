@@ -232,6 +232,44 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Expect(Dialog("Купити").GetByRole(AriaRole.Checkbox, new() { Name = box.Name })).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task When_the_shopping_sheet_closes_after_ticks_Then_one_toast_counts_them_and_brings_them_back()
+    {
+        var first = await Api.SaveAsync(Pigment(Unique("Куплю одне")) with { InStock = false });
+        var second = await Api.SaveAsync(Pigment(Unique("Куплю друге")) with { InStock = false });
+        await Api.SaveAsync(Recipe(Unique("Для купівлі"), new RecipeItemDto(first.Id, 1), new RecipeItemDto(second.Id, 1)));
+        await OpenAsync("/soap");
+
+        await Page.Locator(".shop-btn").ClickAsync();
+        var sheet = Dialog("Купити");
+        await sheet.GetByRole(AriaRole.Checkbox, new() { Name = first.Name }).ClickAsync();
+        await sheet.GetByRole(AriaRole.Checkbox, new() { Name = second.Name }).ClickAsync();
+        await Expect(sheet.GetByRole(AriaRole.Checkbox, new() { Name = second.Name })).ToHaveAttributeAsync("aria-checked", "true");
+        await Expect(Page.Locator(".toast")).ToHaveCountAsync(0); // nothing until it closes
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+        await Expect(Page.Locator(".toast", new() { HasText = "Позначено куплене" })).ToHaveCountAsync(1);
+        await Expect(Toast("Позначено куплене: 2")).ToBeVisibleAsync();
+        Assert.True((await SavedIngredientAsync(first)).InStock);
+
+        await Toast("Позначено куплене: 2").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await WaitAsync(async () => !(await SavedIngredientAsync(first)).InStock
+            && !(await SavedIngredientAsync(second)).InStock, "The ingredients stayed in stock.");
+    }
+
+    [Fact]
+    public async Task When_the_shopping_sheet_closes_without_ticks_Then_there_is_no_toast()
+    {
+        await OpenAsync("/soap");
+
+        await Page.Locator(".shop-btn").ClickAsync();
+        await Dialog("Купити").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+        await Expect(Dialog("Купити")).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".toast")).ToHaveCountAsync(0);
+    }
+
     [Theory]
     [InlineData(390)]
     [InlineData(360)]

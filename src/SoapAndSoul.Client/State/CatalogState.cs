@@ -89,7 +89,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         return result;
     }
 
-    /// <summary>Deletes the ingredient; the server also removes it from recipes, so they are reloaded.</summary>
+    /// <summary>Deletes the ingredient; recipes hide its items (and show them again on restore), so they are reloaded.</summary>
     public async Task DeleteIngredientAsync(IngredientDto dto)
     {
         await ingredients.DeleteIngredientAsync(dto.Id);
@@ -98,6 +98,19 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         _ingredientsById.Remove(dto.Id);
         data.Recipes = [.. await recipes.ListRecipesAsync(dto.Line)];
         Changed?.Invoke();
+    }
+
+    /// <summary>Brings a deleted ingredient back with its places in recipes, which are reloaded.</summary>
+    /// <returns>False when it no longer exists.</returns>
+    public async Task<bool> RestoreIngredientAsync(IngredientDto dto)
+    {
+        if (await ingredients.RestoreIngredientAsync(dto.Id) is not { } restored) return false;
+        var data = _lines[restored.Line];
+        _ingredientsById[restored.Id] = restored;
+        Replace(data.Ingredients, restored, i => i.Id);
+        data.Recipes = [.. await recipes.ListRecipesAsync(restored.Line)];
+        Changed?.Invoke();
+        return true;
     }
 
     /// <summary>
