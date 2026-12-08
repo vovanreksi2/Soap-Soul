@@ -213,7 +213,12 @@
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
         try
         {
-            while (await timer.WaitForNextTickAsync(ct)) await InvokeAsync(StateHasChanged);
+            var ticks = 0;
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                if (++ticks % 3 == 0) Brewing.Persist(); // the running time is kept every 30 s, besides every change
+                await InvokeAsync(StateHasChanged);
+            }
         }
         catch (OperationCanceledException) { }
     }

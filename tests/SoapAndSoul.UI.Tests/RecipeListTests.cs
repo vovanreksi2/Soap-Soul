@@ -233,6 +233,53 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_the_app_is_reopened_Then_the_last_line_and_the_sort_of_each_line_are_remembered()
+    {
+        await OpenAsync("/soap");
+        await Page.Locator(".chip.sort").ClickAsync(); // soap: «За назвою»
+        var soapSort = await Page.Locator(".chip.sort").InnerTextAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Парфуми" }).ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/perfume$"));
+        await Page.Locator(".chip.sort").ClickAsync();
+        await Page.Locator(".chip.sort").ClickAsync(); // perfume: «Дешевші спершу»
+        var perfumeSort = await Page.Locator(".chip.sort").InnerTextAsync();
+        Assert.NotEqual(soapSort, perfumeSort);
+
+        await Page.GotoAsync("/");
+        await Expect(Page).ToHaveURLAsync(new Regex("/perfume$"));
+        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync(perfumeSort);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Мило" }).ClickAsync();
+        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync(soapSort);
+    }
+
+    [Fact]
+    public async Task When_the_app_is_reopened_Then_the_search_and_the_ingredient_filter_start_empty()
+    {
+        await OpenAsync("/soap");
+        await Page.GetByPlaceholder("Пошук за назвою чи описом").FillAsync("щось");
+
+        await Page.GotoAsync("/soap");
+
+        await Expect(Page.GetByPlaceholder("Пошук за назвою чи описом")).ToHaveValueAsync("");
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("{\"Line\":\"Nope\",\"Sorts\":{\"Soap\":\"Sideways\",\"Zzz\":\"Name\"}}")]
+    [InlineData("{\"Line\":\"99\",\"Sorts\":[1,2]}")]
+    public async Task When_the_stored_list_state_is_damaged_Then_it_is_ignored(string stored)
+    {
+        await OpenAsync("/soap");
+        await Page.EvaluateAsync("s => localStorage.setItem('soapandsoul:list:v1', s)", stored);
+
+        await Page.GotoAsync("/");
+
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await Expect(Page.Locator(".screen")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync(new Regex("Нещодавні"));
+    }
+
+    [Fact]
     public async Task When_the_shopping_sheet_closes_after_ticks_Then_one_toast_counts_them_and_brings_them_back()
     {
         var first = await Api.SaveAsync(Pigment(Unique("Куплю одне")) with { InStock = false });

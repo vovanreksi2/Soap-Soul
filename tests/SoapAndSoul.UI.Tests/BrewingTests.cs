@@ -524,6 +524,77 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(title).ToHaveTextAsync("Варіння · 15 хв");
     }
 
+    [Fact]
+    public async Task When_the_app_is_closed_while_brewing_Then_reopening_keeps_the_ticks_the_pieces_and_the_paused_timer()
+    {
+        await Page.Clock.InstallAsync();
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Відновити");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Count.Locator("..").GetByRole(AriaRole.Button, new() { Name = "Більше" }).ClickAsync();
+        var pieces = await Count.InputValueAsync();
+        await Check(soapBase.Name).ClickAsync();
+        await Page.Clock.FastForwardAsync(7 * 60 * 1000);
+        await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 7 хв");
+
+        await Page.ReloadAsync();
+        await Expect(Page.Locator(".screen")).ToBeVisibleAsync();
+
+        await Expect(Check(soapBase.Name)).ToHaveAttributeAsync("aria-checked", "true");
+        Assert.Equal(pieces, await Count.InputValueAsync());
+        await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 7 хв");
+    }
+
+    [Theory]
+    [InlineData("not json {")]
+    [InlineData("[{\"RecipeId\":\"00000000-0000-0000-0000-000000000000\"}]")]
+    [InlineData("[null, 5, \"x\"]")]
+    public async Task When_the_stored_session_is_damaged_Then_it_is_ignored_and_brewing_starts_clean(string stored)
+    {
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Пошкоджене");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Page.EvaluateAsync("s => localStorage.setItem('soapandsoul:brew:v1', s)", stored);
+
+        await Page.ReloadAsync();
+        await Expect(Page.Locator(".screen")).ToBeVisibleAsync();
+
+        await Expect(Check(soapBase.Name)).ToHaveAttributeAsync("aria-checked", "false");
+    }
+
+    [Fact]
+    public async Task When_the_stored_session_is_older_than_twelve_hours_Then_brewing_starts_over()
+    {
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Давнє");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(soapBase.Name).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Вийти" }).ClickAsync(); // leaving pauses and stores the session
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
+        await Page.EvaluateAsync("""
+            () => { const k = 'soapandsoul:brew:v1', list = JSON.parse(localStorage.getItem(k));
+                    list.forEach(s => s.StartedAt = new Date(Date.now() - 13 * 3600 * 1000).toISOString());
+                    localStorage.setItem(k, JSON.stringify(list)); }
+            """);
+
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+
+        await Expect(Check(soapBase.Name)).ToHaveAttributeAsync("aria-checked", "false");
+    }
+
+    [Fact]
+    public async Task When_the_batch_is_recorded_Then_nothing_is_kept_on_the_device()
+    {
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Записане");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(soapBase.Name).ClickAsync();
+        Assert.NotNull(await Page.EvaluateAsync<string?>("() => localStorage.getItem('soapandsoul:brew:v1')"));
+
+        foreach (var box in await Page.GetByRole(AriaRole.Checkbox).AllAsync())
+            if (await box.GetAttributeAsync("aria-checked") != "true") await box.ClickAsync();
+        await Finish.ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
+
+        Assert.Null(await Page.EvaluateAsync<string?>("() => localStorage.getItem('soapandsoul:brew:v1')"));
+    }
+
     private Task SetVisibilityAsync(string state) => Page.EvaluateAsync(@"state => {
         Object.defineProperty(document, 'visibilityState', { get: () => state, configurable: true });
         document.dispatchEvent(new Event('visibilitychange'));

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using SoapAndSoul.Client.State;
@@ -93,6 +94,27 @@ public sealed class BrewSession(Guid recipeId, Guid batchId, int pieces, DateTim
         Changed?.Invoke();
     }
 
+    internal StoredBrewSession ToStored(DateTimeOffset now) =>
+        new(RecipeId, BatchId, Pieces, StartedAt, [.. Added], LastTicked, Minutes, PieceWeight, TimerStarted, Elapsed(now).TotalSeconds);
+
+    /// <summary>Null when the stored values make no sense (damaged storage).</summary>
+    internal static BrewSession? Restore(StoredBrewSession stored)
+    {
+        if (stored.RecipeId == Guid.Empty || stored.BatchId == Guid.Empty) return null;
+        if (stored.Pieces is < BatchRequest.MinPieces or > BatchRequest.MaxPieces) return null;
+        if (!double.IsFinite(stored.ElapsedSeconds) || stored.ElapsedSeconds < 0 || stored.ElapsedSeconds > TimeSpan.FromDays(7).TotalSeconds) return null;
+        var session = new BrewSession(stored.RecipeId, stored.BatchId, stored.Pieces, stored.StartedAt)
+        {
+            TimerStarted = stored.TimerStarted,
+            _elapsed = TimeSpan.FromSeconds(stored.ElapsedSeconds),
+            _minutes = stored.Minutes is >= BatchRequest.MinMinutes and <= BatchRequest.MaxMinutes ? stored.Minutes : null,
+            _pieceWeight = stored.PieceWeight is > 0 and <= BatchRequest.MaxPieceWeight ? stored.PieceWeight : null,
+            LastTicked = stored.LastTicked,
+        };
+        session.Added.UnionWith(stored.Added ?? []);
+        return session;
+    }
+
     /// <summary>A copy under a new batch id, with the ticks, the timer (paused) and the typed values, for «Повернути».</summary>
     internal BrewSession Reopened(DateTimeOffset now)
     {
@@ -110,6 +132,11 @@ public sealed class BrewSession(Guid recipeId, Guid batchId, int pieces, DateTim
     }
 }
 
+/// <summary>A session as kept on the device. It loads paused: the time away is not counted.</summary>
+public sealed record StoredBrewSession(
+    Guid RecipeId, Guid BatchId, int Pieces, DateTimeOffset StartedAt, List<Guid>? Added, Guid? LastTicked,
+    int? Minutes, decimal? PieceWeight, bool TimerStarted, double ElapsedSeconds);
+
 public enum BrewOutcome { Failed, Recorded, RecipeGone }
 
 /// <summary>
@@ -117,8 +144,22 @@ public enum BrewOutcome { Failed, Recorded, RecipeGone }
 /// as the app, so «Повернути» in the toast works after the brewing screen is gone. Navigation stays with the page: a
 /// response that arrives after she left must not move her.
 /// </summary>
-public sealed class Brewing(CatalogState catalog, ToastService toasts, NavigationManager nav, IJSRuntime js)
+public sealed class Brewing
 {
+    private const string StorageKey = "soapandsoul:brew:v1";
+
+    private readonly CatalogState catalog;
+    private readonly ToastService toasts;
+    private readonly NavigationManager nav;
+    private readonly IJSRuntime js;
+    private readonly DeviceStorage storage;
+
+    public Brewing(CatalogState catalog, ToastService toasts, NavigationManager nav, IJSRuntime js, DeviceStorage storage)
+    {
+        (this.catalog, this.toasts, this.nav, this.js, this.storage) = (catalog, toasts, nav, js, storage);
+        Load();
+    }
+
     /// <summary>A session older than this starts over: it is another day's batch.</summary>
     public static readonly TimeSpan Expiry = TimeSpan.FromHours(12);
 
@@ -129,6 +170,37 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
 
     /// <summary>Recipes whose brewing screen is being opened from within the app (taken by the page as it loads).</summary>
     private readonly HashSet<Guid> _opening = [];
+
+    /// <summary>Takes the sessions kept on the device: not the expired, not the damaged ones.</summary>
+    private void Load()
+    {
+        if (storage.Get(StorageKey) is not { Length: > 0 } json) return;
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            foreach (var stored in JsonSerializer.Deserialize<List<StoredBrewSession>>(json) ?? [])
+            {
+                if (stored is null || now - stored.StartedAt >= Expiry || stored.StartedAt > now.AddMinutes(5)) continue;
+                if (BrewSession.Restore(stored) is { } session) Track(session);
+            }
+        }
+        catch (JsonException) { storage.Remove(StorageKey); }
+    }
+
+    private void Track(BrewSession session)
+    {
+        _sessions[session.RecipeId] = session;
+        session.Changed += Persist;
+    }
+
+    /// <summary>Writes the sessions to the device (on every change, and from the brewing screen as the timer runs).</summary>
+    public void Persist()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var live = _sessions.Values.Where(s => now - s.StartedAt < Expiry).Select(s => s.ToStored(now)).ToList();
+        if (live.Count == 0) storage.Remove(StorageKey);
+        else storage.Set(StorageKey, JsonSerializer.Serialize(live));
+    }
 
     public void Open(RecipeDto recipe)
     {
@@ -145,7 +217,9 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
         if (_sessions.TryGetValue(recipe.Id, out var session) && DateTimeOffset.UtcNow - session.StartedAt < Expiry)
             return session;
         var pieces = Math.Clamp(recipe.NextBatchSize(), BatchRequest.MinPieces, BatchRequest.MaxPieces);
-        return _sessions[recipe.Id] = new BrewSession(recipe.Id, Guid.CreateVersion7(), pieces, DateTimeOffset.UtcNow);
+        var created = new BrewSession(recipe.Id, Guid.CreateVersion7(), pieces, DateTimeOffset.UtcNow);
+        Track(created);
+        return created;
     }
 
     /// <summary>Back to where the brewing screen was opened from; to the recipe when it was opened by its address.</summary>
@@ -182,6 +256,7 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
             if (await catalog.RecordBatchAsync(recipe, session.BatchId, request) is null)
             {
                 _sessions.Remove(recipe.Id);
+                Persist();
                 toasts.Show("Цей рецепт видалили на іншому пристрої", ToastKind.Error);
                 return BrewOutcome.RecipeGone;
             }
@@ -192,7 +267,11 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
             return BrewOutcome.Failed;
         }
 
-        if (_sessions.TryGetValue(recipe.Id, out var current) && current == session) _sessions.Remove(recipe.Id);
+        if (_sessions.TryGetValue(recipe.Id, out var current) && current == session)
+        {
+            _sessions.Remove(recipe.Id);
+            Persist();
+        }
         _lastRecorded[recipe.Id] = session.BatchId;
         return BrewOutcome.Recorded;
     }
@@ -225,6 +304,9 @@ public sealed class Brewing(CatalogState catalog, ToastService toasts, Navigatio
         }
         if (_lastRecorded.GetValueOrDefault(recipe.Id) != session.BatchId || _sessions.ContainsKey(recipe.Id)) return null;
         _lastRecorded.Remove(recipe.Id);
-        return _sessions[recipe.Id] = session.Reopened(DateTimeOffset.UtcNow);
+        var reopened = session.Reopened(DateTimeOffset.UtcNow);
+        Track(reopened);
+        Persist();
+        return reopened;
     }
 }
