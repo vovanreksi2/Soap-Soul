@@ -29,6 +29,9 @@
                         <span class="count">@toBuy</span>
                     }
                 </button>
+                <button type="button" class="btn btn-secondary settings-btn" aria-label="Налаштування" @onclick="() => _settingsOpen = true">
+                    <i class="ph ph-gear"></i>
+                </button>
                 <LineSwitch Current="line" Select="SwitchLine" />
             </div>
         </div>
@@ -94,6 +97,11 @@
                  Pick="PickFilter" OnClose="() => _filterOpen = false" />
 }
 
+@if (_settingsOpen)
+{
+    <SettingsSheet OnClose="() => _settingsOpen = false" />
+}
+
 @if (_shopOpen)
 {
     <ShoppingSheet OnClose="() => _shopOpen = false" />
@@ -108,6 +116,7 @@
     private bool _filterOpen;
     private bool _creating;
     private bool _shopOpen;
+    private bool _settingsOpen;
 
     private ListState.Filters Filters => ListState.For(_line ?? CosmeticLine.Soap);
     private IngredientDto? FilterIngredient => Filters.IngredientId is { } id ? Catalog.Ingredient(id) : null;
@@ -158,7 +167,7 @@
         var rows = Catalog.Recipes(line)
             .Where(r => FuzzyMatcher.Matches(Filters.Query, r.Name + " " + r.Description))
             .Where(r => Filters.IngredientId is not { } id || r.Items.Any(i => i.IngredientId == id))
-            .Select(r => (Recipe: r, Cost: CostCalculator.RecipeCost(r, Catalog.Lookup)));
+            .Select(r => (Recipe: r, Cost: Catalog.Cost(r).Total));
         return (Filters.Sort switch
         {
             RecipeSort.Name => rows.OrderBy(x => x.Recipe.Name, UkrainianComparer.Instance),

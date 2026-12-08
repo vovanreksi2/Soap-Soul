@@ -46,6 +46,46 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_an_hourly_rate_is_set_Then_the_list_and_the_recipe_show_materials_and_labour()
+    {
+        var mold = await Api.SaveAsync(Mold(Unique("Форма"), capacity: 110, price: 200));
+        var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа"), pricePerKg: 400));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Робота"), new(mold.Id, 1), new(soapBase.Id, 110)));
+        try
+        {
+            await OpenAsync("/soap");
+            await Page.GetByRole(AriaRole.Button, new() { Name = "Налаштування" }).ClickAsync();
+            var sheet = Dialog("Налаштування");
+            await sheet.GetByLabel("Ставка за годину, грн").FillAsync("100");
+            await sheet.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+            // 46 грн of materials + 100 грн × 30 хв
+            await Expect(Row(recipe.Name).Locator(".row-cost")).ToHaveTextAsync("96 грн / шт");
+            Assert.Equal(100, (await Api.GetFromJsonAsync<SettingsDto>("/api/settings"))!.HourlyRate);
+
+            await Row(recipe.Name).Locator(".card-main").ClickAsync();
+            await Expect(Page.Locator(".costbar .cost b")).ToHaveTextAsync("96 грн");
+            await Expect(Page.Locator(".costbar .cost-split")).ToHaveTextAsync("Матеріали 46 грн · Робота 50 грн");
+        }
+        finally
+        {
+            var current = (await Api.GetFromJsonAsync<SettingsDto>("/api/settings"))!;
+            await Api.PutAsJsonAsync("/api/settings", current with { HourlyRate = 0 });
+        }
+    }
+
+    [Fact]
+    public async Task When_no_hourly_rate_is_set_Then_the_recipe_shows_no_split()
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Без ставки")));
+
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Expect(Page.Locator(".costbar .cost b")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".costbar .cost-split")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task When_searching_Then_the_list_narrows()
     {
         var suffix = Unique("");
@@ -196,7 +236,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     [InlineData(390)]
     [InlineData(360)]
     [InlineData(320)]
-    public async Task When_on_a_phone_Then_the_header_fits_the_title_the_shopping_button_and_all_three_lines(int width)
+    public async Task When_on_a_phone_Then_the_header_fits_the_title_the_shopping_button_the_gear_and_all_three_lines(int width)
     {
         await Page.SetViewportSizeAsync(width, 780);
         await OpenAsync("/soap");
@@ -207,7 +247,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Свічки" })).ToBeVisibleAsync();
         var size = await head.EvaluateAsync<int[]>("e => [e.scrollWidth, e.clientWidth]");
         Assert.True(size[0] <= size[1], $"The header overflows at {width}px: {size[0]} > {size[1]}.");
-        foreach (var line in new[] { "Мило", "Парфуми", "Свічки" })
+        foreach (var line in new[] { "Мило", "Парфуми", "Свічки", "Налаштування" })
         {
             var box = (await Page.GetByRole(AriaRole.Button, new() { Name = line }).BoundingBoxAsync())!;
             Assert.True(box.Width >= 44 && box.Height >= 40, $"«{line}» is {box.Width}×{box.Height} at {width}px, smaller than 44×40.");

@@ -52,7 +52,7 @@
         var capUnit = Categories.CapacityUnit(line);
         var slots = BuildSlots(line, r);
         var missing = Categories.MissingRequired(r, Catalog.Lookup);
-        var cost = CostCalculator.RecipeCost(r, Catalog.Lookup);
+        var cost = Catalog.Cost(r);
         var lastBatch = Formatting.LastBatch(r, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
 
         <div class="scroll recipe-scroll noscroll">
@@ -229,7 +229,11 @@
         <div class="costbar">
             <div class="cost">
                 <small>Собівартість · 1 шт</small>
-                <b>@Formatting.Money(cost)</b>
+                <b>@Formatting.Money(cost.Total)</b>
+                @if (Catalog.HourlyRate > 0)
+                {
+                    <small class="cost-split">Матеріали @Formatting.Money(cost.Materials) · Робота @Formatting.Money(cost.Labour)</small>
+                }
             </div>
             <div class="brew-wrap">
                 <button type="button" class="btn btn-primary brew-cta" disabled="@(BrewPlan.For(r, Catalog.Lookup).Checklist.Count == 0)" @onclick="BrewAsync">

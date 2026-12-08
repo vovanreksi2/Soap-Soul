@@ -149,20 +149,18 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .list-actions { display: flex; align-items: center; gap: 8px; }
 .shop-btn { position: relative; flex: none; min-height: 44px; min-width: 44px; padding: 0 12px; }
 .shop-btn i { font-size: 20px; }
+.settings-btn { flex: none; min-height: 44px; min-width: 44px; padding: 0; }
+.settings-btn i { font-size: 20px; }
+.costbar .cost .cost-split { margin-top: 2px; }
 .shop-btn .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center;
   font-size: 11px; font-weight: 600; background: var(--color-accent); color: var(--color-bg); }
 /* Phone: the header holds the title, «Купити» and all lines, so «Купити» is an icon with the count as a badge, and only the
-   selected line keeps its label (the others keep it as aria-label, and stay at least 44×40 px). */
+   line buttons are icons only (the label stays as aria-label, at least 44×40 px); the gear opens the settings. */
 @media (max-width: 719.98px) {
   .list-head h3 { font-size: 24px; }
   .shop-btn { width: 44px; padding: 0; }
   .shop-btn .shop-label { display: none; }
   .shop-btn .count { position: absolute; top: -4px; right: -4px; }
-  .list-head .seg-btn:not(.on) { min-width: 44px; min-height: 40px; padding: 0 10px; }
-  .list-head .seg-btn:not(.on) .seg-label { display: none; }
-}
-/* Narrow phones: the line buttons keep only their icons (the label stays as aria-label). */
-@media (max-width: 379.98px) {
   .list-head .seg-btn { min-width: 44px; min-height: 40px; padding: 0 10px; }
   .list-head .seg-label { display: none; }
 }
