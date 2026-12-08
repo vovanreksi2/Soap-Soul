@@ -42,7 +42,7 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
             if (entity.IsDeleted) return new SaveOutcome<IngredientDto>.NotFound();
             if (entity.Version != dto.Version) return new SaveOutcome<IngredientDto>.Conflict(entity.ToDto());
             if (entity.Line != dto.Line || entity.Category != dto.Category)
-                return SaveOutcome<IngredientDto>.Invalid.Of(nameof(dto.Category), "Лінійку й категорію інгредієнта змінити не можна.");
+                return SaveOutcome<IngredientDto>.Invalid.Of(nameof(dto.Category), "Лінію й категорію інгредієнта змінити не можна.");
         }
 
         entity.Apply(dto);

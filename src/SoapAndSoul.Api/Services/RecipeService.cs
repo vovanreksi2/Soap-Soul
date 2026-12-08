@@ -41,7 +41,7 @@ public sealed class RecipeService(SoapAndSoulDbContext db)
         {
             if (entity.IsDeleted) return new SaveOutcome<RecipeDto>.NotFound();
             if (entity.Version != dto.Version) return new SaveOutcome<RecipeDto>.Conflict(entity.ToDto());
-            if (entity.Line != dto.Line) return SaveOutcome<RecipeDto>.Invalid.Of(nameof(dto.Line), "Лінійку рецепта змінити не можна.");
+            if (entity.Line != dto.Line) return SaveOutcome<RecipeDto>.Invalid.Of(nameof(dto.Line), "Лінію рецепта змінити не можна.");
         }
 
         entity.Apply(dto);
