@@ -243,7 +243,7 @@ public sealed class Brewing
     }
 
     /// <summary>
-    /// Records the batch (the page lets one attempt run at a time). The measured time and the weight are sent only when
+    /// Records the batch (the page lets one attempt run at a time). The measured time is sent whenever the timer ran, the weight only when
     /// everything was ticked (<paramref name="measured"/>). On failure the error is shown and the session is kept for a
     /// retry (same batch id).
     /// </summary>

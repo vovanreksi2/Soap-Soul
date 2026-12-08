@@ -467,7 +467,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Check(fragrance.Name).ClickAsync();
 
         await Expect(minutes).ToBeVisibleAsync();
-        await Expect(minutes).ToHaveValueAsync("1"); // the measured time, at least a minute
+        await Expect(minutes).ToHaveValueAsync("0"); // the measured time, as in the title
         await Expect(weight).ToHaveValueAsync("100"); // the recipe's weight
         await minutes.FillAsync("25");
         await weight.FillAsync("95.5");
@@ -486,7 +486,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_not_everything_is_ticked_Then_the_batch_is_recorded_without_touching_the_recipes_time_and_weight()
+    public async Task When_not_everything_is_ticked_Then_the_measured_time_is_recorded_but_not_the_weight()
     {
         var (_, soapBase, _, _, recipe) = await FullSoapAsync("Не все");
         recipe = await Api.SaveAsync(recipe with { Weight = 100, TimeMinutes = 30 });
@@ -498,8 +498,59 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
         var saved = await GetAsync(recipe.Id);
         Assert.NotNull(saved!.LastBatch);
-        Assert.Equal(30, saved.TimeMinutes);
+        Assert.Equal(1, saved.TimeMinutes); // the timer ran: at least a minute
         Assert.Equal(100, saved.Weight);
+    }
+
+    [Fact]
+    public async Task When_the_timer_ran_and_not_everything_is_ticked_Then_the_measured_minutes_become_the_recipes_time()
+    {
+        await Page.Clock.InstallAsync();
+        var (_, soapBase, _, _, recipe) = await FullSoapAsync("Час частково");
+        recipe = await Api.SaveAsync(recipe with { Weight = 100, TimeMinutes = 30 });
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(soapBase.Name).ClickAsync();
+        await Page.Clock.FastForwardAsync(12 * 60 * 1000);
+        await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 12 хв");
+        await Expect(Page.GetByLabel("Час", new() { Exact = true })).ToHaveCountAsync(0);
+
+        await Finish.ClickAsync();
+
+        await WaitAsync(async () => (await GetAsync(recipe.Id))! is { TimeMinutes: 12, Weight: 100, LastBatch: not null }, "The measured time was not recorded.");
+    }
+
+    [Fact]
+    public async Task When_everything_is_ticked_Then_the_time_field_shows_the_same_minutes_as_the_title()
+    {
+        await Page.Clock.InstallAsync();
+        var (_, soapBase, pigment, fragrance, recipe) = await FullSoapAsync("Те саме");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        await Check(soapBase.Name).ClickAsync();
+        await Page.Clock.FastForwardAsync(7 * 60 * 1000);
+        await Check(pigment.Name).ClickAsync();
+        await Check(fragrance.Name).ClickAsync();
+
+        await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 7 хв");
+        await Expect(Page.GetByLabel("Час", new() { Exact = true })).ToHaveValueAsync("7");
+    }
+
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(1280, 800)]
+    public async Task When_everything_is_ticked_Then_the_time_and_weight_fields_stay_inside_the_count_card(int width, int height)
+    {
+        await Page.SetViewportSizeAsync(width, height);
+        var (_, soapBase, pigment, fragrance, recipe) = await FullSoapAsync("Вмістилось");
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+        foreach (var ingredient in new[] { soapBase, pigment, fragrance }) await Check(ingredient.Name).ClickAsync();
+
+        var measure = (await Page.Locator(".brew-measure").BoundingBoxAsync())!;
+        var card = (await Page.Locator(".brew-count").BoundingBoxAsync())!;
+        Assert.True(measure.X + measure.Width <= card.X + card.Width + 0.5, $"Measure ends at {measure.X + measure.Width}, the card at {card.X + card.Width}.");
+        var weight = (await Page.GetByLabel("Вага 1 шт").BoundingBoxAsync())!;
+        Assert.True(weight.X + weight.Width <= card.X + card.Width + 0.5, "The weight field is cut off.");
+        var minutes = (await Page.GetByLabel("Час", new() { Exact = true }).BoundingBoxAsync())!;
+        Assert.True(minutes.X + minutes.Width <= weight.X, "The two fields overlap.");
     }
 
     [Fact]

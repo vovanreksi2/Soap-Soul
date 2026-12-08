@@ -59,7 +59,7 @@
                                 <span class="label">Час</span>
                                 <span class="field">
                                     <input type="number" inputmode="numeric" aria-label="Час" disabled="@_finishing"
-                                           value="@(session.Minutes is { } typed ? (typed > 0 ? typed.ToString() : "") : Math.Max(1, session.MeasuredMinutes(now)).ToString())"
+                                           value="@(session.Minutes is { } typed ? (typed > 0 ? typed.ToString() : "") : session.MeasuredMinutes(now).ToString())"
                                            @oninput="e => session.Minutes = (int)Math.Clamp(Parse.Decimal(e.Value) ?? 0, 0, BatchRequest.MaxMinutes)"
                                            @onchange="_ => { if (session.Minutes is not > 0) session.Minutes = null; }" />
                                     <span class="unit">хв</span>
@@ -256,17 +256,19 @@
 
     /// <summary>
     /// Records the batch and closes the screen; the toast «Партію записано» offers «Повернути». With everything ticked the
-    /// time and the weight of one piece are recorded too (they become the recipe's).
+    /// time and the weight of one piece are recorded too; with some ticked only the measured time is (both become the recipe's).
     /// </summary>
     private async Task FinishAsync(RecipeDto recipe, BrewSession session, bool allTicked)
     {
         if (_finishing) return;
         _finishing = true;
+        // The measured time is recorded whenever the timer ran (at least 1 min); a typed «Час» (shown only with everything
+        // ticked) wins. The weight of one piece is recorded only with everything ticked.
         (int Minutes, decimal? PieceWeight)? measured = null;
-        if (allTicked)
+        if (allTicked || session.TimerStarted)
         {
-            var minutes = session.Minutes is > 0 ? session.Minutes.Value : Math.Max(1, session.MeasuredMinutes(DateTimeOffset.UtcNow));
-            var weight = session.PieceWeight is > 0 ? session.PieceWeight : recipe.Weight > 0 ? recipe.Weight : (decimal?)null;
+            var minutes = allTicked && session.Minutes is > 0 ? session.Minutes.Value : Math.Max(BatchRequest.MinMinutes, session.MeasuredMinutes(DateTimeOffset.UtcNow));
+            var weight = !allTicked ? null : session.PieceWeight is > 0 ? session.PieceWeight : recipe.Weight > 0 ? recipe.Weight : (decimal?)null;
             measured = (minutes, weight);
         }
         var outcome = await Brewing.RecordAsync(recipe, session, measured);
