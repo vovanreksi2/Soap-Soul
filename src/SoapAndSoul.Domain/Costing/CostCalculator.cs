@@ -17,8 +17,10 @@ public static class CostCalculator
         return purchasePrice / quantity / Math.Max(1, usesPerItem);
     }
 
-    public static decimal UnitPrice(IngredientDto i) =>
-        UnitPrice(i.Unit, i.PurchaseQuantity, i.PurchasePrice, i.UsesPerItem);
+    /// <summary>The unit price from the chosen pack (the one bought); zero without one.</summary>
+    public static decimal UnitPrice(IngredientDto i) => i.ChosenPack() is { } pack
+        ? UnitPrice(i.Unit, pack.Quantity, pack.Price, i.UsesPerItem)
+        : 0;
 
     public static decimal ItemCost(IngredientDto ingredient, decimal amount) => UnitPrice(ingredient) * amount;
 

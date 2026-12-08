@@ -24,6 +24,30 @@ public class CostCalculatorTests
         Assert.Equal(0, CostCalculator.UnitPrice(MeasureUnit.Gram, 0, 100));
 
     [Fact]
+    public void When_an_ingredient_has_several_packs_Then_the_cost_follows_the_chosen_one()
+    {
+        var oil = Ing(CategoryKey.Fragrance, MeasureUnit.Drop) with
+        {
+            Packs = [new(Guid.NewGuid(), 10, 45, false), new(Guid.NewGuid(), 50, 165, true), new(Guid.NewGuid(), 500, 1290, false)],
+        };
+
+        Assert.Equal(0.165m, CostCalculator.UnitPrice(oil)); // 165 грн / (50 мл × 20 крап)
+        Assert.Equal(50, oil.ChosenPack()!.Quantity);
+    }
+
+    [Fact]
+    public void When_an_ingredient_has_no_packs_Then_the_cost_is_zero() =>
+        Assert.Equal(0, CostCalculator.UnitPrice(Ing(CategoryKey.SoapBase, MeasureUnit.Gram) with { Packs = [] }));
+
+    [Fact]
+    public void When_a_mold_has_a_chosen_pack_Then_its_cost_is_amortized()
+    {
+        var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, price: 180, capacity: 100, uses: 100);
+
+        Assert.Equal(1.8m, CostCalculator.UnitPrice(mold));
+    }
+
+    [Fact]
     public void When_a_recipe_is_costed_Then_items_are_summed_and_deleted_ingredients_skipped()
     {
         var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, price: 180, capacity: 100, uses: 100);

@@ -14,6 +14,63 @@ public class ValidationTests
     public void When_an_ingredient_is_valid_Then_it_passes() =>
         Assert.True(IngredientValidator.Validate(Ing(CategoryKey.Pigment, MeasureUnit.Drop, typical: 3, qty: 10, price: 90)).IsValid);
 
+    private static PackDto Pack(bool chosen = true, decimal qty = 50, decimal price = 165, PackSourceDto? source = null) =>
+        new(Guid.NewGuid(), qty, price, chosen, source);
+
+    private static IngredientDto WithPacks(params PackDto[] packs) =>
+        Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 5) with { Packs = packs };
+
+    private static PackSourceDto Source(string site = "aromasoap.com.ua", string url = "https://www.aromasoap.com.ua/ua/x.html") =>
+        new(site, url, DateTimeOffset.Parse("2026-09-29T00:00:00Z"));
+
+    [Fact]
+    public void When_there_are_no_packs_or_too_many_Then_it_is_invalid()
+    {
+        Assert.Contains(nameof(IngredientDto.Packs), IngredientValidator.Validate(WithPacks()).Keys);
+        var many = Enumerable.Range(0, 31).Select(i => Pack(chosen: i == 0)).ToArray();
+        Assert.Contains(nameof(IngredientDto.Packs), IngredientValidator.Validate(WithPacks(many)).Keys);
+        Assert.True(IngredientValidator.Validate(WithPacks(many[..30])).IsValid);
+    }
+
+    [Fact]
+    public void When_not_exactly_one_pack_is_chosen_Then_it_is_invalid()
+    {
+        Assert.False(IngredientValidator.Validate(WithPacks(Pack(false), Pack(false))).IsValid);
+        Assert.False(IngredientValidator.Validate(WithPacks(Pack(), Pack())).IsValid);
+        Assert.True(IngredientValidator.Validate(WithPacks(Pack(false), Pack())).IsValid);
+    }
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(10, 0)]
+    [InlineData(-1, 10)]
+    public void When_a_pack_has_no_quantity_or_price_Then_it_is_invalid(double qty, double price) =>
+        Assert.Contains(nameof(IngredientDto.Packs), IngredientValidator.Validate(WithPacks(Pack(qty: (decimal)qty, price: (decimal)price))).Keys);
+
+    [Fact]
+    public void When_two_packs_share_an_id_Then_it_is_invalid()
+    {
+        var a = Pack();
+        Assert.False(IngredientValidator.Validate(WithPacks(a, a with { Chosen = false })).IsValid);
+    }
+
+    [Theory]
+    [InlineData("aromasoap.com.ua", "https://www.aromasoap.com.ua/ua/x.html", true)]
+    [InlineData("aromasoap.com.ua", "https://aromasoap.com.ua/x", true)]
+    [InlineData("aromasoap.com.ua", "http://www.aromasoap.com.ua/x", false)]
+    [InlineData("aromasoap.com.ua", "https://evil.example/x", false)]
+    [InlineData("aromasoap.com.ua", "https://aromasoap.com.ua.evil.example/x", false)]
+    [InlineData("aromasoap.com.ua", "https://user@aromasoap.com.ua/x", false)]
+    [InlineData("aromasoap.com.ua", "https://aromasoap.com.ua:8443/x", false)]
+    [InlineData("aromasoap.com.ua", "javascript:alert(1)", false)]
+    [InlineData("aromasoap.com.ua", "/relative", false)]
+    [InlineData("AromaSoap.com.ua", "https://aromasoap.com.ua/x", false)]
+    [InlineData("https://aromasoap.com.ua", "https://aromasoap.com.ua/x", false)]
+    [InlineData("localhost", "https://localhost/x", false)]
+    [InlineData("aromasoap.com.ua/x", "https://aromasoap.com.ua/x", false)]
+    public void When_a_pack_has_a_source_Then_only_a_plain_host_with_an_https_url_on_it_is_valid(string site, string url, bool valid) =>
+        Assert.Equal(valid, IngredientValidator.Validate(WithPacks(Pack(source: Source(site, url)))).IsValid);
+
     [Fact]
     public void When_a_mold_has_no_capacity_Then_it_is_invalid()
     {
