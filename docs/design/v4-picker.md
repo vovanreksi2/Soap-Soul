@@ -50,7 +50,7 @@ One markup at every width; CSS changes the arrangement (breakpoints 720 px and 1
   a «×» in its corner clears it; it is saved with «Зберегти» (the stored file stays). The recipe photo keeps its
   camera/gallery chooser.
 - The empty state says «Сфотографуйте інгредієнт», with «Фото стане обкладинкою у виборі» on a smaller second line.
-- The fields are the same as today (name, unit, typical portion, «Використань однієї форми», purchase, availability,
+- The fields are the same as today (name, unit, typical portion, «Використань однієї форми», packs («Фасовка», see `packs.md`), availability,
   price hint, actions). For molds and bottles the capacity replaces the typical portion. The availability wording
   follows review §5.4: «В наявності» | «Немає».
 - Cost on a phone: the form is about 150 px longer, so «Додати» needs a scroll.
