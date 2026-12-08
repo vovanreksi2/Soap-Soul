@@ -76,7 +76,6 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         Assert.True(boxes.All(b => b.Width > 150 && b.Height > 200), "An item is a photo tile.");
 
         await Expect(Page.Locator(".item .cat-label").First).ToBeHiddenAsync();
-        await Expect(Page.Locator(".item > .thumb").First).ToBeHiddenAsync();
         await Expect(Item(mold.Name).Locator(".tile-swap")).ToBeVisibleAsync();
         await Expect(Item(soapBase.Name).Locator(".tile-swap")).ToBeVisibleAsync();
         await Expect(Item(pigments[0].Name).Locator(".tile-swap")).ToHaveCountAsync(0);
@@ -200,8 +199,9 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         await OpenLandscapeAsync(recipe, 800, 1280);
 
         var amount = Item(pigments[0].Name).GetByLabel($"Кількість: {pigments[0].Name}");
-        await amount.FillAsync("7");
-        await amount.PressAsync("Enter");
+        await amount.ClickAsync();
+        await Dialog($"Кількість: {pigments[0].Name}").GetByLabel("Кількість", new() { Exact = true }).FillAsync("7");
+        await Dialog($"Кількість: {pigments[0].Name}").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
         await Item(pigments[0].Name).Locator(".item-main").ClickAsync();
         var picker = Dialog("Колір");
         await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
@@ -211,7 +211,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         await Expect(picker).ToBeVisibleAsync();
         await Expect(picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" })).ToHaveAttributeAsync("aria-selected", "true");
         await picker.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
-        await Expect(amount).ToHaveValueAsync("7");
+        await Expect(amount).ToContainTextAsync("7");
         await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == pigments[0].Id && i.Amount == 7));
     }
 
@@ -223,7 +223,10 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         var (_, _, pigments, recipe) = await RecipeAsync(pigments: 1);
         await OpenLandscapeAsync(recipe, width, height);
 
-        await Expect(Item(pigments[0].Name).Locator(".tile-photo")).ToBeHiddenAsync();
+        // The photo is 56 px (64 px on a tablet) and the tile parts stay hidden.
+        var photo = (await Item(pigments[0].Name).Locator(".tile-photo").BoundingBoxAsync())!;
+        Assert.Equal(width < 720 ? 56 : 64, photo.Width);
+        await Expect(Item(pigments[0].Name).Locator(".tile-swap")).ToBeHiddenAsync();
         await Expect(Page.Locator(".chips-add")).ToBeHiddenAsync();
         await Expect(Item(pigments[0].Name).Locator(".cat-label")).ToBeVisibleAsync();
         var scroll = await Page.Locator(".recipe-scroll").EvaluateAsync<string>("e => getComputedStyle(e).overflowY");

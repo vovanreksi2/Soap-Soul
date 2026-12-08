@@ -233,21 +233,34 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .slot-empty .cta { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--color-accent-300); }
 .slot-empty .cta i { font-size: 16px; }
 
-.item { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; }
+/* Below 720 px an item is two lines: photo (56 px, «×» in its corner), name and price on top, the stepper underneath. */
+.item { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; column-gap: 12px; row-gap: 6px; padding: 10px 12px; }
 .item + .item { box-shadow: inset 0 1px 0 var(--color-neutral-800); }
-.item-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0;
+.item-main { grid-column: 2; grid-row: 1; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0;
   cursor: pointer; text-align: left; }
-.item > .thumb { width: 40px; height: 40px; border-radius: var(--radius-sm); font-size: 18px; margin-right: 2px; }
+.tile-photo { position: relative; display: block; grid-row: 1 / span 2; align-self: start; width: 56px; height: 56px; }
+.tile-photo > .thumb { width: 100%; height: 100%; border-radius: var(--radius-sm); font-size: 22px; }
+.tile-photo > button.thumb:not(.zoom) { cursor: pointer; }
+.tile-flag, .tile-swap { display: none; }
 .item-main .text { flex: 1; min-width: 0; }
 .item-name { font-size: 14px; font-weight: 500; line-height: 1.25; }
 .item-caption { font-size: 11px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 4px; }
 .item-warn { font-size: 11px; color: var(--color-warn); }
 .item-caption i { font-size: 12px; color: var(--color-accent-300); }
-.item-fixed { font-size: 13px; color: var(--color-neutral-400); white-space: nowrap; }
-.item .stepper { height: 36px; }
-.item .stepper button { width: 28px; height: 36px; font-size: 14px; }
-.item .stepper input { width: 48px; font-size: 14px; }
-.item .remove { width: 32px; height: 40px; flex: none; font-size: 16px; margin-right: -6px; }
+.item-fixed { grid-column: 2; grid-row: 2; justify-self: start; font-size: 13px; color: var(--color-neutral-400); white-space: nowrap; min-height: 48px; display: flex; align-items: center; }
+/* Each button has its own fill; the amount in the middle opens the amount panel. */
+.item .stepper { grid-column: 2; grid-row: 2; justify-self: start; height: 48px; gap: 6px; box-shadow: none; }
+.item .stepper .stp-btn { width: 48px; height: 48px; flex: none; font-size: 18px; border-radius: var(--radius-md);
+  background: var(--tint); box-shadow: inset 0 0 0 1px var(--field-edge); }
+.item .stepper .stp-btn:active { background: var(--grad-soft); }
+.item .stepper .stp-btn:disabled { background: none; }
+/* The number over its unit (the base .stepper button rule makes it a grid). */
+.stp-val { flex: none; min-width: 72px; height: 48px; padding: 0 8px; align-content: center; gap: 0; font: inherit; color: var(--color-text); }
+.stp-val .num { font-size: 16px; font-weight: 500; }
+.stp-val .unit { font-size: 11px; color: var(--color-neutral-400); }
+.item .remove { position: absolute; top: -8px; right: -8px; width: 36px; height: 36px; margin: 0; z-index: 1; color: var(--color-text); }
+.item .remove i { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-size: 13px;
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent); box-shadow: inset 0 0 0 1px var(--edge); }
 .add-more { width: 100%; display: flex; align-items: center; gap: 6px; padding: 0 12px; min-height: 40px; border: 0; background: none;
   cursor: pointer; font-size: 13px; color: var(--color-accent-300); box-shadow: inset 0 1px 0 var(--color-neutral-800); }
 .add-more i { font-size: 14px; }
@@ -611,14 +624,11 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .metric { min-height: 40px; }
   .desc { margin-top: 16px; }
   .slot-empty { min-height: 60px; }
-  .item { padding: 10px 12px 10px 14px; gap: 12px; }
-  .item > .thumb { width: 48px; height: 48px; }
+  .item { display: flex; padding: 10px 12px 10px 14px; gap: 12px; }
+  .tile-photo { flex: none; width: 64px; height: 64px; }
+  .item .remove { top: -10px; right: -10px; width: 44px; height: 44px; }
   .item-name { font-size: 15px; }
   .item-caption, .item-warn { font-size: 12px; }
-  .item .stepper { height: 44px; }
-  .item .stepper button { width: 44px; height: 44px; }
-  .item .stepper input { width: 56px; }
-  .item .remove { width: 44px; height: 44px; }
   .extra { min-height: 44px; padding: 0 14px; }
 
   .costbar { padding: 12px var(--page-x) calc(12px + max(var(--safe-bottom), 12px)); }
@@ -774,7 +784,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 /* ── Tablet landscape / desktop (≥ 1024 px): photo tiles ───────────────
    The same markup as the phone; below 1024 px the tile parts are hidden. The left column stays in place and the page
    never scrolls: only the ingredient tiles do (the left column scrolls on its own only if it does not fit). */
-.tile-photo, .chips-add { display: none; }
+.chips-add { display: none; }
 .item-fixed > i { display: none; }
 @media (min-width: 1024px) {
   .recipe-scroll { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0; }
@@ -783,34 +793,31 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
   .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); gap: 12px; }
   .slot, .slot.empty { display: contents; }
-  .cat-label, .item-warn, .item-caption .ph, .add-more, .recipe-parts > .extras-label, .recipe-parts > .extras,
-  .item > .thumb { display: none; }
+  .cat-label, .item-warn, .item-caption .ph, .add-more, .recipe-parts > .extras-label, .recipe-parts > .extras { display: none; }
   .chips-add { display: block; }
   .chips-add .extras-label { margin-top: 20px; }
 
   .item { position: relative; flex-direction: column; align-items: stretch; gap: 0; padding: 0 0 12px; overflow: hidden;
     border-radius: var(--radius-lg); background: var(--surface-lift); box-shadow: var(--lift); }
   .item + .item { box-shadow: var(--lift); }
-  .tile-photo { display: block; position: relative; aspect-ratio: 4 / 3; background: var(--color-neutral-900); }
+  .tile-photo { width: auto; height: auto; grid-row: auto; align-self: auto; aspect-ratio: 4 / 3; background: var(--color-neutral-900); }
   .tile-photo > .thumb { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
   .tile-photo > .thumb:not(.zoom) { font-size: 40px; }
-  .tile-photo > button.thumb:not(.zoom) { cursor: pointer; }
-  .tile-flag { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  .tile-flag { display: block; position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500;
     color: var(--color-warn); background: color-mix(in srgb, var(--color-bg) 82%, transparent); pointer-events: none; }
-  .tile-swap { position: absolute; right: 0; bottom: 0; width: 52px; height: 52px; border: 0; padding: 0; background: none; cursor: pointer;
+  .tile-swap { display: grid; position: absolute; right: 0; bottom: 0; width: 52px; height: 52px; border: 0; padding: 0; background: none; cursor: pointer;
     display: grid; place-items: center; color: var(--color-text); }
   .tile-swap i { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font-size: 18px;
     background: color-mix(in srgb, var(--color-bg) 78%, transparent); box-shadow: inset 0 0 0 1px var(--edge); }
   .item .remove { position: absolute; top: 0; right: 0; width: 44px; height: 44px; margin: 0; z-index: 1; color: var(--color-text); }
-  .item .remove i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
+  .item .remove i { width: 30px; height: 30px; font-size: 16px; box-shadow: none;
     background: color-mix(in srgb, var(--color-bg) 78%, transparent); }
 
   .item-main { flex: 1; align-items: flex-start; padding: 10px 12px 8px; }
   .item-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .item-caption { font-size: 12px; }
-  .item .stepper { height: 48px; margin: 0 12px; justify-content: space-between; }
-  .item .stepper button { width: 48px; height: 48px; flex: none; }
-  .item .stepper input { flex: 1; width: auto; min-width: 0; }
+  .item .stepper { margin: 0 12px; justify-self: auto; justify-content: space-between; }
+  .stp-val { flex: 1; min-width: 0; }
   .item-fixed { margin: 0 12px; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px;
     border-radius: 999px; background: var(--tint); color: var(--color-neutral-200); font-size: 14px; }
   .item-fixed > i { display: inline; font-size: 16px; color: var(--color-accent-300); }

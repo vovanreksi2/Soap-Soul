@@ -155,8 +155,7 @@
                                 @foreach (var (ing, amount) in slot.Items)
                                 {
                                     <div class="item" @key="ing.Id">
-                                        <Thumb Photo="@ing.PhotoUrl" Icon="@cat.Icon" OnZoom="() => _zoomed = ing" />
-                                        @* Tablet landscape (≥ 1024 px) shows this instead of the thumbnail; hidden below that. *@
+                                        @* One photo block at every width: 56 px on phones and tablets, a tile photo from 1024 px. «×» sits in its corner. *@
                                         <div class="tile-photo">
                                             <Thumb Photo="@ing.PhotoUrl" Icon="@cat.Icon" OnZoom="() => _zoomed = ing"
                                                    OnEmpty="() => OpenPicker(cat)" EmptyLabel="@($"Обрати: {cat.Label.ToLowerInvariant()}")" />
@@ -165,6 +164,9 @@
                                             {
                                                 <button type="button" class="tile-swap" aria-label="Замінити" @onclick="() => OpenPicker(cat)"><i class="ph ph-arrows-clockwise"></i></button>
                                             }
+                                            <button type="button" class="icon-btn remove" aria-label="Прибрати" @onclick="() => _editor.Update(d => d with { Items = SelectionEngine.Remove(d.Items, ing.Id) })">
+                                                <i class="ph ph-x"></i>
+                                            </button>
                                         </div>
                                         <button type="button" class="item-main" @onclick="() => OpenPicker(cat)">
                                             <div class="text">
@@ -182,12 +184,11 @@
                                         }
                                         else
                                         {
-                                            <Stepper Value="amount" Step="ing.Unit.Step()" Unit="@ing.Unit.Label()" Label="@($"Кількість: {ing.Name}")"
+                                            <Stepper Value="amount" Min="Amounts.Min(ing.Unit)" Unit="@ing.Unit.Label()" Label="@($"Кількість: {ing.Name}")"
+                                                     Next="v => Amounts.Up(ing.Unit, v)" Previous="v => Amounts.Down(ing.Unit, v)"
+                                                     OnValueTap="() => _amountFor = ing.Id"
                                                      ValueChanged="v => _editor.Update(d => d with { Items = SelectionEngine.SetAmount(d.Items, ing.Id, v) })" />
                                         }
-                                        <button type="button" class="icon-btn remove" aria-label="Прибрати" @onclick="() => _editor.Update(d => d with { Items = SelectionEngine.Remove(d.Items, ing.Id) })">
-                                            <i class="ph ph-x"></i>
-                                        </button>
                                     </div>
                                 }
                                 @if (slot.Filled && !cat.Single)
@@ -264,6 +265,15 @@
                      OnClose="() => _form = null" OnSaved="IngredientSavedAsync" OnDeleted="DeleteIngredientAsync" />
 }
 
+@if (_editor is not null && _amountFor is { } amountId && Catalog.Ingredient(amountId) is { } amountIng
+     && _editor.Draft.Items.FirstOrDefault(i => i.IngredientId == amountId) is { } amountItem)
+{
+    <AmountSheet Ingredient="amountIng" Category="Categories.Get(line, amountIng.Category)" Value="amountItem.Amount"
+                 Presets="Amounts.Presets(amountIng, Catalog.Recipes(line), _editor.Draft.Id)"
+                 ValueChanged="v => _editor.Update(d => d with { Items = SelectionEngine.SetAmount(d.Items, amountId, v) })"
+                 OnClose="() => _amountFor = null" />
+}
+
 @if (_zoomed is { PhotoUrl: { } photo } zoomed)
 {
     <PhotoViewer Photo="@photo" Caption="@zoomed.Name" OnClose="() => _zoomed = null" />
@@ -321,6 +331,7 @@
     private CategoryDefinition? _picker;
     private (CategoryDefinition Category, IngredientDto? Existing)? _form;
     private IngredientDto? _zoomed;
+    private Guid? _amountFor;
     private DotNetObjectReference<RecipePage>? _selfRef;
     private IJSObjectReference? _hiddenHook;
     private IDisposable? _beforeReload;
@@ -339,6 +350,7 @@
         _menu = false;
         _picker = null;
         _form = null;
+        _amountFor = null;
         _voice = false;
         _editing = Field.None;
         _loading = true;

@@ -28,6 +28,9 @@ public static class Formatting
     /// <summary>Plain value for an &lt;input type=number&gt; (dot separator, no grouping).</summary>
     public static string Input(decimal n) => n.ToString("0.##", CultureInfo.InvariantCulture);
 
+    /// <summary>The exact value with a decimal comma («5,5», «12,3»), for amounts that are stepped or typed rather than measured.</summary>
+    public static string Plain(decimal n) => Input(n).Replace('.', ',');
+
     /// <summary>Batch weight: switches to кг / л from 1000.</summary>
     public static string Weight(decimal value, CosmeticLine line) => Measured(value, Categories.CapacityUnit(line));
 

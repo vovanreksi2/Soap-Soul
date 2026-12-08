@@ -39,7 +39,7 @@ public class AppUpdateTests(AppFixture app) : UiTest(app)
         var saved = await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}");
         Assert.Equal(4, saved!.Items.Single().Amount);
         await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
-        await Expect(Page.Locator(".slots .item", new() { HasText = pigment.Name }).GetByLabel($"Кількість: {pigment.Name}")).ToHaveValueAsync("4");
+        await Expect(Page.Locator(".slots .item", new() { HasText = pigment.Name }).GetByLabel($"Кількість: {pigment.Name}")).ToContainTextAsync("4");
         await Expect(UpdateToast).ToHaveCountAsync(0);
     }
 

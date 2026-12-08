@@ -18,10 +18,6 @@ public static class Units
     public static MeasureUnit PurchaseUnit(this MeasureUnit unit) =>
         unit == MeasureUnit.Drop ? MeasureUnit.Milliliter : unit;
 
-    /// <summary>Step used by the +/− buttons for an amount in this unit.</summary>
-    public static decimal Step(this MeasureUnit unit) =>
-        unit is MeasureUnit.Gram or MeasureUnit.Milliliter ? 5 : 1;
-
     /// <summary>Converts between units that measure the same thing (мл ↔ крап); null when they don't.</summary>
     public static decimal? Convert(decimal amount, MeasureUnit from, MeasureUnit to) => (from, to) switch
     {

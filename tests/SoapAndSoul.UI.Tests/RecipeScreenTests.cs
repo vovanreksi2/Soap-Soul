@@ -40,7 +40,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
 
         // The mold's capacity became the weight and the base amount.
         await Expect(Page.Locator(".metric").First).ToHaveTextAsync("110 г");
-        await Expect(Item(soapBase.Name).GetByLabel($"Кількість: {soapBase.Name}")).ToHaveValueAsync("110");
+        await Expect(Item(soapBase.Name).GetByLabel($"Кількість: {soapBase.Name}")).ToContainTextAsync("110");
         await Expect(Page.Locator(".costbar .cost b")).ToHaveTextAsync("46 грн");
         await Expect(Page.Locator(".req")).ToContainTextAsync("Обов’язкові 2/5");
 
@@ -64,9 +64,9 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await picker.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
 
         var amount = Item(pigment.Name).GetByLabel($"Кількість: {pigment.Name}");
-        await Expect(amount).ToHaveValueAsync("3");
+        await Expect(amount).ToContainTextAsync("3");
         await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Більше" }).ClickAsync();
-        await Expect(amount).ToHaveValueAsync("4");
+        await Expect(amount).ToContainTextAsync("4");
 
         var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Count == 1 && r.Items[0].Amount == 4);
         Assert.Equal(pigment.Id, saved.Items[0].IngredientId);
@@ -371,18 +371,114 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_on_a_tablet_Then_item_controls_are_44px()
+    public async Task When_on_a_tablet_Then_the_stepper_buttons_are_48px_and_remove_is_44px()
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Бузок")));
         var recipe = await Api.SaveAsync(Recipe(Unique("Планшет"), new RecipeItemDto(pigment.Id, 2)));
         await Page.SetViewportSizeAsync(800, 1280);
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
-        foreach (var name in new[] { "Менше", "Більше", "Прибрати" })
+        foreach (var name in new[] { "Менше", "Більше" })
         {
             var box = (await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = name }).BoundingBoxAsync())!;
-            Assert.True(box.Width >= 44 && box.Height >= 44, $"«{name}» is {box.Width}×{box.Height}.");
+            Assert.True(box.Width >= 48 && box.Height >= 48, $"«{name}» is {box.Width}×{box.Height}.");
         }
+        var remove = (await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Прибрати" }).BoundingBoxAsync())!;
+        Assert.True(remove.Width >= 44 && remove.Height >= 44, $"«Прибрати» is {remove.Width}×{remove.Height}.");
+    }
+
+    private async Task<(IngredientDto Base, RecipeDto Recipe)> OpenWithBaseAsync(decimal amount)
+    {
+        var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Кроки"), new RecipeItemDto(soapBase.Id, amount)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        return (soapBase, recipe);
+    }
+
+    [Theory]
+    [InlineData(49, "Більше", "50")]
+    [InlineData(50, "Більше", "55")]
+    [InlineData(50, "Менше", "49")]
+    [InlineData(20, "Менше", "19")]
+    [InlineData(200, "Більше", "210")]
+    [InlineData(5, "Більше", "5,5")]
+    public async Task When_the_stepper_is_used_on_grams_Then_the_step_follows_the_value(int start, string button, string expected)
+    {
+        var (soapBase, _) = await OpenWithBaseAsync(start);
+
+        await Item(soapBase.Name).GetByRole(AriaRole.Button, new() { Name = button }).ClickAsync();
+
+        await Expect(Item(soapBase.Name).GetByLabel($"Кількість: {soapBase.Name}")).ToContainTextAsync(expected);
+    }
+
+    [Fact]
+    public async Task When_the_amount_is_at_its_minimum_Then_minus_keeps_it_and_never_removes_the_item()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Мінімум")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Мінімум"), new RecipeItemDto(pigment.Id, 1)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Менше" }).ClickAsync();
+
+        await Expect(Item(pigment.Name).GetByLabel($"Кількість: {pigment.Name}")).ToContainTextAsync("1");
+        await Expect(Item(pigment.Name)).ToHaveCountAsync(1);
+    }
+
+    [Fact]
+    public async Task When_the_amount_is_tapped_Then_the_panel_steps_offers_quick_amounts_and_takes_a_typed_value()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Лаванда"), typicalDrops: 10) with { PhotoUrl = "/icon-192.png" });
+        await Api.SaveAsync(Recipe(Unique("Інший"), new RecipeItemDto(pigment.Id, 6)));
+        await Api.SaveAsync(Recipe(Unique("Ще інший"), new RecipeItemDto(pigment.Id, 15)));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Панель"), new RecipeItemDto(pigment.Id, 12)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Item(pigment.Name).GetByLabel($"Кількість: {pigment.Name}").ClickAsync();
+        var panel = Dialog($"Кількість: {pigment.Name}");
+        await Expect(panel).ToContainTextAsync(pigment.Name);
+        await Expect(panel.Locator(".amount-photo img")).ToHaveAttributeAsync("src", "/icon-192.png");
+        await Expect(panel.GetByLabel("Кількість", new() { Exact = true })).ToHaveValueAsync("12");
+
+        await panel.GetByRole(AriaRole.Button, new() { Name = "+5" }).ClickAsync();
+        await panel.GetByRole(AriaRole.Button, new() { Name = "−1" }).ClickAsync();
+        await Expect(panel.GetByLabel("Кількість", new() { Exact = true })).ToHaveValueAsync("16");
+
+        var chips = panel.Locator(".amount-presets .chip");
+        await Expect(chips).ToHaveTextAsync(["6", "10", "15"]);
+        await chips.Nth(2).ClickAsync();
+        await Expect(panel.GetByLabel("Кількість", new() { Exact = true })).ToHaveValueAsync("15");
+
+        await panel.GetByLabel("Кількість", new() { Exact = true }).FillAsync("0");
+        await panel.GetByLabel("Кількість", new() { Exact = true }).PressAsync("Enter");
+        await Expect(panel.GetByLabel("Кількість", new() { Exact = true })).ToHaveValueAsync("1");
+        await panel.GetByLabel("Кількість", new() { Exact = true }).FillAsync("9");
+        await panel.GetByLabel("Кількість", new() { Exact = true }).PressAsync("Enter");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+        await Expect(Item(pigment.Name).GetByLabel($"Кількість: {pigment.Name}")).ToContainTextAsync("9");
+        await SavedRecipeAsync(recipe.Id, r => r.Items.Single().Amount == 9);
+    }
+
+    [Fact]
+    public async Task When_on_a_phone_Then_an_item_is_two_lines_with_48px_steppers_and_remove_in_the_photo_corner()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Дві лінії")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Телефон"), new RecipeItemDto(pigment.Id, 5)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        var item = (await Item(pigment.Name).BoundingBoxAsync())!;
+        var photo = (await Item(pigment.Name).Locator(".tile-photo").BoundingBoxAsync())!;
+        var stepper = (await Item(pigment.Name).Locator(".stepper").BoundingBoxAsync())!;
+        var remove = (await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Прибрати" }).BoundingBoxAsync())!;
+        var plus = (await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Більше" }).BoundingBoxAsync())!;
+
+        Assert.Equal(56, photo.Width);
+        Assert.True(plus.Width >= 48 && plus.Height >= 48, $"«Більше» is {plus.Width}×{plus.Height}.");
+        Assert.True(stepper.Y >= item.Y + 40, "The stepper sits under the name.");
+        Assert.True(item.Height > 80 && item.Height < 120, $"A row is {item.Height} px tall.");
+        var (cx, cy) = (remove.X + remove.Width / 2, remove.Y + remove.Height / 2);
+        Assert.True(Math.Abs(cx - (photo.X + photo.Width)) <= 16 && Math.Abs(cy - photo.Y) <= 16, "«×» sits in the photo corner.");
+        Assert.True(remove.Y + remove.Height <= plus.Y, "«×» is on another line than «+».");
     }
 
     private async Task RecordBatchAsync(Guid recipeId, int pieces) =>
