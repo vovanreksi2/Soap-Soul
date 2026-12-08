@@ -25,4 +25,4 @@ public sealed record LineDefinition(
 /// <param name="Past">Last batch line: «Варили 5 дн. тому».</param>
 /// <param name="Done">Finish button: «Партію зварено».</param>
 /// <param name="Finished">Title of the finished brewing picture: «Мило готове».</param>
-public sealed record LineWords(string Make, string Session, string Past, string Done, string Finished);
+public sealed record LineWords(string Make, string Session, string Past, string Done, string Finished, string MakeIcon);

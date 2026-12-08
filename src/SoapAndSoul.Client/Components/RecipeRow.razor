@@ -27,9 +27,9 @@
         </button>
         @if (CanBrew)
         {
-            var make = Categories.Line(Recipe.Line).Words.Make;
-            <button type="button" class="btn btn-secondary card-brew" aria-label="@make: @Recipe.Name" title="@make" @onclick="Brew">
-                <i class="ph ph-cooking-pot"></i>
+            var words = Categories.Line(Recipe.Line).Words;
+            <button type="button" class="btn btn-secondary card-brew" aria-label="@words.Make: @Recipe.Name" title="@words.Make" @onclick="Brew">
+                <i class="ph @words.MakeIcon"></i><span class="card-brew-label">@words.Make</span>
             </button>
         }
     </div>

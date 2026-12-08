@@ -98,7 +98,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         var chips = Page.Locator(".chips-add .chip-add");
         await Expect(chips).ToHaveCountAsync(6);
         await Expect(Page.Locator(".chips-add .extras-label")).ToHaveTextAsync("Додати");
-        await Expect(chips.Filter(new() { HasText = "Ефірне масло" }).Locator(".swap")).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".chips-add .swap, .extras .swap")).ToHaveCountAsync(0); // ⇄ is only «Замінити» on single items
 
         await chips.Filter(new() { HasText = "Колір" }).ClickAsync();
         await Expect(Dialog("Колір")).ToBeVisibleAsync();

@@ -279,6 +279,33 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync(new Regex("Нещодавні"));
     }
 
+    [Theory]
+    [InlineData(CosmeticLine.Soap, "Зварити", "ph-cooking-pot")]
+    [InlineData(CosmeticLine.Perfume, "Змішати", "ph-eyedropper")]
+    [InlineData(CosmeticLine.Candle, "Виготовити", "ph-flame")]
+    public async Task When_the_card_has_a_make_button_Then_it_has_the_icon_of_the_line_and_the_label_from_720px(CosmeticLine line, string word, string icon)
+    {
+        var ingredient = await Api.SaveAsync(line switch
+        {
+            CosmeticLine.Soap => SoapBase(Unique("Основа")),
+            CosmeticLine.Perfume => Fragrance(CosmeticLine.Perfume, Unique("Аромат")),
+            _ => Wax(Unique("Віск")),
+        });
+        var recipe = await Api.SaveAsync(Recipe(line, Unique("Кнопка"), new RecipeItemDto(ingredient.Id, 10)));
+        var button = Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = $"{word}: {recipe.Name}" });
+
+        await Page.SetViewportSizeAsync(390, 780);
+        await OpenAsync("/" + Categories.Line(line).Slug);
+        await Expect(button.Locator($"i.{icon}")).ToBeVisibleAsync();
+        await Expect(button.Locator(".card-brew-label")).ToBeHiddenAsync();
+
+        await Page.SetViewportSizeAsync(800, 1000);
+        await Expect(button.Locator(".card-brew-label")).ToHaveTextAsync(word);
+
+        await Row(recipe.Name).Locator(".card-main").ClickAsync();
+        await Expect(Page.Locator($".costbar .brew-cta i.{icon}")).ToBeVisibleAsync();
+    }
+
     [Fact]
     public async Task When_the_shopping_sheet_closes_after_ticks_Then_one_toast_counts_them_and_brings_them_back()
     {

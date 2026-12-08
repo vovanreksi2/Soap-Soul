@@ -198,10 +198,8 @@
                         <div class="extras">
                             @foreach (var cat in Categories.For(line).Where(c => !c.Single))
                             {
-                                var conflict = ReplacesFilled(line, cat, slots);
-                                <button type="button" class="extra chip-add @(conflict ? "conflict" : "")" @onclick="() => OpenPicker(cat)">
+                                <button type="button" class="extra chip-add" @onclick="() => OpenPicker(cat)">
                                     <i class="ph ph-plus"></i>@cat.Label
-                                    @if (conflict) { <i class="ph ph-arrows-left-right swap" aria-label="Замінить наявне"></i> }
                                 </button>
                             }
                         </div>
@@ -214,10 +212,8 @@
                         <div class="extras">
                             @foreach (var slot in extras)
                             {
-                                var conflict = ReplacesFilled(line, slot.Category, slots);
-                                <button type="button" class="extra @(conflict ? "conflict" : "")" @onclick="() => OpenPicker(slot.Category)">
+                                <button type="button" class="extra" @onclick="() => OpenPicker(slot.Category)">
                                     <i class="ph ph-plus"></i>@slot.Category.Label
-                                    @if (conflict) { <i class="ph ph-arrows-left-right swap" aria-label="Замінить наявне"></i> }
                                 </button>
                             }
                         </div>
@@ -237,7 +233,7 @@
             </div>
             <div class="brew-wrap">
                 <button type="button" class="btn btn-primary brew-cta" disabled="@(BrewPlan.For(r, Catalog.Lookup).Checklist.Count == 0)" @onclick="BrewAsync">
-                    <i class="ph ph-cooking-pot"></i>@Categories.Line(line).Words.Make
+                    <i class="ph @Categories.Line(line).Words.MakeIcon"></i>@Categories.Line(line).Words.Make
                 </button>
                 @if (missing.Count > 0)
                 {
@@ -306,10 +302,6 @@
     {
         public bool Filled => Items.Count > 0;
     }
-
-    /// <summary>Picking from this category would replace the filled exclusive one (e.g. aroma and essential oil).</summary>
-    private static bool ReplacesFilled(CosmeticLine line, CategoryDefinition category, IReadOnlyList<Slot> slots) =>
-        Categories.ExclusiveWith(line, category.Key) is { } other && slots.Any(s => s.Category.Key == other && s.Filled);
 
     private CosmeticLine? _line;
     private RecipeEditor? _editor;

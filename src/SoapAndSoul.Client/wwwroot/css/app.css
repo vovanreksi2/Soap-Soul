@@ -126,6 +126,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 /* Icon only (the label is the aria-label): a labelled button would cut the names short in the two- and three-column grids. */
 .card-brew { flex: none; width: 48px; min-height: 48px; padding: 0; margin-right: 10px; }
 .card-brew i { font-size: 22px; color: var(--color-accent-300); }
+.card-brew .card-brew-label { display: none; }
 .swipe-action { flex: none; width: 84px; border: 0; cursor: pointer; font-size: 12px; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; background: transparent; color: var(--color-neutral-300); }
 .swipe-action i { font-size: 22px; }
@@ -261,9 +262,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .extras { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .extra { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px;
   border: 1px dashed var(--color-neutral-700); background: none; cursor: pointer; font-size: 13px; color: var(--color-neutral-300); }
-.extra.conflict { color: var(--color-neutral-500); }
 .extra > i:first-child { font-size: 14px; color: var(--color-accent); }
-.extra .swap { font-size: 13px; color: var(--color-neutral-500); }
 
 .costbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + max(var(--safe-bottom), 18px));
   display: flex; align-items: center; gap: 12px; background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-neutral-800); z-index: 5; }
@@ -633,7 +632,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
   .costbar { padding: 12px var(--page-x) calc(12px + max(var(--safe-bottom), 12px)); }
   .costbar .cost b { font-size: 24px; }
-  .card-brew { width: 52px; min-height: 52px; margin-right: 12px; }
+  .card-brew { width: auto; min-width: 52px; min-height: 52px; padding: 0 16px; margin-right: 12px; gap: 8px; }
+  .card-brew .card-brew-label { display: inline; font-weight: 500; }
 
   .brew-check { min-height: 84px; }
   .brew-check .amt b { font-size: 32px; }

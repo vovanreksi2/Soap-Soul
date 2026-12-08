@@ -60,11 +60,11 @@ public static class Categories
     public static readonly IReadOnlyList<LineDefinition> Lines =
     [
         new(CosmeticLine.Soap, "soap", "Мило", "ph-hand-soap", CategoryKey.SoapBase, Gram, "Вага мила (г)",
-            new("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове"), ArtShape.Mold, Soap),
+            new("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове", "ph-cooking-pot"), ArtShape.Mold, Soap),
         new(CosmeticLine.Perfume, "perfume", "Парфуми", "ph-sparkle", CategoryKey.PerfumeBase, Milliliter, "Об’єм флакона (мл)",
-            new("Змішати", "Змішування", "Змішували", "Партію змішано", "Парфуми готові"), ArtShape.Bottle, Perfume),
+            new("Змішати", "Змішування", "Змішували", "Партію змішано", "Парфуми готові", "ph-eyedropper"), ArtShape.Bottle, Perfume),
         new(CosmeticLine.Candle, "candle", "Свічки", "ph-fire", CategoryKey.Wax, Gram, "Вага свічки (г)",
-            new("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова"), ArtShape.Jar, Candle),
+            new("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова", "ph-flame"), ArtShape.Jar, Candle),
     ];
 
     public static LineDefinition Line(CosmeticLine line) =>

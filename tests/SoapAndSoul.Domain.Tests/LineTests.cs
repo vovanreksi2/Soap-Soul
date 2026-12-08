@@ -18,14 +18,14 @@ public class LineTests
     [Fact]
     public void When_line_words_are_read_Then_soap_is_boiled_and_perfume_is_mixed()
     {
-        Assert.Equal(new LineWords("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове"), Categories.Line(CosmeticLine.Soap).Words);
-        Assert.Equal(new LineWords("Змішати", "Змішування", "Змішували", "Партію змішано", "Парфуми готові"), Categories.Line(CosmeticLine.Perfume).Words);
+        Assert.Equal(new LineWords("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове", "ph-cooking-pot"), Categories.Line(CosmeticLine.Soap).Words);
+        Assert.Equal(new LineWords("Змішати", "Змішування", "Змішували", "Партію змішано", "Парфуми готові", "ph-eyedropper"), Categories.Line(CosmeticLine.Perfume).Words);
     }
 
     [Fact]
     public void When_line_words_are_read_Then_a_candle_is_made()
     {
-        Assert.Equal(new LineWords("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова"), Categories.Line(CosmeticLine.Candle).Words);
+        Assert.Equal(new LineWords("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова", "ph-flame"), Categories.Line(CosmeticLine.Candle).Words);
         Assert.Equal(("candle", "Свічки", "ph-fire", CategoryKey.Wax, MeasureUnit.Gram, "Вага свічки (г)", ArtShape.Jar),
             (Categories.Line(CosmeticLine.Candle).Slug, Categories.Line(CosmeticLine.Candle).Label, Categories.Line(CosmeticLine.Candle).Icon,
                 Categories.Line(CosmeticLine.Candle).Base, Categories.Line(CosmeticLine.Candle).CapacityUnit,
