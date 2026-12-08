@@ -35,7 +35,7 @@ Migrations are applied at API startup.
 
 - `SoapAndSoul.Domain` — shared by client and server; must stay free of EF/ASP.NET/Blazor references.
   - `Catalog/Categories.cs`: one `LineDefinition` per line in `Categories.Lines` (slug, label, icon, base, capacity unit,
-    per-line words such as «Зварити»/«Змішати»/«Виготовити», categories) — never branch on a line ("soap, otherwise perfume");
+    per-line words such as «Зварити»/«Змішати»/«Виготовити» and the make icon (`LineWords.MakeIcon`), categories) — never branch on a line ("soap, otherwise perfume");
     categories carry flags `Single`, `HasCapacity`, `Amortized`, `Required`. Lines, in order: soap, perfume, candles («Свічки»,
     slug `candle`; container → wick → wax → dye → fragrance → decor → packaging). The enum order of `CosmeticLine` equals the
     order of `Lines`; enums are stored as strings, so a new line or category needs no migration.
@@ -46,6 +46,8 @@ Migrations are applied at API startup.
     Decor have one (`UsesColor`; the validator rejects others). `IsValid` is the only check (a leading `#` and six ASCII hex digits;
     no regex): a colour reaches a `style` attribute or the picture only after it, never via `MarkupString`.
   - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`; labour per piece = hourly rate × `TimeMinutes` (the time of one batch) / `NextBatchSize()`. The rate is the single `Settings` row (`/api/settings`, the «Налаштування» sheet).
+  - `Selection/RecipeUndo.cs`: `Revert(before, after, current, lookup)` takes back one action on a recipe (an item removed or replaced, a voice draft, a photo)
+    without undoing later edits: each part (items, amounts, weight, photo) is restored only while the current recipe still holds what the action left; an invalid result is not applied.
   - `Catalog/Amounts.cs`: the amount step rule of the ± buttons (drops/pieces 1, otherwise by value range), presets for the amount panel.
   - `Brewing/BrewPlan.cs`: what a batch involves; `Amortized` categories (the soap mold) are not on the checklist (the candle
     container is not amortized: one is used up per candle, so it is ticked).
@@ -93,8 +95,8 @@ Migrations are applied at API startup.
   - `IngredientSheet` shows the «Колір на картинці» swatches for colour categories; `BrewPicture` sets `--art-fill`, `--art-tint-1/2`, `--art-speck`
     `--art-tint` (first dye with a colour, for the jar) and the petal/bud tokens on its root only for colours that pass `Palette.IsValid`.
   - `Components/Thumb`: photo or category icon (zoom/empty taps optional). Photo URLs go only into `<img src>`, never an inline `background-image`.
-  - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter), `RecipeEditor`
-    (working copy + debounced auto-save + conflict handling).
+  - `State/`: `CatalogState` (cached data per line; `SetInStockAsync` retries once on 409), `ListState` (search/sort/filter; the last line and the sort per line are kept in localStorage, the search and the filter are not), `DeviceStorage` (localStorage, synchronous, never throws; keys `soapandsoul:brew:v1`, `soapandsoul:list:v1`, read before the first render), `RecipeEditor`
+    (working copy + debounced auto-save + conflict handling). Undo toasts for edits made on the recipe screen (`×`, replacing a single item, the automatic notices, a voice draft, a replaced photo) are built from `RecipeUndo` and dismissed when the screen is left. The ingredient form has no confirmation: deleting is a soft delete with a «Повернути» toast (`CatalogState.RestoreIngredientAsync`), saving an existing ingredient offers «Повернути» with the previous values. `SettingsSheet` («Налаштування», the hourly rate) opens from the gear in the list header. «Купити» closes with one «Позначено куплене: N» toast («Повернути»).
   - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots, a «⋯» menu and bottom sheets (the page
     instance is reused when the id changes, e.g. after «Створити варіант»: `LeaveAsync` flushes the old editor and
     discards an untouched new recipe via `RecipeActions`)
