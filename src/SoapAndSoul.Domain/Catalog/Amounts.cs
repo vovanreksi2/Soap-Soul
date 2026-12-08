@@ -32,8 +32,9 @@ public static class Amounts
 
     /// <summary>
     /// The step of «−»: the step of the range just below the value, so 50 goes to 49 and 20 to 19, not to 45 or 15.
+    /// The panel labels its «−» buttons with it.
     /// </summary>
-    private static decimal FineBelow(MeasureUnit unit, decimal value) => IsCounted(unit) ? 1 : value switch
+    public static decimal FineBelow(MeasureUnit unit, decimal value) => IsCounted(unit) ? 1 : value switch
     {
         <= 1 => 0.1m,
         <= 10 => 0.5m,
@@ -49,11 +50,16 @@ public static class Amounts
         return Math.Floor(value / step) * step + steps * step;
     }
 
-    /// <summary>Moves down by <paramref name="steps"/> steps of the range below; never below <see cref="Min"/>.</summary>
+    /// <summary>
+    /// Moves down by <paramref name="steps"/> steps of the range below; never below <see cref="Min"/> and never up:
+    /// a value at or below the minimum stays as it is.
+    /// </summary>
     public static decimal Down(MeasureUnit unit, decimal value, int steps = 1)
     {
+        var min = Min(unit);
+        if (value <= min) return value;
         var step = FineBelow(unit, value);
-        return Math.Max(Min(unit), Math.Ceiling(value / step) * step - steps * step);
+        return Math.Max(min, Math.Ceiling(value / step) * step - steps * step);
     }
 
     /// <summary>

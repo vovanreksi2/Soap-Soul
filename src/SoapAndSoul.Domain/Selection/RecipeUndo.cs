@@ -17,6 +17,9 @@ public static class RecipeUndo
     public static RecipeDto Revert(RecipeDto before, RecipeDto after, RecipeDto current, Func<Guid, IngredientDto?> lookup)
     {
         var result = current;
+        if (current.Name == after.Name) result = result with { Name = before.Name };
+        if (current.Description == after.Description) result = result with { Description = before.Description };
+        if (current.TimeMinutes == after.TimeMinutes) result = result with { TimeMinutes = before.TimeMinutes };
         if (current.Weight == after.Weight) result = result with { Weight = before.Weight };
         if (current.PhotoUrl == after.PhotoUrl) result = result with { PhotoUrl = before.PhotoUrl };
         result = result with { Items = RevertItems(before.Items, after.Items, current.Items) };
@@ -31,9 +34,9 @@ public static class RecipeUndo
         var beforeById = before.ToDictionary(i => i.IngredientId);
         var afterById = after.ToDictionary(i => i.IngredientId);
 
-        // Added by the action: take out (when still there, as the action left it or changed since: it was the action's).
+        // Added by the action: take out, whatever its amount is now (it was the action's).
         foreach (var added in after.Where(a => !beforeById.ContainsKey(a.IngredientId)))
-            items.RemoveAll(i => i.IngredientId == added.IngredientId && i.Amount == added.Amount);
+            items.RemoveAll(i => i.IngredientId == added.IngredientId);
 
         // Same ingredient, other amount: restore while it still holds the action's amount.
         foreach (var changed in after.Where(a => beforeById.TryGetValue(a.IngredientId, out var b) && b.Amount != a.Amount))

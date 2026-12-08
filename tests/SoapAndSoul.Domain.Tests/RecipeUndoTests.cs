@@ -89,4 +89,45 @@ public class RecipeUndoTests
 
         Assert.Equal(current, RecipeUndo.Revert(before, after, current, Find));
     }
+
+    [Fact]
+    public void When_a_voice_draft_changed_name_description_and_time_Then_undo_restores_them()
+    {
+        var before = Recipe(100, null, new(Mold.Id, 1), new(Base.Id, 100)) with { Name = "Old", Description = "d", TimeMinutes = 30 };
+        var after = before with { Name = "New", Description = "d\ndictated", TimeMinutes = 45 };
+
+        var result = RecipeUndo.Revert(before, after, after, Find);
+
+        Assert.Equal("Old", result.Name);
+        Assert.Equal("d", result.Description);
+        Assert.Equal(30, result.TimeMinutes);
+    }
+
+    [Fact]
+    public void When_the_name_was_edited_after_the_voice_draft_Then_undo_keeps_that_name()
+    {
+        var before = Recipe(100, null, new(Mold.Id, 1), new(Base.Id, 100)) with { Name = "Old", TimeMinutes = 30 };
+        var after = before with { Name = "New", TimeMinutes = 45 };
+        var current = after with { Name = "Mine" };
+
+        var result = RecipeUndo.Revert(before, after, current, Find);
+
+        Assert.Equal("Mine", result.Name);
+        Assert.Equal(30, result.TimeMinutes);
+    }
+
+    [Fact]
+    public void When_the_replacing_base_was_nudged_Then_undo_still_swaps_back_the_old_base()
+    {
+        var base2 = Ing(CategoryKey.SoapBase, MeasureUnit.Gram);
+        var find = Lookup(Mold, Base, base2);
+        var before = Recipe(100, null, new(Mold.Id, 1), new(Base.Id, 100));
+        var after = before with { Items = [new(Mold.Id, 1), new(base2.Id, 100)] };
+        var current = after with { Items = [new(Mold.Id, 1), new(base2.Id, 105)] };
+
+        var result = RecipeUndo.Revert(before, after, current, find);
+
+        Assert.Contains(result.Items, i => i == new RecipeItemDto(Base.Id, 100));
+        Assert.DoesNotContain(result.Items, i => i.IngredientId == base2.Id);
+    }
 }

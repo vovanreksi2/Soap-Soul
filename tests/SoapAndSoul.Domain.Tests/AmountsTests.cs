@@ -104,4 +104,25 @@ public class AmountsTests
 
     private static RecipeDto Recipe(IngredientDto ingredient, decimal amount) =>
         new(Guid.NewGuid(), ingredient.Line, "R", "", 0, 0, 1, null, [new RecipeItemDto(ingredient.Id, amount)]);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.05)]
+    [InlineData(0.1)]
+    public void When_the_value_is_at_or_below_the_minimum_Then_down_never_raises_it(double value)
+    {
+        Assert.Equal((decimal)value, Amounts.Down(MeasureUnit.Gram, (decimal)value));
+        Assert.Equal((decimal)value, Amounts.Down(MeasureUnit.Gram, (decimal)value, Amounts.CoarseFactor));
+    }
+
+    [Theory]
+    [InlineData(MeasureUnit.Gram, 50, 1)]
+    [InlineData(MeasureUnit.Gram, 20, 1)]
+    [InlineData(MeasureUnit.Gram, 100, 5)]
+    [InlineData(MeasureUnit.Drop, 7, 1)]
+    public void When_down_is_applied_Then_the_labelled_step_is_the_one_it_moves_by(MeasureUnit unit, double value, double step)
+    {
+        Assert.Equal((decimal)step, Amounts.FineBelow(unit, (decimal)value));
+        Assert.Equal((decimal)(value - step), Amounts.Down(unit, (decimal)value));
+    }
 }
