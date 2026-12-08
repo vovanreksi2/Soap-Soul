@@ -60,6 +60,22 @@ public interface ISettingsStore
     Task<SaveResult<SettingsDto>> SaveSettingsAsync(SettingsDto settings, CancellationToken ct = default);
 }
 
+/// <summary>The supplier sites prices are read from («Ціни з сайтів»).</summary>
+public interface ISiteStore
+{
+    Task<IReadOnlyList<SiteDto>> ListSitesAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Reads the sites and applies what they list (this ingredient's packs only when <paramref name="ingredientId"/> is given).
+    /// Sending the same <paramref name="id"/> again returns the same answer. Throws when the server cannot be reached.
+    /// </summary>
+    Task<PriceRefreshDto> RefreshPricesAsync(Guid id, Guid? ingredientId, CancellationToken ct = default);
+
+    /// <summary>Takes a refresh back.</summary>
+    /// <returns>False when the server no longer knows it.</returns>
+    Task<bool> UndoPriceRefreshAsync(Guid id, CancellationToken ct = default);
+}
+
 public interface IImageStore
 {
     /// <returns>URL of the stored image.</returns>

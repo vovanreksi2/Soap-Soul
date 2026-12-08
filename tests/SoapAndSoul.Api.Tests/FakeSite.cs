@@ -16,8 +16,13 @@ public sealed class FakeSite : HttpMessageHandler
     private readonly List<string> _requests = [];
 
     /// <summary>The fixture site: the five category pages and the product pages of the molds that need one.</summary>
-    public FakeSite()
+    public FakeSite() => Reset();
+
+    /// <summary>Back to the fixture pages, forgetting what tests replaced and the requests counted.</summary>
+    public FakeSite Reset()
     {
+        lock (_routes) _routes.Clear();
+        lock (_requests) _requests.Clear();
         foreach (var (slug, file) in new[]
         {
             ("silikonovye-formochki", "molds.html"), ("osnova-dlya-myla", "soap-bases.html"), ("krasiteli-glittery-pigmenty", "pigments.html"),
@@ -26,6 +31,7 @@ public sealed class FakeSite : HttpMessageHandler
             Page(CategoryUrl(slug), Fixture(file));
         foreach (var card in AromasoapReader.ParseListing(Fixture("molds.html")))
             if (File.Exists(Path.Combine(Folder, $"mold-{card.Id}.html"))) Page(card.Url, Fixture($"mold-{card.Id}.html"));
+        return this;
     }
 
     public static string CategoryUrl(string slug) => $"{AromasoapReader.BaseUrl}ua/{slug}/page-all.html";

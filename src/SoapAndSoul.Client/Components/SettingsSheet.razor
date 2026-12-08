@@ -1,6 +1,9 @@
 @using SoapAndSoul.Domain.Validation
 @inject CatalogState Catalog
 @inject ToastService Toasts
+@inject ISiteStore Sites
+@inject PriceRefresh Refresher
+@implements IDisposable
 
 <Sheet Variant="form" Class="settings-sheet" Top="true" Label="Налаштування" OnClose="OnClose">
     <div class="grabber"></div>
@@ -14,6 +17,22 @@
         </div>
         <FieldError Errors="_errors" Field="@nameof(SettingsDto.HourlyRate)" />
     </div>
+    <div class="field">
+        <label id="sites-label">Ціни з сайтів</label>
+        <div class="sites" role="group" aria-labelledby="sites-label">
+            @foreach (var site in _sites)
+            {
+                <div class="site">
+                    <span>@site.Site</span>
+                    @if (site.RefreshedAt is { } at) { <small>@Formatting.Refreshed(at, DateTimeOffset.UtcNow, TimeZoneInfo.Local)</small> }
+                </div>
+            }
+        </div>
+        <button type="button" class="btn btn-secondary sync-btn" disabled="@Refresher.Running" aria-busy="@(Refresher.Running ? "true" : "false")"
+                @onclick="() => Refresher.RefreshAsync()">
+            <i class="ph ph-arrows-clockwise"></i>Оновити ціни
+        </button>
+    </div>
     <div class="form-actions">
         <button type="button" class="btn btn-secondary" @onclick="OnClose">Скасувати</button>
         <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">Зберегти</button>
@@ -24,11 +43,31 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private string _rate = string.Empty;
+    private IReadOnlyList<SiteDto> _sites = [];
     private bool _saving;
     private IReadOnlyDictionary<string, string[]>? _errors;
 
-    protected override void OnInitialized() =>
+    protected override async Task OnInitializedAsync()
+    {
         _rate = Catalog.HourlyRate > 0 ? Formatting.Input(Catalog.HourlyRate) : string.Empty;
+        Refresher.Changed += OnRefreshChanged;
+        await LoadSitesAsync();
+    }
+
+    /// <summary>The rows say when each site was read; they are read again when a refresh ends.</summary>
+    private async Task LoadSitesAsync()
+    {
+        try { _sites = await Sites.ListSitesAsync(); }
+        catch (Exception) { } // the button still works; the rows just stay empty
+    }
+
+    private void OnRefreshChanged() => _ = InvokeAsync(async () =>
+    {
+        if (!Refresher.Running) await LoadSitesAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Refresher.Changed -= OnRefreshChanged;
 
     private async Task SaveAsync()
     {

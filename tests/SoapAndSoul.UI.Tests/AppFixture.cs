@@ -22,6 +22,9 @@ public sealed class AppFixture : IAsyncLifetime
 
     public Uri BaseAddress { get; private set; } = null!;
 
+    /// <summary>The supplier site the app reads prices from (a fake: nothing reaches the network).</summary>
+    public FakeSite Site => _app.Site;
+
     public async Task InitializeAsync()
     {
         _app.UseKestrel(0);
@@ -67,4 +70,11 @@ public sealed class AppFixture : IAsyncLifetime
 public sealed class AppCollection : ICollectionFixture<AppFixture>
 {
     public const string Name = "App";
+}
+
+/// <summary>Its own app and database for the tests that refresh the whole site (see <see cref="RefreshUiTest"/>).</summary>
+[CollectionDefinition(Name)]
+public sealed class RefreshCollection : ICollectionFixture<AppFixture>
+{
+    public const string Name = "Refresh";
 }
