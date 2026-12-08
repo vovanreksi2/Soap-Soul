@@ -9,11 +9,11 @@
         </div>
     </div>
     <div class="amount-val">
-        <button type="button" class="amount-step" @onclick="() => Set(Amounts.Down(Ingredient.Unit, Value, Amounts.CoarseFactor))">−@(Formatting.Plain(Coarse))</button>
-        <button type="button" class="amount-step" @onclick="() => Set(Amounts.Down(Ingredient.Unit, Value))">−@(Formatting.Plain(Fine))</button>
+        <button type="button" class="amount-step" @onclick="() => Set(Amounts.Down(Ingredient.Unit, Value, Amounts.CoarseFactor))">−@(Formatting.Plain(CoarseDown))</button>
+        <button type="button" class="amount-step" @onclick="() => Set(Amounts.Down(Ingredient.Unit, Value))">−@(Formatting.Plain(FineDown))</button>
         <label class="amount-num">
             <input @key="_typed" type="number" inputmode="decimal" aria-label="Кількість" value="@Formatting.Input(Value)"
-                   @onchange="e => Set(Parse.Decimal(e.Value) ?? 0)" />
+                   @onchange="OnTyped" />
             <small>@Ingredient.Unit.Label()</small>
         </label>
         <button type="button" class="amount-step" @onclick="() => Set(Amounts.Up(Ingredient.Unit, Value))">+@(Formatting.Plain(Fine))</button>
@@ -46,7 +46,21 @@
 
     private decimal Fine => Amounts.Fine(Ingredient.Unit, Value);
     private decimal Coarse => Fine * Amounts.CoarseFactor;
+    // «−» moves by the step of the range below the value, which is not always the step of «+» (at 50 г: −1, +5).
+    private decimal FineDown => Amounts.FineBelow(Ingredient.Unit, Value);
+    private decimal CoarseDown => FineDown * Amounts.CoarseFactor;
     private decimal Price => CostCalculator.UnitPrice(Ingredient);
+
+    /// <summary>A typed value ≤ 0 becomes the minimum; an empty field keeps the previous value.</summary>
+    private Task OnTyped(ChangeEventArgs e)
+    {
+        if (Parse.Decimal(e.Value) is not { } typed)
+        {
+            _typed++;
+            return Task.CompletedTask;
+        }
+        return Set(typed);
+    }
 
     private Task Set(decimal value)
     {

@@ -3,7 +3,7 @@
     @if (OnValueTap.HasDelegate)
     {
         @* The amount is a button: a tap opens the amount panel (typing happens there). *@
-        <button type="button" class="stp-val" aria-label="@Label" disabled="@Disabled" @onclick="OnValueTap">
+        <button type="button" class="stp-val" aria-label="@ValueLabel" disabled="@Disabled" @onclick="OnValueTap">
             <span class="num">@Formatting.Plain(Value)</span><span class="unit">@Unit</span>
         </button>
     }
@@ -34,6 +34,9 @@
 
     /// <summary>Changes when a typed value is clamped, so the input shows the value kept even if it did not change.</summary>
     private int _typed;
+
+    /// <summary>The amount button's name carries the value too («Кількість: Лаванда, 12 крап»).</summary>
+    private string? ValueLabel => string.IsNullOrEmpty(Unit) ? $"{Label}, {Formatting.Plain(Value)}" : $"{Label}, {Formatting.Plain(Value)} {Unit}";
 
     private Task Set(decimal value)
     {

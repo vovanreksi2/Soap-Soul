@@ -658,4 +658,138 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Page.GetByRole(AriaRole.Button, new() { Name = "До списку" }).ClickAsync();
         await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
     }
+
+    private async Task<(IngredientDto Soapbase, RecipeDto Recipe, ILocator Panel)> OpenAmountPanelAsync(decimal amount)
+    {
+        var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Панель"), new RecipeItemDto(soapBase.Id, amount)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Item(soapBase.Name).GetByLabel($"Кількість: {soapBase.Name}").ClickAsync();
+        var panel = Dialog($"Кількість: {soapBase.Name}");
+        await Expect(panel).ToBeVisibleAsync();
+        return (soapBase, recipe, panel);
+    }
+
+    [Fact]
+    public async Task When_the_amount_panel_opens_on_a_phone_Then_it_is_styled_like_the_design()
+    {
+        var (_, _, panel) = await OpenAmountPanelAsync(100);
+
+        foreach (var step in new[] { "−25", "−5", "+5", "+25" })
+        {
+            var button = panel.GetByRole(AriaRole.Button, new() { Name = step, Exact = true });
+            var box = (await button.BoundingBoxAsync())!;
+            Assert.True(box.Width >= 48 && box.Height >= 48, $"«{step}» is {box.Width}×{box.Height}.");
+            await Expect(button).ToHaveCSSAsync("border-top-left-radius", "16px");
+        }
+        var value = panel.GetByLabel("Кількість", new() { Exact = true });
+        Assert.True(await value.EvaluateAsync<double>("e => parseFloat(getComputedStyle(e).fontSize)") >= 30, "The value should be big.");
+        Assert.Equal("center", await value.EvaluateAsync<string>("e => getComputedStyle(e).textAlign"));
+        await Expect(value).ToHaveCSSAsync("border-top-width", "0px");
+        var done = (await panel.GetByRole(AriaRole.Button, new() { Name = "Готово" }).BoundingBoxAsync())!;
+        var sheet = (await panel.BoundingBoxAsync())!;
+        Assert.True(done.Width > sheet.Width - 60, "«Готово» should span the panel.");
+        Assert.True(done.X + done.Width <= sheet.X + sheet.Width + 1, "The panel must not overflow.");
+    }
+
+    [Fact]
+    public async Task When_the_amount_is_at_a_range_boundary_Then_the_minus_buttons_are_labelled_with_the_step_they_take()
+    {
+        var (soapBase, recipe, panel) = await OpenAmountPanelAsync(50);
+
+        // At 50 г «+» moves by 5, «−» by 1 (to 49).
+        await Expect(panel.GetByRole(AriaRole.Button, new() { Name = "−1", Exact = true })).ToBeVisibleAsync();
+        await Expect(panel.GetByRole(AriaRole.Button, new() { Name = "−5", Exact = true })).ToBeVisibleAsync();
+        await Expect(panel.GetByRole(AriaRole.Button, new() { Name = "+5", Exact = true })).ToBeVisibleAsync();
+        await panel.GetByRole(AriaRole.Button, new() { Name = "−1", Exact = true }).ClickAsync();
+        await SavedRecipeAsync(recipe.Id, r => r.Items.Single(i => i.IngredientId == soapBase.Id).Amount == 49);
+    }
+
+    [Fact]
+    public async Task When_the_panel_field_is_cleared_Then_the_previous_amount_stays_and_a_zero_becomes_the_minimum()
+    {
+        var (_, _, panel) = await OpenAmountPanelAsync(40);
+        var value = panel.GetByLabel("Кількість", new() { Exact = true });
+
+        await value.FillAsync("");
+        await value.PressAsync("Tab");
+        await Expect(value).ToHaveValueAsync("40");
+
+        await value.FillAsync("0");
+        await value.PressAsync("Tab");
+        await Expect(value).ToHaveValueAsync("0.1");
+    }
+
+    [Fact]
+    public async Task When_an_amount_button_is_read_Then_its_name_carries_the_value_and_unit()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Лазур"), typicalDrops: 3));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Назва"), new RecipeItemDto(pigment.Id, 12)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        var button = Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = $"Кількість: {pigment.Name}, 12" });
+        await Expect(button).ToHaveCountAsync(1);
+    }
+
+    [Fact]
+    public async Task When_a_picked_ingredient_is_unticked_in_the_picker_Then_the_toast_brings_it_back()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Сієна")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Зняти"), new RecipeItemDto(pigment.Id, 2)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Item(pigment.Name).Locator(".item-main").ClickAsync();
+        var picker = Dialog("Колір");
+
+        await picker.Locator(".pick.on", new() { HasText = pigment.Name }).ClickAsync();
+
+        await Expect(Toast($"Прибрано: {pigment.Name}")).ToBeVisibleAsync();
+        await Expect(Item(pigment.Name)).ToHaveCountAsync(0);
+        await Toast($"Прибрано: {pigment.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Expect(Item(pigment.Name)).ToHaveCountAsync(1);
+        await SavedRecipeAsync(recipe.Id, r => r.Items.Count == 1 && r.Items[0].Amount == 2);
+    }
+
+    [Fact]
+    public async Task When_the_recipe_is_left_Then_the_automatic_notice_toasts_go_away_too()
+    {
+        var fragrance = await Api.SaveAsync(Fragrance(name: Unique("Запашка")));
+        var oil = await Api.SaveAsync(EssentialOil(Unique("Лаванда")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Піти з нотатком"), new RecipeItemDto(fragrance.Id, 5)));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Ефірне масло" }).ClickAsync();
+        await Dialog("Ефірне масло").Locator(".pick", new() { HasText = oil.Name }).ClickAsync();
+        await Expect(Toast("Запашки прибрано")).ToBeVisibleAsync();
+        await Dialog("Ефірне масло").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await Expect(Toast("Запашки прибрано")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_a_batch_is_undone_while_an_amount_edit_is_pending_Then_both_the_edit_and_the_restored_time_survive()
+    {
+        var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа")));
+        var pigment = await Api.SaveAsync(Pigment(Unique("Охра")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Злиття"), new RecipeItemDto(soapBase.Id, 100), new RecipeItemDto(pigment.Id, 2)) with { TimeMinutes = 30 });
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        var gate = new TaskCompletionSource();
+        await Page.RouteAsync("**/api/recipes/*", async route =>
+        {
+            if (route.Request.Method == "PUT") await gate.Task;
+            await route.ContinueAsync();
+        });
+
+        await Item(soapBase.Name).GetByRole(AriaRole.Button, new() { Name = "Більше" }).ClickAsync();
+        // While the save waits, the server copy changes elsewhere (what undoing a batch does): a newer version.
+        var current = (await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!;
+        await Api.SaveAsync(current with { TimeMinutes = 45 });
+        gate.SetResult();
+
+        var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Single(i => i.IngredientId == soapBase.Id).Amount > 100);
+        Assert.Equal(45, saved.TimeMinutes);
+        await Expect(Toast("змінили на іншому пристрої")).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".metric").Nth(1)).ToHaveTextAsync("45 хв");
+    }
 }

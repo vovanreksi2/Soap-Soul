@@ -293,13 +293,34 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .brew-count .stepper button { width: 56px; height: 56px; font-size: 22px; }
 .brew-count .stepper input { width: 64px; font-size: 26px; }
 .brew-count .stepper .unit { font-size: 14px; padding-right: 4px; }
+/* The amount panel: photo, name and caption; steps on both sides of the big value; quick amounts. */
+.amount-sheet { gap: 14px; }
+.amount-head { display: flex; align-items: center; gap: 12px; }
+.amount-photo { width: 48px; height: 48px; flex: none; border-radius: 12px; overflow: hidden; }
+.amount-head b { display: block; font-size: 15px; font-weight: 500; }
+.amount-head small { display: block; font-size: 12px; color: var(--color-neutral-400); }
+.amount-val { display: flex; align-items: center; gap: 6px; }
+.amount-step { width: 56px; height: 56px; flex: none; padding: 0; border: 0; border-radius: 16px; cursor: pointer; font: inherit;
+  font-size: 17px; font-weight: 600; color: var(--color-accent-100);
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 38%, transparent); }
+.amount-step:active { background: var(--grad-soft); }
+.amount-num { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.amount-num input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--color-text);
+  font: inherit; font-size: 34px; font-weight: 600; line-height: 1; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.amount-num input::-webkit-outer-spin-button, .amount-num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.amount-num:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-md); }
+.amount-num small { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--color-neutral-400); }
+.amount-presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--color-neutral-400); }
+.amount-presets .chip { min-height: 40px; min-width: 48px; justify-content: center; }
+.amount-sheet > .btn-primary { width: 100%; }
 /* «Час» and «Вага 1 шт»: appear next to the count once everything is ticked. */
 .brew-measure { flex: 1 1 100%; display: flex; gap: 12px; }
 .measure { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.measure .field { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px; border-radius: var(--radius-md);
+.measure .field { min-width: 0; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px; border-radius: var(--radius-md);
   box-shadow: inset 0 0 0 1px var(--field-edge); }
 .measure .field:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.measure input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--color-text); font-size: 18px; text-align: left; }
+.measure input { flex: 1; width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--color-text); font-size: 18px; text-align: left; }
 .measure .unit { font-size: 13px; color: var(--color-neutral-400); }
 .brew-count .totals { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 2px; text-align: right;
   font-size: 13px; color: var(--color-neutral-400); }
@@ -806,7 +827,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .tile-flag { display: block; position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500;
     color: var(--color-warn); background: color-mix(in srgb, var(--color-bg) 82%, transparent); pointer-events: none; }
   .tile-swap { display: grid; position: absolute; right: 0; bottom: 0; width: 52px; height: 52px; border: 0; padding: 0; background: none; cursor: pointer;
-    display: grid; place-items: center; color: var(--color-text); }
+    place-items: center; color: var(--color-text); }
   .tile-swap i { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font-size: 18px;
     background: color-mix(in srgb, var(--color-bg) 78%, transparent); box-shadow: inset 0 0 0 1px var(--edge); }
   .item .remove { position: absolute; top: 0; right: 0; width: 44px; height: 44px; margin: 0; z-index: 1; color: var(--color-text); }

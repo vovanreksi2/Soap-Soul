@@ -428,9 +428,11 @@
         var after = d with { Items = result.Items, Weight = result.Weight };
         _editor.Update(_ => after);
         var undo = UndoAction(d, after);
-        foreach (var notice in result.Notices) Toasts.Show(notice, ToastKind.Info, undo);
+        foreach (var notice in result.Notices) ShowUndo(notice, ToastKind.Info, undo);
         if (result.Added && ReplacedSingle(d, ingredient) is { } replaced)
             ShowUndo($"Замінено: {replaced.Name}", ToastKind.Info, undo);
+        if (!result.Added)
+            ShowUndo($"Прибрано: {ingredient.Name}", ToastKind.Deleted, undo);
         if (result.Added && result.ClosePicker)
         {
             await Task.Delay(180);
