@@ -1,0 +1,897 @@
+{
+ "listings": {
+  "molds.html": [
+   {
+    "id": 1,
+    "name": "Жетон Слава Україні! 85 г форма пластикова",
+    "url": "https://www.aromasoap.com.ua/ua/plastikovye-formochki/zheton.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p1.200x200.jpg",
+    "variants": [
+     [
+      "",
+      39.0
+     ]
+    ]
+   },
+   {
+    "id": 2,
+    "name": "Лимон 80г форма пластикова",
+    "url": "https://www.aromasoap.com.ua/ua/plastikovye-formochki/limon-80g.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p2.200x200.jpg",
+    "variants": [
+     [
+      "6шт",
+      210.0
+     ],
+     [
+      "1шт",
+      39.0
+     ]
+    ]
+   },
+   {
+    "id": 3,
+    "name": "Квіти 50 г форма на пластині",
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/kvity.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p3.200x200.jpg",
+    "variants": [
+     [
+      "6шт на пластині",
+      198.0
+     ]
+    ]
+   },
+   {
+    "id": 4,
+    "name": "Силіконова форма Серце",
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/sertse.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p4.200x200.jpg",
+    "variants": [
+     [
+      "1шт",
+      95.0
+     ]
+    ]
+   },
+   {
+    "id": 5,
+    "name": "Штамп для мила Квітка",
+    "url": "https://www.aromasoap.com.ua/ua/shtampy/kvitka.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p5.200x200.jpg",
+    "variants": [
+     [
+      "1шт",
+      120.0
+     ]
+    ]
+   },
+   {
+    "id": 6,
+    "name": "Форма Овал",
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/oval.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p6.200x200.jpg",
+    "variants": [
+     [
+      "1шт",
+      70.0
+     ]
+    ]
+   },
+   {
+    "id": 7,
+    "name": "Форма без наявності 90 г",
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/none.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p7.200x200.jpg",
+    "variants": []
+   },
+   {
+    "id": 9,
+    "name": "Форма \"Ведмедик\" & друзі 100 г",
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/vedmedyk.html",
+    "image": null,
+    "variants": [
+     [
+      "1 шт",
+      45.5
+     ]
+    ]
+   },
+   {
+    "id": 10,
+    "name": "Лопатка для мила",
+    "url": "https://www.aromasoap.com.ua/ua/instrumenty/lopatka.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p10.200x200.jpg",
+    "variants": [
+     [
+      "",
+      25.0
+     ]
+    ]
+   },
+   {
+    "id": 11,
+    "name": "Форма Серце 1,5 кг",
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/serdtse-kg.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p11.200x200.jpg",
+    "variants": [
+     [
+      "1шт",
+      300.0
+     ]
+    ]
+   },
+   {
+    "id": 12,
+    "name": "Форма Хвиля",
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/khvylya.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p12.200x200.jpg",
+    "variants": [
+     [
+      "1шт",
+      60.0
+     ]
+    ]
+   }
+  ],
+  "soap-bases.html": [
+   {
+    "id": 21,
+    "name": "Основа для мила Crystal прозора",
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/crystal.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p21.200x200.jpg",
+    "variants": [
+     [
+      "500г",
+      180.0
+     ],
+     [
+      "1кг",
+      330.0
+     ],
+     [
+      "5кг",
+      1500.0
+     ]
+    ]
+   },
+   {
+    "id": 22,
+    "name": "Основа Shea butter біла",
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/shea.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p22.200x200.jpg",
+    "variants": [
+     [
+      "",
+      120.0
+     ]
+    ]
+   },
+   {
+    "id": 23,
+    "name": "Основа Мед 0,5 кг",
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/med.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p23.200x200.jpg",
+    "variants": [
+     [
+      "",
+      160.0
+     ]
+    ]
+   },
+   {
+    "id": 24,
+    "name": "Крем-основа для рук",
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/krem.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p24.200x200.jpg",
+    "variants": [
+     [
+      "1кг",
+      200.0
+     ]
+    ]
+   },
+   {
+    "id": 25,
+    "name": "Основа Біла непрозора",
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/white.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p25.200x200.jpg",
+    "variants": [
+     [
+      "250г",
+      100.0
+     ],
+     [
+      "2кг",
+      700.0
+     ]
+    ]
+   },
+   {
+    "id": 26,
+    "name": "Шампунь-основа",
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/shampun.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p26.200x200.jpg",
+    "variants": [
+     [
+      "1кг",
+      220.0
+     ]
+    ]
+   },
+   {
+    "id": 27,
+    "name": "Основа Чорна вугільна",
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/black.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p27.200x200.jpg",
+    "variants": [
+     [
+      "1кг",
+      360.0
+     ]
+    ]
+   }
+  ],
+  "pigments.html": [
+   {
+    "id": 31,
+    "name": "Пігмент перламутровий золотий",
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/gold.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p31.200x200.jpg",
+    "variants": [
+     [
+      "10г",
+      70.0
+     ],
+     [
+      "5г",
+      40.0
+     ]
+    ]
+   },
+   {
+    "id": 32,
+    "name": "Рідкий барвник синій",
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/blue.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p32.200x200.jpg",
+    "variants": [
+     [
+      "10мл",
+      45.0
+     ],
+     [
+      "50мл",
+      165.0
+     ]
+    ]
+   },
+   {
+    "id": 33,
+    "name": "Барвник рідкий рожевий",
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/pink.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p33.200x200.jpg",
+    "variants": [
+     [
+      "20 г",
+      30.0
+     ]
+    ]
+   },
+   {
+    "id": 34,
+    "name": "Набір барвників Веселка",
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/set.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p34.200x200.jpg",
+    "variants": [
+     [
+      "1шт",
+      300.0
+     ]
+    ]
+   },
+   {
+    "id": 35,
+    "name": "Пігмент чорний & блиск",
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/black.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p35.200x200.jpg",
+    "variants": [
+     [
+      "30-35г",
+      60.0
+     ]
+    ]
+   },
+   {
+    "id": 36,
+    "name": "Пігмент без розміру",
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/nosize.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p36.200x200.jpg",
+    "variants": [
+     [
+      "",
+      55.0
+     ]
+    ]
+   },
+   {
+    "id": 37,
+    "name": "Пігмент зелений",
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/green.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p37.200x200.jpg",
+    "variants": [
+     [
+      "5г",
+      0.0
+     ],
+     [
+      "10г",
+      80.0
+     ]
+    ]
+   }
+  ],
+  "fragrances.html": [
+   {
+    "id": 41,
+    "name": "Лаванда запашка (ароматизатор)",
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/lavender.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p41.200x200.jpg",
+    "variants": [
+     [
+      "10мл",
+      85.0
+     ],
+     [
+      "50мл",
+      330.0
+     ],
+     [
+      "1 літр",
+      4500.0
+     ]
+    ]
+   },
+   {
+    "id": 42,
+    "name": "Харчовий ароматизатор Ваніль",
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/food.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p42.200x200.jpg",
+    "variants": [
+     [
+      "10мл",
+      60.0
+     ]
+    ]
+   },
+   {
+    "id": 43,
+    "name": "Блотер для запашок",
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/blotter.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p43.200x200.jpg",
+    "variants": [
+     [
+      "1шт",
+      5.0
+     ]
+    ]
+   },
+   {
+    "id": 44,
+    "name": "Ванільний пудинг з вершковою карамел...",
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/pudding.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p44.200x200.jpg",
+    "variants": [
+     [
+      "0,5 л",
+      2000.0
+     ],
+     [
+      "10мл",
+      90.0
+     ]
+    ]
+   },
+   {
+    "id": 45,
+    "name": "Запашка у грамах",
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/grams.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p45.200x200.jpg",
+    "variants": [
+     [
+      "100г",
+      300.0
+     ]
+    ]
+   },
+   {
+    "id": 46,
+    "name": "Манго , ...",
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/mango.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p46.200x200.jpg",
+    "variants": [
+     [
+      "30мл",
+      150.0
+     ],
+     [
+      "10 мл",
+      60.0
+     ]
+    ]
+   }
+  ],
+  "extracts.html": [
+   {
+    "id": 51,
+    "name": "Екстракт лаванди",
+    "url": "https://www.aromasoap.com.ua/ua/ekstrakty/lavender.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p51.200x200.jpg",
+    "variants": [
+     [
+      "50мл",
+      90.0
+     ]
+    ]
+   },
+   {
+    "id": 52,
+    "name": "CO2 екстракт ромашки",
+    "url": "https://www.aromasoap.com.ua/ua/ekstrakty/chamomile.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p52.200x200.jpg",
+    "variants": [
+     [
+      "5мл",
+      150.0
+     ],
+     [
+      "10мл",
+      270.0
+     ]
+    ]
+   },
+   {
+    "id": 53,
+    "name": "Екстракт без розміру",
+    "url": "https://www.aromasoap.com.ua/ua/ekstrakty/nosize.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p53.200x200.jpg",
+    "variants": [
+     [
+      "",
+      40.0
+     ]
+    ]
+   },
+   {
+    "id": 54,
+    "name": "Екстракт алое вера",
+    "url": "https://www.aromasoap.com.ua/ua/ekstrakty/aloe.html",
+    "image": "https://www.aromasoap.com.ua/files/products/p54.200x200.jpg",
+    "variants": [
+     [
+      "100 г",
+      75.0
+     ]
+    ]
+   }
+  ]
+ },
+ "entries": {
+  "molds.html": [
+   {
+    "url": "https://www.aromasoap.com.ua/ua/plastikovye-formochki/zheton.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Mold",
+     "name": "Жетон Слава Україні! 85 г форма пластикова",
+     "unit": "Piece",
+     "typicalAmount": 1,
+     "purchaseQuantity": 1,
+     "purchasePrice": 39.0,
+     "capacity": 85.0,
+     "usesPerItem": 100,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p1.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/plastikovye-formochki/zheton.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/plastikovye-formochki/limon-80g.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Mold",
+     "name": "Лимон 80г форма пластикова",
+     "unit": "Piece",
+     "typicalAmount": 1,
+     "purchaseQuantity": 1,
+     "purchasePrice": 39.0,
+     "capacity": 80.0,
+     "usesPerItem": 100,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p2.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/plastikovye-formochki/limon-80g.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/kvity.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Mold",
+     "name": "Квіти 50 г форма на пластині",
+     "unit": "Piece",
+     "typicalAmount": 1,
+     "purchaseQuantity": 1,
+     "purchasePrice": 33.0,
+     "capacity": 50.0,
+     "usesPerItem": 100,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p3.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/kvity.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/sertse.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Mold",
+     "name": "Силіконова форма Серце",
+     "unit": "Piece",
+     "typicalAmount": 1,
+     "purchaseQuantity": 1,
+     "purchasePrice": 95.0,
+     "capacity": 35.0,
+     "usesPerItem": 100,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p4.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/sertse.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/shtampy/kvitka.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/oval.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/vedmedyk.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Mold",
+     "name": "Форма \"Ведмедик\" & друзі 100 г",
+     "unit": "Piece",
+     "typicalAmount": 1,
+     "purchaseQuantity": 1,
+     "purchasePrice": 45.5,
+     "capacity": 100.0,
+     "usesPerItem": 100,
+     "photoUrl": null,
+     "source": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/vedmedyk.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/instrumenty/lopatka.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/serdtse-kg.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Mold",
+     "name": "Форма Серце 1,5 кг",
+     "unit": "Piece",
+     "typicalAmount": 1,
+     "purchaseQuantity": 1,
+     "purchasePrice": 300.0,
+     "capacity": 1500.0,
+     "usesPerItem": 100,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p11.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/serdtse-kg.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/khvylya.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Mold",
+     "name": "Форма Хвиля",
+     "unit": "Piece",
+     "typicalAmount": 1,
+     "purchaseQuantity": 1,
+     "purchasePrice": 60.0,
+     "capacity": 120.5,
+     "usesPerItem": 100,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p12.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/silikonovye-formochki/khvylya.html"
+    }
+   }
+  ],
+  "soap-bases.html": [
+   {
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/crystal.html",
+    "entry": {
+     "line": "Soap",
+     "category": "SoapBase",
+     "name": "Основа для мила Crystal прозора",
+     "unit": "Gram",
+     "typicalAmount": 100,
+     "purchaseQuantity": 1000.0,
+     "purchasePrice": 330.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p21.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/crystal.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/shea.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/med.html",
+    "entry": {
+     "line": "Soap",
+     "category": "SoapBase",
+     "name": "Основа Мед 0,5 кг",
+     "unit": "Gram",
+     "typicalAmount": 100,
+     "purchaseQuantity": 500.0,
+     "purchasePrice": 160.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p23.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/med.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/krem.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/white.html",
+    "entry": {
+     "line": "Soap",
+     "category": "SoapBase",
+     "name": "Основа Біла непрозора",
+     "unit": "Gram",
+     "typicalAmount": 100,
+     "purchaseQuantity": 2000.0,
+     "purchasePrice": 700.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p25.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/white.html",
+     "color": "#F7F4F0"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/shampun.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/black.html",
+    "entry": {
+     "line": "Soap",
+     "category": "SoapBase",
+     "name": "Основа Чорна вугільна",
+     "unit": "Gram",
+     "typicalAmount": 100,
+     "purchaseQuantity": 1000.0,
+     "purchasePrice": 360.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p27.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/osnova-dlya-myla/black.html"
+    }
+   }
+  ],
+  "pigments.html": [
+   {
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/gold.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Pigment",
+     "name": "Пігмент перламутровий золотий",
+     "unit": "Gram",
+     "typicalAmount": 1,
+     "purchaseQuantity": 5.0,
+     "purchasePrice": 40.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p31.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/krasiteli/gold.html",
+     "color": "#C9A64A"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/blue.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Pigment",
+     "name": "Рідкий барвник синій",
+     "unit": "Drop",
+     "typicalAmount": 3,
+     "purchaseQuantity": 10.0,
+     "purchasePrice": 45.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p32.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/krasiteli/blue.html",
+     "color": "#5B78D8"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/pink.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Pigment",
+     "name": "Барвник рідкий рожевий",
+     "unit": "Drop",
+     "typicalAmount": 3,
+     "purchaseQuantity": 20.0,
+     "purchasePrice": 30.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p33.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/krasiteli/pink.html",
+     "color": "#E39BC4"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/set.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/black.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Pigment",
+     "name": "Пігмент чорний & блиск",
+     "unit": "Gram",
+     "typicalAmount": 1,
+     "purchaseQuantity": 35.0,
+     "purchasePrice": 60.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p35.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/krasiteli/black.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/nosize.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/krasiteli/green.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Pigment",
+     "name": "Пігмент зелений",
+     "unit": "Gram",
+     "typicalAmount": 1,
+     "purchaseQuantity": 5.0,
+     "purchasePrice": 0.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p37.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/krasiteli/green.html",
+     "color": "#7FAE6A"
+    }
+   }
+  ],
+  "fragrances.html": [
+   {
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/lavender.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Fragrance",
+     "name": "Лаванда",
+     "unit": "Drop",
+     "typicalAmount": 15,
+     "purchaseQuantity": 10.0,
+     "purchasePrice": 85.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p41.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/otdushki/lavender.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/food.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/blotter.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/pudding.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Fragrance",
+     "name": "Ванільний пудинг з вершковою карамел",
+     "unit": "Drop",
+     "typicalAmount": 15,
+     "purchaseQuantity": 10.0,
+     "purchasePrice": 90.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p44.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/otdushki/pudding.html"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/grams.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/otdushki/mango.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Fragrance",
+     "name": "Манго",
+     "unit": "Drop",
+     "typicalAmount": 15,
+     "purchaseQuantity": 10.0,
+     "purchasePrice": 60.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p46.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/otdushki/mango.html"
+    }
+   }
+  ],
+  "extracts.html": [
+   {
+    "url": "https://www.aromasoap.com.ua/ua/ekstrakty/lavender.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Extract",
+     "name": "Екстракт лаванди",
+     "unit": "Milliliter",
+     "typicalAmount": 3,
+     "purchaseQuantity": 50.0,
+     "purchasePrice": 90.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p51.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/ekstrakty/lavender.html",
+     "color": "#B49BE6"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/ekstrakty/chamomile.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Extract",
+     "name": "CO2 екстракт ромашки",
+     "unit": "Drop",
+     "typicalAmount": 3,
+     "purchaseQuantity": 5.0,
+     "purchasePrice": 150.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p52.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/ekstrakty/chamomile.html",
+     "color": "#E7B765"
+    }
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/ekstrakty/nosize.html",
+    "entry": null
+   },
+   {
+    "url": "https://www.aromasoap.com.ua/ua/ekstrakty/aloe.html",
+    "entry": {
+     "line": "Soap",
+     "category": "Extract",
+     "name": "Екстракт алое вера",
+     "unit": "Milliliter",
+     "typicalAmount": 3,
+     "purchaseQuantity": 100.0,
+     "purchasePrice": 75.0,
+     "capacity": null,
+     "usesPerItem": 1,
+     "photoUrl": "https://www.aromasoap.com.ua/files/products/p54.200x200.jpg",
+     "source": "https://www.aromasoap.com.ua/ua/ekstrakty/aloe.html",
+     "color": "#7FAE6A"
+    }
+   }
+  ]
+ }
+}
