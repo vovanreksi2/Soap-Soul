@@ -35,7 +35,7 @@ All environments seed the supplier catalog (`Data/Catalog/CatalogSeed.cs` + embe
 ids derive from the product URL, so only never-seen entries are inserted; new entries get their `color`, existing rows get it once,
 by the `IngredientColor` migration itself (the frozen list in `Data/Migrations/IngredientColorBackfill.cs`, both providers; never edit it), after which null means «Без кольору»;
 `python tools/aromasoap/scrape.py --colors-only` refreshes the colours of the committed JSON offline). Catalog entries are a reference
-(`InStock = false`); the picker shows "В наявності" and "Довідник" tabs (stock is set in the ingredient form and by
+(`InStock = false`, one chosen pack each with its source: site, product URL, `RefreshedAt` = the scrape date; the `IngredientPacks` migration attached sources to existing rows from the frozen `Data/Migrations/IngredientPackSourceBackfill.cs`, never edit it); the picker shows "В наявності" and "Довідник" tabs (stock is set in the ingredient form and by
 «Купити», not in the picker), user-created ingredients start in stock. Rebuild the JSON with `python tools/aromasoap/scrape.py`.
 Migrations are applied at API startup.
 
@@ -53,7 +53,7 @@ Migrations are applied at API startup.
   - `Catalog/Palette.cs`: ingredient colours for the brewing picture. Only categories whose art role is Fill, Tint, Inclusion or
     Decor have one (`UsesColor`; the validator rejects others). `IsValid` is the only check (a leading `#` and six ASCII hex digits;
     no regex): a colour reaches a `style` attribute or the picture only after it, never via `MarkupString`.
-  - `Costing/CostCalculator.cs`: drops = ml × 20; molds amortized over `UsesPerItem`; labour per piece = hourly rate × `TimeMinutes` (the time of one batch) / `NextBatchSize()`, so a batch's labour scales with the count (an estimate from the last batch; the measured time corrects it). The rate is the single `Settings` row (`/api/settings`, the «Налаштування» sheet).
+  - `Costing/CostCalculator.cs`: the unit price comes from the ingredient's chosen pack (`IngredientDto.ChosenPack()`); drops = ml × 20; molds amortized over `UsesPerItem`; labour per piece = hourly rate × `TimeMinutes` (the time of one batch) / `NextBatchSize()`, so a batch's labour scales with the count (an estimate from the last batch; the measured time corrects it). The rate is the single `Settings` row (`/api/settings`, the «Налаштування» sheet).
   - `Selection/RecipeMerge.cs`: three-way merge of a recipe after a `409` (base = the last saved copy: local edits win, server-only changes are taken, items merge per ingredient; null when both sides changed the same thing differently, then the server copy wins with a toast).
   - `Selection/RecipeUndo.cs`: `Revert(before, after, current, lookup)` takes back one action on a recipe (an item removed or replaced, a voice draft, a photo; name, description, time, weight, items)
     without undoing later edits: each part (items, amounts, weight, photo) is restored only while the current recipe still holds what the action left; an invalid result is not applied.
@@ -68,7 +68,7 @@ Migrations are applied at API startup.
   - `Contracts/Dtos.cs`: wire format. Enums serialize as strings.
 - `SoapAndSoul.Data` — EF Core; provider chosen by `Database:Provider` (`Sqlite` in development and tests,
   `SqlServer` in production, migrations in `SoapAndSoul.Data.SqlServer`). Guid ids (client-generated, v7), `Version` concurrency token,
-  soft delete via query filters. `Mapping.cs` maps entity ↔ DTO; recipes replace their item set from the DTO.
+  soft delete via query filters. `Mapping.cs` maps entity ↔ DTO; recipes replace their item set from the DTO, ingredients their packs (`IngredientPack`, auto-included, no soft delete, ids never generated; the ingredient's `Version` covers them; a stored site pack keeps its source while its quantity and price are unchanged, an edited one becomes the owner's own, an own or new pack takes a valid incoming source).
   `RecipeBatch` rows record batches made; `RecipeDto.IsDraft`/`LastBatch`/`CreatedAt` are derived or server-owned
   (`Apply` never writes them), so load `Items` and `Batches` wherever a `RecipeDto` is built (`RecipeService.Documents()`).
 - `SoapAndSoul.Api` — minimal APIs in `Features/`, thin over `Services/` (`IngredientService`, `RecipeService`
@@ -101,6 +101,7 @@ Migrations are applied at API startup.
   - `Components/PhotoPicker`: every photo input. The ingredient form uses `Inline` mode: «Камера»/«Галерея» labels on the photo
     over keyboard-focusable, visually hidden inputs. Other photo inputs ask camera (`capture="environment"`) or gallery on touch
     screens, because Android Chrome opens only the photo picker for a plain file input; that sheet renders in `MainLayout`'s `overlay` section.
+  - `IngredientSheet`: «Фасовка» is a 3-column grid of tiles (`aria-pressed`; the chosen one also `aria-expanded`/`aria-controls`): tap chooses, tap the chosen opens the editor («Кількість за Ціна», «Прибрати фасовку» hidden for the last pack), the dashed «+» adds a chosen pack; one grey line for the chosen site pack (the link only after `PackSource.IsValid`; it disappears when the quantity or price is edited). `docs/design/packs.md`. «Купити» rows add the pack («· 50 мл», nothing for «1 шт»).
   - `IngredientSheet` shows the «Колір на картинці» swatches for colour categories; `BrewPicture` sets `--art-fill`, `--art-tint-1/2`, `--art-speck`
     `--art-tint` (first dye with a colour, for the jar) and the petal/bud tokens on its root only for colours that pass `Palette.IsValid`.
   - `Components/Thumb`: photo or category icon (zoom/empty taps optional). Photo URLs go only into `<img src>`, never an inline `background-image`.

@@ -16,7 +16,9 @@ is created automatically and seeded with sample data. Delete the file to start f
 
 Every environment (production included) seeds the supplier catalog from aromasoap.com.ua — molds, soap bases,
 colors, fragrances and extracts with prices, capacities and photos — from `src/SoapAndSoul.Data/Catalog/aromasoap.json`
-(`Database:SeedCatalog`). Entries are only ever added: ones you edit or delete are left alone. To refresh the catalog,
+(`Database:SeedCatalog`). Entries are only ever added: ones you edit or delete are left alone. Each entry has one pack
+(its size and price) with the product page as its source; the sizes and prices are those of the day it was read
+(2026-09-29) and are not refreshed from the site yet. To rebuild the catalog file,
 run `python tools/aromasoap/scrape.py` (standard library only; pages are cached in `tools/aromasoap/.cache`).
 
 ```bash
@@ -42,7 +44,7 @@ assistant such as Claude can work with the same data as the app. Tools:
 | Tool | Does |
 |---|---|
 | `list_categories` | Categories of a line with their rules (units, required, single, capacity, amortized). |
-| `list_ingredients`, `create_ingredient`, `update_ingredient`, `delete_ingredient` | The ingredient catalog; results include the unit price. |
+| `list_ingredients`, `create_ingredient`, `update_ingredient`, `delete_ingredient` | The ingredient catalog; results include the packs (the chosen one is bought) and the unit price. `purchasePrice`/`purchaseQuantity` set the chosen pack. |
 | `list_recipes`, `get_recipe` | Recipes with cost per piece and per batch, item costs, missing required categories, draft status and the last batch made. |
 | `create_recipe`, `update_recipe`, `delete_recipe` | Recipe fields. A new recipe is a draft until a batch is made in the app. |
 | `add_recipe_ingredient`, `set_recipe_ingredient_amount`, `remove_recipe_ingredient` | Composition, through the same selection rules as the app (one mold, base follows the mold, fragrances vs essential oils). |
@@ -125,7 +127,10 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 
 ## Domain rules
 
-- **Unit cost**: purchase price ÷ quantity. Drops are bought in ml: 1 ml = 20 drops.
+- **Packs («Фасовка»)**: an ingredient is sold in one or more sizes, each a quantity and a price; the chosen one is what you buy
+  («Купити» names it) and what the cost uses. A pack read from a supplier site keeps its source (shown as a grey line);
+  editing its quantity or price makes it your own ([`packs.md`](docs/design/packs.md)).
+- **Unit cost**: the chosen pack's price ÷ its quantity. Drops are bought in ml: 1 ml = 20 drops.
   A **mold** is reusable: its price is additionally divided by "uses per mold" (100 by default).
 - **Mold / bottle / container** — one per recipe; its capacity becomes the recipe weight and the amount of base.
 - **Base** — one per recipe; when selected, it takes the mold capacity (or the default portion if there is no mold).
@@ -161,7 +166,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 - **Labour cost**: one hourly rate (the «Налаштування» sheet, gear in the list header, stored on the server) turns the recipe's
   time into labour per piece (rate × time ÷ pieces of the last batch; a batch's labour scales with the count, an estimate the measured time corrects). The cost bar shows «Матеріали … · Робота …» when the rate is set.
 - **Undo** («Повернути», 8 s) for removing or replacing an ingredient, the automatic removal of aromas, a voice draft, a new
-  recipe photo, saving or deleting an ingredient and «Купити» (ticked «Куплено»).
+  recipe photo, saving or deleting an ingredient (packs included) and «Купити» (ticked «Куплено»).
 
 ## Architecture decisions
 
