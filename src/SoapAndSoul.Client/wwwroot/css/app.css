@@ -421,9 +421,11 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .pick-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .pick-main:focus-visible { outline: none; }
 .pick-main:focus-visible::after { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.pick .thumb.zoom, .pick .edit { position: relative; z-index: 1; }
+.pick .thumb.zoom, .pick .edit, .pick .stock { position: relative; z-index: 1; }
 .pick .check { pointer-events: none; }
 .pick .edit { order: 2; width: 44px; height: 44px; font-size: 16px; }
+.pick .stock { order: 2; width: 44px; height: 44px; font-size: 20px; color: var(--color-neutral-500); }
+.pick .stock.on { color: var(--color-accent); }
 .pick .check { order: 3; }
 .pick .name, .pick .price { display: block; }
 .pick .name { font-size: 14px; font-weight: 500; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -685,6 +687,9 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
     background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
   .pick .edit { position: absolute; top: 4px; left: 4px; z-index: 1; border-radius: 50%; color: var(--color-neutral-200);
     background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+  .pick .stock { position: absolute; top: 4px; right: 40px; border-radius: 50%; font-size: 18px; color: var(--color-neutral-200);
+    background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+  .pick .stock.on { color: var(--color-accent-300); }
   .pick .text { padding: 0 10px; flex: none; }
   .sheet.form { max-height: 100%; padding-bottom: 20px; }
   .sheet-body { padding-bottom: 20px; }

@@ -98,9 +98,9 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(ownedRow).ToBeVisibleAsync();
         await Expect(referenceRow).ToHaveCountAsync(0);
 
-        // Stock is set in the ingredient form, not in the picker; it moves the entry into the stock tab.
+        // Stock is set by the card's button or in the ingredient form; it moves the entry into the stock tab.
         await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
-        await Expect(referenceRow.GetByRole(AriaRole.Button)).ToHaveCountAsync(1); // only «Редагувати»
+        await Expect(referenceRow.GetByRole(AriaRole.Button)).ToHaveCountAsync(2); // «В наявності» and «Редагувати»
         await referenceRow.GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         var form = Dialog("· Барвник");
         await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Немає" })).ToHaveAttributeAsync("aria-pressed", "true");

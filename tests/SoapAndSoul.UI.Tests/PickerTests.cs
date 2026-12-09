@@ -60,6 +60,32 @@ public class PickerTests(AppFixture app) : UiTest(app)
         Assert.True(tab.Height >= 44, $"The tab is {tab.Height} px high.");
     }
 
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(820, 1180)]
+    [InlineData(1280, 800)]
+    public async Task When_the_stock_button_is_tapped_Then_the_ingredient_is_marked_and_the_card_is_not_picked(int width, int height)
+    {
+        var reference = await Api.SaveAsync(Pigment(Unique("Довідка")) with { InStock = false });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Наявність")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник", width, height);
+
+        await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
+        var card = picker.Locator(".pick", new() { HasText = reference.Name });
+        var button = card.GetByRole(AriaRole.Button, new() { Name = "В наявності" });
+        var box = (await button.BoundingBoxAsync())!;
+        Assert.True(box.Width >= 40 && box.Height >= 40, $"The button is {box.Width}x{box.Height} px.");
+
+        await button.ClickAsync();
+        await Expect(button).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(card.Locator(".pick-stock")).ToHaveTextAsync("В наявності");
+        await Expect(picker.Locator(".pick-count")).ToHaveTextAsync("Обрано: 0");
+
+        await button.ClickAsync();
+        await Expect(button).ToHaveAttributeAsync("aria-pressed", "false");
+        await Expect(card.Locator(".pick-stock")).ToHaveCountAsync(0);
+    }
+
     [Fact]
     public async Task When_the_list_is_long_Then_60_show_first_and_show_more_adds_the_next_page()
     {

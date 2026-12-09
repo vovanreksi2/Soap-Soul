@@ -35,7 +35,7 @@ All environments seed the supplier catalog (`Data/Catalog/CatalogSeed.cs` + embe
 ids derive from the product URL, so only never-seen entries are inserted; new entries get their `color`, existing rows get it once,
 by the `IngredientColor` migration itself (the frozen list in `Data/Migrations/IngredientColorBackfill.cs`, both providers; never edit it), after which null means «Без кольору»;
 the colour rules are `Api/Sites/NameColors.cs`, which also colours products a refresh adds). Catalog entries are a reference
-(`InStock = false`, one chosen pack each with its source: site, product URL, `RefreshedAt` = the scrape date; the `IngredientPacks` migration attached sources to existing rows from the frozen `Data/Migrations/IngredientPackSourceBackfill.cs`, never edit it); the picker shows "В наявності" and "Довідник" tabs (stock is set in the ingredient form and by
+(`InStock = false`, one chosen pack each with its source: site, product URL, `RefreshedAt` = the scrape date; the `IngredientPacks` migration attached sources to existing rows from the frozen `Data/Migrations/IngredientPackSourceBackfill.cs`, never edit it); the picker shows "В наявності" and "Довідник" tabs (stock is set by the card button, in the ingredient form and by
 «Купити», not in the picker), user-created ingredients start in stock. Later prices and products come from the sites (`Api/Sites/`, below); the Python scraper is gone.
 Migrations are applied at API startup.
 
