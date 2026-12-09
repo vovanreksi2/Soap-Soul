@@ -11,7 +11,7 @@ using SoapAndSoul.Domain.Validation;
 
 namespace SoapAndSoul.Api.Tests;
 
-/// <summary>The supplier catalog seeded as ingredients (<c>tools/aromasoap/scrape.py</c> builds it).</summary>
+/// <summary>The supplier catalog seeded as ingredients (a frozen file).</summary>
 public class CatalogSeedTests
 {
     [Fact]

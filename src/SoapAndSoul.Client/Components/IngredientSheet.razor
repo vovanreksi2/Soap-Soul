@@ -2,6 +2,8 @@
 @inject CatalogState Catalog
 @inject ToastService Toasts
 @inject PhotoUploader Photos
+@inject PriceRefresh Refresher
+@implements IDisposable
 
 <Sheet Variant="form" Class="form-sheet" Top="true" Label="@($"{Title} · {Category.Label}")" OnClose="OnClose">
     <div class="grabber"></div>
@@ -111,6 +113,13 @@
                     }
                     · @Formatting.PackSourceStatus(source, DateTimeOffset.UtcNow, TimeZoneInfo.Local)
                 </span>
+                @if (Existing is not null && PacksUnedited)
+                {
+                    <button type="button" class="pack-refresh" aria-label="Оновити ціни з сайту" aria-busy="@(Refresher.Running ? "true" : "false")"
+                            disabled="@Refresher.Running" @onclick="RefreshPricesAsync">
+                        <i class="ph ph-arrows-clockwise"></i>Оновити
+                    </button>
+                }
             </div>
         }
         <FieldError Errors="_errors" Field="@nameof(IngredientDto.Packs)" />
@@ -182,10 +191,15 @@
     [Parameter, EditorRequired] public CategoryDefinition Category { get; set; } = null!;
     [Parameter] public IngredientDto? Existing { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
-    /// <summary>Called with the saved ingredient and whether it was just created.</summary>
-    [Parameter] public EventCallback<(IngredientDto Ingredient, bool Created)> OnSaved { get; set; }
+    /// <summary>Called with the saved ingredient, whether it was just created and the values it had before this save (null when created).</summary>
+    [Parameter] public EventCallback<(IngredientDto Ingredient, bool Created, IngredientDto? Previous)> OnSaved { get; set; }
     [Parameter] public EventCallback<IngredientDto> OnDeleted { get; set; }
 
+    /// <summary>
+    /// The stored copy this form is editing: <see cref="Existing"/> when it opened, then the newer one a price refresh or its undo
+    /// brought (only the packs and the version differ). Its version is the one a save is sent with.
+    /// </summary>
+    private IngredientDto? _base;
     private string _name = "";
     private MeasureUnit _unit;
     private string _portion = "";
@@ -215,6 +229,8 @@
 
     protected override void OnInitialized()
     {
+        _base = Existing;
+        if (Existing is not null) Catalog.Changed += OnCatalogChanged;
         _unit = Existing?.Unit ?? Category.DefaultUnit;
         if (Existing is not { } e)
         {
@@ -224,7 +240,7 @@
         }
         _name = e.Name;
         _portion = Formatting.Input(Category.HasCapacity ? e.Capacity ?? 0 : e.TypicalAmount);
-        _packs.AddRange(e.Packs.Select(p => new PackRow(p.Id, Formatting.Input(p.Quantity), Formatting.Input(p.Price), p.Quantity, p.Price, p.Source)));
+        _packs.AddRange(e.Packs.Select(Row));
         _chosenId = e.ChosenPack()?.Id ?? Guid.Empty;
         if (_packs.Count == 0) AddPack();
         _uses = e.UsesPerItem.ToString(CultureInfo.InvariantCulture);
@@ -260,7 +276,7 @@
             UsesPerItem: uses,
             PhotoUrl: _photo,
             InStock: _inStock,
-            Version: Existing?.Version,
+            Version: _base?.Version,
             Color: UsesColor ? _color : null);
         return (dto, IngredientValidator.Validate(dto).IsValid);
     }
@@ -280,6 +296,33 @@
             return text;
         }
     }
+
+    private static PackRow Row(PackDto p) => new(p.Id, Formatting.Input(p.Quantity), Formatting.Input(p.Price), p.Quantity, p.Price, p.Source);
+
+    /// <summary>No pack was added, removed or changed by hand since the stored copy: a refresh can replace the tiles without losing an edit.</summary>
+    private bool PacksUnedited => _base is { } b && _packs.Count == b.Packs.Count
+        && _packs.All(row => b.Packs.Any(p => p.Id == row.Id && Parse.Decimal(row.Quantity) == p.Quantity && Parse.Decimal(row.Price) == p.Price));
+
+    private Task RefreshPricesAsync() => Existing is null ? Task.CompletedTask : Refresher.RefreshAsync(Existing.Id);
+
+    /// <summary>
+    /// A refresh (or its undo) changed this ingredient's packs in the stored copy (even only their dates): the tiles and the version are taken over, so a
+    /// later «Зберегти» does not conflict. The chosen pack stays chosen. Anything else that differs, or an edited pack, is left alone.
+    /// </summary>
+    private void OnCatalogChanged()
+    {
+        if (_base is not { } current || Catalog.Ingredient(current.Id) is not { } stored
+            || (stored.Version == current.Version && stored.Packs.SequenceEqual(current.Packs))) return; // a refresh may only have moved the dates
+        if (stored with { Packs = current.Packs, Version = current.Version } != current || !PacksUnedited) return;
+        _base = stored;
+        _packs.Clear();
+        _packs.AddRange(stored.Packs.Select(Row));
+        if (_packs.All(p => p.Id != _chosenId)) _chosenId = stored.ChosenPack()?.Id ?? Guid.Empty;
+        if (_previousId is { } previous && _packs.All(p => p.Id != previous)) _previousId = null;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Catalog.Changed -= OnCatalogChanged;
 
     private PackRow? Chosen => _packs.FirstOrDefault(p => p.Id == _chosenId);
 
@@ -397,7 +440,7 @@
         switch (result)
         {
             case SaveResult<IngredientDto>.Saved { Value: var saved }:
-                await OnSaved.InvokeAsync((saved, Existing is null));
+                await OnSaved.InvokeAsync((saved, Existing is null, _base));
                 break;
             case SaveResult<IngredientDto>.Conflict:
                 Toasts.Show("Інгредієнт змінили на іншому пристрої — відкрийте ще раз", ToastKind.Info);

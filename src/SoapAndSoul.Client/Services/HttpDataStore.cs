@@ -6,7 +6,7 @@ using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Client.Services;
 
-public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeStore, ISettingsStore, IImageStore, IRecipeDraftService
+public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeStore, ISettingsStore, ISiteStore, IImageStore, IRecipeDraftService
 {
     private Task<FeaturesDto?>? _features;
 
@@ -32,6 +32,25 @@ public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeSt
 
     public Task<SaveResult<SettingsDto>> SaveSettingsAsync(SettingsDto settings, CancellationToken ct = default) =>
         PutAsync("api/settings", settings, ct);
+
+    public async Task<IReadOnlyList<SiteDto>> ListSitesAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<SiteDto>>("api/sites", ct) ?? [];
+
+    public async Task<PriceRefreshDto> RefreshPricesAsync(Guid id, Guid? ingredientId, CancellationToken ct = default)
+    {
+        var response = await http.PutAsJsonAsync($"api/price-refreshes/{id}", new PriceRefreshRequest(ingredientId), ct);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<PriceRefreshDto>(ct))!;
+    }
+
+    public async Task<bool> UndoPriceRefreshAsync(Guid id, CancellationToken ct = default)
+    {
+        var response = await http.DeleteAsync($"api/price-refreshes/{id}", ct);
+        // 404: the refresh is unknown (expired); 409: nothing could be restored (everything was saved or used since).
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Conflict) return false;
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
 
     public async Task<IReadOnlyList<RecipeDto>> ListRecipesAsync(CosmeticLine line, CancellationToken ct = default) =>
         await http.GetFromJsonAsync<List<RecipeDto>>($"api/recipes?line={line}", ct) ?? [];

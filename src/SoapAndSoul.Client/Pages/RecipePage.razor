@@ -498,9 +498,9 @@
         else ShowUndo("Додано з голосу", ToastKind.Ok, undo);
     }
 
-    private async Task IngredientSavedAsync((IngredientDto Ingredient, bool Created) e)
+    private async Task IngredientSavedAsync((IngredientDto Ingredient, bool Created, IngredientDto? Previous) e)
     {
-        var previous = _form?.Existing;
+        var previous = e.Previous; // the copy the form saved over: newer than the one it opened with after a price refresh
         _form = null;
         if (e.Created)
         {

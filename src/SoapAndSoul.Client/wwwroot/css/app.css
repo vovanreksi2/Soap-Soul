@@ -511,6 +511,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .units .seg-btn { flex: 1; min-height: 44px; font-size: 14px; }
 .units .seg-btn i { font-size: 18px; }
 .field-error { font-size: 12px; color: var(--color-warn); margin-top: 4px; }
+.field-heading { display: block; font-size: 12px; margin-bottom: 5px; color: color-mix(in srgb, var(--color-text) 70%, transparent); } /* a heading over a group: same look as `.field > label` */
 .hint-box { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-md);
   background: var(--color-accent-900); font-size: 13px; color: var(--color-accent-200); }
 .hint-box i { font-size: 16px; color: var(--color-accent); }
@@ -1062,3 +1063,19 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .brew-side .brew-count { margin-inline: 0; }
   .brew-body .brew-list { padding-inline: 0; }
 }
+
+/* ── Prices from the sites ─────────────────────────────────────────────
+   «Ціни з сайтів» in the settings (docs/design/packs.md, «Refresh») and «Оновити» in the grey line of a pack. */
+.pack-src .pack-refresh { margin-left: auto; min-height: 44px; min-width: 44px; padding: 0 4px 0 10px; border: 0; background: none;
+  color: var(--color-accent-400); font: inherit; font-size: 13px; display: flex; align-items: center; justify-content: flex-end; gap: 4px; cursor: pointer; }
+.pack-src .pack-refresh i { font-size: 16px; }
+.pack-src .pack-refresh:disabled { opacity: .45; cursor: not-allowed; }
+.pack-src .pack-refresh:focus-visible, .sync-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.sites { display: flex; flex-direction: column; gap: 6px; }
+.site { display: flex; flex-direction: column; padding: 12px; border-radius: var(--radius-md); background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--field-edge); font-size: 15px; }
+.site small { font-size: 12px; color: var(--color-neutral-500); }
+.sync-btn { width: 100%; min-height: 44px; margin-top: 8px; }
+.sync-btn i { font-size: 18px; }
+.sync-btn[aria-busy="true"] i, .pack-refresh[aria-busy="true"] i { animation: spin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .sync-btn[aria-busy="true"] i, .pack-refresh[aria-busy="true"] i { animation: none; } }

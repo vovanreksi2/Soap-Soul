@@ -1,18 +1,38 @@
 using System.Net.Http.Json;
 using Microsoft.Playwright;
+using SoapAndSoul.Api.Tests;
 using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.UI.Tests;
 
-/// <summary>One browser page per test; fails the test if the app showed its error bar.</summary>
+/// <summary>One browser page per test; fails the test if the app showed its error bar. Tests share one app and database.</summary>
 [Collection(AppCollection.Name)]
-public abstract class UiTest(AppFixture app) : IAsyncLifetime
+public abstract class UiTest(AppFixture app) : UiTestBase(app);
+
+/// <summary>
+/// The tests of a full price refresh, which marks and adds ingredients all over the line: they run in their own app and database,
+/// so the other tests' packs and lists are not touched. The fake site is back to its fixture pages for every test.
+/// </summary>
+[Collection(RefreshCollection.Name)]
+public abstract class RefreshUiTest(AppFixture app) : UiTestBase(app)
+{
+    public override async Task InitializeAsync()
+    {
+        Supplier.Reset();
+        await base.InitializeAsync();
+    }
+}
+
+public abstract class UiTestBase(AppFixture app) : IAsyncLifetime
 {
     protected HttpClient Api => app.Api;
 
+    /// <summary>The fake supplier site the app reads prices from.</summary>
+    protected FakeSite Supplier => app.Site;
+
     protected IPage Page { get; private set; } = null!;
 
-    public async Task InitializeAsync() => Page = await app.NewPageAsync();
+    public virtual async Task InitializeAsync() => Page = await app.NewPageAsync();
 
     public async Task DisposeAsync()
     {

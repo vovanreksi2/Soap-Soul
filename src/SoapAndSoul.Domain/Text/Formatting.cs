@@ -43,7 +43,10 @@ public static class Formatting
 
     /// <summary>The part of the grey line after the site: «оновлено вчора» or «немає на сайті».</summary>
     public static string PackSourceStatus(PackSourceDto source, DateTimeOffset now, TimeZoneInfo zone) =>
-        source.Gone ? "немає на сайті" : "оновлено " + DaysAgo(source.RefreshedAt, now, zone);
+        source.Gone ? "немає на сайті" : Refreshed(source.RefreshedAt, now, zone);
+
+    /// <summary>«оновлено вчора»: when prices were last read from a site.</summary>
+    public static string Refreshed(DateTimeOffset at, DateTimeOffset now, TimeZoneInfo zone) => "оновлено " + DaysAgo(at, now, zone);
 
     /// <summary>Batch weight: switches to кг / л from 1000.</summary>
     public static string Weight(decimal value, CosmeticLine line) => Measured(value, Categories.CapacityUnit(line));

@@ -23,5 +23,8 @@
     <Compile Include="..\SoapAndSoul.Api.Tests\ApiFactory.cs" Link="Shared\ApiFactory.cs" />
     <Compile Include="..\SoapAndSoul.Api.Tests\InMemoryDatabase.cs" Link="Shared\InMemoryDatabase.cs" />
     <Compile Include="..\SoapAndSoul.Api.Tests\TestCatalog.cs" Link="Shared\TestCatalog.cs" />
+    <Compile Include="..\SoapAndSoul.Api.Tests\FakeSite.cs" Link="Shared\FakeSite.cs" />
+    <!-- The fake site serves these pages: no test reaches the network. -->
+    <Content Include="..\SoapAndSoul.Api.Tests\Fixtures\**\*" Link="Fixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -416,7 +416,10 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         await Expect(link).ToHaveAttributeAsync("href", "https://www.aromasoap.com.ua/ua/lavanda.html");
         await Expect(link).ToHaveAttributeAsync("target", "_blank");
         await Expect(link).ToHaveAttributeAsync("rel", "noopener");
-        await Expect(line.GetByRole(AriaRole.Button)).ToHaveCountAsync(0); // no refresh button yet
+        var refresh = line.GetByRole(AriaRole.Button, new() { Name = "Оновити ціни з сайту" });
+        await Expect(refresh).ToHaveTextAsync("Оновити");
+        var box = (await refresh.BoundingBoxAsync())!;
+        Assert.True(box.Width >= 44 && box.Height >= 44, $"The refresh button is {box.Width}×{box.Height}.");
 
         await Tiles(form).Nth(1).ClickAsync(); // an own pack: no line
         await Expect(line).ToHaveCountAsync(0);

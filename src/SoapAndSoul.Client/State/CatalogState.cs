@@ -50,6 +50,10 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         return data.Loading;
     }
 
+    /// <summary>Loads the lines that were loaded before again (the server changed their ingredients, e.g. a price refresh).</summary>
+    public Task ReloadLoadedAsync() => Task.WhenAll(
+        _lines.Where(l => l.Value.Loading is { IsFaulted: false }).Select(l => EnsureLoadedAsync(l.Key, force: true)));
+
     private async Task LoadAsync(CosmeticLine line, LineData data)
     {
         var i = ingredients.ListIngredientsAsync(line);
