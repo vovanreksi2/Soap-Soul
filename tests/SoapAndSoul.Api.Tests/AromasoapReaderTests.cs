@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using SoapAndSoul.Api.Sites;
 using SoapAndSoul.Data.Catalog;
 using SoapAndSoul.Domain.Catalog;
@@ -19,8 +20,8 @@ public class AromasoapReaderTests
 
     private static AromasoapReader Reader(FakeSite site) => new(new HttpClient(site) { BaseAddress = new Uri(AromasoapReader.BaseUrl) });
 
-    private static Task<IReadOnlyList<SiteProduct>> ReadAsync(FakeSite site, Func<string, bool>? isNew = null) =>
-        Reader(site).ReadAsync(isNew ?? (_ => true), CancellationToken.None);
+    private static Task<IReadOnlyList<SiteProduct>> ReadAsync(FakeSite site, Func<string, bool>? isNew = null, ISet<string>? noExtraInfo = null) =>
+        Reader(site).ReadAsync(isNew ?? (_ => true), noExtraInfo ?? new HashSet<string>(), CancellationToken.None);
 
     [Theory]
     [InlineData("molds.html")]
@@ -193,6 +194,55 @@ public class AromasoapReaderTests
         var site = new FakeSite().Page(FakeSite.CategoryUrl("osnova-dlya-myla"), "<html><body>Технічні роботи</body></html>");
 
         await Assert.ThrowsAsync<HttpRequestException>(() => ReadAsync(site));
+    }
+
+    [Fact]
+    public async Task When_a_product_page_times_out_or_its_parsing_times_out_Then_only_that_mold_is_left_out()
+    {
+        var site = new FakeSite();
+        var molds = AromasoapReader.ParseListing(FakeSite.Fixture("molds.html"));
+        var heart = molds.Single(c => c.Id == 4).Url;
+        var oval = molds.Single(c => c.Name == "Форма Овал").Url;
+        site.Throw(heart, () => new TaskCanceledException("timeout"));
+        site.Throw(oval, () => new RegexMatchTimeoutException());
+
+        var products = await ReadAsync(site);
+
+        Assert.DoesNotContain(products, p => p.Url == heart || p.Url == oval);
+        Assert.Contains(products, p => p.Name == "Форма Хвиля");
+    }
+
+    [Fact]
+    public async Task When_the_read_itself_is_cancelled_Then_a_product_page_does_not_hide_it()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Reader(new FakeSite()).ReadAsync(_ => true, new HashSet<string>(), cts.Token));
+    }
+
+    [Fact]
+    public async Task When_a_page_gave_no_weight_Then_it_is_remembered_and_the_budget_goes_to_other_molds()
+    {
+        var count = AromasoapReader.MaxProductPages + 5;
+        var cards = string.Concat(Enumerable.Range(1, count).Select(i =>
+            $"""<div class="preview fn_product"><a class="product_name" data-product="{900 + i}" href="/ua/m/{i}.html">Форма {i}</a><input id="variant_{i}" data-price="50.00"><div class="var_label_title">1шт</div><!-- Я ТУТ БУВ --></div>"""));
+        var site = new FakeSite().Page(FakeSite.CategoryUrl("silikonovye-formochki"), cards);
+        for (var i = 1; i <= count; i++)
+            site.Page($"{AromasoapReader.BaseUrl}ua/m/{i}.html", i <= AromasoapReader.MaxProductPages ? "<div>Опис</div><p>Без ваги</p>" : "<div>Опис</div><p>Вага мила 40 г</p>");
+        var remembered = new HashSet<string>();
+
+        var first = await ReadAsync(site, noExtraInfo: remembered);
+        site.Reset().Page(FakeSite.CategoryUrl("silikonovye-formochki"), cards);
+        for (var i = 1; i <= count; i++)
+            site.Page($"{AromasoapReader.BaseUrl}ua/m/{i}.html", i <= AromasoapReader.MaxProductPages ? "<div>Опис</div><p>Без ваги</p>" : "<div>Опис</div><p>Вага мила 40 г</p>");
+        var second = await ReadAsync(site, noExtraInfo: remembered);
+
+        Assert.Equal(AromasoapReader.MaxProductPages, remembered.Count);
+        Assert.DoesNotContain(first, p => p.Category == CategoryKey.Mold);
+        var pages = site.Requests.Where(r => r.Contains("/ua/m/")).Select(r => int.Parse(r.Split('/')[^1].Replace(".html", ""))).ToList();
+        Assert.Equal(Enumerable.Range(AromasoapReader.MaxProductPages + 1, 5), pages.Order()); // the 20 that gave nothing are not asked again
+        Assert.Equal(5, second.Count(p => p.Category == CategoryKey.Mold));
     }
 
     [Fact]

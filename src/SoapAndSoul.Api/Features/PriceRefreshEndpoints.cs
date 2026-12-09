@@ -19,7 +19,15 @@ public static class PriceRefreshEndpoints
     private static async Task<IResult> Refresh(Guid id, PriceRefreshRequest? request, PriceRefreshService refresh, CancellationToken ct) =>
         (await refresh.RefreshAsync(id, request?.IngredientId, ct)).ToResult(_ => $"/api/price-refreshes/{id}");
 
-    /// <summary>Takes the refresh back; 404 when it is unknown (expired or the app restarted).</summary>
+    /// <summary>
+    /// Takes the refresh back: 204, 409 when nothing could be restored (everything was saved or used since), 404 when the
+    /// refresh is unknown (expired or the app restarted).
+    /// </summary>
     private static async Task<IResult> Undo(Guid id, PriceRefreshService refresh, CancellationToken ct) =>
-        await refresh.UndoAsync(id, ct) ? Results.NoContent() : Results.NotFound();
+        await refresh.UndoAsync(id, ct) switch
+        {
+            null => Results.NotFound(),
+            0 => Results.Conflict(),
+            _ => Results.NoContent(),
+        };
 }

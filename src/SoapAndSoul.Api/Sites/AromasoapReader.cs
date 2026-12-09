@@ -39,7 +39,7 @@ public sealed partial class AromasoapReader(HttpClient http) : ISiteReader
     /// <summary>A size read from a label or a name: <c>Amount</c> and <c>Unit</c> ("ml" or "g") are null when there is none.</summary>
     public readonly record struct SizeInfo(decimal? Amount, string? Unit, int Pieces);
 
-    public async Task<IReadOnlyList<SiteProduct>> ReadAsync(Func<string, bool> isNew, CancellationToken ct)
+    public async Task<IReadOnlyList<SiteProduct>> ReadAsync(Func<string, bool> isNew, ISet<string> noExtraInfo, CancellationToken ct)
     {
         var result = new List<SiteProduct>();
         var pageBudget = MaxProductPages;
@@ -52,7 +52,7 @@ public sealed partial class AromasoapReader(HttpClient http) : ISiteReader
 
             if (category == CategoryKey.Mold)
             {
-                var capacities = await MoldCapacitiesAsync(products, isNew, pageBudget, ct);
+                var capacities = await MoldCapacitiesAsync(products, isNew, noExtraInfo, pageBudget, ct);
                 pageBudget -= capacities.Fetched;
                 result.AddRange(products.Select(p => Mold(p, capacities.ByUrl.TryGetValue(p.Url, out var capacity) ? capacity : null, isNew(p.Url))).OfType<SiteProduct>());
             }
@@ -63,14 +63,15 @@ public sealed partial class AromasoapReader(HttpClient http) : ISiteReader
     }
 
     /// <summary>
-    /// The weight of each new mold that does not name it, from its product page (a page that fails counts as no weight).
+    /// The weight of each new mold that does not name it, from its product page. A page that fails (any way) or names no weight
+    /// counts as no weight and goes to <paramref name="noExtraInfo"/>, so later reads spend their pages on other molds.
     /// <paramref name="molds"/> hold only addresses that passed <see cref="PackSource.IsUrl"/> for this site.
     /// </summary>
     private async Task<(Dictionary<string, decimal> ByUrl, int Fetched)> MoldCapacitiesAsync(
-        List<Card> molds, Func<string, bool> isNew, int budget, CancellationToken ct)
+        List<Card> molds, Func<string, bool> isNew, ISet<string> noExtraInfo, int budget, CancellationToken ct)
     {
         var need = molds
-            .Where(m => NeedsPage(m) && isNew(m.Url))
+            .Where(m => NeedsPage(m) && isNew(m.Url) && !noExtraInfo.Contains(m.Url))
             .Take(budget).ToList();
         var found = new Dictionary<string, decimal>();
         using var gate = new SemaphoreSlim(PageParallelism);
@@ -81,8 +82,13 @@ public sealed partial class AromasoapReader(HttpClient http) : ISiteReader
             {
                 var text = Description(await GetAsync(mold.Url, ct));
                 if (Capacity(text) is { } capacity) lock (found) found[mold.Url] = capacity;
+                else lock (found) noExtraInfo.Add(mold.Url);
             }
-            catch (HttpRequestException) { }
+            // One page timing out or failing to parse must not fail the whole site; only the read's own cancellation does.
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                lock (found) noExtraInfo.Add(mold.Url);
+            }
             finally { gate.Release(); }
         }));
         return (found, need.Count);

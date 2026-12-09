@@ -27,7 +27,9 @@ public interface ISiteReader
 
     /// <summary>
     /// Reads every product of the site. <paramref name="isNew"/> says whether the app has never seen a product page, so the
-    /// reader only fetches extra pages for products that need them. Throws when the site cannot be read.
+    /// reader only fetches extra pages for products that need them. <paramref name="noExtraInfo"/> holds the product pages that
+    /// were fetched before and gave nothing (or failed): they are skipped, and the reader adds the ones that gave nothing now (so the
+    /// page budget goes to other products). Throws when the site cannot be read.
     /// </summary>
-    Task<IReadOnlyList<SiteProduct>> ReadAsync(Func<string, bool> isNew, CancellationToken ct);
+    Task<IReadOnlyList<SiteProduct>> ReadAsync(Func<string, bool> isNew, ISet<string> noExtraInfo, CancellationToken ct);
 }

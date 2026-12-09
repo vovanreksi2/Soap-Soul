@@ -24,13 +24,18 @@ public sealed class StoredRefresh(PriceRefreshDto result, RefreshUndo undo)
     public PriceRefreshDto Result { get; } = result;
     public RefreshUndo Undo { get; } = undo;
     public DateTimeOffset At { get; } = DateTimeOffset.UtcNow;
-    public bool Undone { get; set; }
+
+    /// <summary>How many ingredients and entries the undo restored; null until the refresh is undone.</summary>
+    public int? Restored { get; set; }
 }
+
+/// <summary>One read of a site: when it finished and either what it found or why it failed.</summary>
+public sealed record SiteRead(DateTimeOffset At, IReadOnlyList<SiteProduct>? Products, string? Error);
 
 /// <summary>
 /// What the refreshes share, kept in memory (the app runs on one instance): the last read of each site, which a refresh reuses for
-/// <c>Sites:PauseMinutes</c> (so a site is read at most once in that time, a failed read included, and simultaneous refreshes share
-/// one read); the lock that lets one refresh apply at a time; and the recent refreshes, for repeats and undo.
+/// <c>Sites:PauseMinutes</c> (so a site is read at most once in that time, a failed read included); the lock that lets one refresh
+/// apply at a time (reads happen inside it); the product pages that gave nothing; and the recent refreshes, for repeats and undo.
 /// </summary>
 public sealed class PriceRefreshState(IConfiguration configuration, IHostApplicationLifetime lifetime)
 {
@@ -39,12 +44,6 @@ public sealed class PriceRefreshState(IConfiguration configuration, IHostApplica
 
     private const int KeptRefreshes = 20;
     private static readonly TimeSpan KeptFor = TimeSpan.FromMinutes(15);
-
-    private sealed class SiteRead
-    {
-        public Task<IReadOnlyList<SiteProduct>> Task { get; set; } = null!;
-        public DateTimeOffset? Finished { get; set; }
-    }
 
     private readonly TimeSpan _pause = TimeSpan.FromMinutes(configuration.GetValue("Sites:PauseMinutes", 5.0));
     private readonly Dictionary<string, SiteRead> _reads = [];
@@ -55,26 +54,37 @@ public sealed class PriceRefreshState(IConfiguration configuration, IHostApplica
     public SemaphoreSlim ApplyLock { get; } = new(1, 1);
 
     /// <summary>
-    /// The products of a site: the read in progress or finished less than the pause ago, otherwise a new read. The read has its own
-    /// budget (it does not stop when the request that started it does, because others may be waiting for it).
+    /// Product pages that were fetched for extra information and gave none, so they are not fetched again (and do not use up the
+    /// page budget of every read). Forgotten on a restart. Used only while holding <see cref="ApplyLock"/>.
     /// </summary>
-    public Task<IReadOnlyList<SiteProduct>> ReadAsync(string site, Func<CancellationToken, Task<IReadOnlyList<SiteProduct>>> read)
+    public HashSet<string> NoExtraInfo { get; } = [];
+
+    /// <summary>
+    /// The last read of the site if it finished less than the pause ago (a failed one too), otherwise a new read with its own
+    /// budget. Call it while holding <see cref="ApplyLock"/>. Throws <see cref="InvalidOperationException"/> for a reused failure.
+    /// </summary>
+    public async Task<SiteRead> ReadAsync(string site, Func<CancellationToken, Task<IReadOnlyList<SiteProduct>>> read, CancellationToken ct)
     {
-        lock (_gate)
+        SiteRead? last;
+        lock (_gate) _reads.TryGetValue(site, out last);
+        if (last is null || DateTimeOffset.UtcNow - last.At >= _pause)
         {
-            if (_reads.TryGetValue(site, out var current) && (current.Finished is null || DateTimeOffset.UtcNow - current.Finished < _pause))
-                return current.Task;
-            var entry = new SiteRead();
-            entry.Task = Task.Run(async () =>
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct, lifetime.ApplicationStopping);
+            cts.CancelAfter(ReadBudget);
+            try
             {
-                using var cts = CancellationTokenSource.CreateLinkedTokenSource(lifetime.ApplicationStopping);
-                cts.CancelAfter(ReadBudget);
-                try { return await read(cts.Token); }
-                finally { lock (_gate) entry.Finished = DateTimeOffset.UtcNow; }
-            });
-            _reads[site] = entry;
-            return entry.Task;
+                last = new SiteRead(DateTimeOffset.UtcNow, await read(cts.Token), null);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested && !lifetime.ApplicationStopping.IsCancellationRequested)
+            {
+                // A failure is kept too (the site is not asked again within the pause); the caller's own cancellation is not a failure.
+                last = new SiteRead(DateTimeOffset.UtcNow, null, ex.Message);
+                lock (_gate) _reads[site] = last;
+                throw;
+            }
+            lock (_gate) _reads[site] = last;
         }
+        return last.Products is null ? throw new InvalidOperationException($"The last read of {site} failed: {last.Error}") : last;
     }
 
     public StoredRefresh? Get(Guid id)

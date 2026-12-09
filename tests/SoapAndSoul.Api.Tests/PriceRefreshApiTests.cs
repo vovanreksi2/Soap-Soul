@@ -156,6 +156,27 @@ public class PriceRefreshApiTests
     }
 
     [Fact]
+    public async Task When_a_catalog_entry_lost_all_its_site_packs_Then_the_next_refresh_adds_the_sizes_back_as_tiles_and_not_the_product_again()
+    {
+        await using var factory = new ApiFactory();
+        var http = factory.CreateClient();
+        var id = CatalogSeed.IdFor(Crystal);
+        var own = new PackDto(Guid.CreateVersion7(), 1000, 320, true, null);
+        var saved = await http.SaveAsync(Base("Основа", own) with { Id = id });
+
+        await RefreshAsync(http);
+
+        var now = await GetAsync(http, id);
+        Assert.Equal([500m, 1000m, 5000m], now.Packs.Select(p => p.Quantity));
+        Assert.Equal(own.Id, now.ChosenPack()!.Id);
+        Assert.Null(Pack(now, 1000).Source); // its own pack keeps its price and has no source
+        Assert.Equal(320m, Pack(now, 1000).Price);
+        Assert.All(new[] { 500m, 5000m }, q => Assert.Equal(Crystal, Pack(now, q).Source!.Url));
+        Assert.Single(await AllAsync(http), i => i.Id == id);
+        Assert.NotEqual(saved.Version, now.Version);
+    }
+
+    [Fact]
     public async Task When_the_ingredient_has_30_packs_Then_no_tile_is_added()
     {
         await using var factory = new ApiFactory();
@@ -174,7 +195,7 @@ public class PriceRefreshApiTests
         await using var factory = new ApiFactory();
         var http = factory.CreateClient();
         var expected = (await new AromasoapReader(new HttpClient(factory.Site) { BaseAddress = new Uri(AromasoapReader.BaseUrl) })
-            .ReadAsync(_ => true, default)).ToList();
+            .ReadAsync(_ => true, new HashSet<string>(), default)).ToList();
 
         var result = await RefreshAsync(http);
 
@@ -255,6 +276,22 @@ public class PriceRefreshApiTests
         Assert.Equal(0, result.Changed);
         Assert.Equal(before.Count, (await AllAsync(http)).Count);
         foreach (var b in before) Assert.Equal(b.Version, (await GetAsync(http, b.Id)).Version);
+    }
+
+    [Fact]
+    public async Task When_products_are_already_marked_gone_Then_they_do_not_count_for_the_guard()
+    {
+        await using var factory = new ApiFactory();
+        var http = factory.CreateClient();
+        for (var i = 0; i < 12; i++)
+            await http.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.Pigment, TestCatalog.Unique("Барвник"),
+                MeasureUnit.Gram, 1, [SitePack(5, 40, $"https://www.aromasoap.com.ua/ua/krasiteli/old-{i}.html", chosen: true, gone: true)], null, 1, null, false));
+        var saved = await http.SaveAsync(Base("Основа", SitePack(1000, 300, Crystal, chosen: true)));
+
+        var result = await RefreshAsync(http);
+
+        Assert.Empty(result.Failed);
+        Assert.Equal(330m, Pack(await GetAsync(http, saved.Id), 1000).Price);
     }
 
     [Theory]
@@ -382,6 +419,37 @@ public class PriceRefreshApiTests
     }
 
     [Fact]
+    public async Task When_a_read_is_reused_Then_unchanged_packs_keep_the_date_of_that_read_and_the_version()
+    {
+        await using var factory = new ApiFactory { PauseMinutes = 5 };
+        var http = factory.CreateClient();
+        var saved = await http.SaveAsync(Base("Основа", SitePack(500, 180, Crystal), SitePack(1000, 330, Crystal, chosen: true), SitePack(5000, 1500, Crystal)));
+        await RefreshAsync(http, saved.Id);
+        var first = await GetAsync(http, saved.Id);
+        Assert.All(first.Packs, p => Assert.True(p.Source!.RefreshedAt > Old));
+
+        await Task.Delay(20);
+        await RefreshAsync(http, saved.Id);
+
+        var second = await GetAsync(http, saved.Id);
+        Assert.Equal(first.Version, second.Version);
+        Assert.Equal(first.Packs.Select(p => p.Source!.RefreshedAt), second.Packs.Select(p => p.Source!.RefreshedAt));
+    }
+
+    [Fact]
+    public async Task When_the_site_is_read_Then_the_request_looks_like_a_browser()
+    {
+        await using var factory = new ApiFactory();
+        var http = factory.CreateClient();
+        var saved = await http.SaveAsync(Base("Основа", SitePack(1000, 300, Crystal, chosen: true)));
+
+        await RefreshAsync(http, saved.Id);
+
+        Assert.All(factory.Site.UserAgents, ua => Assert.Equal("Mozilla/5.0", ua));
+        Assert.NotEmpty(factory.Site.UserAgents);
+    }
+
+    [Fact]
     public async Task When_the_pause_is_over_Then_the_site_is_read_again()
     {
         await using var factory = new ApiFactory(); // pause 0
@@ -392,7 +460,7 @@ public class PriceRefreshApiTests
 
         await RefreshAsync(http, saved.Id);
 
-        Assert.Equal(requests * 2, factory.Site.RequestCount);
+        Assert.Equal(requests * 2 - 1, factory.Site.RequestCount); // the mold page that gave no weight is not asked again
     }
 
     [Fact]
@@ -435,6 +503,21 @@ public class PriceRefreshApiTests
         Assert.Equal(edited.Version, kept.Version);
         Assert.Equal(330m, Pack(kept, 1000).Price);
         Assert.Equal(3, kept.Packs.Count);
+    }
+
+    [Fact]
+    public async Task When_a_refresh_is_undone_but_everything_was_saved_since_Then_it_answers_409_and_keeps_answering_so()
+    {
+        await using var factory = new ApiFactory();
+        var http = factory.CreateClient();
+        var saved = await http.SaveAsync(Base("Основа", SitePack(1000, 300, Crystal, chosen: true)));
+        var id = Guid.CreateVersion7();
+        await RefreshAsync(http, saved.Id, id);
+        var edited = await http.SaveAsync((await GetAsync(http, saved.Id)) with { InStock = true });
+
+        Assert.Equal(HttpStatusCode.Conflict, (await http.DeleteAsync($"/api/price-refreshes/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await http.DeleteAsync($"/api/price-refreshes/{id}")).StatusCode);
+        Assert.Equal(edited.Version, (await GetAsync(http, saved.Id)).Version);
     }
 
     [Fact]

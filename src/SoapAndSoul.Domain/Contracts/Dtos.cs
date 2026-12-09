@@ -60,7 +60,8 @@ public sealed record PriceRefreshRequest(Guid? IngredientId = null);
 /// <summary>What a refresh did.</summary>
 /// <param name="Changed">Ingredients whose packs changed or were added, plus new products.</param>
 /// <param name="Failed">The sites that could not be read (nothing was written for them).</param>
-public sealed record PriceRefreshDto(Guid Id, int Changed, IReadOnlyList<string> Failed);
+/// <param name="Conflict">Ingredients were saved by someone else while a site's prices were applied, so they were not (the site was fine).</param>
+public sealed record PriceRefreshDto(Guid Id, int Changed, IReadOnlyList<string> Failed, bool Conflict = false);
 
 public sealed record RecipeItemDto(Guid IngredientId, decimal Amount);
 

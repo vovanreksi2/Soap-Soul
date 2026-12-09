@@ -14,6 +14,7 @@ public sealed class FakeSite : HttpMessageHandler
 
     private readonly Dictionary<string, Func<HttpResponseMessage>> _routes = [];
     private readonly List<string> _requests = [];
+    private readonly List<string> _userAgents = [];
 
     /// <summary>The fixture site: the five category pages and the product pages of the molds that need one.</summary>
     public FakeSite() => Reset();
@@ -23,6 +24,7 @@ public sealed class FakeSite : HttpMessageHandler
     {
         lock (_routes) _routes.Clear();
         lock (_requests) _requests.Clear();
+        lock (_userAgents) _userAgents.Clear();
         foreach (var (slug, file) in new[]
         {
             ("silikonovye-formochki", "molds.html"), ("osnova-dlya-myla", "soap-bases.html"), ("krasiteli-glittery-pigmenty", "pigments.html"),
@@ -46,6 +48,12 @@ public sealed class FakeSite : HttpMessageHandler
         get { lock (_requests) return _requests.Count; }
     }
 
+    /// <summary>The User-Agent of every request.</summary>
+    public IReadOnlyList<string> UserAgents
+    {
+        get { lock (_userAgents) return [.. _userAgents]; }
+    }
+
     public IReadOnlyList<string> Requests
     {
         get { lock (_requests) return [.. _requests]; }
@@ -56,6 +64,9 @@ public sealed class FakeSite : HttpMessageHandler
 
     /// <summary>Answers the URL with a status instead (500, 404, 302 …).</summary>
     public FakeSite Status(string url, HttpStatusCode status) => Route(url, () => Respond(status, ""));
+
+    /// <summary>Makes the request for the URL throw (a timeout is a <see cref="TaskCanceledException"/>).</summary>
+    public FakeSite Throw(string url, Func<Exception> exception) => Route(url, () => throw exception());
 
     /// <summary>Answers the URL with a page larger than the reader accepts.</summary>
     public FakeSite Oversize(string url) =>
@@ -81,6 +92,7 @@ public sealed class FakeSite : HttpMessageHandler
     {
         var url = request.RequestUri!.AbsoluteUri;
         lock (_requests) _requests.Add(url);
+        lock (_userAgents) _userAgents.Add(request.Headers.UserAgent.ToString());
         Func<HttpResponseMessage>? route;
         lock (_routes) _routes.TryGetValue(url, out route);
         return Task.FromResult(route?.Invoke() ?? Respond(HttpStatusCode.NotFound, ""));
