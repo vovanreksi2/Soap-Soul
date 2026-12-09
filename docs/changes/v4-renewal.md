@@ -740,6 +740,10 @@ Mockup: the Claude Design page «Фасовки інгредієнта» (the gr
    simultaneous refreshes share one read. No refusal, no 429, no new string.
 10. Molds sold in sets keep part 1's rule: one pack «1 шт» priced per piece from the smallest set, so the 401 seeded set prices keep matching.
 
+11. (Review of the first version.) A new «Довідник» entry also stays on undo if it was saved after the refresh (e.g. marked «В наявності»).
+12. A catalog ingredient whose last site pack was removed by hand is found again by its id (`CatalogSeed.IdFor(url)`): the next refresh adds its
+    site sizes back as tiles (not chosen) and does not add the product again.
+
 ### What was done
 
 - **Domain**: `SiteDto`, `PriceRefreshRequest`, `PriceRefreshDto`; `Formatting.Refreshed` (used by `PackSourceStatus`). No entity change, no migration.
@@ -764,6 +768,15 @@ fail, and the reason of every failure is logged. API: `PriceRefreshApiTests` (pr
 removed by hand, the 30-pack limit, new products, deleted and same-name products, the guard, an empty page / 500 / redirect / oversize page, one
 ingredient, the repeat of an id, the pause and its reuse after a failure, undo including edited and used entries, the oldest date of `/api/sites`).
 UI: `PriceRefreshTests` in their own collection and app. Nothing reaches the network: `ApiFactory` always installs `FakeSite`.
+
+### After review
+
+`RefreshedAt` is the time the site was read, so a reused read writes nothing for unchanged packs; the guard ignores packs already `Gone`; one failing
+product page (timeout, parse) no longer fails the site and a page that gave no weight is not fetched again (in memory), so the 20-page budget reaches
+other molds; reads happen inside the apply lock (no shared in-progress read); the HTTP client decompresses and sends `Mozilla/5.0`; undo answers 409
+when it restored nothing («Не вдалося повернути ціни»), retries a concurrent save once and keeps an entry a recipe took meanwhile; a save conflict is
+«Не вдалося оновити ціни», not a failed site; the client asks again once with the same id after a timeout and shows the result even when the reload fails.
+The client's 100 s `HttpClient` timeout is unchanged (the read budget stays 60 s).
 
 ### Notes
 

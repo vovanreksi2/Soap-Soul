@@ -18,8 +18,9 @@ An ingredient is sold in one or more sizes, like shoe sizes in a shop. Each size
    (see «Refresh») and clears it when the pack is back on the site.
 5. A site pack removed with «Прибрати фасовку» is not remembered: it comes back with the next refresh (as a new tile, not chosen,
    as long as the ingredient has no pack of that quantity). Packs are therefore a plain child table that is replaced from the DTO
-   on save, like recipe items (no soft delete). The rule holds only while the ingredient still has a pack from that product:
-   once none is left, a refresh has nothing to match the product by.
+   on save, like recipe items (no soft delete). A refresh finds the product by a pack's source; when none is left, a catalog
+   ingredient (its `Id` is `CatalogSeed.IdFor(product URL)`) is still linked to its product by that id, so its site sizes come
+   back as tiles (never chosen: its own chosen pack stays) and the product is not added a second time.
 6. Packs of one ingredient share one unit family (the ingredient's unit). One product sold in мл and in г is two
    ingredients (a later stage).
 
@@ -66,8 +67,9 @@ while the packs are unedited) and «Оновити ціни» in «Налашт�
 **Matching.** A site variant matches a pack by `(SourceUrl, Quantity)`: the site and the product URL identify the product, the
 quantity the size. A pack that still has a source always has the site's quantity (an edit clears the source), so no column is needed.
 
-- A matched site pack takes the site's price, clears `Gone` and gets `RefreshedAt` = now. Only an actual change of price or
-  `Gone` gives the ingredient a new `Version`; a date alone does not.
+- A matched site pack takes the site's price, clears `Gone` and gets `RefreshedAt` = the time the site was read (not the time of
+  the apply: a reused read writes nothing for an unchanged pack). Only an actual change of price or `Gone` gives the ingredient
+  a new `Version`; a date alone does not.
 - A site pack the product page no longer lists gets `Gone`; the pack stays and keeps its price.
 - A size on the site that the ingredient has no pack of becomes a new tile (not chosen, with its source), up to 30 packs. This
   also brings back a site pack removed by hand. Own packs are never touched, and a site size next to an own pack of the same
@@ -77,10 +79,17 @@ quantity the size. A pack that still has a source always has the site's quantity
   never stored (deleted rows included) and that has no live ingredient of the same line, category and name is added to «Довідник»
   (`InStock = false`, one chosen pack: the reader's pick, as the seed, plus the other sizes as tiles), with the colour from the name rules.
 - **Guard.** A broken page must never mark everything gone: if the products of a line and category that were not found on the site
-  are more than max(10, half) of those the app links to it, the whole site fails and nothing is written.
+  are more than max(10, half) of those the app links to it, the whole site fails and nothing is written. Packs already marked
+  `Gone` are not counted, so discontinued products never block later refreshes.
 - **Pause.** A site is read at most once per 5 minutes: a refresh within 5 minutes of the last read (successful or failed) reuses it,
-  and simultaneous refreshes share one read. There is no refusal. Applying is one refresh at a time.
+  and the read happens inside the one-at-a-time apply, so simultaneous refreshes read once. There is no refusal. A product page
+  fetched for a new mold's weight that gave none (or failed) is remembered until the app restarts and not fetched again, so
+  the 20-page budget of a read goes to other molds. One failing product page never fails the site.
 - **Undo** («Повернути»): restores prices, `Gone` marks, removes the tiles the refresh added and removes the new «Довідник» entries
-  unless they were used in a recipe or edited since. The «оновлено» dates stay. An ingredient edited since the refresh is skipped.
+  unless they were used in a recipe or edited since (a new entry saved after the refresh, e.g. marked «В наявності», stays). The
+  «оновлено» dates stay. An ingredient edited since the refresh is skipped. When nothing could be restored the answer is 409 and the
+  toast says «Не вдалося повернути ціни»; a concurrent save is retried once, and an entry a recipe took meanwhile is kept.
+- The client asks again once with the same id after a timeout or a network error (the server returns the stored result), and a
+  failed reload of the lists after a successful refresh still shows the result and «Повернути».
 - Anyone can start a refresh (the API has no authentication). Molds sold in sets keep one pack «1 шт» priced per piece from the
   smallest set, so the seeded packs keep matching.

@@ -88,8 +88,9 @@ One pattern, «Що сталося: що»:
 «Не знайдено в довіднику: …».
 Exceptions that explain a rule or need no name: «Запашки прибрано» / «Ефірні олії прибрано», «Фото замінено»,
 «Створено варіант», «Додано з голосу», «Ціни без змін». Errors: «Не вдалося …» («Не вдалося зберегти», «Не вдалося видалити»,
-«Не вдалося оновити: aromasoap.com.ua» when a site fails, «Не вдалося оновити ціни» when our own server cannot be reached;
-a failed undo of a refresh says «Не вдалося повернути»).
+«Не вдалося оновити: aromasoap.com.ua» when a site fails, «Не вдалося оновити ціни» when our own server cannot be reached or ingredients kept changing under the refresh;
+a failed undo of a refresh, or one that restored nothing because everything was saved or used since, says
+«Не вдалося повернути ціни», as «Не вдалося повернути рецепт»).
 Every toast of an action that removes, replaces or overwrites offers «Повернути».
 
 ## Numbers and units
