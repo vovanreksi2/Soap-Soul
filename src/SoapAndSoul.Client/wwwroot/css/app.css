@@ -511,6 +511,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .units .seg-btn { flex: 1; min-height: 44px; font-size: 14px; }
 .units .seg-btn i { font-size: 18px; }
 .field-error { font-size: 12px; color: var(--color-warn); margin-top: 4px; }
+.field-heading { display: block; font-size: 12px; margin-bottom: 5px; color: color-mix(in srgb, var(--color-text) 70%, transparent); } /* a heading over a group: same look as `.field > label` */
 .hint-box { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-md);
   background: var(--color-accent-900); font-size: 13px; color: var(--color-accent-200); }
 .hint-box i { font-size: 16px; color: var(--color-accent); }

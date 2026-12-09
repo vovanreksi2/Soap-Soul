@@ -46,7 +46,8 @@ public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeSt
     public async Task<bool> UndoPriceRefreshAsync(Guid id, CancellationToken ct = default)
     {
         var response = await http.DeleteAsync($"api/price-refreshes/{id}", ct);
-        if (response.StatusCode == HttpStatusCode.NotFound) return false;
+        // 404: the refresh is unknown (expired); 409: nothing could be restored (everything was saved or used since).
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Conflict) return false;
         response.EnsureSuccessStatusCode();
         return true;
     }

@@ -72,7 +72,7 @@ public interface ISiteStore
     Task<PriceRefreshDto> RefreshPricesAsync(Guid id, Guid? ingredientId, CancellationToken ct = default);
 
     /// <summary>Takes a refresh back.</summary>
-    /// <returns>False when the server no longer knows it.</returns>
+    /// <returns>False when the server no longer knows it or nothing could be restored.</returns>
     Task<bool> UndoPriceRefreshAsync(Guid id, CancellationToken ct = default);
 }
 

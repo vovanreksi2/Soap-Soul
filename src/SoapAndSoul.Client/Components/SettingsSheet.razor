@@ -18,7 +18,7 @@
         <FieldError Errors="_errors" Field="@nameof(SettingsDto.HourlyRate)" />
     </div>
     <div class="field">
-        <label id="sites-label">Ціни з сайтів</label>
+        <span id="sites-label" class="field-heading">Ціни з сайтів</span>
         <div class="sites" role="group" aria-labelledby="sites-label">
             @foreach (var site in _sites)
             {
