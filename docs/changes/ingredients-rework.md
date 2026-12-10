@@ -14,6 +14,9 @@ The owner's specification of ingredients per line (soap, perfume, candles), comp
 | 4 | Required categories | A recipe with a required category missing **cannot be brewed** (today it is only the «Не обрано: …» warning). |
 | 5 | Percentages | Later — see [Later](#later). |
 | 6 | Soap mold unit | Grams (as now: the capacity unit of soap is г). |
+| 7 | Shared ingredient in another unit | Shown converted: a fragrance kept in краплі appears in мл in perfume (1 мл = 20 крап). |
+| 8 | Several waxes in one container | The amounts are typed by hand; no automatic split. |
+| 9 | Stock counts | Needed, but a separate large topic — see [Later](#later). |
 
 ## The specification, per line
 
@@ -123,12 +126,8 @@ packs per ingredient; a new ingredient takes the category of its slot.
 
 ## Open questions
 
-- A shared fragrance has one unit (decision 3), but soap allows краплі/мл and perfume only мл: show perfume amounts
-  converted (1 мл = 20 крап), or restrict a shared category to units every line accepts?
 - Vessel sizes as packs: is the size picked in the recipe (it sets the base amount), and is the bought pack still
   «one chosen per ingredient» for the shopping list?
-- «Кількість придбаних ємностей — у штуках»: stock is a yes/no today; are counts in stock wanted?
-- Several waxes in one container: split the volume equally, or the first takes it and the rest are typed?
 - Which category does a soap luffa go to when it is also decorative — «Додаткові матеріали» only?
 
 ## Later
@@ -139,3 +138,8 @@ packs per ingredient; a new ingredient takes the category of its slot.
   volume (80/20 filled in), from the fragrance amount (base computed, e.g. 3 мл fragrance → 12 мл base), and
   manual entry with a check of the total; show the proportions and the total, keep the total within the bottle.
   Low priority.
+- **Stock counts** (a large topic of its own): keep how many pieces/grams are in stock instead of yes/no. Making a
+  recipe uses them up; when what is left is not enough (e.g. 6 wicks in stock, a batch needs more), the ingredient
+  becomes «Немає» and goes to «Купити» by itself. Today this is ticked by hand.
+- **Recipe builder**: richer ways to build and visualise recipes («a-la constructor»). The category-to-lines mapping
+  and the per-category rules above should not get in its way.
