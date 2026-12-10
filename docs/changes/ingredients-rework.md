@@ -1,7 +1,7 @@
 # Ingredients rework — requirements, decisions and gaps
 
 The owner's specification of ingredients per line (soap, perfume, candles), compared with the code as of
-`20c669d`. Nothing here is built yet; this is the input for the plan. UI words follow
+`20c669d`. Nothing here is built yet and there is no plan yet: this is the owner's to-do list. UI words follow
 [`docs/design/vocabulary.md`](../design/vocabulary.md); new words get rows there in the change that adds them.
 
 ## Owner decisions
@@ -17,6 +17,8 @@ The owner's specification of ingredients per line (soap, perfume, candles), comp
 | 7 | Shared ingredient in another unit | Shown converted: a fragrance kept in краплі appears in мл in perfume (1 мл = 20 крап). |
 | 8 | Several waxes in one container | The amounts are typed by hand; no automatic split. |
 | 9 | Stock counts | Needed, but a separate large topic — see [Later](#later). |
+| 10 | Vessel size in a recipe | The recipe item of a mold, bottle or container keeps the size (pack) it uses; the base amount and the cost come from it, and «Купити» lists the sizes the recipes use, not one chosen pack per ingredient. |
+| 11 | Luffa | Soap «Додаткові матеріали» only. |
 
 ## The specification, per line
 
@@ -72,15 +74,16 @@ syringes, pipettes, packaging · **пари** — gloves (new unit).
 Add a bought material with «+» (name, properties, category, unit) and edit materials **independently of recipes**;
 a material lands in its category and is offered in the recipes of that category's lines.
 
-## Gaps against the code
+## To do — gaps against the code
 
 ### Model
 
 - `IngredientDto.Line` ties an ingredient to one line and `RecipeValidator` rejects other lines → categories need a
   set of lines and ingredients lose (or stop relying on) `Line`; `CategoryKey` stays global. Migration in both
   providers; existing duplicates are not merged automatically.
-- A vessel has one `Capacity`; packs count pieces → packs of a vessel become sizes, and a recipe item has to say
-  which size it uses (today `RecipeItemDto` is only ingredient + amount; costing uses the ingredient's chosen pack).
+- A vessel has one `Capacity`; packs count pieces → packs of a vessel become sizes, and a recipe item keeps the
+  size it uses (decision 10; today `RecipeItemDto` is only ingredient + amount, costing and «Купити» use the
+  ingredient's chosen pack).
 - No «пари» unit; no container diameter.
 - Required is a per-category flag; «one of» groups (fragrance / essential oil, container / candle mold) are not
   expressible.
@@ -123,12 +126,6 @@ a material lands in its category and is offered in the recipes of that category'
 Soap mold, base, dye and packaging required; one bottle and one base in perfume; several fragrances in soap and
 perfume; fragrance and essential oil exclusive in soap; several wicks; separate candle dye and fragrance; several
 packs per ingredient; a new ingredient takes the category of its slot.
-
-## Open questions
-
-- Vessel sizes as packs: is the size picked in the recipe (it sets the base amount), and is the bought pack still
-  «one chosen per ingredient» for the shopping list?
-- Which category does a soap luffa go to when it is also decorative — «Додаткові матеріали» only?
 
 ## Later
 
