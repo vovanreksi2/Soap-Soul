@@ -1,7 +1,8 @@
 # Ingredients rework — requirements, decisions and gaps
 
 The owner's specification of ingredients per line (soap, perfume, candles), compared with the code as of
-`20c669d`. Nothing here is built yet and there is no plan yet: this is the owner's to-do list. UI words follow
+`20c669d`. Nothing here is built yet and there is no plan yet: this is the owner's to-do list. It also gathers the
+items still open in the earlier documents ([carried over](#to-do--carried-over-from-earlier-documents)). UI words follow
 [`docs/design/vocabulary.md`](../design/vocabulary.md); new words get rows there in the change that adds them.
 
 ## Owner decisions
@@ -126,6 +127,46 @@ a material lands in its category and is offered in the recipes of that category'
 Soap mold, base, dye and packaging required; one bottle and one base in perfume; several fragrances in soap and
 perfume; fragrance and essential oil exclusive in soap; several wicks; separate candle dye and fragrance; several
 packs per ingredient; a new ingredient takes the category of its slot.
+
+## To do — carried over from earlier documents
+
+Items still open in `docs/` (checked against the code as of this change); the source is named in each.
+
+### For the owner to decide
+
+- **Candle fragrance on top of the wax**: the container size sets both the candle weight and the wax amount, and the
+  fragrance (г) goes on top — 170 г of wax + 14 г of fragrance in a 170 г container, so «Разом» understates what is
+  poured. Soap works the same (the mold sets the base, drops go on top). Ties in with percentages and several waxes.
+  ([`v4-brewing-art.md`](../design/v4-brewing-art.md), [`v4-renewal.md`](v4-renewal.md) «Brewing picture, stage 2»)
+- **No warning when the amounts exceed the vessel**: «Разом» and the weight are the mold capacity × pieces; when the
+  items add up to more than the mold nothing says so (the perfume bottle check above is the same question).
+  ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
+- **A batch with rows unticked**: «Партію …» records a batch with some rows unticked (the time only); decision 4 blocks a
+  missing required category, not unticked rows. ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
+- **An untouched variant is kept**, unlike an untouched new recipe (it has a name of its own).
+  ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
+- **Picker filters**: tags derived from the catalog (colour for dyes; material, size and theme for molds); nothing
+  decided. ([`v4-picker.md`](../design/v4-picker.md) «Open questions»)
+- **One product in мл and in г**: packs of an ingredient share one unit, so such a product is two ingredients today.
+  ([`packs.md`](../design/packs.md), rule 6)
+- **Supplier catalog for candles**: the site catalog seeds only soap materials.
+  ([`v4-brewing-art.md`](../design/v4-brewing-art.md), out of scope of stage 2)
+
+### Known issues
+
+- An edit made less than about a second before the tab is closed can be lost (a closed tab cancels the request).
+  ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
+- Touch targets under 44 px: the recipe name field (40 px) and 36 px chips; on a 320 px phone long ingredient names
+  wrap onto several lines. ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
+- `GET /api/recipes` without `?line=` shows a 500 page in development (400 in production).
+  ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
+- «Ціни з сайтів» keeps its state in memory: it needs one App Service instance, and an undo is lost on a restart.
+  ([`v4-renewal.md`](v4-renewal.md) «Ingredient packs, part 2», Notes)
+
+### Not verified
+
+- The wake lock and page visibility (screen off, another app) on a real Android device.
+- The undo of a voice draft has no UI test (voice is off in tests). ([`v4-renewal.md`](v4-renewal.md) «UX fixes»)
 
 ## Later
 
