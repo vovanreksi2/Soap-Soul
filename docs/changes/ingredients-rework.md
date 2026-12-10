@@ -179,5 +179,18 @@ Items still open in `docs/` (checked against the code as of this change); the so
 - **Stock counts** (a large topic of its own): keep how many pieces/grams are in stock instead of yes/no. Making a
   recipe uses them up; when what is left is not enough (e.g. 6 wicks in stock, a batch needs more), the ingredient
   becomes «Немає» and goes to «Купити» by itself. Today this is ticked by hand.
-- **Recipe builder**: richer ways to build and visualise recipes («a-la constructor»). The category-to-lines mapping
-  and the per-category rules above should not get in its way.
+- **Recipe builder** («a-la constructor»): a recipe is made of **parts**, not one flat list of categories. Example: a
+  tart candle is a shell (tart mold, wax A, brown dye), a filling (wax B, white dye, fragrance, wick) and decorations
+  (berries, a mandarin slice, chocolate: each a mini mold, its own wax and dye, and a count), and small candles can be
+  added on top. Each part has its own ingredients, amounts typed by hand (wax need not fill the vessel), a time and a
+  cost. A part can be new or taken from a **library of parts** made once and reused («Лохина» in many recipes).
+  A **set** («Набір») is built the same way from finished products of any line (candles, soap, bath bombs) with a
+  count each, plus the set's own packaging (box, paper shreds, tissue, card, ribbon) and assembly time. While
+  building, the screen always shows the materials for one piece or a batch (all parts together), the cost per part
+  and in total, the labour, and a selling price (cost × markup), with a picture that grows part by part.
+  Brewing follows the parts in order (shell → setting → filling → decorations); «Купити» gathers all parts and
+  products. Model: a recipe becomes a tree (recipe → parts → ingredients; a part may point to another recipe); today's
+  recipe is one part, so existing recipes stay as they are. Selection rules and percentages apply within a part.
+  Open: a library of parts kept in stock (made in their own batches), a selling price with markup, labour of a set,
+  bath bombs as a line of their own. The category-to-lines mapping and the per-category rules above should not get
+  in its way. A clickable mockup exists as a Claude Design canvas (the owner's, not in the repository).
