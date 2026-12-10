@@ -183,7 +183,10 @@ Items still open in `docs/` (checked against the code as of this change); the so
   tart candle is a shell (tart mold, wax A, brown dye), a filling (wax B, white dye, fragrance, wick) and decorations
   (berries, a mandarin slice, chocolate: each a mini mold, its own wax and dye, and a count), and small candles can be
   added on top. Each part has its own ingredients, amounts typed by hand (wax need not fill the vessel), a time and a
-  cost. A part can be new or taken from a **library of parts** made once and reused («Лохина» in many recipes).
+  cost. A part can be new, taken from a **library of parts** made once and reused («Лохина» in many recipes), or
+  **taken from an existing recipe**: the whole recipe as a starting point, or one of its parts (a layer, the
+  decorations, the wicks, the vessel). The product is drawn as it will look (vessel, wax layers, decorations placed
+  by hand on the top), so combinations are tried visually, not as a list.
   A **set** («Набір») is built the same way from finished products of any line (candles, soap, bath bombs) with a
   count each, plus the set's own packaging (box, paper shreds, tissue, card, ribbon) and assembly time. While
   building, the screen always shows the materials for one piece or a batch (all parts together), the cost per part
