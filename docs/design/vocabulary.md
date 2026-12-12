@@ -16,12 +16,13 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 |---|---|---|
 | A thing a recipe is made of | «Інгредієнт» | — |
 | The supplier catalog / all known ingredients | «Довідник» | «каталог» |
-| Has it at home | «В наявності» (tab, form option) | «Є» |
+| Has it at home | «В наявності» (tab, form option, the picker's stock button and its title) | «Є», «Є в наявності» |
 | Doesn't have it at home | «Немає», «Немає в наявності», «Немає: A, B» | «Закінчилось · у списку покупок», «Бракує» |
 | The shopping list | «Купити» | «список покупок» |
 | An empty slot of a recipe | «Не обрано: …» | «Бракує: …» |
-| A recipe never made | «Чернетка» | «Перевірений» (no positive tag) |
-| A copy of a recipe | «Варіант», «Створити варіант», «… — варіант» | «Дублювати», «(копія)» |
+| A recipe never made | «Чернетка» (tag on the list card); on the recipe screen the last-batch line reads «Чернетка до першої партії» | «Перевірений» (no positive tag) |
+| A copy of a recipe | «Дублювати» (recipe «⋯» menu, the card's swipe action), «… — копія» | «Варіант», «Створити варіант», «… — варіант», «(копія)» |
+| A new blank recipe | «Новий рецепт» (the «+» button's `aria-label`, the blank recipe's name) | — |
 | One piece | «1 шт»: «Собівартість 1 шт», «Вага 1 шт», «Порція на 1 шт», «84 г на 1 шт» | «на штуку», «на рецепт», «· 1 шт» |
 | A batch | «партія»: «Час партії», «Собівартість партії», «Партію записано» | — |
 | Colour ingredients (every line) | «Барвник» | «Колір» (that word is only the picture colour: «Колір на картинці») |
@@ -32,6 +33,12 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | A supplier site | «сайт»: «aromasoap.com.ua · оновлено вчора», «немає на сайті» | «магазин» |
 | Reading new prices and products from the supplier sites | «Ціни з сайтів» (section of «Налаштування», one row per site: «aromasoap.com.ua» / «оновлено 5 дн. тому»), «Оновити ціни», «Оновити» (grey line, `aria-label` «Оновити ціни з сайту») | «Синхронізувати», «Оновити каталог» |
 | Hourly rate | «Ставка за годину, грн» in «Налаштування» | — |
+| The line switch (a group of the three line names) | `aria-label` «Лінія» | «лінійка» |
+| Searching the recipe list | placeholder «Пошук за назвою чи описом», `aria-label` «Пошук», «✕» `aria-label` «Очистити пошук» | — |
+| How many recipes the list holds | «1 рецепт», «3 рецепти», «5 рецептів»; while searching «Знайдено 2 з 5» | — |
+| The list shows nothing | no recipes yet: «Рецептів ще немає. Створіть перший!»; a search found nothing: «Нічого не знайдено за «лаван». Спробуйте коротше слово.» | — |
+| The order of the recipe list | one button «Сортування: Нещодавні» → «Сортування: За назвою» → «Сортування: Дешевші спершу» | — |
+| Closing the ingredient form with unsaved changes | «Зберегти зміни?», «Ви змінили інгредієнт. Якщо не зберегти, зміни зникнуть.», «Не зберігати», «Зберегти» | — |
 
 ## Per-line words
 
@@ -55,12 +62,17 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 | Word | Means | Used for |
 |---|---|---|
 | «Обрати» | open the picker for an empty slot | empty slot |
+| «Дублювати» | copy a recipe as a draft («… — копія», without photo and history) | recipe «⋯» menu, the card's swipe action |
+| «Редагувати» | open the ingredient form; never «Редагувати: …» | the pencil on a picker card |
+| «Збільшити фото» | open the photo viewer | the photo of a filled slot on the recipe screen (not the picker: there a tap on the card, photo included, picks it) |
+| «Сортування: …» | switch to the next order of the list | the sort button of the recipe list |
 | «Замінити» (⇄) | swap the single item of a category | mold, base, bottle, container, wax |
 | «Прибрати» (×) | take out of this recipe; the ingredient stays | recipe items, a photo in the form, «Прибрати фасовку» (a form edit saved with «Зберегти»; `ph-x`, not the trash) |
 | «Видалити» | remove everywhere, with «Повернути» | recipe, ingredient |
 | «Додати» | put something new in | ingredient form (new), voice draft, «Додати фасовку» |
 | «Зберегти» | write changes that are not auto-saved | ingredient form (existing), «Налаштування» |
 | «Скасувати» | close without a change | forms, voice, menus |
+| «Не зберігати» | close the ingredient form and drop its changes | «Зберегти зміни?» |
 | «Готово» | close a sheet whose changes are already saved; never records data | picker, «Купити», amount panel |
 | «Повернути» | undo the action in the toast | every undo toast |
 | «Оновити» | load the new app version | «Доступна нова версія» |
@@ -87,7 +99,7 @@ One pattern, «Що сталося: що»:
 «Куплено: 2», «Партію записано: 6 шт», «Оновлено ціни: 37» (the number of ingredients whose packs changed or were added),
 «Не знайдено в довіднику: …».
 Exceptions that explain a rule or need no name: «Запашки прибрано» / «Ефірні олії прибрано», «Фото замінено»,
-«Створено варіант», «Додано з голосу», «Ціни без змін». Errors: «Не вдалося …» («Не вдалося зберегти», «Не вдалося видалити»,
+«Створено копію», «Додано з голосу», «Ціни без змін». Errors: «Не вдалося …» («Не вдалося зберегти», «Не вдалося видалити», «Не вдалося створити копію»,
 «Не вдалося оновити: aromasoap.com.ua» when a site fails, «Не вдалося оновити ціни» when our own server cannot be reached or ingredients kept changing under the refresh;
 a failed undo of a refresh, or one that restored nothing because everything was saved or used since, says
 «Не вдалося повернути ціни», as «Не вдалося повернути рецепт»).
@@ -125,7 +137,8 @@ Never shown in the app. Each «…» below is checked as a substring of `src/` c
 - «Бракує» → «Не обрано» (slot) or «Немає» (stock)
 - «Перевірений» → no tag
 - «список покупок» → «Купити»
-- «Дублювати», «(копія)» → «Створити варіант», «… — варіант»
+- «Варіант», «варіант», «(копія)» → «Дублювати», «… — копія»
+- «Є в наявності» → «В наявності»
 - «Рецепт оновлено» → no toast
 - «Ще є» → «Закінчилось»
 - «Лише в довіднику» → «Немає»
