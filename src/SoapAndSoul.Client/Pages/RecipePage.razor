@@ -324,6 +324,7 @@
     private bool _voiceAvailable;
     private Field _editing;
     private bool _focusPending;
+    private bool _focusSelectAll; // a fresh name is replaced by typing; anything else keeps its text and gets the caret at the end
     private ElementReference _focusTarget;
     private CategoryDefinition? _picker;
     private (CategoryDefinition Category, IngredientDto? Existing)? _form;
@@ -363,7 +364,7 @@
             _editor.Changed += () => InvokeAsync(StateHasChanged);
             _isNew = isNew;
             // Only right after it was created: coming back later (e.g. from brewing) must not open the name again.
-            if (isNew && Actions.TakeJustCreated(id)) StartEdit(Field.Title);
+            if (isNew && Actions.TakeJustCreated(id)) StartEdit(Field.Title, selectAll: true);
         }
         _voiceAvailable = await Drafts.IsAvailableAsync();
     }
@@ -379,7 +380,7 @@
         if (_focusPending)
         {
             _focusPending = false;
-            await JS.InvokeVoidAsync("soapAndSoul.focus", _focusTarget);
+            await JS.InvokeVoidAsync("soapAndSoul.focus", _focusTarget, _focusSelectAll);
         }
     }
 
@@ -407,11 +408,12 @@
             .ToList();
     }
 
-    private void StartEdit(Field field)
+    private void StartEdit(Field field, bool selectAll = false)
     {
         if (_editing == field) return;
         _editing = field;
         _focusPending = true;
+        _focusSelectAll = selectAll;
     }
 
     private void EndEdit() => _editing = Field.None;
