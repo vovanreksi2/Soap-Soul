@@ -51,7 +51,7 @@
         var r = _editor.Draft;
         var capUnit = Categories.CapacityUnit(line);
         var lineDef = Categories.Line(line);
-        var slots = BuildSlots(line, r);
+        var slots = BuildSlots(r);
         var missing = Categories.MissingRequired(r, Catalog.Lookup);
         var cost = Catalog.Cost(r);
         var lastBatch = Formatting.LastBatch(r, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
@@ -396,14 +396,14 @@
         return !editor.IsDirty;
     }
 
-    private List<Slot> BuildSlots(CosmeticLine line, RecipeDto r)
+    private List<Slot> BuildSlots(RecipeDto r)
     {
         var items = r.Items
             .Select(i => (Ingredient: Catalog.Ingredient(i.IngredientId), i.Amount))
             .Where(x => x.Ingredient is not null)
             .Select(x => (x.Ingredient!, x.Amount))
             .ToList();
-        return Categories.For(line)
+        return Categories.SlotOrder(r, Catalog.Lookup)
             .Select(c => new Slot(c, items.Where(x => x.Item1.Category == c.Key).ToList()))
             .ToList();
     }
