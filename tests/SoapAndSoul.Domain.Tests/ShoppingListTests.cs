@@ -44,11 +44,12 @@ public class ShoppingListTests
         var pigmentB = Out(CategoryKey.Pigment, "Барвник");
         var pigmentA = Out(CategoryKey.Pigment, "Азур");
         var mold = Out(CategoryKey.Mold, "Форма");
-        var recipes = new[] { Recipe("Мило", false, pigmentB, pigmentA, mold), Recipe("Парфум", false, bottle) };
+        var wick = Out(CategoryKey.Wick, "Ґніт", CosmeticLine.Candle);
+        var recipes = new[] { Recipe("Мило", false, pigmentB, pigmentA, mold), Recipe("Парфум", false, bottle), Recipe("Свічка", false, wick) };
 
-        var list = ShoppingList.Build([bottle, pigmentB, pigmentA, mold], recipes);
+        var list = ShoppingList.Build([bottle, pigmentB, pigmentA, mold, wick], recipes);
 
-        Assert.Equal(["Форма", "Азур", "Барвник", "Флакон"], list.ForRecipes.Select(i => i.Ingredient.Name));
+        Assert.Equal(["Ґніт", "Форма", "Азур", "Барвник", "Флакон"], list.ForRecipes.Select(i => i.Ingredient.Name));
     }
 
     [Fact]

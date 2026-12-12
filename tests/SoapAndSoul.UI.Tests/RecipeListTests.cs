@@ -380,13 +380,13 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         var head = Page.Locator(".list-head");
         await Expect(head.GetByRole(AriaRole.Heading, new() { Name = "Рецепти" })).ToBeVisibleAsync();
         await Expect(head.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" })).ToBeVisibleAsync();
-        foreach (var line in new[] { "Мило", "Парфуми", "Свічки" })
+        foreach (var line in new[] { "Свічки", "Мило", "Парфуми" })
         {
             await Expect(head.GetByRole(AriaRole.Button, new() { Name = line })).ToBeVisibleAsync();
         }
         var size = await head.EvaluateAsync<int[]>("e => [e.scrollWidth, e.clientWidth]");
         Assert.True(size[0] <= size[1], $"The header overflows at {width}px: {size[0]} > {size[1]}.");
-        foreach (var line in new[] { "Мило", "Парфуми", "Свічки" })
+        foreach (var line in new[] { "Свічки", "Мило", "Парфуми" })
         {
             var box = (await head.GetByRole(AriaRole.Button, new() { Name = line }).BoundingBoxAsync())!;
             Assert.True(box.Height >= 48, $"«{line}» is {box.Height}px high at {width}px, lower than 48.");
@@ -414,8 +414,20 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         Assert.Equal("none", await perfume.EvaluateAsync<string>("e => getComputedStyle(e).boxShadow"));
         var hues = await Page.Locator(".list-head .lines .seg-btn").EvaluateAllAsync<string[]>(
             "es => es.map(e => getComputedStyle(e).getPropertyValue('--line-hue').trim())");
-        Assert.Equal(["200", "330", "70"], hues);
+        Assert.Equal(["70", "200", "330"], hues);
+        Assert.Equal(["Свічки", "Мило", "Парфуми"], await Page.Locator(".list-head .lines .seg-btn").EvaluateAllAsync<string[]>(
+            "es => es.map(e => e.getAttribute('aria-label'))"));
         Assert.Equal("200", await Page.Locator(".screen").EvaluateAsync<string>("e => getComputedStyle(e).getPropertyValue('--line-hue').trim()"));
+    }
+
+    [Fact]
+    public async Task When_a_new_user_opens_the_app_Then_it_opens_on_soap_although_candles_are_listed_first()
+    {
+        await OpenAsync("/");
+
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await Expect(Page.Locator(".list-head").GetByRole(AriaRole.Button, new() { Name = "Мило" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(Page.Locator(".list-head .lines .seg-btn").First).ToHaveAttributeAsync("aria-label", "Свічки");
     }
 
     [Fact]

@@ -867,7 +867,7 @@ changed; `ListState` still reads the stored shape it wrote before.
   closes at once.
 - **Focus** never changes an element's size; elements of one kind share one size (chips 40 px, 44 px from 720 px).
 - **Recipe list**: «Рецепти» and a round «+» («Новий рецепт», the gradient) share the title row; the floating
-  «Новий рецепт» and its bottom band are gone. The line switch («Лінія») sits in the title row on a tablet and in its own
+  «Новий рецепт» and its bottom band are gone. The line switch («Лінія»: Свічки, Мило, Парфуми) sits in the title row on a tablet and in its own
   row on a phone: 48 px high, 15 px labels, 20 px icons; the chosen line has a tint and a 2 px ring in its colour.
 - **Line colours**: candles 70, soap 200, perfume 330 (OKLCH hue). They tint the list, recipe and brewing screens, the cards,
   photo placeholders, the card's «Зварити» and the chosen line button; never the accent, focus or warnings.
@@ -915,7 +915,10 @@ changed; `ListState` still reads the stored shape it wrote before.
 - The app's three sort orders are kept (the mockup shows four).
 - The «+» is icon-only at every width (44 px), with `aria-label` and `title` «Новий рецепт».
 - «Новий інгредієнт» stays the picker's first entry («Новий: …» is a retired word).
-- The line order stays soap, perfume, candles (a domain test fixes it).
+- The line order is Свічки, Мило, Парфуми (owner decision on the PR review) everywhere lines are listed: the switch,
+  `Categories.Lines`, «Купити» and the MCP descriptions; domain and UI tests fix it. This supersedes the candle stage's
+  «appended last». The app still opens on «Мило» for a new user (`ListState`'s default), and the `CosmeticLine` enum keeps
+  its order (Soap, Perfume, Candle), so stored values do not change.
 - The card's bottom row is always there, so cards with and without «Зварити» are the same height.
 - «Прибрати фасовку» still closes the editor; the confirmation's «Зберегти» is disabled while the form is invalid.
 

@@ -45,9 +45,10 @@ Migrations are applied at API startup.
   - `Catalog/Categories.cs`: one `LineDefinition` per line in `Categories.Lines` (slug, label, icon, base, capacity unit,
     per-line words such as «Зварити»/«Змішати»/«Виготовити» and the make icon (`LineWords.MakeIcon`), the line's hue (`Hue`), what the recipe weight is called (`Measure`: «Вага»/«Об’єм», as in «Вага 1 шт»), categories) — never branch on a line ("soap, otherwise perfume");
     categories carry flags `Single`, `HasCapacity`, `Amortized`, `Required`. `Categories.SlotOrder` is the recipe screen's slot order (rows and landscape tiles):
-    required categories in line order, then optional ones that hold something in the order their first item was added, then the empty optional ones. Lines, in order: soap, perfume, candles («Свічки»,
-    slug `candle`; container → wick → wax → dye → fragrance → decor → packaging). The enum order of `CosmeticLine` equals the
-    order of `Lines`; enums are stored as strings, so a new line or category needs no migration.
+    required categories in line order, then optional ones that hold something in the order their first item was added, then the empty optional ones. Lines, in display order: candles («Свічки»,
+    slug `candle`; container → wick → wax → dye → fragrance → decor → packaging), soap, perfume. The `CosmeticLine` enum keeps
+    its own order (Soap, Perfume, Candle), which is not the display order: always list lines from `Categories.Lines`. A new user
+    still lands on soap (`ListState`'s default `LastLine`, not `Lines[0]`). Enums are stored as strings, so a new line or category needs no migration.
   - `Shopping/ShoppingList.cs`: «Купити» and «Немає: …», derived from `InStock` and the draft status.
   - `Selection/`: rule chain run when an ingredient is added (`SingleInCategoryRule` → `ExclusiveAromaRule` →
     `CapacityRule` → `BaseFollowsCapacityRule` → `DefaultAmountRule`). Add behavior as a new `ISelectionRule`.

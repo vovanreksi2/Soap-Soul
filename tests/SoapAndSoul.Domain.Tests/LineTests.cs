@@ -9,7 +9,7 @@ public class LineTests
     [Fact]
     public void When_lines_are_defined_Then_each_has_one_definition_with_its_own_slug()
     {
-        Assert.Equal(Enum.GetValues<CosmeticLine>(), Categories.Lines.Select(l => l.Line));
+        Assert.Equal(Enum.GetValues<CosmeticLine>().Order(), Categories.Lines.Select(l => l.Line).Order());
         Assert.Equal(Categories.Lines.Count, Categories.Lines.Select(l => l.Slug).Distinct().Count());
         Assert.All(Categories.Lines, l => Assert.Contains(l.Categories, c => c.Key == l.Base));
         Assert.All(Categories.Lines, l => Assert.All(l.Categories, c => Assert.Equal(l.Line, c.Line)));
@@ -33,9 +33,9 @@ public class LineTests
     }
 
     [Fact]
-    public void When_lines_are_listed_Then_soap_is_first_and_candles_are_last()
+    public void When_lines_are_listed_Then_candles_come_first_then_soap_then_perfume()
     {
-        Assert.Equal([CosmeticLine.Soap, CosmeticLine.Perfume, CosmeticLine.Candle], Categories.Lines.Select(l => l.Line));
+        Assert.Equal([CosmeticLine.Candle, CosmeticLine.Soap, CosmeticLine.Perfume], Categories.Lines.Select(l => l.Line));
         Assert.Equal(
             [CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Fragrance, CategoryKey.Decor, CategoryKey.Packaging],
             Categories.For(CosmeticLine.Candle).Select(c => c.Key));

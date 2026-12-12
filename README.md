@@ -140,7 +140,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   or none), which the brewing picture uses. Over MCP: `color` on `create_ingredient` / `update_ingredient` (`"none"` clears it).
 - Required slots: soap — Mold, Base, Color, Extract, Packaging; perfume — Bottle, Base, Fragrance;
   candles — Container, Wick, Wax, Fragrance, Packaging (dye and decor are optional).
-- **Lines** (soap, perfume, candles) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,
+- **Lines** (shown in the order candles, soap, perfume; the app opens on soap) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,
   categories, a colour hue (candles yellow, soap blue, perfume pink; it tints the list, recipe and brewing screens and the
   card's «Зварити») and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували», candles «Виготовити / Виготовляли»). A candle's container sets the weight
   of the candle and the amount of wax; unlike the soap mold it is used up, so it is ticked off while making a batch.

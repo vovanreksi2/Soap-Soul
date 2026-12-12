@@ -52,10 +52,10 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var capacity = tools.Single(t => t.Name == "create_ingredient").JsonSchema.GetProperty("properties").GetProperty("capacity").GetProperty("description").GetString();
         var weight = tools.Single(t => t.Name == "create_recipe").JsonSchema.GetProperty("properties").GetProperty("weight").GetProperty("description").GetString();
 
-        Assert.Equal("Product line: Soap, Perfume or Candle.", line);
-        Assert.Contains("Mold (g), Bottle (ml) or Container (g)", capacity);
-        Assert.Contains("Mold (g), Bottle (ml) or Container (g)", weight);
-        Assert.Contains("Mold/Bottle/Container", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
+        Assert.Equal("Product line: Candle, Soap or Perfume.", line);
+        Assert.Contains("Container (g), Mold (g) or Bottle (ml)", capacity);
+        Assert.Contains("Container (g), Mold (g) or Bottle (ml)", weight);
+        Assert.Contains("Container/Mold/Bottle", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
     }
 
     [Fact]
