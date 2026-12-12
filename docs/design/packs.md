@@ -28,9 +28,11 @@ An ingredient is sold in one or more sizes, like shoe sizes in a shop. Each size
 
 - Field «Фасовка» replaces «Покупка». Tiles in a 3-column grid at every width, each a `<button>` with `aria-pressed`
   showing the quantity over the price («50 мл» / «1 290 грн»); the chosen tile has the gradient-soft fill and the accent edge.
-- Tap a tile: it becomes the chosen one. Tap the chosen tile: the inline editor opens under the tiles (the
-  `.purchase` row «Кількість за Ціна» and «Прибрати фасовку» with `ph-x`); the chosen tile has `aria-expanded` and
-  `aria-controls`.
+- The form opens with the chosen pack's inline editor open under the tiles (the `.purchase` row «Кількість за Ціна» and
+  «Прибрати фасовку» with `ph-x`); with no chosen pack the first one is chosen and open. The chosen tile has
+  `aria-expanded` and `aria-controls` (owner's decision, UI polish, Dec 2026; the editor used to open only on a second tap).
+- Tap another tile: it becomes the chosen one and the editor stays open, now for that pack. Tap the chosen tile: the
+  editor closes; tap it again to open it. «Прибрати фасовку» closes the editor.
 - A dashed «+» tile (`aria-label` «Додати фасовку») adds a new chosen pack with the editor open.
 - «Прибрати фасовку» is hidden while there is only one pack. Like all form edits it is saved with «Зберегти». The pack
   that was chosen before the removed one is chosen again (else its neighbour), so the bought pack never changes by itself.
@@ -39,6 +41,8 @@ An ingredient is sold in one or more sizes, like shoe sizes in a shop. Each size
 - A pack whose quantity and price are both blank is dropped when another tile is chosen and when the form is saved (a partly
   filled one stays and shows «—»).
 - A new ingredient opens with one empty chosen pack and its editor open.
+- Escape, a swipe down on the grabber or a tap on the scrim with unsaved changes (packs included, in any order) asks
+  «Зберегти зміни?» with «Не зберігати» and «Зберегти»; without changes the form just closes. «Скасувати» closes at once.
 - One grey line under the tiles for the chosen pack: «aromasoap.com.ua · оновлено вчора» (the site is a link to the
   product URL, opened in a new tab, only after the URL validates), or «aromasoap.com.ua · немає на сайті» when gone.
   No line for an own pack.

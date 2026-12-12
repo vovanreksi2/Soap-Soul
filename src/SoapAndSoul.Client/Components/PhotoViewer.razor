@@ -1,6 +1,8 @@
 @* Full-screen photo over everything. A tap or Escape closes. *@
-<div class="viewer" role="dialog" aria-modal="true" aria-label="@Caption" tabindex="-1" @ref="_root"
-     @onclick="OnClose" @onkeydown="OnKey">
+@implements IDisposable
+@inject EscapeStack Escapes
+
+<div class="viewer" role="dialog" aria-modal="true" aria-label="@Caption" tabindex="-1" data-layer="@_layer?.Id" @ref="_root" @onclick="OnClose">
     <button type="button" class="icon-btn viewer-close" aria-label="Закрити"><i class="ph ph-x"></i></button>
     <img src="@PhotoUrls.Large(Photo)" alt="@Caption" />
     <div class="viewer-caption">@Caption</div>
@@ -12,14 +14,14 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private ElementReference _root;
+    private EscapeStack.Layer? _layer;
+
+    protected override void OnInitialized() => _layer = Escapes.Push(_ => OnClose.InvokeAsync());
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) await _root.FocusAsync();
     }
 
-    private async Task OnKey(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape") await OnClose.InvokeAsync();
-    }
+    public void Dispose() => _layer?.Dispose();
 }

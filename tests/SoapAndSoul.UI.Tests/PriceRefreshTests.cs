@@ -142,8 +142,7 @@ public class PriceRefreshTests(AppFixture app) : RefreshUiTest(app)
         var form = await OpenFormAsync(pigment);
         await Expect(RefreshButton(form)).ToBeVisibleAsync();
 
-        await Tiles(form).Nth(1).ClickAsync(); // the own pack
-        await Tiles(form).Nth(1).ClickAsync();
+        await Tiles(form).Nth(1).ClickAsync(); // the own pack, its editor open
         await form.GetByLabel("Ціна").FillAsync("170");
         await Tiles(form).Nth(0).ClickAsync(); // back to the site pack, whose grey line shows
 

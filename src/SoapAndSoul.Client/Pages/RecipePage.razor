@@ -9,6 +9,7 @@
 @inject RecipeActions Actions
 @inject Brewing Brewing
 @inject AppUpdates Updates
+@inject EscapeStack Escapes
 
 <PageTitle>@(_editor?.Draft.Name ?? "Рецепт") · Soap &amp; Soul</PageTitle>
 
@@ -18,7 +19,7 @@
     return;
 }
 
-<div class="screen">
+<div class="screen line-tone" style="@Lines.HueStyle(line)">
     <div class="topbar">
         <button type="button" class="btn btn-ghost back" @onclick="BackAsync"><i class="ph ph-caret-left"></i>Рецепти</button>
         @if (_editor is not null)
@@ -85,12 +86,13 @@
                                     <span>@(string.IsNullOrWhiteSpace(r.Name) ? "Без назви" : r.Name)</span><i class="ph ph-pencil-simple"></i>
                                 </button>
                             }
-                            @if (r.IsDraft || lastBatch is not null)
+                            @if (lastBatch is not null)
                             {
-                                <div class="recipe-status">
-                                    @if (r.IsDraft) { <span class="tag-draft">Чернетка</span> }
-                                    @if (lastBatch is not null) { <span class="last-batch"><i class="ph ph-clock-counter-clockwise"></i>@lastBatch</span> }
-                                </div>
+                                <div class="recipe-status"><i class="ph ph-clock-counter-clockwise"></i><span>@lastBatch</span></div>
+                            }
+                            else if (r.IsDraft)
+                            {
+                                <div class="recipe-status is-draft"><i class="ph ph-flask"></i><span>Чернетка до першої партії</span></div>
                             }
                             <div class="metrics">
                                 <div class="metric @(_editing == Field.Weight ? "on" : "")" @onclick="() => StartEdit(Field.Weight)">
@@ -290,8 +292,8 @@
     <Sheet Variant="form" Class="confirm menu" Top="true" Label="Дії з рецептом" OnClose="() => _menu = false">
         <div class="grabber"></div>
         <div class="dialog-title">@(string.IsNullOrWhiteSpace(_editor.Draft.Name) ? "Без назви" : _editor.Draft.Name)</div>
-        <button type="button" class="menu-btn" @onclick="CreateVariantAsync">
-            <i class="ph ph-copy"></i><span>Створити варіант<small>Копія-чернетка без фото й історії @Categories.Line(line).Words.Session.ToLowerInvariant()</small></span>
+        <button type="button" class="menu-btn" @onclick="DuplicateAsync">
+            <i class="ph ph-copy"></i><span>Дублювати<small>Копія-чернетка без фото й історії @Categories.Line(line).Words.Session.ToLowerInvariant()</small></span>
         </button>
         <button type="button" class="menu-btn danger" @onclick="DeleteRecipeAsync"><i class="ph ph-trash"></i><span>Видалити</span></button>
         <button type="button" class="btn btn-secondary" @onclick="() => _menu = false">Скасувати</button>
@@ -333,7 +335,10 @@
     private DotNetObjectReference<RecipePage>? _selfRef;
     private IJSObjectReference? _hiddenHook;
     private IDisposable? _beforeReload;
+    private IDisposable? _layer;
     private readonly List<Toast> _undoToasts = [];
+
+    protected override void OnInitialized() => _layer = Escapes.Push(EscapeAsync);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -342,7 +347,7 @@
         // Parameters can change again while this awaits (e.g. browser Back): only the latest call goes on.
         var load = ++_load;
         var (id, isNew) = (Id, IsNew);
-        if (_editor is not null) await LeaveAsync(); // the same page opens another recipe, e.g. a new variant
+        if (_editor is not null) await LeaveAsync(); // the same page opens another recipe, e.g. a new copy
         if (load != _load || _disposed) return;
         _editor = null;
         _left = _deleted = false;
@@ -420,7 +425,18 @@
 
     private void OnKey(KeyboardEventArgs e)
     {
-        if (e.Key is "Enter" or "Escape") EndEdit();
+        if (e.Key == "Enter") EndEdit();
+    }
+
+    private async Task EscapeAsync(bool leftField)
+    {
+        if (leftField || _editing != Field.None)
+        {
+            _editing = Field.None;
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+        await BackAsync();
     }
 
     private async Task ToggleStockAsync(IngredientDto ingredient)
@@ -608,12 +624,12 @@
         _menu = true;
     }
 
-    private async Task CreateVariantAsync()
+    private async Task DuplicateAsync()
     {
         if (_editor is null) return;
         _menu = false;
-        await _editor.FlushAsync(); // the variant copies what is on screen
-        await Actions.CreateVariantAsync(_editor.Draft);
+        await _editor.FlushAsync(); // the copy takes what is on screen
+        await Actions.DuplicateAsync(_editor.Draft);
     }
 
     /// <summary>Deletes at once and returns to the list, where the toast offers «Повернути».</summary>
@@ -653,6 +669,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        _layer?.Dispose();
         _beforeReload?.Dispose();
         if (_hiddenHook is not null)
         {

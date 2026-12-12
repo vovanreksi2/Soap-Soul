@@ -847,3 +847,104 @@ No Android device is available here:
 - the Google Photos behaviour, its cause (cloud-only or HEIC) and the workaround on the tablet;
 - the picker's «Пошук» on a phone: it never went through `soapAndSoul.focus`, so if the caret still cannot be dragged there,
   the cause is elsewhere.
+
+## UI polish (Dec 2026)
+
+Owner's decisions of 2026-12-12 on keyboard, list, recipe screen, picker and packs. Nothing in the data model or the API
+changed; `ListState` still reads the stored shape it wrote before.
+
+### What changed for the user
+
+- **Escape** closes the top layer, one per press: the photo viewer, the confirmation, the ingredient form, the amount panel,
+  the picker, the «⋯» menu, «Налаштування», «Купити». With no layer open it goes back: the recipe screen returns to the
+  list (an untouched new recipe is discarded, as with «Рецепти»), brewing leaves and keeps its session (as «Вийти»), and on
+  the list it clears a search that has text. While the recipe's name, description or a metric is being edited, Escape ends
+  the edit only. Escape in a field of a sheet leaves the field first, so a typed amount is kept.
+- **Enter** presses the open sheet's main button («Готово», «Зберегти», «Додати»), except in a multi-line field and in a
+  search field (there it only hides the keyboard, so the picker's search never closes the picker).
+- **Swipe down** on a sheet's grabber or title closes it like Escape; a short drag springs back. Fields and buttons in a
+  sheet's head keep their own cursor and scrolling.
+- **Unsaved changes**: closing the ingredient form by Escape, swipe or the scrim with changes asks «Зберегти зміни?»
+  («Ви змінили інгредієнт. Якщо не зберегти, зміни зникнуть.») with «Не зберігати» and «Зберегти». «Скасувати» still
+  closes at once.
+- **Focus** never changes an element's size; elements of one kind share one size (chips 40 px, 44 px from 720 px).
+- **Recipe list**: «Рецепти» and a round «+» («Новий рецепт», the gradient) share the title row; the floating
+  «Новий рецепт» and its bottom band are gone. The line switch («Лінія»: Свічки, Мило, Парфуми) sits in the title row on a tablet and in its own
+  row on a phone: 48 px high, 15 px labels, 20 px icons; the chosen line has a tint and a 2 px ring in its colour.
+- **Line colours**: candles 70, soap 200, perfume 330 (OKLCH hue). They tint the list, recipe and brewing screens, the cards,
+  photo placeholders, the card's «Зварити» and the chosen line button; never the accent, focus or warnings.
+- **Search**: a ✕ «Очистити пошук» inside the field; beside it «5 рецептів», or «Знайдено 2 з 5» while searching; nothing
+  found says «Нічого не знайдено за «…». Спробуйте коротше слово.» Gap 16 px under the tools on a phone, 24 px on a tablet.
+- **Sort** is one button «Сортування: Нещодавні» that cycles the app's three orders; its width does not change.
+- **No ingredient filter** (button, sheet and stored field are gone).
+- **Bottom bar** on the list: «Купити» (with its count) and the gear «Налаштування». Toasts sit above it.
+- Chips and buttons use `--radius-md`.
+- **Cards** («Підпис»): the whole card opens the recipe (a stretched link), lines have fixed heights, padding 14 px
+  (18 px from 720 px), a bottom row holds only «Зварити», filled in the line's colour with its label at every width;
+  there is no «⋯». The swipe actions are «Дублювати» and «Видалити». Tablet grid `minmax(360px, 1fr)`.
+- **Recipe screen**: no «Чернетка» tag; a draft shows «Чернетка до першої партії» with `ph-flask` in the line's colour.
+  The «⋯» menu has «Дублювати» (copy named «<name> — копія», toast «Створено копію») and «Видалити».
+- **Picker**: a tap anywhere on a card, the photo too, picks it; no zoom. The card's only buttons are the pencil
+  «Редагувати» and «В наявності». The recipe screen's slots keep «Збільшити фото».
+- **Packs**: the form opens with the chosen pack's editor open (else the first pack's); tapping another tile chooses it and
+  keeps the editor open; tapping the chosen tile closes and opens it.
+
+### How it is built
+
+- `EscapeStack` (scoped service): a stack of close callbacks and the one source of truth for the top layer. `Sheet` and
+  `PhotoViewer` push one on init (its id goes into `data-layer`) and pop on dispose; the list, recipe and brewing pages
+  push their root action. `soapAndSoul.onEscape` (one document listener, started by `MainLayout` after `AppUpdates`)
+  blurs a focused field first and passes that to the close callback (`leftField`), presses a sheet's `[data-main]` on
+  Enter only if `IsTop(layer)` agrees, and on a swipe-down asks `OnEscape(false, layer)`, which closes the sheet only if
+  it is the top layer; Escape is ignored while that close is pending. A drag swallows only the click that ends it, and
+  a sheet that springs back gets its inline styles back. No component listens for Escape on its own.
+- `LineDefinition.Hue`; `Lines.HueStyle(line)` writes `--line-hue` with the invariant culture; `.line-tone` turns it into
+  `--line-c`, `--line-soft`, `--line-wash` and the placeholder steps.
+- `Formatting.Recipes(count)` agrees «рецепт / рецепти / рецептів» with the number.
+- `RecipeActions.DuplicateAsync` replaces the variant action; `CopySuffix` is « — копія».
+- `IngredientSheet` keeps a snapshot of the form as opened (packs compared in any order) to tell unsaved changes; a price
+  refresh adopted while nothing was edited refreshes the snapshot.
+
+### What this supersedes
+
+- Stage 3 and the UX review §5.1: the floating «Новий рецепт», the sort chip, the ingredient filter, «Купити» and the gear
+  in the header, the card's icon-only «Зварити» on a phone.
+- The vocabulary rows «Варіант», «Створити варіант», «… — варіант», «Створено варіант» (back to «Дублювати», «… — копія»).
+- Stage 4: the «Чернетка» tag in the recipe status.
+- Stage 7 and `v4-picker.md`: the picker photo opening the viewer.
+- Packs part 1: the editor opening only on a second tap of the chosen tile.
+- The grabber is now shown on a tablet too, since it is the swipe handle.
+
+### Decisions taken here
+
+- The app's three sort orders are kept (the mockup shows four).
+- The «+» is icon-only at every width (44 px), with `aria-label` and `title` «Новий рецепт».
+- «Новий інгредієнт» stays the picker's first entry («Новий: …» is a retired word).
+- The line order is Свічки, Мило, Парфуми (owner decision on the PR review) everywhere lines are listed: the switch,
+  `Categories.Lines`, «Купити» and the MCP descriptions; domain and UI tests fix it. This supersedes the candle stage's
+  «appended last». The app still opens on «Мило» for a new user (`ListState`'s default), and the `CosmeticLine` enum keeps
+  its order (Soap, Perfume, Candle), so stored values do not change.
+- The card's bottom row is always there, so cards with and without «Зварити» are the same height.
+- A recipe card does not take Nocturne's `.card` class: its padding would add to the card's own 14 / 18 px. Keyboard focus
+  on a card is an inset ring on the whole card (like the picker's), so the swipe row cannot clip it.
+- The sort button's icon keeps the normal icon colour; only the line switch's icons take the line colour.
+- «Прибрати фасовку» still closes the editor; the confirmation's «Зберегти» is disabled while the form is invalid.
+
+### Tests
+
+Domain: line hues (values, at least 60° apart), `Formatting.Recipes`. UI (`KeyboardTests`): Escape over viewer, form and
+picker one layer at a time and then back to the list; Escape in the amount panel keeps the typed value; the menu,
+«Налаштування» and «Купити» close on Escape; Escape twice on a new recipe ends the name edit and discards it; Escape in
+brewing keeps the count and ticks; Enter saves the ingredient form; the unsaved-changes question («Не зберігати»,
+«Зберегти», Escape on the question, a tap on the scrim); Escape closes the photo chooser; Enter in the picker's search
+keeps the picker open; only the grabber and title are drag handles; swipe down on the grabber (a short drag leaves no
+inline styles). List: the line order and soap as the first screen, the card padding, ✕ only for a trimmed query and focus
+back in the search. List: header at 390/360/320 px, line ring and hues, search
+count and clear, nothing found, Escape clears the search, sort width, a tap near a card's edge opens it, no filter.
+Changed: «Дублювати» instead of «Варіант» (list and menu), sort locators, the card's label at 390 px, the draft status line,
+the picker photo selects, the pack editor open on open (single taps instead of double), the amount panel's Enter.
+
+### Not verified here
+
+No .NET SDK or browser was available while this was written: nothing was built or run. The swipe-down gesture on a real
+touch screen and the Escape key on an Android tablet's keyboard are not verified.

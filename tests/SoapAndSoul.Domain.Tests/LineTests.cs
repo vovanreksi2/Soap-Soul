@@ -9,7 +9,7 @@ public class LineTests
     [Fact]
     public void When_lines_are_defined_Then_each_has_one_definition_with_its_own_slug()
     {
-        Assert.Equal(Enum.GetValues<CosmeticLine>(), Categories.Lines.Select(l => l.Line));
+        Assert.Equal(Enum.GetValues<CosmeticLine>().Order(), Categories.Lines.Select(l => l.Line).Order());
         Assert.Equal(Categories.Lines.Count, Categories.Lines.Select(l => l.Slug).Distinct().Count());
         Assert.All(Categories.Lines, l => Assert.Contains(l.Categories, c => c.Key == l.Base));
         Assert.All(Categories.Lines, l => Assert.All(l.Categories, c => Assert.Equal(l.Line, c.Line)));
@@ -33,12 +33,34 @@ public class LineTests
     }
 
     [Fact]
-    public void When_lines_are_listed_Then_soap_is_first_and_candles_are_last()
+    public void When_lines_are_listed_Then_candles_come_first_then_soap_then_perfume()
     {
-        Assert.Equal([CosmeticLine.Soap, CosmeticLine.Perfume, CosmeticLine.Candle], Categories.Lines.Select(l => l.Line));
+        Assert.Equal([CosmeticLine.Candle, CosmeticLine.Soap, CosmeticLine.Perfume], Categories.Lines.Select(l => l.Line));
         Assert.Equal(
             [CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Fragrance, CategoryKey.Decor, CategoryKey.Packaging],
             Categories.For(CosmeticLine.Candle).Select(c => c.Key));
+    }
+
+    [Fact]
+    public void When_line_hues_are_read_Then_candles_are_yellow_soap_is_blue_and_perfume_is_pink()
+    {
+        Assert.Equal(70, Categories.Line(CosmeticLine.Candle).Hue);
+        Assert.Equal(200, Categories.Line(CosmeticLine.Soap).Hue);
+        Assert.Equal(330, Categories.Line(CosmeticLine.Perfume).Hue);
+    }
+
+    [Fact]
+    public void When_line_hues_are_compared_Then_each_is_at_least_60_degrees_from_every_other()
+    {
+        var hues = Categories.Lines.Select(l => l.Hue).ToList();
+        Assert.All(hues, h => Assert.InRange(h, 0, 359));
+        foreach (var a in hues)
+            foreach (var b in hues.Where(other => other != a))
+            {
+                var apart = Math.Min(Math.Abs(a - b), 360 - Math.Abs(a - b));
+                Assert.True(apart >= 60, $"Hues {a} and {b} are only {apart} degrees apart.");
+            }
+        Assert.Equal(hues.Count, hues.Distinct().Count());
     }
 
     [Fact]

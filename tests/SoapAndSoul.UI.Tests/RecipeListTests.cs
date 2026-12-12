@@ -13,6 +13,10 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
 {
     private ILocator Row(string name) => Page.Locator(".swipe", new() { HasText = name });
 
+    private ILocator Sort => Page.Locator(".sort-btn .sort-cur");
+
+    private ILocator Search => Page.GetByPlaceholder("Пошук за назвою чи описом");
+
     [Fact]
     public async Task When_the_app_opens_Then_the_soap_list_shows_and_switches_to_perfume()
     {
@@ -94,7 +98,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await OpenAsync("/soap");
         await Expect(Row(chocolate.Name)).ToBeVisibleAsync();
 
-        await Page.GetByPlaceholder("Пошук за назвою чи описом").FillAsync("кокосове");
+        await Search.FillAsync("кокосове");
 
         await Expect(Row(coconut.Name)).ToBeVisibleAsync();
         await Expect(Row(chocolate.Name)).ToHaveCountAsync(0);
@@ -124,24 +128,24 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_a_variant_is_created_Then_it_is_a_draft_copy_that_opens_with_its_name_selected()
+    public async Task When_a_recipe_is_duplicated_Then_it_is_a_draft_copy_that_opens_with_its_name_selected()
     {
         var recipe = await Api.SaveAsync(Recipe(Unique("Оригінал")) with { PhotoUrl = "/icon-192.png" });
         await RecordBatchAsync(recipe.Id, 6);
         await OpenAsync("/soap");
 
-        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Варіант" }).ClickAsync();
+        await Row(recipe.Name).GetByRole(AriaRole.Button, new() { Name = "Дублювати" }).ClickAsync();
 
-        await Expect(Toast("Створено варіант")).ToBeVisibleAsync();
+        await Expect(Toast("Створено копію")).ToBeVisibleAsync();
         await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+\\?new=true$"));
         var title = Page.GetByLabel("Назва рецепта");
         await Expect(title).ToBeFocusedAsync();
-        await Expect(title).ToHaveValueAsync(recipe.Name + " — варіант");
-        var variant = await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{new Uri(Page.Url).Segments[^1]}");
-        Assert.True(variant!.IsDraft);
-        Assert.Null(variant.PhotoUrl);
-        Assert.Null(variant.LastBatch);
-        Assert.Equal(6, variant.BatchSize);
+        await Expect(title).ToHaveValueAsync(recipe.Name + " — копія");
+        var copy = await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{new Uri(Page.Url).Segments[^1]}");
+        Assert.True(copy!.IsDraft);
+        Assert.Null(copy.PhotoUrl);
+        Assert.Null(copy.LastBatch);
+        Assert.Equal(6, copy.BatchSize);
     }
 
     [Fact]
@@ -188,20 +192,20 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await OpenAsync("/soap");
         var names = Page.Locator(".swipe .row-name");
 
-        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync("Нещодавні");
+        await Expect(Sort).ToHaveTextAsync("Нещодавні");
         await Expect(names.Filter(new() { HasText = suffix }).First).ToHaveTextAsync(newer.Name);
 
         await RecordBatchAsync(older.Id, 6);
         await OpenAsync("/soap");
         await Expect(names.Filter(new() { HasText = suffix }).First).ToHaveTextAsync(older.Name);
 
-        await Page.Locator(".chip.sort").ClickAsync();
-        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync("За назвою");
+        await Sort.ClickAsync();
+        await Expect(Sort).ToHaveTextAsync("За назвою");
         await Expect(names.Filter(new() { HasText = suffix }).First).ToHaveTextAsync(newer.Name);
-        await Page.Locator(".chip.sort").ClickAsync();
-        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync("Дешевші спершу");
-        await Page.Locator(".chip.sort").ClickAsync();
-        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync("Нещодавні");
+        await Sort.ClickAsync();
+        await Expect(Sort).ToHaveTextAsync("Дешевші спершу");
+        await Sort.ClickAsync();
+        await Expect(Sort).ToHaveTextAsync("Нещодавні");
     }
 
     [Fact]
@@ -256,31 +260,31 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     public async Task When_the_app_is_reopened_Then_the_last_line_and_the_sort_of_each_line_are_remembered()
     {
         await OpenAsync("/soap");
-        await Page.Locator(".chip.sort").ClickAsync(); // soap: «За назвою»
-        var soapSort = await Page.Locator(".chip.sort").InnerTextAsync();
+        await Sort.ClickAsync(); // soap: «За назвою»
+        var soapSort = await Sort.InnerTextAsync();
         await Page.GetByRole(AriaRole.Button, new() { Name = "Парфуми" }).ClickAsync();
         await Expect(Page).ToHaveURLAsync(new Regex("/perfume$"));
-        await Page.Locator(".chip.sort").ClickAsync();
-        await Page.Locator(".chip.sort").ClickAsync(); // perfume: «Дешевші спершу»
-        var perfumeSort = await Page.Locator(".chip.sort").InnerTextAsync();
+        await Sort.ClickAsync();
+        await Sort.ClickAsync(); // perfume: «Дешевші спершу»
+        var perfumeSort = await Sort.InnerTextAsync();
         Assert.NotEqual(soapSort, perfumeSort);
 
         await Page.GotoAsync("/");
         await Expect(Page).ToHaveURLAsync(new Regex("/perfume$"));
-        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync(perfumeSort);
+        await Expect(Sort).ToHaveTextAsync(perfumeSort);
         await Page.GetByRole(AriaRole.Button, new() { Name = "Мило" }).ClickAsync();
-        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync(soapSort);
+        await Expect(Sort).ToHaveTextAsync(soapSort);
     }
 
     [Fact]
-    public async Task When_the_app_is_reopened_Then_the_search_and_the_ingredient_filter_start_empty()
+    public async Task When_the_app_is_reopened_Then_the_search_starts_empty()
     {
         await OpenAsync("/soap");
-        await Page.GetByPlaceholder("Пошук за назвою чи описом").FillAsync("щось");
+        await Search.FillAsync("щось");
 
         await Page.GotoAsync("/soap");
 
-        await Expect(Page.GetByPlaceholder("Пошук за назвою чи описом")).ToHaveValueAsync("");
+        await Expect(Search).ToHaveValueAsync("");
     }
 
     [Theory]
@@ -296,14 +300,14 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
 
         await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
         await Expect(Page.Locator(".screen")).ToBeVisibleAsync();
-        await Expect(Page.Locator(".chip.sort")).ToHaveTextAsync(new Regex("Нещодавні"));
+        await Expect(Sort).ToHaveTextAsync(new Regex("Нещодавні"));
     }
 
     [Theory]
     [InlineData(CosmeticLine.Soap, "Зварити", "ph-cooking-pot")]
     [InlineData(CosmeticLine.Perfume, "Змішати", "ph-eyedropper")]
     [InlineData(CosmeticLine.Candle, "Виготовити", "ph-flame")]
-    public async Task When_the_card_has_a_make_button_Then_it_has_the_icon_of_the_line_and_the_label_from_720px(CosmeticLine line, string word, string icon)
+    public async Task When_the_card_has_a_make_button_Then_it_has_the_icon_and_the_label_of_the_line(CosmeticLine line, string word, string icon)
     {
         var ingredient = await Api.SaveAsync(line switch
         {
@@ -317,7 +321,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Page.SetViewportSizeAsync(390, 780);
         await OpenAsync("/" + Categories.Line(line).Slug);
         await Expect(button.Locator($"i.{icon}")).ToBeVisibleAsync();
-        await Expect(button.Locator(".card-brew-label")).ToBeHiddenAsync();
+        await Expect(button.Locator(".card-brew-label")).ToHaveTextAsync(word);
 
         await Page.SetViewportSizeAsync(800, 1000);
         await Expect(button.Locator(".card-brew-label")).ToHaveTextAsync(word);
@@ -368,22 +372,192 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     [InlineData(390)]
     [InlineData(360)]
     [InlineData(320)]
-    public async Task When_on_a_phone_Then_the_header_fits_the_title_the_shopping_button_the_gear_and_all_three_lines(int width)
+    public async Task When_on_a_phone_Then_the_header_fits_the_title_the_new_button_and_all_three_lines_and_the_bar_holds_buying_and_settings(int width)
     {
         await Page.SetViewportSizeAsync(width, 780);
         await OpenAsync("/soap");
 
         var head = Page.Locator(".list-head");
-        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Мило" })).ToBeVisibleAsync();
-        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Парфуми" })).ToBeVisibleAsync();
-        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Свічки" })).ToBeVisibleAsync();
+        await Expect(head.GetByRole(AriaRole.Heading, new() { Name = "Рецепти" })).ToBeVisibleAsync();
+        await Expect(head.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" })).ToBeVisibleAsync();
+        foreach (var line in new[] { "Свічки", "Мило", "Парфуми" })
+        {
+            await Expect(head.GetByRole(AriaRole.Button, new() { Name = line })).ToBeVisibleAsync();
+        }
         var size = await head.EvaluateAsync<int[]>("e => [e.scrollWidth, e.clientWidth]");
         Assert.True(size[0] <= size[1], $"The header overflows at {width}px: {size[0]} > {size[1]}.");
-        foreach (var line in new[] { "Мило", "Парфуми", "Свічки", "Налаштування" })
+        foreach (var line in new[] { "Свічки", "Мило", "Парфуми" })
         {
-            var box = (await Page.GetByRole(AriaRole.Button, new() { Name = line }).BoundingBoxAsync())!;
-            Assert.True(box.Width >= 44 && box.Height >= 40, $"«{line}» is {box.Width}×{box.Height} at {width}px, smaller than 44×40.");
+            var box = (await head.GetByRole(AriaRole.Button, new() { Name = line }).BoundingBoxAsync())!;
+            Assert.True(box.Height >= 48, $"«{line}» is {box.Height}px high at {width}px, lower than 48.");
         }
+        var plus = (await head.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).BoundingBoxAsync())!;
+        Assert.True(plus.Width >= 44 && plus.Height >= 44, $"«+» is {plus.Width}×{plus.Height} at {width}px, smaller than 44×44.");
+
+        var foot = Page.Locator(".list-foot");
+        await Expect(foot.Locator(".shop-btn")).ToBeVisibleAsync();
+        await Expect(foot.GetByRole(AriaRole.Button, new() { Name = "Налаштування" })).ToBeVisibleAsync();
+        var settings = (await foot.GetByRole(AriaRole.Button, new() { Name = "Налаштування" }).BoundingBoxAsync())!;
+        Assert.True(settings.Width >= 44 && settings.Height >= 44, $"The gear is {settings.Width}×{settings.Height} at {width}px, smaller than 44×44.");
+        await Expect(Page.Locator(".bottom-cta")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_a_line_is_chosen_Then_its_button_has_a_ring_in_the_line_colour_and_the_others_do_not()
+    {
+        await OpenAsync("/soap");
+
+        var soap = Page.Locator(".list-head").GetByRole(AriaRole.Button, new() { Name = "Мило" });
+        var perfume = Page.Locator(".list-head").GetByRole(AriaRole.Button, new() { Name = "Парфуми" });
+        await Expect(soap).ToHaveAttributeAsync("aria-pressed", "true");
+        Assert.NotEqual("none", await soap.EvaluateAsync<string>("e => getComputedStyle(e).boxShadow"));
+        Assert.Equal("none", await perfume.EvaluateAsync<string>("e => getComputedStyle(e).boxShadow"));
+        var hues = await Page.Locator(".list-head .lines .seg-btn").EvaluateAllAsync<string[]>(
+            "es => es.map(e => getComputedStyle(e).getPropertyValue('--line-hue').trim())");
+        Assert.Equal(["70", "200", "330"], hues);
+        Assert.Equal(["Свічки", "Мило", "Парфуми"], await Page.Locator(".list-head .lines .seg-btn").EvaluateAllAsync<string[]>(
+            "es => es.map(e => e.getAttribute('aria-label'))"));
+        Assert.Equal("200", await Page.Locator(".screen").EvaluateAsync<string>("e => getComputedStyle(e).getPropertyValue('--line-hue').trim()"));
+    }
+
+    [Fact]
+    public async Task When_a_new_user_opens_the_app_Then_it_opens_on_soap_although_candles_are_listed_first()
+    {
+        await OpenAsync("/");
+
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+        await Expect(Page.Locator(".list-head").GetByRole(AriaRole.Button, new() { Name = "Мило" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(Page.Locator(".list-head .lines .seg-btn").First).ToHaveAttributeAsync("aria-label", "Свічки");
+    }
+
+    [Fact]
+    public async Task When_searching_Then_the_count_says_how_many_were_found_and_the_clear_button_empties_the_search()
+    {
+        var suffix = Unique("");
+        await Api.SaveAsync(Recipe("Кокосове" + suffix));
+        await Api.SaveAsync(Recipe("Шоколадне" + suffix));
+        await OpenAsync("/soap");
+        var count = Page.Locator(".list-count");
+        await Expect(count).ToHaveTextAsync(new Regex("^\\d+ рецепт(и|ів)?$"));
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" })).ToHaveCountAsync(0);
+
+        await Search.FillAsync("кокосове" + suffix);
+
+        await Expect(count).ToHaveTextAsync(new Regex("^Знайдено 1 з \\d+$"));
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" }).ClickAsync();
+        await Expect(Search).ToHaveValueAsync("");
+        await Expect(Search).ToBeFocusedAsync();
+        await Expect(count).ToHaveTextAsync(new Regex("^\\d+ рецепт(и|ів)?$"));
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_the_search_holds_only_spaces_Then_there_is_no_clear_button_and_the_count_is_not_a_search()
+    {
+        await OpenAsync("/soap");
+        await Search.FillAsync("ж");
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" })).ToBeVisibleAsync();
+
+        await Search.FillAsync("   ");
+
+        await Expect(Page.Locator(".list-count")).ToHaveTextAsync(new Regex("^\\d+ рецепт(и|ів)?$"));
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_nothing_is_found_Then_the_list_names_the_search_and_suggests_a_shorter_word()
+    {
+        var query = Unique("Немає такого");
+        var recipe = await Api.SaveAsync(Recipe(Unique("Для пошуку")));
+        await OpenAsync("/soap");
+        await Expect(Row(recipe.Name)).ToBeVisibleAsync();
+
+        await Search.FillAsync(query);
+
+        await Expect(Page.Locator(".empty-note")).ToHaveTextAsync($"Нічого не знайдено за «{query}». Спробуйте коротше слово.");
+        await Expect(Page.Locator(".list-count")).ToHaveTextAsync(new Regex("^Знайдено 0 з \\d+$"));
+    }
+
+    [Fact]
+    public async Task When_Escape_is_pressed_in_a_search_with_text_Then_the_search_is_cleared_and_the_list_stays()
+    {
+        var suffix = Unique("");
+        var coconut = await Api.SaveAsync(Recipe("Кокосове" + suffix));
+        var chocolate = await Api.SaveAsync(Recipe("Шоколадне" + suffix));
+        await OpenAsync("/soap");
+        await Search.FillAsync("кокосове" + suffix);
+        await Expect(Row(chocolate.Name)).ToHaveCountAsync(0);
+
+        await Search.PressAsync("Escape");
+
+        await Expect(Search).ToHaveValueAsync("");
+        await Expect(Row(chocolate.Name)).ToBeVisibleAsync();
+        await Expect(Row(coconut.Name)).ToBeVisibleAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
+    }
+
+    [Fact]
+    public async Task When_the_sort_changes_Then_the_sort_button_keeps_its_width()
+    {
+        await OpenAsync("/soap");
+        var button = Page.Locator(".sort-btn");
+        var widths = new List<double>();
+
+        foreach (var label in new[] { "Нещодавні", "За назвою", "Дешевші спершу" })
+        {
+            await Expect(Sort).ToHaveTextAsync(label);
+            await Expect(button).ToHaveAttributeAsync("aria-label", $"Сортування: {label}");
+            widths.Add((await button.BoundingBoxAsync())!.Width);
+            await button.ClickAsync();
+        }
+
+        await Expect(Sort).ToHaveTextAsync("Нещодавні");
+        Assert.True(widths.Max() - widths.Min() < 1, $"The sort button changes its width: {string.Join(", ", widths)}.");
+    }
+
+    [Theory]
+    [InlineData(390, 14)]
+    [InlineData(800, 18)]
+    public async Task When_a_card_is_shown_Then_its_text_and_the_make_button_sit_at_the_card_padding(int width, int padding)
+    {
+        var ingredient = await Api.SaveAsync(SoapBase(Unique("Основа")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Відступ"), new RecipeItemDto(ingredient.Id, 10)));
+        await Page.SetViewportSizeAsync(width, 900);
+        await OpenAsync("/soap");
+
+        var card = (await Row(recipe.Name).Locator(".swipe-main").BoundingBoxAsync())!;
+        var thumb = (await Row(recipe.Name).Locator(".recipe-thumb").BoundingBoxAsync())!;
+        var brew = (await Row(recipe.Name).Locator(".card-brew").BoundingBoxAsync())!;
+
+        Assert.InRange(thumb.X - card.X, padding - 0.5, padding + 0.5);
+        Assert.InRange(thumb.Y - card.Y, padding - 0.5, padding + 0.5);
+        Assert.InRange(card.X + card.Width - (brew.X + brew.Width), padding - 0.5, padding + 0.5);
+        Assert.InRange(card.Y + card.Height - (brew.Y + brew.Height), padding - 0.5, padding + 0.5);
+    }
+
+    [Fact]
+    public async Task When_a_card_is_tapped_near_its_edge_Then_the_recipe_opens()
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Уся картка")));
+        await OpenAsync("/soap");
+        var card = Row(recipe.Name).Locator(".swipe-main");
+        var box = (await card.BoundingBoxAsync())!;
+
+        await card.ClickAsync(new() { Position = new() { X = 6, Y = box.Height - 6 } });
+
+        await Expect(Page.Locator(".title-btn")).ToHaveTextAsync(recipe.Name);
+    }
+
+    [Fact]
+    public async Task When_the_list_is_shown_Then_there_is_no_ingredient_filter_and_no_more_button_on_the_cards()
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Без фільтра")));
+        await OpenAsync("/soap");
+
+        await Expect(Row(recipe.Name)).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Інгредієнт" })).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".chip")).ToHaveCountAsync(0);
+        await Expect(Row(recipe.Name).Locator(".ph-dots-three")).ToHaveCountAsync(0);
     }
 
     [Fact]

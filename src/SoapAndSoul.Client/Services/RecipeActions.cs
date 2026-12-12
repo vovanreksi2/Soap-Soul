@@ -13,7 +13,7 @@ namespace SoapAndSoul.Client.Services;
 public sealed class RecipeActions(CatalogState catalog, IRecipeStore store, ToastService toasts, NavigationManager nav)
 {
     private const string NewName = "Новий рецепт";
-    private const string VariantSuffix = " — варіант";
+    private const string CopySuffix = " — копія";
 
     private bool _creating;
     private Guid? _justCreated;
@@ -46,7 +46,7 @@ public sealed class RecipeActions(CatalogState catalog, IRecipeStore store, Toas
 
     /// <summary>
     /// A new recipe left as it was created (no name of its own, nothing added or filled in) would only clutter the list, so it is
-    /// deleted quietly. A variant has a name and ingredients, so it stays.
+    /// deleted quietly. A copy has a name and ingredients, so it stays.
     /// </summary>
     /// <param name="draft">What the screen holds, including edits that could not be saved.</param>
     /// <returns>True when it was discarded.</returns>
@@ -72,32 +72,32 @@ public sealed class RecipeActions(CatalogState catalog, IRecipeStore store, Toas
         && r.Items.Count == 0 && string.IsNullOrWhiteSpace(r.Description) && r.PhotoUrl is null && r.LastBatch is null
         && r.Weight == 0 && r.TimeMinutes == 0;
 
-    /// <summary>A draft copy without the photo and the batch history; opens it with the name ready to change.</summary>
-    public async Task CreateVariantAsync(RecipeDto source)
+    /// <summary>«Дублювати»: a draft copy without the photo and the batch history; opens it with the name ready to change.</summary>
+    public async Task DuplicateAsync(RecipeDto source)
     {
-        if (_creating) return; // a double tap makes one variant
+        if (_creating) return; // a double tap makes one copy
         _creating = true;
-        try { await CreateAsync(source); }
+        try { await CopyAsync(source); }
         finally { _creating = false; }
     }
 
-    private async Task CreateAsync(RecipeDto source)
+    private async Task CopyAsync(RecipeDto source)
     {
         var name = source.Name.Trim();
-        var max = RecipeValidator.MaxNameLength - VariantSuffix.Length;
+        var max = RecipeValidator.MaxNameLength - CopySuffix.Length;
         if (name.Length > max) name = name[..max].TrimEnd();
-        var variant = new RecipeDto(Guid.CreateVersion7(), source.Line, name + VariantSuffix, source.Description,
+        var copy = new RecipeDto(Guid.CreateVersion7(), source.Line, name + CopySuffix, source.Description,
             source.Weight, source.TimeMinutes, source.NextBatchSize(), PhotoUrl: null,
             [.. source.Items.Where(i => catalog.Ingredient(i.IngredientId) is not null)]);
 
-        if (await catalog.SaveRecipeAsync(variant) is not SaveResult<RecipeDto>.Saved)
+        if (await catalog.SaveRecipeAsync(copy) is not SaveResult<RecipeDto>.Saved)
         {
-            toasts.Show("Не вдалося створити варіант", ToastKind.Error);
+            toasts.Show("Не вдалося створити копію", ToastKind.Error);
             return;
         }
-        toasts.Show("Створено варіант");
-        _justCreated = variant.Id;
-        nav.NavigateTo(Lines.RecipeUrl(variant.Line, variant.Id) + "?new=true");
+        toasts.Show("Створено копію");
+        _justCreated = copy.Id;
+        nav.NavigateTo(Lines.RecipeUrl(copy.Line, copy.Id) + "?new=true");
     }
 
     /// <summary>Deletes at once; the toast offers to bring the recipe back.</summary>

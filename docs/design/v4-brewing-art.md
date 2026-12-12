@@ -74,8 +74,8 @@ Soap's two swirls are the first two marks of the Tint layer.
 
 ## The jar and candles
 
-The «Свічки» line (slug `candle`, icon `ph-fire`, base Wax, capacity in grams: «Вага свічки (г)») is appended after soap and
-perfume, so the enum order equals the order of `Categories.Lines`. Categories in order: Container (Vessel, Single, HasCapacity,
+The «Свічки» line (slug `candle`, icon `ph-fire`, base Wax, capacity in grams: «Вага свічки (г)») was appended after soap and
+perfume in the `CosmeticLine` enum; since the UI polish (Dec 2026) it is shown first (`Categories.Lines`: candles, soap, perfume). Categories in order: Container (Vessel, Single, HasCapacity,
 Required), Wick (Required), Wax (Fill, Single, Required), Dye (Tint), Fragrance (Scent, Required; «Зазвичай 6–10 % від ваги
 воску» is a hint only, there is no rule), Decor, Packaging (Wrap, Required). Words: «Виготовити», «Виготовлення»,
 «Виготовляли», «Партію виготовлено», finished «Свічка готова».

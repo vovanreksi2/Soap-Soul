@@ -22,6 +22,7 @@ builder.Services.AddScoped<CatalogState>();
 builder.Services.AddScoped<ListState>();
 builder.Services.AddScoped<ToastService>();
 builder.Services.AddScoped<AppUpdates>();
+builder.Services.AddScoped<EscapeStack>();
 builder.Services.AddScoped<RecipeActions>();
 builder.Services.AddScoped<PriceRefresh>();
 builder.Services.AddScoped<Brewing>();

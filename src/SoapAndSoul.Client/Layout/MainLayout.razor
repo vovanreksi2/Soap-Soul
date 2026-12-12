@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @inject AppUpdates Updates
+@inject EscapeStack Escapes
 
 <div class="app">
     @Body
@@ -10,6 +11,9 @@
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) await Updates.StartAsync();
+        if (!firstRender) return;
+        await Updates.StartAsync();
+        try { await Escapes.StartAsync(); }
+        catch (JSException) { }
     }
 }

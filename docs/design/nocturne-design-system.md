@@ -13,6 +13,12 @@ This is the system's own guide as Claude Design handed it over; the sections aft
 - The app departs from Nocturne in the last section of `app.css`: a lighter ground (`--color-bg` #1f2231, not
   #161826), a second, decorative hue (`--color-rose`), primary actions filled with the lavender → rose gradient
   (`--grad`) where Nocturne outlines them, and `--color-warn` for problems, which Nocturne has no token for.
+- Each product line has its own hue (UI polish, Dec 2026): candles 70 (warm yellow), soap 200 (blue), perfume 330
+  (pink), set as `LineDefinition.Hue` and written as `--line-hue` by `Lines.HueStyle` on an element with the
+  `.line-tone` class, which derives `--line-c`, `--line-soft`, `--line-wash` and the photo-placeholder steps from it
+  in OKLCH at low chroma. Line colours mark only the line: the screen's wash, card tints, photo placeholders, the
+  card's «Зварити» and the chosen line button's ring. They are never the accent, the focus ring or `--color-warn`,
+  and primary actions keep `--grad`.
 
 ## How to use this
 

@@ -22,12 +22,14 @@ Below 1024 px the recipe screen and its slot rows, including the ± steppers, st
 
 One markup at every width; CSS changes the arrangement (breakpoints 720 px and 1024 px, viewport width).
 
-- Card: photo, name (at most 2 lines), meta «5,80 грн / г · типово 1 г», a check badge on the photo, and a separate
-  pencil button for editing. Molds and bottles keep their capacity-based meta («84 г · … за використання»).
+- Card: photo, name (at most 2 lines), meta «5,80 грн / г · типово 1 г», a check badge on the photo, and two icon
+  buttons: the pencil «Редагувати» (opens the ingredient form) and the «В наявності» toggle (package / package-fill).
+  Molds and bottles keep their capacity-based meta («84 г · … за використання»).
 - The card holds a native `<button role="checkbox">` (`aria-checked` as a string) over its name and meta, stretched
-  over the whole card; Space and Enter toggle it. A tap on the
-  photo opens the photo viewer, as the row thumbnail does today; a tap on the name/text area toggles selection. The
-  pencil edits and does not select. Never nest buttons: the pencil is a sibling of the toggling area.
+  over the whole card, photo included; Space and Enter toggle it. A tap anywhere on the card, the photo too, toggles
+  selection: the picker has no zoom and no magnifier (owner's decision, UI polish, Dec 2026; it used to open the photo
+  viewer). The pencil and the stock toggle sit above the stretched button as its siblings and do not select. Never
+  nest buttons. The recipe screen's slots keep their zoom (see [`v4-recipe-landscape.md`](v4-recipe-landscape.md)).
 - Phone (< 720 px): bottom sheet with rows. Photo 64 px (was 48 px), pencil 44 px.
 - From 720 px: dialog with its own sheet class, up to 1180 px wide and full height (the 760 px cap of other sheets is
   lifted). A grid of cards (`repeat(auto-fill, minmax(156px, 1fr))`) with a square photo on top: 4 per row at 800 px,

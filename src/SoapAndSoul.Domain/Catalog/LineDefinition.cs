@@ -8,6 +8,9 @@ namespace SoapAndSoul.Domain.Catalog;
 /// <param name="Measure">What the recipe weight is called: «Вага» or «Об’єм» (as in «Вага 1 шт»).</param>
 /// <param name="MeasureIcon">Icon shown with it.</param>
 /// <param name="Shape">Silhouette of the brewing picture (it decides how the batch looks when finished).</param>
+/// <param name="Hue">The line's colour, an OKLCH hue in degrees (candles honey, soap aqua, perfume orchid). The app tints the
+/// screen, the recipe cards, photo placeholders, «Зварити» on a card and the chosen line button with it; never focus,
+/// warnings or errors, and always next to an icon and a label.</param>
 /// <param name="Categories">The line's ingredient categories, in display order.</param>
 public sealed record LineDefinition(
     CosmeticLine Line,
@@ -21,6 +24,7 @@ public sealed record LineDefinition(
     string MeasureIcon,
     LineWords Words,
     ArtShape Shape,
+    int Hue,
     IReadOnlyList<CategoryDefinition> Categories);
 
 /// <summary>How making a batch is called: soap is boiled, perfume is mixed, a candle is made.</summary>

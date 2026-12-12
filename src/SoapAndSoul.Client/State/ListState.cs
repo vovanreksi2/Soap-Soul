@@ -8,8 +8,8 @@ namespace SoapAndSoul.Client.State;
 public enum RecipeSort { Recent, Name, Cheapest }
 
 /// <summary>
-/// Search, sort and filter of the recipe list, kept per line while the app is open. The last line and the sort of each
-/// line also survive closing the app (this device only); the search text and the ingredient filter do not.
+/// Search and sort of the recipe list, kept per line while the app is open. The last line and the sort of each line also
+/// survive closing the app (this device only); the search text does not.
 /// </summary>
 public sealed class ListState
 {
@@ -31,8 +31,6 @@ public sealed class ListState
                 changed?.Invoke();
             }
         }
-
-        public Guid? IngredientId { get; set; }
     }
 
     /// <summary>The stored shape. Unknown or damaged values are ignored one by one.</summary>

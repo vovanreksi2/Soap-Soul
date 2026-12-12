@@ -35,7 +35,7 @@
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-secondary" @onclick="OnClose">Скасувати</button>
-        <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">Зберегти</button>
+        <button type="button" class="btn btn-primary" data-main="true" disabled="@_saving" @onclick="SaveAsync">Зберегти</button>
     </div>
 </Sheet>
 

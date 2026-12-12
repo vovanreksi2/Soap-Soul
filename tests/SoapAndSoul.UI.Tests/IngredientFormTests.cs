@@ -263,7 +263,7 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_a_pack_tile_is_tapped_Then_it_is_chosen_and_tapping_the_chosen_one_opens_and_closes_its_editor()
+    public async Task When_the_form_opens_Then_the_chosen_pack_is_open_and_another_tile_is_chosen_with_its_editor_open_and_tapping_the_chosen_one_closes_it()
     {
         var pigment = await SavedWithPacksAsync("Фасовки",
             new PackDto(Guid.CreateVersion7(), 10, 45, true), new PackDto(Guid.CreateVersion7(), 50, 165, false), new PackDto(Guid.CreateVersion7(), 100, 290, false));
@@ -272,25 +272,28 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
 
         await Expect(tiles).ToHaveCountAsync(3);
         await Expect(tiles.Nth(0)).ToHaveAttributeAsync("aria-pressed", "true");
-        await Expect(tiles.Nth(0)).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(tiles.Nth(0)).ToHaveAttributeAsync("aria-expanded", "true");
         await Expect(tiles.Nth(1)).ToHaveAttributeAsync("aria-pressed", "false");
         await Expect(tiles.Nth(1)).Not.ToHaveAttributeAsync("aria-expanded", new System.Text.RegularExpressions.Regex(".*"));
-        await Expect(form.GetByLabel("Кількість", new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(form.GetByLabel("Кількість", new() { Exact = true })).ToHaveValueAsync("10");
+        await Expect(form.GetByLabel("Ціна")).ToHaveValueAsync("45");
         var hint = form.Locator(".hint-box");
         await Expect(hint).ToContainTextAsync("0,23"); // 45 грн / (10 мл × 20 крап)
 
         await tiles.Nth(1).ClickAsync();
         await Expect(tiles.Nth(1)).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(tiles.Nth(1)).ToHaveAttributeAsync("aria-expanded", "true");
         await Expect(tiles.Nth(0)).ToHaveAttributeAsync("aria-pressed", "false");
-        await Expect(form.GetByLabel("Кількість", new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(form.GetByLabel("Кількість", new() { Exact = true })).ToHaveValueAsync("50");
+        await Expect(form.GetByLabel("Ціна")).ToHaveValueAsync("165");
         await Expect(hint).ToContainTextAsync("0,17"); // 165 / (50 × 20) = 0,165
 
         await tiles.Nth(1).ClickAsync();
+        await Expect(tiles.Nth(1)).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(form.GetByLabel("Кількість", new() { Exact = true })).ToHaveCountAsync(0);
+        await tiles.Nth(1).ClickAsync();
         await Expect(tiles.Nth(1)).ToHaveAttributeAsync("aria-expanded", "true");
         await Expect(form.GetByLabel("Кількість", new() { Exact = true })).ToHaveValueAsync("50");
-        await Expect(form.GetByLabel("Ціна")).ToHaveValueAsync("165");
-        await tiles.Nth(1).ClickAsync();
-        await Expect(form.GetByLabel("Кількість", new() { Exact = true })).ToHaveCountAsync(0);
 
         await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
         await Expect(form).ToHaveCountAsync(0);
@@ -317,7 +320,7 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" })).ToBeEnabledAsync();
 
         await tiles.Nth(0).ClickAsync();
-        await tiles.Nth(0).ClickAsync();
+        await Expect(tiles.Nth(0)).ToHaveAttributeAsync("aria-expanded", "true");
         await form.GetByRole(AriaRole.Button, new() { Name = "Прибрати фасовку" }).ClickAsync();
         await Expect(tiles).ToHaveCountAsync(2);
         await Expect(tiles.Nth(1)).ToHaveAttributeAsync("aria-pressed", "true"); // the pack chosen before 10 мл (500 мл) is chosen again
@@ -340,7 +343,6 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         var form = await OpenFormAsync(pigment);
         var tiles = Tiles(form);
 
-        await tiles.Nth(0).ClickAsync();
         await tiles.Nth(0).ClickAsync();
         await form.GetByRole(AriaRole.Button, new() { Name = "Прибрати фасовку" }).ClickAsync();
 
@@ -392,13 +394,12 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_the_last_pack_is_left_Then_it_cannot_be_removed()
+    public async Task When_the_last_pack_is_left_Then_its_editor_is_open_and_it_cannot_be_removed()
     {
         var pigment = await SavedWithPacksAsync("Одна фасовка", new PackDto(Guid.CreateVersion7(), 10, 45, true));
         var form = await OpenFormAsync(pigment);
 
-        await Tiles(form).First.ClickAsync();
-
+        await Expect(Tiles(form).First).ToHaveAttributeAsync("aria-expanded", "true");
         await Expect(form.GetByLabel("Кількість", new() { Exact = true })).ToBeVisibleAsync();
         await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Прибрати фасовку" })).ToHaveCountAsync(0);
     }
@@ -426,7 +427,6 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         await Tiles(form).Nth(0).ClickAsync();
         await Expect(line).ToBeVisibleAsync();
 
-        await Tiles(form).Nth(0).ClickAsync();
         await form.GetByLabel("Ціна").FillAsync("50");
         await Expect(line).ToHaveCountAsync(0);
         await form.GetByLabel("Ціна").FillAsync("45");

@@ -5,7 +5,7 @@
 @inject PriceRefresh Refresher
 @implements IDisposable
 
-<Sheet Variant="form" Class="form-sheet" Top="true" Label="@($"{Title} · {Category.Label}")" OnClose="OnClose">
+<Sheet Variant="form" Class="form-sheet line-tone" Style="@Lines.HueStyle(Line)" Top="true" Label="@($"{Title} · {Category.Label}")" OnClose="RequestCloseAsync">
     <div class="grabber"></div>
     <div class="form-head">
         <div class="form-title">
@@ -182,9 +182,22 @@
 
     <div class="form-actions">
         <button type="button" class="btn btn-secondary" @onclick="OnClose">Скасувати</button>
-        <button type="button" class="btn btn-primary" disabled="@(!Build().Valid || _saving || _uploading)" @onclick="SubmitAsync">@(Existing is null ? "Додати" : "Зберегти")</button>
+        <button type="button" class="btn btn-primary" data-main="true" disabled="@(!Build().Valid || _saving || _uploading)" @onclick="SubmitAsync">@(Existing is null ? "Додати" : "Зберегти")</button>
     </div>
 </Sheet>
+
+@if (_confirmClose)
+{
+    <Sheet Variant="form" Class="confirm" Top="true" Label="Зберегти зміни?" OnClose="() => _confirmClose = false">
+        <div class="grabber"></div>
+        <div class="dialog-title">Зберегти зміни?</div>
+        <p>Ви змінили інгредієнт. Якщо не зберегти, зміни зникнуть.</p>
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" @onclick="DiscardAsync">Не зберігати</button>
+            <button type="button" class="btn btn-primary" data-main="true" disabled="@(!Build().Valid || _saving || _uploading)" @onclick="SaveAndCloseAsync">Зберегти</button>
+        </div>
+    </Sheet>
+}
 
 @code {
     [Parameter, EditorRequired] public CosmeticLine Line { get; set; }
@@ -207,8 +220,8 @@
     private Guid _chosenId;
     /// <summary>The pack that was chosen before the current one, so removing the current one gives the choice back to it.</summary>
     private Guid? _previousId;
-    /// <summary>The editor under the tiles is open for the chosen pack.</summary>
-    private bool _editing;
+    /// <summary>The editor under the tiles is open for the chosen pack; it is open when the form opens.</summary>
+    private bool _editing = true;
     private string _uses = "";
     private string? _photo;
     private bool _inStock = true;
@@ -217,6 +230,9 @@
     private bool _uploading;
     private bool _saving;
     private IReadOnlyDictionary<string, string[]>? _errors;
+    /// <summary>What the form showed when it opened (or when a refresh brought newer packs into an untouched form).</summary>
+    private IngredientDto? _initial;
+    private bool _confirmClose;
 
     /// <summary>«Новий інгредієнт» or the ingredient's saved name; the category is shown under it.</summary>
     private string Title => Existing is { Name: { Length: > 0 } name } ? name : "Новий інгредієнт";
@@ -247,6 +263,45 @@
         _photo = e.PhotoUrl;
         _inStock = e.InStock;
         _color = Palette.IsValid(e.Color) ? e.Color!.ToUpperInvariant() : null;
+    }
+
+    protected override void OnParametersSet() => _initial ??= Build().Dto;
+
+    private static readonly PackDto[] NoPacks = [];
+
+    /// <summary>Something was typed, picked or chosen since the form opened.</summary>
+    private bool HasChanges
+    {
+        get
+        {
+            if (_initial is not { } initial) return false;
+            var now = Build().Dto;
+            return (now with { Packs = NoPacks, Version = null }) != (initial with { Packs = NoPacks, Version = null })
+                || !now.Packs.OrderBy(p => p.Id).SequenceEqual(initial.Packs.OrderBy(p => p.Id));
+        }
+    }
+
+    /// <summary>Escape, a swipe down or a tap on the scrim: with unsaved changes it asks first; «Скасувати» closes at once.</summary>
+    private async Task RequestCloseAsync()
+    {
+        if (HasChanges)
+        {
+            _confirmClose = true;
+            return;
+        }
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task DiscardAsync()
+    {
+        _confirmClose = false;
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task SaveAndCloseAsync()
+    {
+        _confirmClose = false;
+        await SubmitAsync();
     }
 
     private bool UsesColor => Palette.UsesColor(Category.Art);
@@ -314,11 +369,13 @@
         if (_base is not { } current || Catalog.Ingredient(current.Id) is not { } stored
             || (stored.Version == current.Version && stored.Packs.SequenceEqual(current.Packs))) return; // a refresh may only have moved the dates
         if (stored with { Packs = current.Packs, Version = current.Version } != current || !PacksUnedited) return;
+        var untouched = !HasChanges;
         _base = stored;
         _packs.Clear();
         _packs.AddRange(stored.Packs.Select(Row));
         if (_packs.All(p => p.Id != _chosenId)) _chosenId = stored.ChosenPack()?.Id ?? Guid.Empty;
         if (_previousId is { } previous && _packs.All(p => p.Id != previous)) _previousId = null;
+        if (untouched) _initial = Build().Dto;
         _ = InvokeAsync(StateHasChanged);
     }
 
@@ -326,7 +383,7 @@
 
     private PackRow? Chosen => _packs.FirstOrDefault(p => p.Id == _chosenId);
 
-    /// <summary>A pack not chosen is chosen; the chosen one opens or closes its editor.</summary>
+    /// <summary>A pack not chosen is chosen and the editor stays open for it; the chosen one opens or closes its editor.</summary>
     private void TapPack(PackRow pack)
     {
         if (pack.Id == _chosenId)
@@ -337,7 +394,7 @@
         }
         _previousId = _chosenId;
         _chosenId = pack.Id;
-        _editing = false;
+        _editing = true;
         _packs.RemoveAll(p => p.Id != pack.Id && IsBlank(p) && _packs.Count > 1);
         if (_previousId is { } previous && _packs.All(p => p.Id != previous)) _previousId = null;
         SortPacks();

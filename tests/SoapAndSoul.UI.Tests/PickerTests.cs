@@ -141,7 +141,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_a_card_has_a_photo_Then_the_checkbox_name_is_the_ingredient_and_its_meta_only()
+    public async Task When_a_card_has_a_photo_Then_the_checkbox_name_is_the_ingredient_and_a_tap_on_the_photo_picks_it()
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Назва")) with { PhotoUrl = "/icon-192.png" });
         var recipe = await Api.SaveAsync(Recipe(Unique("Ім’я")) with { Weight = 0 });
@@ -152,10 +152,19 @@ public class PickerTests(AppFixture app) : UiTest(app)
         Assert.StartsWith(pigment.Name, name);
         await Expect(card.GetByRole(AriaRole.Checkbox, new() { Name = "Збільшити" })).ToHaveCountAsync(0);
         await Expect(card.GetByRole(AriaRole.Checkbox, new() { Name = "Редагувати" })).ToHaveCountAsync(0);
-        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Збільшити фото" })).ToHaveCountAsync(1);
+        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Збільшити фото" })).ToHaveCountAsync(0);
         await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Редагувати" })).ToHaveCountAsync(1);
-        // Neither the photo nor the pencil is inside the checkbox.
+        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "В наявності" })).ToHaveCountAsync(1);
         Assert.Equal(0, await card.GetByRole(AriaRole.Checkbox).Locator("button").CountAsync());
+
+        await card.ScrollIntoViewIfNeededAsync();
+        var photo = (await card.Locator(".thumb").BoundingBoxAsync())!;
+        await Page.Mouse.ClickAsync(photo.X + photo.Width / 2, photo.Y + photo.Height / 2);
+        await Expect(card.GetByRole(AriaRole.Checkbox)).ToHaveAttributeAsync("aria-checked", "true");
+        await Expect(Page.Locator(".viewer")).ToHaveCountAsync(0);
+
+        await Page.Mouse.ClickAsync(photo.X + photo.Width / 2, photo.Y + photo.Height / 2);
+        await Expect(card.GetByRole(AriaRole.Checkbox)).ToHaveAttributeAsync("aria-checked", "false");
     }
 
     [Theory]
