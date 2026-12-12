@@ -111,7 +111,6 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await picker.GetByRole(AriaRole.Tab, new() { Name = "В наявності" }).ClickAsync();
         await Expect(referenceRow).ToBeVisibleAsync();
 
-        // In the picker the photo is part of the card: a tap on it picks the ingredient.
         await Expect(ownedRow.GetByRole(AriaRole.Button, new() { Name = "Збільшити фото" })).ToHaveCountAsync(0);
         await ownedRow.ScrollIntoViewIfNeededAsync();
         var photo = (await ownedRow.Locator(".thumb").BoundingBoxAsync())!;
@@ -736,7 +735,6 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await panel.GetByLabel("Кількість", new() { Exact = true }).FillAsync("9");
         await panel.GetByLabel("Кількість", new() { Exact = true }).PressAsync("Enter");
 
-        // Enter presses the panel's «Готово».
         await Expect(panel).ToHaveCountAsync(0);
         await Expect(Item(pigment.Name).GetByLabel($"Кількість: {pigment.Name}")).ToContainTextAsync("9");
         await SavedRecipeAsync(recipe.Id, r => r.Items.Single().Amount == 9);
