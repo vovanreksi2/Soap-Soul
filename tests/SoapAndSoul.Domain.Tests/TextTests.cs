@@ -60,6 +60,22 @@ public class TextTests
         Assert.Equal("сьогодні", Formatting.DaysAgo(justAfterMidnight, DateTimeOffset.Parse("2026-10-25T12:00:00+02:00"), Kyiv));
     }
 
+    [Theory]
+    [InlineData(0, "0 рецептів")]
+    [InlineData(1, "1 рецепт")]
+    [InlineData(2, "2 рецепти")]
+    [InlineData(4, "4 рецепти")]
+    [InlineData(5, "5 рецептів")]
+    [InlineData(11, "11 рецептів")]
+    [InlineData(12, "12 рецептів")]
+    [InlineData(21, "21 рецепт")]
+    [InlineData(22, "22 рецепти")]
+    [InlineData(25, "25 рецептів")]
+    [InlineData(101, "101 рецепт")]
+    [InlineData(112, "112 рецептів")]
+    public void When_recipes_are_counted_Then_the_word_agrees_with_the_number(int count, string expected) =>
+        Assert.Equal(expected, Formatting.Recipes(count));
+
     private static PackDto Pack(decimal qty, decimal price = 100, PackSourceDto? source = null) => new(Guid.NewGuid(), qty, price, true, source);
 
     [Theory]

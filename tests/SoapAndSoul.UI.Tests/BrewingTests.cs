@@ -206,7 +206,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await toast.GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
         // Had the retry recorded a second batch, undoing one would leave the other.
         await WaitAsync(async () => (await GetAsync(recipe.Id))!.LastBatch is null, "The batch was recorded twice.");
-        await Expect(Page.Locator(".recipe-status .tag-draft")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".recipe-status.is-draft")).ToHaveTextAsync("Чернетка до першої партії");
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Toast("Партію записано: 1 шт")).ToBeVisibleAsync();
         await Page.WaitForTimeoutAsync(500);
         await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
-        await Expect(Page.Locator(".recipe-status .last-batch")).ToContainTextAsync("Варили сьогодні · 1 шт");
+        await Expect(Page.Locator(".recipe-status")).ToContainTextAsync("Варили сьогодні · 1 шт");
     }
 
     [Fact]

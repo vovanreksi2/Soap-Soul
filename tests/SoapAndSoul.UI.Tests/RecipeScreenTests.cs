@@ -85,7 +85,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_the_picker_opens_Then_stock_is_apart_from_the_catalog_and_photos_zoom()
+    public async Task When_the_picker_opens_Then_stock_is_apart_from_the_catalog_and_a_tap_on_a_photo_picks()
     {
         var owned = await Api.SaveAsync(Pigment(Unique("Охра")) with { PhotoUrl = "/icon-192.png" });
         var reference = await Api.SaveAsync(Pigment(Unique("Кобальт")) with { InStock = false });
@@ -111,13 +111,13 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await picker.GetByRole(AriaRole.Tab, new() { Name = "В наявності" }).ClickAsync();
         await Expect(referenceRow).ToBeVisibleAsync();
 
-        // The photo opens large without picking the ingredient.
-        await ownedRow.GetByRole(AriaRole.Button, new() { Name = "Збільшити фото" }).ClickAsync();
-        var viewer = Dialog(owned.Name);
-        await Expect(viewer.Locator("img")).ToHaveAttributeAsync("src", "/icon-192.png");
-        await viewer.ClickAsync();
-        await Expect(viewer).ToHaveCountAsync(0);
-        await Expect(ownedRow).Not.ToHaveClassAsync(new Regex(@"\bon\b"));
+        // In the picker the photo is part of the card: a tap on it picks the ingredient.
+        await Expect(ownedRow.GetByRole(AriaRole.Button, new() { Name = "Збільшити фото" })).ToHaveCountAsync(0);
+        await ownedRow.ScrollIntoViewIfNeededAsync();
+        var photo = (await ownedRow.Locator(".thumb").BoundingBoxAsync())!;
+        await Page.Mouse.ClickAsync(photo.X + photo.Width / 2, photo.Y + photo.Height / 2);
+        await Expect(ownedRow).ToHaveClassAsync(new Regex(@"\bon\b"));
+        await Expect(Dialog(owned.Name)).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -296,12 +296,13 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_the_menu_is_opened_Then_it_creates_a_variant_or_can_be_cancelled()
+    public async Task When_the_menu_is_opened_Then_it_duplicates_the_recipe_or_can_be_cancelled()
     {
         var recipe = await Api.SaveAsync(Recipe(Unique("Основний")));
         await RecordBatchAsync(recipe.Id, 6);
         await OpenAsync($"/soap/recipes/{recipe.Id}");
         await Expect(Page.Locator(".recipe-status")).ToHaveTextAsync("Варили сьогодні · 6 шт");
+        await Expect(Page.Locator(".recipe-status.is-draft")).ToHaveCountAsync(0);
         await Expect(Page.Locator(".recipe-status .tag-draft")).ToHaveCountAsync(0);
 
         var more = Page.GetByRole(AriaRole.Button, new() { Name = "Дії з рецептом" });
@@ -312,19 +313,21 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await more.ClickAsync();
         var menu = Dialog("Дії з рецептом");
         await Expect(menu).ToContainTextAsync("Копія-чернетка без фото й історії варіння");
-        await menu.GetByRole(AriaRole.Button, new() { Name = "Створити варіант" }).ClickAsync();
+        await menu.GetByRole(AriaRole.Button, new() { Name = "Дублювати" }).ClickAsync();
 
-        await Expect(Toast("Створено варіант")).ToBeVisibleAsync();
+        await Expect(Toast("Створено копію")).ToBeVisibleAsync();
         await Expect(Page).ToHaveURLAsync(new Regex("/soap/recipes/[0-9a-f-]+\\?new=true$"));
         Assert.DoesNotContain(recipe.Id.ToString(), Page.Url);
-        await Expect(Page.GetByLabel("Назва рецепта")).ToHaveValueAsync(recipe.Name + " — варіант");
-        await Expect(Page.Locator(".recipe-status")).ToHaveTextAsync("Чернетка");
+        await Expect(Page.GetByLabel("Назва рецепта")).ToHaveValueAsync(recipe.Name + " — копія");
+        await Expect(Page.Locator(".recipe-status")).ToHaveTextAsync("Чернетка до першої партії");
+        await Expect(Page.Locator(".recipe-status.is-draft i.ph-flask")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".recipe-status .tag-draft")).ToHaveCountAsync(0);
 
-        // Leaving the variant keeps it: it has a name of its own.
-        var variantId = Guid.Parse(new Uri(Page.Url).Segments[^1]);
+        // Leaving the copy keeps it: it has a name of its own.
+        var copyId = Guid.Parse(new Uri(Page.Url).Segments[^1]);
         await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
-        await Expect(Page.Locator(".swipe", new() { HasText = recipe.Name + " — варіант" })).ToBeVisibleAsync();
-        Assert.Equal(HttpStatusCode.OK, (await Api.GetAsync($"/api/recipes/{variantId}")).StatusCode);
+        await Expect(Page.Locator(".swipe", new() { HasText = recipe.Name + " — копія" })).ToBeVisibleAsync();
+        Assert.Equal(HttpStatusCode.OK, (await Api.GetAsync($"/api/recipes/{copyId}")).StatusCode);
     }
 
     [Fact]
@@ -422,6 +425,8 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(Page.GetByLabel("Назва рецепта")).ToBeFocusedAsync();
         var id = Guid.Parse(new Uri(Page.Url).Segments[^1]);
         await Page.GetByLabel("Назва рецепта").PressAsync("Escape");
+        await Expect(Page.GetByLabel("Назва рецепта")).ToHaveCountAsync(0);
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{id}"));
         await Page.Locator(".metric", new() { HasText = "хв" }).ClickAsync();
         await Page.GetByLabel("Час партії, хв").FillAsync("40");
         await Page.GetByLabel("Час партії, хв").PressAsync("Enter");
@@ -476,7 +481,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
 
         await Expect(Page.Locator(".costbar .missing")).ToHaveTextAsync("Не обрано: основа, барвник, екстракт, пакування");
         await Expect(Item(mold.Name).Locator(".item-warn")).ToHaveTextAsync("Немає в наявності");
-        await Expect(Page.Locator(".recipe-status .tag-draft")).ToHaveTextAsync("Чернетка");
+        await Expect(Page.Locator(".recipe-status.is-draft")).ToHaveTextAsync("Чернетка до першої партії");
     }
 
     [Fact]
@@ -726,12 +731,13 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(panel.GetByLabel("Кількість", new() { Exact = true })).ToHaveValueAsync("15");
 
         await panel.GetByLabel("Кількість", new() { Exact = true }).FillAsync("0");
-        await panel.GetByLabel("Кількість", new() { Exact = true }).PressAsync("Enter");
+        await panel.GetByLabel("Кількість", new() { Exact = true }).PressAsync("Tab");
         await Expect(panel.GetByLabel("Кількість", new() { Exact = true })).ToHaveValueAsync("1");
         await panel.GetByLabel("Кількість", new() { Exact = true }).FillAsync("9");
         await panel.GetByLabel("Кількість", new() { Exact = true }).PressAsync("Enter");
-        await panel.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
 
+        // Enter presses the panel's «Готово».
+        await Expect(panel).ToHaveCountAsync(0);
         await Expect(Item(pigment.Name).GetByLabel($"Кількість: {pigment.Name}")).ToContainTextAsync("9");
         await SavedRecipeAsync(recipe.Id, r => r.Items.Single().Amount == 9);
     }

@@ -42,6 +42,28 @@ public class LineTests
     }
 
     [Fact]
+    public void When_line_hues_are_read_Then_candles_are_yellow_soap_is_blue_and_perfume_is_pink()
+    {
+        Assert.Equal(70, Categories.Line(CosmeticLine.Candle).Hue);
+        Assert.Equal(200, Categories.Line(CosmeticLine.Soap).Hue);
+        Assert.Equal(330, Categories.Line(CosmeticLine.Perfume).Hue);
+    }
+
+    [Fact]
+    public void When_line_hues_are_compared_Then_each_is_at_least_60_degrees_from_every_other()
+    {
+        var hues = Categories.Lines.Select(l => l.Hue).ToList();
+        Assert.All(hues, h => Assert.InRange(h, 0, 359));
+        foreach (var a in hues)
+            foreach (var b in hues.Where(other => other != a))
+            {
+                var apart = Math.Min(Math.Abs(a - b), 360 - Math.Abs(a - b));
+                Assert.True(apart >= 60, $"Hues {a} and {b} are only {apart} degrees apart.");
+            }
+        Assert.Equal(hues.Count, hues.Distinct().Count());
+    }
+
+    [Fact]
     public void When_the_line_is_unknown_Then_it_throws_instead_of_falling_back() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => Categories.Line((CosmeticLine)99));
 
