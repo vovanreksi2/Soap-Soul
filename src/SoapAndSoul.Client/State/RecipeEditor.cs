@@ -98,8 +98,9 @@ public sealed class RecipeEditor : IDisposable
             case SaveResult<RecipeDto>.Saved { Value: var saved }:
                 _savedSeq = seq;
                 _base = saved;
-                // Keep edits made while the request was in flight; take what only the server sets.
-                Draft = ReferenceEquals(Draft, snapshot) ? saved : WithServerFields(Draft, saved);
+                // Keep what is on screen and take only what the server sets: the server trims the name, and writing that
+                // back into the field being typed in would drop a trailing space.
+                Draft = WithServerFields(Draft, saved);
                 SetStatus(IsDirty ? SaveStatus.Pending : SaveStatus.Saved);
                 break;
             case SaveResult<RecipeDto>.Conflict { Current: var current }:

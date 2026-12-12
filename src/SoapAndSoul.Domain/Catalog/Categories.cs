@@ -99,6 +99,24 @@ public static class Categories
         return [.. For(recipe.Line).Where(c => c.Required && !filled.Contains(c.Key))];
     }
 
+    /// <summary>
+    /// The recipe screen's slots in order: the required categories in line order, then the optional categories that hold
+    /// something, in the order their first item was added (so a new one goes to the end), then the empty optional ones in
+    /// line order. A second item of a category stays in its category's slot.
+    /// </summary>
+    /// <param name="lookup">Resolves the recipe's ingredients; unknown ones count as nothing.</param>
+    public static IReadOnlyList<CategoryDefinition> SlotOrder(RecipeDto recipe, Func<Guid, IngredientDto?> lookup)
+    {
+        var categories = For(recipe.Line);
+        var added = recipe.Items.Select(i => lookup(i.IngredientId)?.Category).OfType<CategoryKey>().Distinct().ToList();
+        return
+        [
+            .. categories.Where(c => c.Required),
+            .. added.Select(key => categories.FirstOrDefault(c => c.Key == key)).OfType<CategoryDefinition>().Where(c => !c.Required),
+            .. categories.Where(c => !c.Required && !added.Contains(c.Key)),
+        ];
+    }
+
     public static string LineIcon(CosmeticLine line) => Line(line).Icon;
 
     public static string LineLabel(CosmeticLine line) => Line(line).Label;

@@ -51,7 +51,7 @@
         var r = _editor.Draft;
         var capUnit = Categories.CapacityUnit(line);
         var lineDef = Categories.Line(line);
-        var slots = BuildSlots(line, r);
+        var slots = BuildSlots(r);
         var missing = Categories.MissingRequired(r, Catalog.Lookup);
         var cost = Catalog.Cost(r);
         var lastBatch = Formatting.LastBatch(r, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
@@ -100,7 +100,7 @@
                                         @if (_editing == Field.Weight)
                                         {
                                             <input @ref="_focusTarget" type="number" inputmode="decimal" value="@Formatting.Input(r.Weight)" aria-label="@($"{lineDef.Measure} 1 шт")"
-                                                   @oninput="e => _editor.Update(d => d with { Weight = Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
+                                                   @oninput="e => { if (Parse.Decimal(e.Value) is { } v) _editor.Update(d => d with { Weight = Math.Max(0, v) }); }"
                                                    @onblur="EndEdit" @onkeydown="OnKey" />
                                         }
                                         else
@@ -116,7 +116,7 @@
                                         @if (_editing == Field.Time)
                                         {
                                             <input @ref="_focusTarget" type="number" inputmode="numeric" value="@r.TimeMinutes" aria-label="Час партії, хв"
-                                                   @oninput="e => _editor.Update(d => d with { TimeMinutes = (int)Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
+                                                   @oninput="e => { if (Parse.Decimal(e.Value) is { } v) _editor.Update(d => d with { TimeMinutes = (int)Math.Max(0, v) }); }"
                                                    @onblur="EndEdit" @onkeydown="OnKey" />
                                         }
                                         else
@@ -324,6 +324,7 @@
     private bool _voiceAvailable;
     private Field _editing;
     private bool _focusPending;
+    private bool _focusSelectAll; // a fresh name is replaced by typing; anything else keeps its text and gets the caret at the end
     private ElementReference _focusTarget;
     private CategoryDefinition? _picker;
     private (CategoryDefinition Category, IngredientDto? Existing)? _form;
@@ -363,7 +364,7 @@
             _editor.Changed += () => InvokeAsync(StateHasChanged);
             _isNew = isNew;
             // Only right after it was created: coming back later (e.g. from brewing) must not open the name again.
-            if (isNew && Actions.TakeJustCreated(id)) StartEdit(Field.Title);
+            if (isNew && Actions.TakeJustCreated(id)) StartEdit(Field.Title, selectAll: true);
         }
         _voiceAvailable = await Drafts.IsAvailableAsync();
     }
@@ -379,7 +380,7 @@
         if (_focusPending)
         {
             _focusPending = false;
-            await JS.InvokeVoidAsync("soapAndSoul.focus", _focusTarget);
+            await JS.InvokeVoidAsync("soapAndSoul.focus", _focusTarget, _focusSelectAll);
         }
     }
 
@@ -395,23 +396,24 @@
         return !editor.IsDirty;
     }
 
-    private List<Slot> BuildSlots(CosmeticLine line, RecipeDto r)
+    private List<Slot> BuildSlots(RecipeDto r)
     {
         var items = r.Items
             .Select(i => (Ingredient: Catalog.Ingredient(i.IngredientId), i.Amount))
             .Where(x => x.Ingredient is not null)
             .Select(x => (x.Ingredient!, x.Amount))
             .ToList();
-        return Categories.For(line)
+        return Categories.SlotOrder(r, Catalog.Lookup)
             .Select(c => new Slot(c, items.Where(x => x.Item1.Category == c.Key).ToList()))
             .ToList();
     }
 
-    private void StartEdit(Field field)
+    private void StartEdit(Field field, bool selectAll = false)
     {
         if (_editing == field) return;
         _editing = field;
         _focusPending = true;
+        _focusSelectAll = selectAll;
     }
 
     private void EndEdit() => _editing = Field.None;

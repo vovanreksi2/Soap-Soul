@@ -40,7 +40,8 @@ One markup at every width; CSS changes the arrangement (breakpoints 720 px and 1
   (this category only) with their names (truncated), and the primary «Готово» (moved from the header). If a selected
   item is not in stock, the footer says so in `--color-warn`: «Немає в наявності: <назви>. Буде в «Купити».»
 - In «Довідник», the few items in stock are marked «В наявності». There is no «Немає в наявності» line (review §5.3).
-- «Новий: <категорія>» stays at the end of the list, as in v4.
+- «Новий інгредієнт» is the first entry of the list, on every tab and at every width: a dashed card the size of a photo card
+  in the grid from 720 px, a dashed first row on a phone (owner's decision, 2026-12-12; v4 had it at the end of the list).
 
 ## Form: the photo first
 
