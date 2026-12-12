@@ -41,7 +41,7 @@ public class KeyboardTests(AppFixture app) : UiTest(app)
         var (pigment, recipe) = await RecipeWithPigmentAsync("Шари", "/icon-192.png");
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
-        await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Збільшити фото" }).ClickAsync();
+        await Item(pigment.Name).GetByRole(AriaRole.Button, new() { Name = "Збільшити фото" }).ClickAsync(new() { Position = new() { X = 10, Y = 46 } });
         await Expect(Page.Locator(".viewer")).ToBeVisibleAsync();
         await Page.Keyboard.PressAsync("Escape");
         await Expect(Page.Locator(".viewer")).ToHaveCountAsync(0);
