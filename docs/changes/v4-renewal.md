@@ -860,8 +860,10 @@ changed; `ListState` still reads the stored shape it wrote before.
   list (an untouched new recipe is discarded, as with «Рецепти»), brewing leaves and keeps its session (as «Вийти»), and on
   the list it clears a search that has text. While the recipe's name, description or a metric is being edited, Escape ends
   the edit only. Escape in a field of a sheet leaves the field first, so a typed amount is kept.
-- **Enter** presses the open sheet's main button («Готово», «Зберегти», «Додати»), except in a multi-line field.
-- **Swipe down** on a sheet's grabber or header closes it like Escape; a short drag springs back.
+- **Enter** presses the open sheet's main button («Готово», «Зберегти», «Додати»), except in a multi-line field and in a
+  search field (there it only hides the keyboard, so the picker's search never closes the picker).
+- **Swipe down** on a sheet's grabber or title closes it like Escape; a short drag springs back. Fields and buttons in a
+  sheet's head keep their own cursor and scrolling.
 - **Unsaved changes**: closing the ingredient form by Escape, swipe or the scrim with changes asks «Зберегти зміни?»
   («Ви змінили інгредієнт. Якщо не зберегти, зміни зникнуть.») with «Не зберігати» and «Зберегти». «Скасувати» still
   closes at once.
@@ -889,10 +891,13 @@ changed; `ListState` still reads the stored shape it wrote before.
 
 ### How it is built
 
-- `EscapeStack` (scoped service): a stack of close callbacks. `Sheet` and `PhotoViewer` push one on init and pop on dispose;
-  the list, recipe and brewing pages push their root action. `soapAndSoul.onEscape` (one document listener, started by
-  `MainLayout`) blurs a focused field first and reports it (`LeftField`), runs Enter on the top sheet's `[data-main]`
-  button and drives the swipe-down. No component listens for Escape on its own.
+- `EscapeStack` (scoped service): a stack of close callbacks and the one source of truth for the top layer. `Sheet` and
+  `PhotoViewer` push one on init (its id goes into `data-layer`) and pop on dispose; the list, recipe and brewing pages
+  push their root action. `soapAndSoul.onEscape` (one document listener, started by `MainLayout` after `AppUpdates`)
+  blurs a focused field first and passes that to the close callback (`leftField`), presses a sheet's `[data-main]` on
+  Enter only if `IsTop(layer)` agrees, and on a swipe-down asks `OnEscape(false, layer)`, which closes the sheet only if
+  it is the top layer; Escape is ignored while that close is pending. A drag swallows only the click that ends it, and
+  a sheet that springs back gets its inline styles back. No component listens for Escape on its own.
 - `LineDefinition.Hue`; `Lines.HueStyle(line)` writes `--line-hue` with the invariant culture; `.line-tone` turns it into
   `--line-c`, `--line-soft`, `--line-wash` and the placeholder steps.
 - `Formatting.Recipes(count)` agrees «рецепт / рецепти / рецептів» with the number.
@@ -920,6 +925,9 @@ changed; `ListState` still reads the stored shape it wrote before.
   «appended last». The app still opens on «Мило» for a new user (`ListState`'s default), and the `CosmeticLine` enum keeps
   its order (Soap, Perfume, Candle), so stored values do not change.
 - The card's bottom row is always there, so cards with and without «Зварити» are the same height.
+- A recipe card does not take Nocturne's `.card` class: its padding would add to the card's own 14 / 18 px. Keyboard focus
+  on a card is an inset ring on the whole card (like the picker's), so the swipe row cannot clip it.
+- The sort button's icon keeps the normal icon colour; only the line switch's icons take the line colour.
 - «Прибрати фасовку» still closes the editor; the confirmation's «Зберегти» is disabled while the form is invalid.
 
 ### Tests
@@ -928,7 +936,10 @@ Domain: line hues (values, at least 60° apart), `Formatting.Recipes`. UI (`Keyb
 picker one layer at a time and then back to the list; Escape in the amount panel keeps the typed value; the menu,
 «Налаштування» and «Купити» close on Escape; Escape twice on a new recipe ends the name edit and discards it; Escape in
 brewing keeps the count and ticks; Enter saves the ingredient form; the unsaved-changes question («Не зберігати»,
-«Зберегти», Escape on the question); swipe down on the grabber. List: header at 390/360/320 px, line ring and hues, search
+«Зберегти», Escape on the question, a tap on the scrim); Escape closes the photo chooser; Enter in the picker's search
+keeps the picker open; only the grabber and title are drag handles; swipe down on the grabber (a short drag leaves no
+inline styles). List: the line order and soap as the first screen, the card padding, ✕ only for a trimmed query and focus
+back in the search. List: header at 390/360/320 px, line ring and hues, search
 count and clear, nothing found, Escape clears the search, sort width, a tap near a card's edge opens it, no filter.
 Changed: «Дублювати» instead of «Варіант» (list and menu), sort locators, the card's label at 390 px, the draft status line,
 the picker photo selects, the pack editor open on open (single taps instead of double), the amount panel's Enter.
