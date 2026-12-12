@@ -12,7 +12,8 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        await Escapes.StartAsync();
         await Updates.StartAsync();
+        try { await Escapes.StartAsync(); }
+        catch (JSException) { }
     }
 }

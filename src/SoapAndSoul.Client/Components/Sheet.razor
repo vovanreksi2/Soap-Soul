@@ -3,7 +3,7 @@
 @inject EscapeStack Escapes
 
 <div class="scrim @(Top ? "top" : "")" @onclick="OnClose">
-    <div class="sheet @Variant @Class" style="@Style" role="dialog" aria-modal="true" aria-label="@Label" @onclick:stopPropagation="true">
+    <div class="sheet @Variant @Class" style="@Style" role="dialog" aria-modal="true" aria-label="@Label" data-layer="@_layer?.Id" @onclick:stopPropagation="true">
         @ChildContent
     </div>
 </div>
@@ -18,9 +18,9 @@
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    private IDisposable? _layer;
+    private EscapeStack.Layer? _layer;
 
-    protected override void OnInitialized() => _layer = Escapes.Push(() => OnClose.InvokeAsync());
+    protected override void OnInitialized() => _layer = Escapes.Push(_ => OnClose.InvokeAsync());
 
     public void Dispose() => _layer?.Dispose();
 }

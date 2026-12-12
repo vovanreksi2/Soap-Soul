@@ -407,7 +407,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .sheet-head { flex: none; padding: 10px 16px 8px; display: flex; flex-direction: column; gap: 10px; }
 .grabber { position: relative; width: 36px; height: 4px; border-radius: 2px; background: var(--color-neutral-700); align-self: center; flex: none; }
 .grabber::before { content: ""; position: absolute; inset: -14px -80px; }
-.grabber, .sheet-head, .form-head { touch-action: none; cursor: grab; }
+.grabber, .sheet-title-row, .sheet-head > .sheet-hint, .form-title, .form-head > .dialog-title { touch-action: none; cursor: grab; }
 .sheet-title-row { display: flex; align-items: center; gap: 10px; }
 .sheet-title-row > i { font-size: 22px; color: var(--color-accent); }
 .sheet-title-row .dialog-title { flex: 1; }

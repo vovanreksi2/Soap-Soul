@@ -147,7 +147,7 @@
     protected override void OnInitialized()
     {
         Catalog.Changed += OnCatalogChanged;
-        _layer = Escapes.Push(ClearSearchAsync);
+        _layer = Escapes.Push(_ => ClearSearchAsync());
     }
 
     private async Task ClearSearchAsync()

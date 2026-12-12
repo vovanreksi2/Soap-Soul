@@ -182,7 +182,6 @@ public class KeyboardTests(AppFixture app) : UiTest(app)
         await Expect(confirm).ToContainTextAsync("Ви змінили інгредієнт. Якщо не зберегти, зміни зникнуть.");
         await Expect(form).ToBeVisibleAsync();
 
-        // Escape closes the question only: the form and its change stay.
         await Page.Keyboard.PressAsync("Escape");
         await Expect(confirm).ToHaveCountAsync(0);
         await Expect(form.GetByLabel("Назва")).ToHaveValueAsync(pigment.Name + " змінено");
@@ -226,6 +225,77 @@ public class KeyboardTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_the_scrim_of_a_changed_ingredient_form_is_tapped_Then_it_asks_to_save_and_keeps_the_form()
+    {
+        var (pigment, recipe) = await RecipeWithPigmentAsync("Тло");
+        var form = await OpenFormAsync(pigment, recipe);
+        await form.GetByLabel("Назва").FillAsync(pigment.Name + " змінено");
+        await SettleAsync();
+
+        await Page.Locator(".scrim.top").ClickAsync(new() { Position = new() { X = 20, Y = 20 } });
+
+        await Expect(Dialog("Зберегти зміни?")).ToBeVisibleAsync();
+        await Expect(form).ToBeVisibleAsync();
+        await Expect(form.GetByLabel("Назва")).ToHaveValueAsync(pigment.Name + " змінено");
+        Assert.Equal(pigment.Name, (await SavedIngredientAsync(pigment)).Name);
+    }
+
+    [Fact]
+    public async Task When_Escape_is_pressed_in_the_photo_chooser_Then_only_the_chooser_closes()
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Вибір фото")));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Змінити фото" }).ClickAsync();
+        await Expect(Dialog("Змінити фото")).ToBeVisibleAsync();
+        await Page.Keyboard.PressAsync("Escape");
+
+        await Expect(Dialog("Змінити фото")).ToHaveCountAsync(0);
+        await Expect(Page).ToHaveURLAsync(new Regex($"/soap/recipes/{recipe.Id}$"));
+    }
+
+    [Fact]
+    public async Task When_Enter_is_pressed_in_the_picker_search_Then_the_picker_stays_open_and_nothing_is_picked()
+    {
+        var (pigment, recipe) = await RecipeWithPigmentAsync("Пошук");
+        var word = Unique("Шукана");
+        for (var i = 0; i < 7; i++) await Api.SaveAsync(Pigment($"{word} {i}"));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Item(pigment.Name).Locator(".item-main").ClickAsync();
+        var picker = Picker("Барвник");
+        var search = picker.GetByPlaceholder("Пошук");
+        await search.FillAsync(word);
+        await Expect(picker.Locator(".pick", new() { HasText = word })).ToHaveCountAsync(7);
+
+        await search.PressAsync("Enter");
+
+        await Expect(search).Not.ToBeFocusedAsync();
+        await Page.WaitForTimeoutAsync(300);
+        await Expect(picker).ToBeVisibleAsync();
+        await Expect(picker.Locator(".pick.on", new() { HasText = word })).ToHaveCountAsync(0);
+        Assert.Single((await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!.Items);
+    }
+
+    [Fact]
+    public async Task When_the_picker_is_open_Then_only_its_grabber_and_title_are_drag_handles_and_the_search_keeps_its_cursor()
+    {
+        var (pigment, recipe) = await RecipeWithPigmentAsync("Курсор");
+        var word = Unique("Курсорна");
+        for (var i = 0; i < 7; i++) await Api.SaveAsync(Pigment($"{word} {i}"));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Item(pigment.Name).Locator(".item-main").ClickAsync();
+        var picker = Picker("Барвник");
+        await Expect(picker).ToBeVisibleAsync();
+
+        static string Style(string property) => $"e => getComputedStyle(e).getPropertyValue('{property}')";
+        Assert.Equal("grab", await picker.Locator(".grabber").EvaluateAsync<string>(Style("cursor")));
+        Assert.Equal("none", await picker.Locator(".grabber").EvaluateAsync<string>(Style("touch-action")));
+        Assert.NotEqual("grab", await picker.GetByPlaceholder("Пошук").EvaluateAsync<string>(Style("cursor")));
+        Assert.NotEqual("none", await picker.Locator(".sheet-head").EvaluateAsync<string>(Style("touch-action")));
+        Assert.NotEqual("none", await picker.GetByPlaceholder("Пошук").EvaluateAsync<string>(Style("touch-action")));
+    }
+
+    [Fact]
     public async Task When_the_grabber_is_swiped_down_Then_the_sheet_closes_and_a_short_drag_leaves_it_open()
     {
         await OpenAsync("/soap");
@@ -243,6 +313,7 @@ public class KeyboardTests(AppFixture app) : UiTest(app)
         await Page.Mouse.UpAsync();
         await Page.WaitForTimeoutAsync(400);
         await Expect(sheet).ToBeVisibleAsync();
+        Assert.Equal("", await sheet.EvaluateAsync<string>("e => e.style.transform + e.style.transition + e.style.animation"));
 
         await Page.Mouse.MoveAsync(x, y);
         await Page.Mouse.DownAsync();

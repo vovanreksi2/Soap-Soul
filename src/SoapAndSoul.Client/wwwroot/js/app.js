@@ -65,25 +65,33 @@ window.soapAndSoul = {
     },
 
     /**
-     * Escape and a swipe down on a sheet's grabber or header call dotnetRef.OnEscape(leftField), which closes the newest
-     * layer. A focused field is left first, so its change is kept. Enter in a single-line field of the top sheet (or with
-     * nothing focused) presses that sheet's main button, marked data-main.
+     * The layer stack (EscapeStack) is the one judge of the top layer. Escape calls dotnetRef.OnEscape(leftField, null),
+     * which closes the top layer; a focused field is left first, so its change is kept. A swipe down on a sheet's grabber
+     * or title calls OnEscape(false, layer), which closes that sheet only if it is the top layer; Escape is ignored while
+     * such a close is pending. Enter in a single-line field of a sheet (or with nothing focused) presses the sheet's main
+     * button, marked data-main, if dotnetRef.IsTop(layer) says the sheet is on top; Enter in a search field only hides
+     * the keyboard. Sheets and the photo viewer carry their layer id in data-layer.
      */
     onEscape(dotnetRef) {
         const textTypes = ['text', 'search', 'number', 'email', 'tel', 'url', 'password', 'date', 'time', 'datetime-local', 'month', 'week'];
         const isLine = el => el?.tagName === 'INPUT' && textTypes.includes(el.type);
         const isField = el => !!el && (isLine(el) || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
-        const escape = leftField => dotnetRef.invokeMethodAsync('OnEscape', leftField);
-        const topSheet = () => {
-            const tops = document.querySelectorAll('.scrim.top');
-            const all = document.querySelectorAll('.scrim');
-            const scrim = tops.length ? tops[tops.length - 1] : all[all.length - 1];
-            return scrim?.querySelector(':scope > .sheet') ?? null;
+        const layerOf = el => Number(el.dataset.layer);
+        const escape = (leftField, layer) => dotnetRef.invokeMethodAsync('OnEscape', leftField, layer ?? null);
+        const handles = '.grabber, .sheet-title-row, .sheet-head > .sheet-hint, .form-title, .form-head > .dialog-title';
+        let swipeClosing = false;
+        const newestSheet = () => {
+            let top = null;
+            for (const el of document.querySelectorAll('[data-layer]')) {
+                if (!top || layerOf(el) > layerOf(top)) top = el;
+            }
+            return top?.classList.contains('sheet') ? top : null;
         };
         const onKey = e => {
             if (e.defaultPrevented || e.isComposing || e.repeat) return;
             if (e.key === 'Escape') {
                 e.preventDefault();
+                if (swipeClosing) return;
                 const field = document.activeElement;
                 if (isField(field)) {
                     field.blur();
@@ -94,31 +102,47 @@ window.soapAndSoul = {
                 return;
             }
             if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
-            if (document.querySelector('.viewer')) return;
-            const sheet = topSheet();
             const target = e.target;
-            if (!sheet || !(target === document.body || (isLine(target) && sheet.contains(target)))) return;
-            const main = sheet.querySelector('[data-main]');
+            if (target?.tagName === 'INPUT' && target.type === 'search') {
+                if (target.closest('.sheet')) {
+                    e.preventDefault();
+                    target.blur();
+                }
+                return;
+            }
+            const sheet = target === document.body ? newestSheet() : isLine(target) ? target.closest('.sheet[data-layer]') : null;
+            const main = sheet?.querySelector('[data-main]');
             if (!main || main.disabled) return;
             e.preventDefault();
             if (target !== document.body) target.blur();
-            setTimeout(() => {
-                const now = sheet.isConnected ? sheet.querySelector('[data-main]') : null;
+            const layer = layerOf(sheet);
+            setTimeout(async () => {
+                if (!await dotnetRef.invokeMethodAsync('IsTop', layer) || !sheet.isConnected) return;
+                const now = sheet.querySelector('[data-main]');
                 if (now && !now.disabled) now.click();
             });
         };
         const onDown = e => {
             if (e.button > 0 || !e.target.closest) return;
-            const sheet = e.target.closest('.grabber, .sheet-head, .form-head')?.closest('.sheet');
-            if (!sheet || e.target.closest('button, input, textarea, select, a, label')) return;
+            const handle = e.target.matches('.sheet-head, .form-head') ? e.target : e.target.closest(handles);
+            const sheet = handle?.closest('.sheet[data-layer]');
+            if (!sheet || swipeClosing || e.target.closest('button, input, textarea, select, a, label')) return;
             const y0 = e.clientY;
             let dy = 0, dragging = false;
+            const settle = () => {
+                if (!sheet.isConnected) return;
+                sheet.style.transition = 'transform .18s ease-out';
+                sheet.style.transform = '';
+                setTimeout(() => {
+                    if (sheet.style.transform === '') sheet.style.transition = '';
+                }, 200);
+            };
             const move = ev => {
                 dy = Math.max(0, ev.clientY - y0);
                 if (!dragging && dy < 8) return;
+                if (!dragging) sheet.getAnimations?.().forEach(a => a.finish());
                 dragging = true;
                 sheet.style.transition = 'none';
-                sheet.style.animation = 'none';
                 sheet.style.transform = `translateY(${dy}px)`;
             };
             const end = ev => {
@@ -126,19 +150,29 @@ window.soapAndSoul = {
                 window.removeEventListener('pointerup', end);
                 window.removeEventListener('pointercancel', end);
                 if (!dragging) return;
-                const swallow = c => { c.preventDefault(); c.stopPropagation(); };
+                const swallow = c => {
+                    window.removeEventListener('click', swallow, true);
+                    if (c.target instanceof Node && (c.target.contains(sheet) || sheet.contains(c.target))) {
+                        c.preventDefault();
+                        c.stopPropagation();
+                    }
+                };
                 window.addEventListener('click', swallow, true);
                 setTimeout(() => window.removeEventListener('click', swallow, true), 300);
-                sheet.style.transition = 'transform .18s ease-out';
-                if (ev.type === 'pointerup' && dy > Math.min(120, sheet.offsetHeight / 4)) {
-                    sheet.style.transform = 'translateY(100%)';
-                    setTimeout(() => {
-                        escape(false);
-                        requestAnimationFrame(() => { if (sheet.isConnected) sheet.style.transform = ''; });
-                    }, 160);
-                } else {
-                    sheet.style.transform = '';
+                if (ev.type !== 'pointerup' || dy <= Math.min(120, sheet.offsetHeight / 4)) {
+                    settle();
+                    return;
                 }
+                swipeClosing = true;
+                sheet.style.transition = 'transform .18s ease-out';
+                sheet.style.transform = 'translateY(100%)';
+                setTimeout(async () => {
+                    try { await escape(false, layerOf(sheet)); }
+                    finally {
+                        swipeClosing = false;
+                        requestAnimationFrame(settle);
+                    }
+                }, 160);
             };
             window.addEventListener('pointermove', move);
             window.addEventListener('pointerup', end);

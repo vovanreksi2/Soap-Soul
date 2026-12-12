@@ -428,9 +428,9 @@
         if (e.Key == "Enter") EndEdit();
     }
 
-    private async Task EscapeAsync()
+    private async Task EscapeAsync(bool leftField)
     {
-        if (Escapes.LeftField || _editing != Field.None)
+        if (leftField || _editing != Field.None)
         {
             _editing = Field.None;
             await InvokeAsync(StateHasChanged);

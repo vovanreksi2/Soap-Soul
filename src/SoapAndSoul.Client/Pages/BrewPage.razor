@@ -174,9 +174,9 @@
         _layer = Escapes.Push(EscapeAsync);
     }
 
-    private async Task EscapeAsync()
+    private async Task EscapeAsync(bool leftField)
     {
-        if (Escapes.LeftField || _line is not { } line) return;
+        if (leftField || _line is not { } line) return;
         if (Recipe is { } recipe && _session is not null) await LeaveAsync(recipe);
         else Nav.NavigateTo(Lines.ListUrl(line), replace: true);
     }
