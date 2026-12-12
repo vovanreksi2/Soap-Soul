@@ -430,13 +430,13 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .pick-media { display: contents; }
 .pick .thumb { order: 0; width: 64px; height: 64px; border-radius: var(--radius-sm); font-size: 24px; }
 .pick .text { order: 1; flex: 1; min-width: 0; }
-/* The checkbox is a native button stretched over the whole card; the photo and the pencil are siblings above it. */
+/* The checkbox is a native button stretched over the whole card, photo included; the stock button and the pencil are siblings above it. */
 .pick-main { display: block; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit;
   text-align: left; cursor: pointer; }
 .pick-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .pick-main:focus-visible { outline: none; }
 .pick-main:focus-visible::after { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.pick .thumb.zoom, .pick .edit, .pick .stock { position: relative; z-index: 1; }
+.pick .edit, .pick .stock { position: relative; z-index: 1; }
 .pick .check { pointer-events: none; }
 .pick .edit { order: 2; width: 44px; height: 44px; font-size: 16px; }
 .pick .stock { order: 2; width: 44px; height: 44px; font-size: 20px; color: var(--color-neutral-500); }

@@ -48,10 +48,10 @@
                 var selected = Selected.Contains(ing.Id);
                 <div class="pick @(selected ? "on" : "")" @key="ing.Id">
                     <div class="pick-media">
-                        <Thumb Photo="@ing.PhotoUrl" Icon="@Category.Icon" OnZoom="() => _viewing = ing" />
+                        <Thumb Photo="@ing.PhotoUrl" Icon="@Category.Icon" />
                         <span class="check" aria-hidden="true">@if (selected) {<i class="ph ph-check"></i>}</span>
                     </div>
-                    @* The whole card is this button's hit area (::after); the photo and the pencil sit above it as siblings. *@
+                    @* The whole card, photo included, is this button's hit area (::after); the stock button and the pencil sit above it as siblings. *@
                     <button type="button" role="checkbox" class="pick-main text" aria-checked="@(selected ? "true" : "false")"
                             @onclick="() => Toggle.InvokeAsync(ing)">
                         <span class="name">@ing.Name</span>
@@ -62,7 +62,7 @@
                         }
                     </button>
                     <button type="button" class="icon-btn stock @(ing.InStock ? "on" : "")" aria-pressed="@(ing.InStock ? "true" : "false")"
-                            aria-label="В наявності" title="@(ing.InStock ? "Є в наявності" : "Позначити як наявне")"
+                            aria-label="В наявності" title="@(ing.InStock ? "В наявності" : "Позначити як наявне")"
                             @onclick="() => ToggleStock.InvokeAsync(ing)">
                         <i class="ph @(ing.InStock ? "ph-package-fill" : "ph-package")"></i>
                     </button>
@@ -101,11 +101,6 @@
     </div>
 </Sheet>
 
-@if (_viewing is { PhotoUrl: { } photo } viewing)
-{
-    <PhotoViewer Photo="@photo" Caption="@viewing.Name" OnClose="() => _viewing = null" />
-}
-
 @code {
     [Parameter, EditorRequired] public CategoryDefinition Category { get; set; } = null!;
     [Parameter, EditorRequired] public IReadOnlyList<IngredientDto> Options { get; set; } = [];
@@ -118,7 +113,6 @@
 
     private string _query = "";
     private bool _all;
-    private IngredientDto? _viewing;
     private const int PageSize = 60;
     private int _limit = PageSize;
 
