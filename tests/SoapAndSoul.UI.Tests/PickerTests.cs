@@ -183,8 +183,11 @@ public class PickerTests(AppFixture app) : UiTest(app)
         var picker = await OpenPickerAsync(recipe, "Барвник", width, height);
 
         await Expect(picker.Locator(".pick-list > *").First).ToHaveClassAsync("pick-add");
-        var add = (await picker.GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).BoundingBoxAsync())!;
-        var card = (await picker.Locator(".pick").First.BoundingBoxAsync())!;
+        await Page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime !== Infinity).map(a => a.finished))");
+        var boxes = await picker.Locator(".pick-list").EvaluateAsync<double[]>(
+            "list => [list.querySelector('.pick-add'), list.querySelector('.pick')].flatMap(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })");
+        var add = new { X = boxes[0], Y = boxes[1], Width = boxes[2], Height = boxes[3] };
+        var card = new { X = boxes[4], Y = boxes[5], Width = boxes[6], Height = boxes[7] };
         Assert.True(Math.Abs(add.Width - card.Width) <= 1, $"«Новий інгредієнт» is {add.Width} px wide, a card {card.Width} px.");
         if (width < 720)
             Assert.True(add.Y + add.Height <= card.Y, "On a phone «Новий інгредієнт» is the row above the first card.");
