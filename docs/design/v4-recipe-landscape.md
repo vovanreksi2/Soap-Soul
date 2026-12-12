@@ -41,7 +41,8 @@ One markup, CSS only: the same DOM serves every width, so focus, typed values an
 - Photo corners: «Немає» (`--color-warn`) top left when out of stock, «×» (remove, hit area at least 44 px) top
   right, and for `Single` categories only (mold, bottle, base) a swap badge (`ph-arrows-clockwise`, visual 36 px, hit
   area at least 44 px) bottom right. Other categories have no badge.
-- A tap on the photo opens the photo viewer, as the row thumbnail does today (same on phone and tablet). A tap on the
+- A tap on the photo opens the photo viewer, as the row thumbnail does today (same on phone and tablet; the slots keep
+  «Збільшити фото» after the UI polish of Dec 2026, which took it out of the picker only). A tap on the
   name area opens the picker for that category (`OpenPicker`). The badge is a separate button that also opens the
   picker; never nest buttons. The picker keeps today's semantics: choosing in a `Single` category replaces the item
   and closes it (`SingleInCategoryRule`).
