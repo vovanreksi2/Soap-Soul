@@ -795,7 +795,7 @@ Five bugs the owner reported from the Android tablet and phone (December 2026).
 3. "Tile mode" is the picker's photo-card grid from 720 px.
 4. A second item of a category that is already in the recipe stays with its category; only optional categories go to the end,
    in the order they were first added.
-5. The fixes for the caret apply wherever the same pattern exists; the ingredient form's «Назва» is retested on a phone (below).
+5. The recipe constructor is out of scope.
 
 ### What was done
 
@@ -821,10 +821,13 @@ Five bugs the owner reported from the Android tablet and phone (December 2026).
   the order too. Perfume is unchanged (all its categories are required); brewing keeps its own order.
 - **«Новий інгредієнт»** is the first child of the picker list: a dashed card the size of a photo card in the grid from
   720 px, a dashed first row on a phone. It was after the list, past 60 cards and «Показати ще».
-- **Photos from Google Photos (no code change).** Android's photo picker offers a web page only the photos stored on the
-  device; a photo taken on the phone and still only in the Google Photos cloud is not offered on the tablet until Google
-  Photos has synced it there. The workaround: open Google Photos on the tablet and let it sync, or download the photo to the
-  tablet, or take the photo with «Камера». `accept` stays PNG/JPEG/WebP: HEIC cannot be decoded by the browser's resize step.
+- **Photos from Google Photos (no code change).** The cause is not confirmed on the device. The likely one: Android's photo
+  picker offers a web page only the photos stored on the device, so a photo taken on the phone and still only in the Google
+  Photos cloud is not offered on the tablet until Google Photos has synced it there. A second possible cause: the gallery input
+  accepts only PNG, JPEG and WebP (`PhotoPicker.razor`), so a photo the phone saved as HEIC/HEIF stays hidden even after a sync
+  or a download, because both keep the original format. The workaround: open Google Photos on the tablet and let it sync, or
+  download the photo to the tablet; for a HEIC photo, or if neither helps, take the photo with «Камера». `accept` stays
+  PNG/JPEG/WebP: HEIC cannot be decoded by the browser's resize step.
 
 ### Tests
 
@@ -841,4 +844,6 @@ No Android device is available here:
 
 - dragging the caret in the recipe name, the description and the ingredient form's «Назва» on an Android phone in portrait
   (the ingredient form had neither cause above, so if it still fails there, the cause is elsewhere);
-- the Google Photos behaviour and its workaround on the tablet.
+- the Google Photos behaviour, its cause (cloud-only or HEIC) and the workaround on the tablet;
+- the picker's «Пошук» on a phone: it never went through `soapAndSoul.focus`, so if the caret still cannot be dragged there,
+  the cause is elsewhere.

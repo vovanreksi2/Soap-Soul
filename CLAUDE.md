@@ -112,7 +112,7 @@ Migrations are applied at API startup.
   - `Pages/`: `/{line}` list, `/{line}/recipes/{id}` recipe screen with slots, a «⋯» menu and bottom sheets (the page
     instance is reused when the id changes, e.g. after «Створити варіант»: `LeaveAsync` flushes the old editor and
     discards an untouched new recipe via `RecipeActions`)
-    (`VoiceSheet`: dictate → review → apply; a field edited in place gets the caret at its end through `soapAndSoul.focus`, only the fresh name of a new recipe or variant is selected); `/{line}/recipes/{id}/brew` brewing (`BrewPage`, checklist from
+    (`VoiceSheet`: dictate → review → apply); a field edited in place gets the caret at its end through `soapAndSoul.focus`, only the fresh name of a new recipe or variant is selected; `/{line}/recipes/{id}/brew` brewing (`BrewPage`, checklist from
     `Domain/Brewing/BrewPlan`; amounts via `Formatting.BatchAmount`; wake lock via `soapAndSoul.keepAwake`).
     `Components/BrewPicture` draws the picture: one inline SVG per `ArtShape`, switched by `data-on`/`data-finished` in CSS
     (`app.css`, «Brewing picture», which has its own named colour tokens scoped to `.brew-art`; add a shape there and in the component, not a line). The picture shows the finished piece as soon as everything is ticked (unticking returns it). «Партію …» records the
