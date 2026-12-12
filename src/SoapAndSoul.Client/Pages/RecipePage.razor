@@ -100,7 +100,7 @@
                                         @if (_editing == Field.Weight)
                                         {
                                             <input @ref="_focusTarget" type="number" inputmode="decimal" value="@Formatting.Input(r.Weight)" aria-label="@($"{lineDef.Measure} 1 шт")"
-                                                   @oninput="e => _editor.Update(d => d with { Weight = Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
+                                                   @oninput="e => { if (Parse.Decimal(e.Value) is { } v) _editor.Update(d => d with { Weight = Math.Max(0, v) }); }"
                                                    @onblur="EndEdit" @onkeydown="OnKey" />
                                         }
                                         else
@@ -116,7 +116,7 @@
                                         @if (_editing == Field.Time)
                                         {
                                             <input @ref="_focusTarget" type="number" inputmode="numeric" value="@r.TimeMinutes" aria-label="Час партії, хв"
-                                                   @oninput="e => _editor.Update(d => d with { TimeMinutes = (int)Math.Max(0, Parse.Decimal(e.Value) ?? 0) })"
+                                                   @oninput="e => { if (Parse.Decimal(e.Value) is { } v) _editor.Update(d => d with { TimeMinutes = (int)Math.Max(0, v) }); }"
                                                    @onblur="EndEdit" @onkeydown="OnKey" />
                                         }
                                         else
