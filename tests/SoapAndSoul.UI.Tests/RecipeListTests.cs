@@ -446,7 +446,21 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Expect(count).ToHaveTextAsync(new Regex("^Знайдено 1 з \\d+$"));
         await Page.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" }).ClickAsync();
         await Expect(Search).ToHaveValueAsync("");
+        await Expect(Search).ToBeFocusedAsync();
         await Expect(count).ToHaveTextAsync(new Regex("^\\d+ рецепт(и|ів)?$"));
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_the_search_holds_only_spaces_Then_there_is_no_clear_button_and_the_count_is_not_a_search()
+    {
+        await OpenAsync("/soap");
+        await Search.FillAsync("ж");
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" })).ToBeVisibleAsync();
+
+        await Search.FillAsync("   ");
+
+        await Expect(Page.Locator(".list-count")).ToHaveTextAsync(new Regex("^\\d+ рецепт(и|ів)?$"));
         await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" })).ToHaveCountAsync(0);
     }
 
@@ -499,6 +513,26 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
 
         await Expect(Sort).ToHaveTextAsync("Нещодавні");
         Assert.True(widths.Max() - widths.Min() < 1, $"The sort button changes its width: {string.Join(", ", widths)}.");
+    }
+
+    [Theory]
+    [InlineData(390, 14)]
+    [InlineData(800, 18)]
+    public async Task When_a_card_is_shown_Then_its_text_and_the_make_button_sit_at_the_card_padding(int width, int padding)
+    {
+        var ingredient = await Api.SaveAsync(SoapBase(Unique("Основа")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Відступ"), new RecipeItemDto(ingredient.Id, 10)));
+        await Page.SetViewportSizeAsync(width, 900);
+        await OpenAsync("/soap");
+
+        var card = (await Row(recipe.Name).Locator(".swipe-main").BoundingBoxAsync())!;
+        var thumb = (await Row(recipe.Name).Locator(".recipe-thumb").BoundingBoxAsync())!;
+        var brew = (await Row(recipe.Name).Locator(".card-brew").BoundingBoxAsync())!;
+
+        Assert.InRange(thumb.X - card.X, padding - 0.5, padding + 0.5);
+        Assert.InRange(thumb.Y - card.Y, padding - 0.5, padding + 0.5);
+        Assert.InRange(card.X + card.Width - (brew.X + brew.Width), padding - 0.5, padding + 0.5);
+        Assert.InRange(card.Y + card.Height - (brew.Y + brew.Height), padding - 0.5, padding + 0.5);
     }
 
     [Fact]

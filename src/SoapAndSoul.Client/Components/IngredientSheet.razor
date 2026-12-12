@@ -259,7 +259,6 @@
         _packs.AddRange(e.Packs.Select(Row));
         _chosenId = e.ChosenPack()?.Id ?? Guid.Empty;
         if (_packs.Count == 0) AddPack();
-        else if (_packs.All(p => p.Id != _chosenId)) _chosenId = _packs[0].Id;
         _uses = e.UsesPerItem.ToString(CultureInfo.InvariantCulture);
         _photo = e.PhotoUrl;
         _inStock = e.InStock;

@@ -27,19 +27,20 @@
             <LineSwitch Current="line" Select="SwitchLine" />
         </div>
 
+        @{ List<(RecipeDto Recipe, decimal Cost)> shown = _loading || _loadError ? [] : Shown(line); }
         <div class="list-tools">
             <div class="search">
                 <i class="ph ph-magnifying-glass"></i>
-                <input class="input" type="search" enterkeyhint="search" aria-label="Пошук" placeholder="Пошук за назвою чи описом"
+                <input class="input" type="search" enterkeyhint="search" aria-label="Пошук" placeholder="Пошук за назвою чи описом" @ref="_search"
                        value="@Filters.Query" @oninput="e => Filters.Query = e.Value?.ToString() ?? string.Empty" />
-                @if (Filters.Query.Length > 0)
+                @if (Searching)
                 {
-                    <button type="button" class="search-clear" aria-label="Очистити пошук" @onclick="ClearSearch"><i class="ph ph-x"></i></button>
+                    <button type="button" class="search-clear" aria-label="Очистити пошук" @onclick="() => ClearSearchAsync(focus: true)"><i class="ph ph-x"></i></button>
                 }
             </div>
             @if (!_loading && !_loadError)
             {
-                <span class="list-count">@CountText(line)</span>
+                <span class="list-count">@CountText(line, shown.Count)</span>
             }
             <div class="list-bar">
                 <button type="button" class="sort-btn" aria-label="@($"Сортування: {SortLabel(Filters.Sort)}")" @onclick="CycleSort">
@@ -68,7 +69,6 @@
         }
         else
         {
-            var shown = Shown(line);
             if (shown.Count == 0)
             {
                 <div class="empty-note">@EmptyText(line)</div>
@@ -122,6 +122,7 @@
     private bool _shopOpen;
     private bool _settingsOpen;
     private IDisposable? _layer;
+    private ElementReference _search;
 
     private ListState.Filters Filters => ListState.For(_line ?? CosmeticLine.Soap);
     private bool Searching => Filters.Query.Trim().Length > 0;
@@ -133,28 +134,28 @@
         _ => "Нещодавні",
     };
 
-    private string CountText(CosmeticLine line)
+    private string CountText(CosmeticLine line, int found)
     {
         var all = Catalog.Recipes(line).Count;
-        return Searching ? $"Знайдено {Shown(line).Count} з {all}" : Formatting.Recipes(all);
+        return Searching ? $"Знайдено {found} з {all}" : Formatting.Recipes(all);
     }
 
     private string EmptyText(CosmeticLine line) =>
         Catalog.Recipes(line).Count == 0 ? "Рецептів ще немає. Створіть перший!"
-        : Searching ? $"Нічого не знайдено за «{Filters.Query.Trim()}». Спробуйте коротше слово."
-        : "Нічого не знайдено.";
+        : $"Нічого не знайдено за «{Filters.Query.Trim()}». Спробуйте коротше слово.";
 
     protected override void OnInitialized()
     {
         Catalog.Changed += OnCatalogChanged;
-        _layer = Escapes.Push(_ => ClearSearchAsync());
+        _layer = Escapes.Push(_ => ClearSearchAsync(focus: false));
     }
 
-    private async Task ClearSearchAsync()
+    private async Task ClearSearchAsync(bool focus)
     {
         if (Filters.Query.Length == 0) return;
         Filters.Query = string.Empty;
         await InvokeAsync(StateHasChanged);
+        if (focus) await _search.FocusAsync();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -206,8 +207,6 @@
         RecipeSort.Name => RecipeSort.Cheapest,
         _ => RecipeSort.Recent,
     };
-
-    private void ClearSearch() => Filters.Query = string.Empty;
 
     private async Task CreateAsync()
     {

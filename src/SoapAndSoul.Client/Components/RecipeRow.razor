@@ -1,7 +1,7 @@
 @inject IJSRuntime JS
 @* Swipe left to reveal «Дублювати» and «Видалити» (CSS scroll-snap, no gesture code). *@
 <div class="swipe noscroll" @ref="_row">
-    <div class="swipe-main card">
+    <div class="swipe-main">
         <button type="button" class="card-main" @onclick="Open">
             <Thumb Class="recipe-thumb" Photo="@Recipe.PhotoUrl" Icon="@Categories.LineIcon(Recipe.Line)" />
             <div class="row-text">
