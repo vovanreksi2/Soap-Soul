@@ -84,4 +84,24 @@ public class RecipeMergeTests
 
         Assert.Equal(40, RecipeMerge.Merge(saved, local, server)!.TimeMinutes);
     }
+
+    [Fact]
+    public void When_both_sides_renamed_alike_and_the_local_name_ends_with_a_space_Then_the_typed_name_is_kept()
+    {
+        var saved = Recipe() with { Name = "Лаванда" };
+        var local = saved with { Name = "Троянда " }; // still being typed
+        var server = saved with { Name = "Троянда", Version = Guid.NewGuid() }; // the server trims names
+
+        Assert.Equal("Троянда ", RecipeMerge.Merge(saved, local, server)!.Name);
+    }
+
+    [Fact]
+    public void When_only_a_space_was_typed_and_the_server_renamed_the_recipe_Then_the_server_name_is_taken()
+    {
+        var saved = Recipe() with { Name = "Лаванда" };
+        var local = saved with { Name = "Лаванда " };
+        var server = saved with { Name = "Троянда", Version = Guid.NewGuid() };
+
+        Assert.Equal("Троянда", RecipeMerge.Merge(saved, local, server)!.Name);
+    }
 }

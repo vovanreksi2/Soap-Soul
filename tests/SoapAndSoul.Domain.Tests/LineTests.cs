@@ -92,4 +92,25 @@ public class LineTests
 
         Assert.Empty(Categories.MissingRequired(recipe, Lookup(items)));
     }
+
+    [Theory]
+    [InlineData(CosmeticLine.Soap, new CategoryKey[0],
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.Packaging, CategoryKey.Fragrance, CategoryKey.EssentialOil, CategoryKey.Tools })]
+    [InlineData(CosmeticLine.Soap, new[] { CategoryKey.Mold, CategoryKey.Fragrance, CategoryKey.SoapBase, CategoryKey.Packaging },
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.Packaging, CategoryKey.Fragrance, CategoryKey.EssentialOil, CategoryKey.Tools })]
+    [InlineData(CosmeticLine.Soap, new[] { CategoryKey.Tools, CategoryKey.Pigment, CategoryKey.EssentialOil, CategoryKey.Tools },
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.Packaging, CategoryKey.Tools, CategoryKey.EssentialOil, CategoryKey.Fragrance })]
+    [InlineData(CosmeticLine.Perfume, new[] { CategoryKey.Fragrance, CategoryKey.Bottle },
+        new[] { CategoryKey.Bottle, CategoryKey.PerfumeBase, CategoryKey.Fragrance })]
+    [InlineData(CosmeticLine.Candle, new[] { CategoryKey.Container, CategoryKey.Decor, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Decor },
+        new[] { CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Fragrance, CategoryKey.Packaging, CategoryKey.Decor, CategoryKey.Dye })]
+    public void When_slots_are_ordered_Then_required_come_first_and_optional_ones_follow_in_the_order_they_were_added(
+        CosmeticLine line, CategoryKey[] added, CategoryKey[] expected)
+    {
+        var items = added.Select(key => Ing(key, MeasureUnit.Piece, line: line)).ToArray();
+        var recipe = new RecipeDto(Guid.NewGuid(), line, "Рецепт", "", 100, 0, 1, null,
+            [new(Guid.NewGuid(), 1), .. items.Select(i => new RecipeItemDto(i.Id, 1))]); // the first one is unknown
+
+        Assert.Equal(expected, Categories.SlotOrder(recipe, Lookup(items)).Select(c => c.Key));
+    }
 }

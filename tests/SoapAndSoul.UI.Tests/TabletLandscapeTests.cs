@@ -87,6 +87,30 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_an_optional_ingredient_was_added_before_required_ones_Then_its_tile_comes_after_them()
+    {
+        var jar = await Api.SaveAsync(Container(Unique("Склянка")));
+        var decor = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Сухоцвіти"), MeasureUnit.Gram));
+        var wick = await Api.SaveAsync(CandleItem(CategoryKey.Wick, Unique("Ґніт"), MeasureUnit.Piece));
+        var wax = await Api.SaveAsync(Wax(Unique("Віск")));
+        var scent = await Api.SaveAsync(CandleItem(CategoryKey.Fragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
+        var label = await Api.SaveAsync(CandleItem(CategoryKey.Packaging, Unique("Етикетка"), MeasureUnit.Piece));
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Порядок"), new RecipeItemDto(jar.Id, 1), new RecipeItemDto(decor.Id, 1),
+            new RecipeItemDto(wick.Id, 1), new RecipeItemDto(wax.Id, 170), new RecipeItemDto(scent.Id, 14), new RecipeItemDto(label.Id, 1)));
+        await Page.SetViewportSizeAsync(1280, 800);
+        await OpenAsync($"/candle/recipes/{recipe.Id}");
+        await Expect(Page.Locator(".title-btn")).ToHaveTextAsync(recipe.Name);
+
+        var tiles = new List<(string Name, LocatorBoundingBoxResult Box)>();
+        foreach (var ingredient in new[] { decor, jar, wick, wax, scent, label })
+            tiles.Add((ingredient.Name, (await Item(ingredient.Name).BoundingBoxAsync())!));
+        var reading = tiles.OrderBy(t => Math.Round(t.Box.Y)).ThenBy(t => t.Box.X).Select(t => t.Name).ToList();
+
+        string[] expected = [jar.Name, wick.Name, wax.Name, scent.Name, label.Name, decor.Name];
+        Assert.Equal(expected, reading);
+    }
+
+    [Fact]
     public async Task When_in_landscape_Then_the_more_button_exists_but_is_hidden_and_a_chip_adds_it()
     {
         var (_, _, pigments, recipe) = await RecipeAsync(pigments: 1);

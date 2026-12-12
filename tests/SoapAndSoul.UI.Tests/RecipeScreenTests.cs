@@ -168,6 +168,118 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_a_name_ending_with_a_space_is_auto_saved_Then_the_space_stays_and_typing_goes_on_after_it()
+    {
+        var recipe = await OpenNewRecipeAsync();
+        var name = Unique("Лавандове");
+        await Page.Locator(".title-btn").ClickAsync();
+        var title = Page.GetByLabel("Назва рецепта");
+
+        await title.FillAsync(name + " ");
+        await SavedRecipeAsync(recipe.Id, r => r.Name == name); // the server trims the name
+        await Expect(Page.Locator(".save-state")).ToHaveTextAsync("Збережено");
+
+        await Expect(title).ToHaveValueAsync(name + " ");
+        await title.PressSequentiallyAsync("з медом");
+        await Expect(title).ToHaveValueAsync(name + " з медом");
+        await SavedRecipeAsync(recipe.Id, r => r.Name == name + " з медом");
+    }
+
+    [Fact]
+    public async Task When_the_weight_is_cleared_while_typing_Then_it_is_not_set_to_zero()
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Вага")));
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        var metric = Page.Locator(".metric").First;
+        var weight = Page.GetByLabel("Вага 1 шт", new() { Exact = true });
+
+        await metric.ClickAsync();
+        await weight.FillAsync("");
+        await Expect(weight).ToHaveValueAsync("");
+        await Expect(Page.Locator(".save-state")).ToHaveTextAsync("Збережено");
+        await weight.PressAsync("Enter");
+        await Expect(metric.Locator(".metric-body > span")).ToHaveTextAsync("100 г");
+
+        await metric.ClickAsync();
+        await weight.FillAsync("120");
+        await weight.PressAsync("Enter");
+        await Expect(metric.Locator(".metric-body > span")).ToHaveTextAsync("120 г");
+        await SavedRecipeAsync(recipe.Id, r => r.Weight == 120);
+    }
+
+    [Fact]
+    public async Task When_an_existing_name_is_opened_for_editing_Then_the_caret_is_at_its_end_and_nothing_is_selected()
+    {
+        var recipe = await OpenNewRecipeAsync();
+
+        await Page.Locator(".title-btn").ClickAsync();
+
+        var title = Page.GetByLabel("Назва рецепта");
+        await Expect(title).ToBeFocusedAsync();
+        var selection = await title.EvaluateAsync<int[]>("e => [e.selectionStart, e.selectionEnd]");
+        Assert.Equal(recipe.Name.Length, selection[0]);
+        Assert.Equal(recipe.Name.Length, selection[1]);
+    }
+
+    [Fact]
+    public async Task When_a_new_recipe_opens_Then_its_whole_name_is_selected_so_typing_replaces_it()
+    {
+        var name = Unique("Липове");
+        await OpenAsync("/soap");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
+        var title = Page.GetByLabel("Назва рецепта");
+        await Expect(title).ToBeFocusedAsync();
+        var id = Guid.Parse(new Uri(Page.Url).Segments[^1]);
+
+        var selection = await title.EvaluateAsync<int[]>("e => [e.selectionStart, e.selectionEnd]");
+        Assert.Equal(0, selection[0]);
+        Assert.Equal((await title.InputValueAsync()).Length, selection[1]);
+        await title.PressSequentiallyAsync(name);
+
+        await Expect(title).ToHaveValueAsync(name);
+        await SavedRecipeAsync(id, r => r.Name == name);
+    }
+
+    [Fact]
+    public async Task When_optional_ingredients_are_added_Then_they_go_after_the_required_ones_in_the_order_added_and_undo_keeps_it()
+    {
+        var jar = await Api.SaveAsync(Container(Unique("Склянка")));
+        var wick = await Api.SaveAsync(CandleItem(CategoryKey.Wick, Unique("Ґніт"), MeasureUnit.Piece));
+        var wax = await Api.SaveAsync(Wax(Unique("Віск")));
+        var scent = await Api.SaveAsync(CandleItem(CategoryKey.Fragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
+        var label = await Api.SaveAsync(CandleItem(CategoryKey.Packaging, Unique("Етикетка"), MeasureUnit.Piece));
+        var flowers = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Сухоцвіти"), MeasureUnit.Gram));
+        var glitter = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Блискітки"), MeasureUnit.Gram));
+        var dye = await Api.SaveAsync(CandleItem(CategoryKey.Dye, Unique("Барвник"), MeasureUnit.Gram, 0.5m));
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Порядок"), new RecipeItemDto(jar.Id, 1), new RecipeItemDto(wick.Id, 1),
+            new RecipeItemDto(wax.Id, 170), new RecipeItemDto(scent.Id, 14), new RecipeItemDto(label.Id, 1)));
+        await OpenAsync($"/candle/recipes/{recipe.Id}");
+        var names = Page.Locator(".slots .item .item-name");
+        async Task PickAsync(ILocator button, string category, string name)
+        {
+            await button.ClickAsync();
+            var picker = Dialog(category);
+            await picker.Locator(".pick", new() { HasText = name }).ClickAsync();
+            await picker.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+            await Expect(picker).ToHaveCountAsync(0);
+        }
+
+        await PickAsync(Page.Locator(".recipe-parts > .extras .extra", new() { HasText = "Декор" }), "Декор", flowers.Name);
+        await PickAsync(Page.Locator(".recipe-parts > .extras .extra", new() { HasText = "Барвник" }), "Барвник", dye.Name);
+        await PickAsync(Page.Locator(".slot .add-more", new() { HasText = "Ще декор" }), "Декор", glitter.Name);
+
+        await Expect(names).ToHaveTextAsync([jar.Name, wick.Name, wax.Name, scent.Name, label.Name, flowers.Name, glitter.Name, dye.Name]);
+        await SavedRecipeAsync(recipe.Id, r => r.Items.Select(i => i.IngredientId)
+            .SequenceEqual([jar.Id, wick.Id, wax.Id, scent.Id, label.Id, flowers.Id, dye.Id, glitter.Id]));
+
+        await Item(flowers.Name).GetByRole(AriaRole.Button, new() { Name = "Прибрати" }).ClickAsync();
+        await Expect(names).ToHaveTextAsync([jar.Name, wick.Name, wax.Name, scent.Name, label.Name, dye.Name, glitter.Name]);
+        await Toast($"Прибрано: {flowers.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await Expect(names).ToHaveTextAsync([jar.Name, wick.Name, wax.Name, scent.Name, label.Name, flowers.Name, glitter.Name, dye.Name]);
+    }
+
+    [Fact]
     public async Task When_deleting_from_the_menu_Then_the_list_opens_with_undo()
     {
         var recipe = await OpenNewRecipeAsync();

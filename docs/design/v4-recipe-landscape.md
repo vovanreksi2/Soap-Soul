@@ -29,8 +29,10 @@ One markup, CSS only: the same DOM serves every width, so focus, typed values an
 
 ## Ingredients: one grid of photo tiles
 
-- One grid in category order (`Categories.For(line)`; soap: mold, base, colour, extract, …; perfume: bottle, base,
-  fragrance, …): `repeat(auto-fill, minmax(164px, 1fr))`, gap 12 px, so 4 tiles per row at 1280 px.
+- One grid in slot order (`Categories.SlotOrder`, the same order as the rows below 1024 px): the required categories in
+  line order (soap: mold, base, colour, extract, packaging; perfume: bottle, base, fragrance), then the optional
+  categories that hold something, in the order their first item was added, so a new one lands at the end; a second item
+  of a category stays with its category. `repeat(auto-fill, minmax(164px, 1fr))`, gap 12 px, so 4 tiles per row at 1280 px.
 - No category headings above the tiles. The category is recognised from the photo; an item without a photo shows
   the category icon, and tapping that placeholder opens the picker for its category.
 - Tile: photo 4 : 3 on top, name (at most 2 lines), cost per piece, and the amount stepper with 48 × 48 px buttons.

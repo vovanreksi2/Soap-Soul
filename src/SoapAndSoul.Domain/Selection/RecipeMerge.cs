@@ -17,7 +17,7 @@ public static class RecipeMerge
     /// </returns>
     public static RecipeDto? Merge(RecipeDto saved, RecipeDto local, RecipeDto server)
     {
-        if (!Pick(saved.Name, local.Name, server.Name, out var name)
+        if (!PickName(saved.Name, local.Name, server.Name, out var name)
             || !Pick(saved.Description, local.Description, server.Description, out var description)
             || !Pick(saved.Weight, local.Weight, server.Weight, out var weight)
             || !Pick(saved.TimeMinutes, local.TimeMinutes, server.TimeMinutes, out var time)
@@ -39,6 +39,18 @@ public static class RecipeMerge
         var serverChanged = !EqualityComparer<T>.Default.Equals(server, saved);
         picked = localChanged ? local : server;
         return !(localChanged && serverChanged && !EqualityComparer<T>.Default.Equals(local, server));
+    }
+
+    /// <summary>
+    /// Like <see cref="Pick{T}"/>, but the server trims names: a name that differs only by spaces at its ends is the same name,
+    /// and the local one is kept then, so a space being typed is not lost.
+    /// </summary>
+    private static bool PickName(string saved, string local, string server, out string picked)
+    {
+        var localChanged = local.Trim() != saved.Trim();
+        var serverChanged = server.Trim() != saved.Trim();
+        picked = serverChanged && !localChanged ? server : local;
+        return !(localChanged && serverChanged && local.Trim() != server.Trim());
     }
 
     private static List<RecipeItemDto>? MergeItems(

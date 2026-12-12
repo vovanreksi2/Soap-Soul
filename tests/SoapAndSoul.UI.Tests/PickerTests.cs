@@ -172,6 +172,32 @@ public class PickerTests(AppFixture app) : UiTest(app)
         Assert.True(box.Width > (width == 800 ? 700 : 1100), $"The dialog is {box.Width} px wide.");
     }
 
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(800, 1280)]
+    [InlineData(1280, 800)]
+    public async Task When_the_picker_opens_Then_new_ingredient_is_its_first_entry_and_the_size_of_a_card(int width, int height)
+    {
+        await Api.SaveAsync(Pigment(Unique("Поруч")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Новий першим")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник", width, height);
+
+        await Expect(picker.Locator(".pick-list > *").First).ToHaveClassAsync("pick-add");
+        await Page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime !== Infinity).map(a => a.finished))");
+        var boxes = await picker.Locator(".pick-list").EvaluateAsync<double[]>(
+            "list => [list.querySelector('.pick-add'), list.querySelector('.pick')].flatMap(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })");
+        var add = new { X = boxes[0], Y = boxes[1], Width = boxes[2], Height = boxes[3] };
+        var card = new { X = boxes[4], Y = boxes[5], Width = boxes[6], Height = boxes[7] };
+        Assert.True(Math.Abs(add.Width - card.Width) <= 1, $"«Новий інгредієнт» is {add.Width} px wide, a card {card.Width} px.");
+        if (width < 720)
+            Assert.True(add.Y + add.Height <= card.Y, "On a phone «Новий інгредієнт» is the row above the first card.");
+        else
+        {
+            Assert.True(Math.Abs(add.Y - card.Y) <= 1 && add.X + add.Width <= card.X, "In the grid «Новий інгредієнт» is the first card of the first row.");
+            Assert.True(Math.Abs(add.Height - card.Height) <= 1, $"«Новий інгредієнт» is {add.Height} px high, a card {card.Height} px.");
+        }
+    }
+
     [Fact]
     public async Task When_on_a_phone_Then_cards_are_rows_with_a_64px_photo()
     {

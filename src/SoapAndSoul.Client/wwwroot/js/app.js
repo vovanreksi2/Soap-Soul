@@ -95,9 +95,20 @@ window.soapAndSoul = {
         history.back();
     },
 
-    focus(el) {
-        el?.focus();
-        el?.select?.();
+    /**
+     * Focuses a field being edited in place. A fresh name (a new recipe or variant) is selected so typing replaces it;
+     * otherwise the caret goes to the end, because a selection makes the caret hard to drag on Android.
+     * Number inputs have no caret position to set, so they are selected.
+     */
+    focus(el, selectAll) {
+        if (!el) return;
+        el.focus();
+        if (selectAll || el.type === 'number') {
+            el.select?.();
+        } else {
+            const end = el.value.length;
+            el.setSelectionRange?.(end, end);
+        }
     },
 
     /** Web Speech API, preferring on-device recognition (Chrome's processLocally) when available. */
