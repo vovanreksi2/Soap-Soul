@@ -691,6 +691,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
     background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
   .pick .stock.on { color: var(--color-accent-300); }
   .pick .text { padding: 0 10px; flex: none; }
+  /* «Новий інгредієнт» is the first card of the grid: a dashed card as tall as its row (one card high when it is alone). */
+  .pick-add { flex-direction: column; justify-content: center; gap: 8px; min-height: 200px; padding: 12px; text-align: center; }
   .sheet.form { max-height: 100%; padding-bottom: 20px; }
   .sheet-body { padding-bottom: 20px; }
   .confirm { width: min(420px, 100%); padding-bottom: 20px; }

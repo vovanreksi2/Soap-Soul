@@ -42,6 +42,7 @@
         }
         @* Catalog categories hold hundreds of items: show the first page and let «Показати ще» add the next. *@
         <div class="pick-list">
+            <button type="button" class="pick-add" @onclick="Add"><span><i class="ph ph-plus"></i></span>Новий інгредієнт</button>
             @foreach (var ing in shown)
             {
                 var selected = Selected.Contains(ing.Id);
@@ -75,7 +76,6 @@
         {
             <button type="button" class="btn btn-secondary pick-more" @onclick="() => _limit += PageSize">Показати ще</button>
         }
-        <button type="button" class="pick-add" @onclick="Add"><span><i class="ph ph-plus"></i></span>Новий інгредієнт</button>
     </div>
     <div class="pick-foot">
         <div class="pick-foot-info">
