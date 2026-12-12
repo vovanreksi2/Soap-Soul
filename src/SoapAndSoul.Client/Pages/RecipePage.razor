@@ -9,6 +9,7 @@
 @inject RecipeActions Actions
 @inject Brewing Brewing
 @inject AppUpdates Updates
+@inject EscapeStack Escapes
 
 <PageTitle>@(_editor?.Draft.Name ?? "Рецепт") · Soap &amp; Soul</PageTitle>
 
@@ -333,7 +334,10 @@
     private DotNetObjectReference<RecipePage>? _selfRef;
     private IJSObjectReference? _hiddenHook;
     private IDisposable? _beforeReload;
+    private IDisposable? _layer;
     private readonly List<Toast> _undoToasts = [];
+
+    protected override void OnInitialized() => _layer = Escapes.Push(EscapeAsync);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -420,7 +424,18 @@
 
     private void OnKey(KeyboardEventArgs e)
     {
-        if (e.Key is "Enter" or "Escape") EndEdit();
+        if (e.Key == "Enter") EndEdit();
+    }
+
+    private async Task EscapeAsync()
+    {
+        if (Escapes.LeftField || _editing != Field.None)
+        {
+            _editing = Field.None;
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+        await BackAsync();
     }
 
     private async Task ToggleStockAsync(IngredientDto ingredient)
@@ -653,6 +668,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        _layer?.Dispose();
         _beforeReload?.Dispose();
         if (_hiddenHook is not null)
         {

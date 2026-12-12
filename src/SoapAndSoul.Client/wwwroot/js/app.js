@@ -64,6 +64,96 @@ window.soapAndSoul = {
         };
     },
 
+    /**
+     * Escape and a swipe down on a sheet's grabber or header call dotnetRef.OnEscape(leftField), which closes the newest
+     * layer. A focused field is left first, so its change is kept. Enter in a single-line field of the top sheet (or with
+     * nothing focused) presses that sheet's main button, marked data-main.
+     */
+    onEscape(dotnetRef) {
+        const textTypes = ['text', 'search', 'number', 'email', 'tel', 'url', 'password', 'date', 'time', 'datetime-local', 'month', 'week'];
+        const isLine = el => el?.tagName === 'INPUT' && textTypes.includes(el.type);
+        const isField = el => !!el && (isLine(el) || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+        const escape = leftField => dotnetRef.invokeMethodAsync('OnEscape', leftField);
+        const topSheet = () => {
+            const tops = document.querySelectorAll('.scrim.top');
+            const all = document.querySelectorAll('.scrim');
+            const scrim = tops.length ? tops[tops.length - 1] : all[all.length - 1];
+            return scrim?.querySelector(':scope > .sheet') ?? null;
+        };
+        const onKey = e => {
+            if (e.defaultPrevented || e.isComposing || e.repeat) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                const field = document.activeElement;
+                if (isField(field)) {
+                    field.blur();
+                    setTimeout(() => escape(true));
+                } else {
+                    escape(false);
+                }
+                return;
+            }
+            if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+            if (document.querySelector('.viewer')) return;
+            const sheet = topSheet();
+            const target = e.target;
+            if (!sheet || !(target === document.body || (isLine(target) && sheet.contains(target)))) return;
+            const main = sheet.querySelector('[data-main]');
+            if (!main || main.disabled) return;
+            e.preventDefault();
+            if (target !== document.body) target.blur();
+            setTimeout(() => {
+                const now = sheet.isConnected ? sheet.querySelector('[data-main]') : null;
+                if (now && !now.disabled) now.click();
+            });
+        };
+        const onDown = e => {
+            if (e.button > 0 || !e.target.closest) return;
+            const sheet = e.target.closest('.grabber, .sheet-head, .form-head')?.closest('.sheet');
+            if (!sheet || e.target.closest('button, input, textarea, select, a, label')) return;
+            const y0 = e.clientY;
+            let dy = 0, dragging = false;
+            const move = ev => {
+                dy = Math.max(0, ev.clientY - y0);
+                if (!dragging && dy < 8) return;
+                dragging = true;
+                sheet.style.transition = 'none';
+                sheet.style.animation = 'none';
+                sheet.style.transform = `translateY(${dy}px)`;
+            };
+            const end = ev => {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', end);
+                window.removeEventListener('pointercancel', end);
+                if (!dragging) return;
+                const swallow = c => { c.preventDefault(); c.stopPropagation(); };
+                window.addEventListener('click', swallow, true);
+                setTimeout(() => window.removeEventListener('click', swallow, true), 300);
+                sheet.style.transition = 'transform .18s ease-out';
+                if (ev.type === 'pointerup' && dy > Math.min(120, sheet.offsetHeight / 4)) {
+                    sheet.style.transform = 'translateY(100%)';
+                    setTimeout(() => {
+                        escape(false);
+                        requestAnimationFrame(() => { if (sheet.isConnected) sheet.style.transform = ''; });
+                    }, 160);
+                } else {
+                    sheet.style.transform = '';
+                }
+            };
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', end);
+            window.addEventListener('pointercancel', end);
+        };
+        document.addEventListener('keydown', onKey);
+        document.addEventListener('pointerdown', onDown);
+        return {
+            dispose() {
+                document.removeEventListener('keydown', onKey);
+                document.removeEventListener('pointerdown', onDown);
+            },
+        };
+    },
+
     /** Scrolls a swipe row back to its resting position. */
     resetSwipe(el) {
         el?.scrollTo({ left: 0, behavior: 'smooth' });

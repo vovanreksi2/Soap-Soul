@@ -6,6 +6,7 @@
 @inject RecipeActions Actions
 @inject Brewing Brewing
 @inject NavigationManager Nav
+@inject EscapeStack Escapes
 
 <PageTitle>Рецепти · Soap &amp; Soul</PageTitle>
 
@@ -117,6 +118,7 @@
     private bool _creating;
     private bool _shopOpen;
     private bool _settingsOpen;
+    private IDisposable? _layer;
 
     private ListState.Filters Filters => ListState.For(_line ?? CosmeticLine.Soap);
     private IngredientDto? FilterIngredient => Filters.IngredientId is { } id ? Catalog.Ingredient(id) : null;
@@ -135,7 +137,18 @@
         _ => "ph-clock-counter-clockwise",
     };
 
-    protected override void OnInitialized() => Catalog.Changed += OnCatalogChanged;
+    protected override void OnInitialized()
+    {
+        Catalog.Changed += OnCatalogChanged;
+        _layer = Escapes.Push(ClearSearchAsync);
+    }
+
+    private async Task ClearSearchAsync()
+    {
+        if (Filters.Query.Length == 0) return;
+        Filters.Query = string.Empty;
+        await InvokeAsync(StateHasChanged);
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -206,5 +219,9 @@
 
     private void OnCatalogChanged() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Catalog.Changed -= OnCatalogChanged;
+    public void Dispose()
+    {
+        Catalog.Changed -= OnCatalogChanged;
+        _layer?.Dispose();
+    }
 }

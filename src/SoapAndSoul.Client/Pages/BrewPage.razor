@@ -6,6 +6,7 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject AppUpdates Updates
+@inject EscapeStack Escapes
 
 <PageTitle>@(Recipe?.Name ?? (_line is { } titleLine ? Categories.Line(titleLine).Words.Session : "Рецепт")) · Soap &amp; Soul</PageTitle>
 
@@ -164,10 +165,20 @@
     /// <summary>A reload would lose the ticks: «Оновити» waits until brewing is left.</summary>
     private IDisposable? _updateHold;
 
+    private IDisposable? _layer;
+
     protected override void OnInitialized()
     {
         Catalog.Changed += OnCatalogChanged;
         _updateHold = Updates.Hold();
+        _layer = Escapes.Push(EscapeAsync);
+    }
+
+    private async Task EscapeAsync()
+    {
+        if (Escapes.LeftField || _line is not { } line) return;
+        if (Recipe is { } recipe && _session is not null) await LeaveAsync(recipe);
+        else Nav.NavigateTo(Lines.ListUrl(line), replace: true);
     }
 
     protected override async Task OnParametersSetAsync()
@@ -314,6 +325,7 @@
         _clock?.Cancel();
         Catalog.Changed -= OnCatalogChanged;
         _updateHold?.Dispose();
+        _layer?.Dispose();
         if (_visibilityHook is not null)
         {
             try { await _visibilityHook.InvokeVoidAsync("dispose"); await _visibilityHook.DisposeAsync(); }
