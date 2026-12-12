@@ -782,3 +782,63 @@ The client's 100 s `HttpClient` timeout is unchanged (the read budget stays 60 s
 
 - The state of refreshes is in memory: it needs one App Service instance (as today) and an undo is lost on a restart («Не вдалося повернути»).
 - The first production refresh adds the other sizes of most products as tiles: N will be about 2000 and most catalog ingredients get a new `Version`.
+
+## Recipe screen and picker fixes: name, caret, slot order, «Новий інгредієнт»
+
+Five bugs the owner reported from the Android tablet and phone (December 2026).
+
+### Owner decisions
+
+1. Photos from Google Photos that are missing from the tablet's picker are not an app bug: no code change, the workaround is
+   documented below.
+2. «Новий інгредієнт» is the first entry of the picker at every width, the phone included.
+3. "Tile mode" is the picker's photo-card grid from 720 px.
+4. A second item of a category that is already in the recipe stays with its category; only optional categories go to the end,
+   in the order they were first added.
+5. The fixes for the caret apply wherever the same pattern exists; the ingredient form's «Назва» is retested on a phone (below).
+
+### What was done
+
+- **The recipe name lost its trailing space.** After an auto-save with no edits in flight `RecipeEditor` replaced its working
+  copy with the server's, and the server trims the name (`Mapping.Apply`), so the field being typed in lost a trailing space and
+  the next word was glued to the previous one. The editor now always keeps its own fields and takes only what the server sets
+  (`Version`, `UpdatedAt`, `CreatedAt`, `IsDraft`, `LastBatch`); `RecipeMerge` compares names trimmed, so a server copy that
+  differs only by the trim is not a change or a conflict, and the typed name is kept.
+- **Clearing «Вага 1 шт» or «Час партії» wrote 0** into the field while it was being typed in. An empty (or not yet readable)
+  value now changes nothing; the recipe keeps its value until a number is typed. The description and the ingredient form
+  keep their raw text already (the form saves only with «Зберегти»).
+- **The caret could not be dragged on an Android phone.** Two causes on our side: the value written back into the focused
+  field (the first fix), and `soapAndSoul.focus`, which selected the whole text whenever a field opened for editing, so a long
+  press fought the selection. Now only the fresh name of a new recipe or variant is selected (typing replaces it); other text
+  fields get the caret at the end. Number fields are still selected (they have no caret position). No `touch-action`,
+  `user-select` or `preventDefault` in `app.css` / `app.js` touches inputs.
+- **A newly added ingredient appeared in the middle of the composition.** The slots followed the line's category order, so an
+  optional category (soap: «Запашка», «Ефірна олія», «Інструменти»; candles: «Барвник», «Декор») sat between required ones.
+  `Categories.SlotOrder(recipe, lookup)` gives the required categories in line order, then the optional categories that hold
+  something in the order their first item was added, then the empty optional ones. The rows, the landscape tiles and
+  «Додати за бажанням» use it; the «Додати» chips keep the line order so the row does not jump. Items are appended and their
+  position is saved, so the order survives a reload; `RecipeUndo` puts a removed item back at its index, so an undo restores
+  the order too. Perfume is unchanged (all its categories are required); brewing keeps its own order.
+- **«Новий інгредієнт»** is the first child of the picker list: a dashed card the size of a photo card in the grid from
+  720 px, a dashed first row on a phone. It was after the list, past 60 cards and «Показати ще».
+- **Photos from Google Photos (no code change).** Android's photo picker offers a web page only the photos stored on the
+  device; a photo taken on the phone and still only in the Google Photos cloud is not offered on the tablet until Google
+  Photos has synced it there. The workaround: open Google Photos on the tablet and let it sync, or download the photo to the
+  tablet, or take the photo with «Камера». `accept` stays PNG/JPEG/WebP: HEIC cannot be decoded by the browser's resize step.
+
+### Tests
+
+Domain: `Categories.SlotOrder` over the three lines (with an unknown ingredient and a second item of a category), the merge of
+a name that differs only by a trailing space. UI: a trailing space survives auto-save and typing goes on after it; clearing the
+weight keeps the old value; an existing name opens with the caret at its end, a new recipe's name fully selected; candles:
+«Декор», «Барвник» and a second «Декор» go after «Пакування» in the order added, also after «Прибрати» and «Повернути», and the
+landscape tiles follow the same order; «Новий інгредієнт» is the first entry and the size of a card at 390, 800 and 1280 px.
+No existing test changed: none asserted the old slot order or the position of «Новий інгредієнт».
+
+### Not verified here
+
+No Android device is available here:
+
+- dragging the caret in the recipe name, the description and the ingredient form's «Назва» on an Android phone in portrait
+  (the ingredient form had neither cause above, so if it still fails there, the cause is elsewhere);
+- the Google Photos behaviour and its workaround on the tablet.

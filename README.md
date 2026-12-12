@@ -150,6 +150,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 - **Recipe list**: «Нещодавні» (the newer of the last batch and the creation time) → «За назвою» → «Дешевші спершу».
   Swipe a card for «Варіант» (a draft copy without the photo and batches) and «Видалити» (undo from the toast).
 - **Recipe screen**: «⋯» offers the same «Створити варіант» and «Видалити» (back to the list, undo from the toast).
+  The required slots come first; optional ones (soap: fragrance, essential oil, tools; candles: dye, decor) follow in the order they were added.
   The cost bar names the empty required slots («Не обрано: …»). A new recipe left untouched (still «Новий рецепт»,
   nothing added or filled in) is discarded on leaving. Deleting an ingredient needs no confirmation: it is a soft delete that hides it from recipes, and the toast «Видалено: <назва>» offers «Повернути».
 - **Brewing** («Зварити», perfume «Змішати», candles «Виготовити») from the card or the cost bar opens `/{line}/recipes/{id}/brew`: the
