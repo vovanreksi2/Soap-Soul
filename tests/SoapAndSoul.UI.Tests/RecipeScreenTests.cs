@@ -171,7 +171,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     public async Task When_a_name_ending_with_a_space_is_auto_saved_Then_the_space_stays_and_typing_goes_on_after_it()
     {
         var recipe = await OpenNewRecipeAsync();
-        var name = Unique("Мило");
+        var name = Unique("Лавандове");
         await Page.Locator(".title-btn").ClickAsync();
         var title = Page.GetByLabel("Назва рецепта");
 
@@ -255,18 +255,18 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
             new RecipeItemDto(wax.Id, 170), new RecipeItemDto(scent.Id, 14), new RecipeItemDto(label.Id, 1)));
         await OpenAsync($"/candle/recipes/{recipe.Id}");
         var names = Page.Locator(".slots .item .item-name");
-        async Task PickAsync(string button, string category, string name)
+        async Task PickAsync(ILocator button, string category, string name)
         {
-            await Page.GetByRole(AriaRole.Button, new() { Name = button, Exact = true }).ClickAsync();
+            await button.ClickAsync();
             var picker = Dialog(category);
             await picker.Locator(".pick", new() { HasText = name }).ClickAsync();
             await picker.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
             await Expect(picker).ToHaveCountAsync(0);
         }
 
-        await PickAsync("Декор", "Декор", flowers.Name);
-        await PickAsync("Барвник", "Барвник", dye.Name);
-        await PickAsync("Ще декор", "Декор", glitter.Name);
+        await PickAsync(Page.Locator(".recipe-parts > .extras .extra", new() { HasText = "Декор" }), "Декор", flowers.Name);
+        await PickAsync(Page.Locator(".recipe-parts > .extras .extra", new() { HasText = "Барвник" }), "Барвник", dye.Name);
+        await PickAsync(Page.Locator(".slot .add-more", new() { HasText = "Ще декор" }), "Декор", glitter.Name);
 
         await Expect(names).ToHaveTextAsync([jar.Name, wick.Name, wax.Name, scent.Name, label.Name, flowers.Name, glitter.Name, dye.Name]);
         await SavedRecipeAsync(recipe.Id, r => r.Items.Select(i => i.IngredientId)
