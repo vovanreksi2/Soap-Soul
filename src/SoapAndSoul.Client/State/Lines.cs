@@ -16,4 +16,7 @@ public static class Lines
     public static string RecipeUrl(CosmeticLine line, Guid id) => $"{Slug(line)}/recipes/{id}";
 
     public static string BrewUrl(CosmeticLine line, Guid id) => RecipeUrl(line, id) + "/brew";
+
+    /// <summary>The line's colour as a CSS custom property (<c>--line-hue</c>, see <see cref="LineDefinition.Hue"/>).</summary>
+    public static string HueStyle(CosmeticLine line) => FormattableString.Invariant($"--line-hue:{Categories.Line(line).Hue}");
 }

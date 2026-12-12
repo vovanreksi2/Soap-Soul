@@ -1,7 +1,8 @@
-<div class="seg">
+<div class="seg lines" role="group" aria-label="Лінія">
     @foreach (var line in Lines.All)
     {
-        <button type="button" class="seg-btn @(line == Current ? "on" : "")" aria-pressed="@(line == Current ? "true" : "false")"
+        <button type="button" class="seg-btn line-tone @(line == Current ? "on" : "")" style="@Lines.HueStyle(line)"
+                aria-pressed="@(line == Current ? "true" : "false")"
                 aria-label="@Categories.LineLabel(line)" @onclick="() => Select.InvokeAsync(line)">
             <i class="ph @Categories.LineIcon(line)"></i><span class="seg-label">@Categories.LineLabel(line)</span>
         </button>

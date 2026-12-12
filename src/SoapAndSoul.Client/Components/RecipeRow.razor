@@ -1,14 +1,14 @@
 @inject IJSRuntime JS
-@* Swipe left to reveal «Варіант» and «Видалити» (CSS scroll-snap, no gesture code). *@
+@* Swipe left to reveal «Дублювати» and «Видалити» (CSS scroll-snap, no gesture code). *@
 <div class="swipe noscroll" @ref="_row">
-    <div class="swipe-main">
+    <div class="swipe-main card">
         <button type="button" class="card-main" @onclick="Open">
             <Thumb Class="recipe-thumb" Photo="@Recipe.PhotoUrl" Icon="@Categories.LineIcon(Recipe.Line)" />
             <div class="row-text">
                 <div class="row-title">
                     <span class="row-name">@Recipe.Name</span>
                 </div>
-                @* The tag sits on the second line, so the name keeps its width («… — варіант» stays readable). *@
+                @* The tag sits on the second line, so the name keeps its width («… — копія» stays readable). *@
                 <div class="row-desc">
                     @if (Recipe.IsDraft)
                     {
@@ -25,15 +25,17 @@
                 </div>
             </div>
         </button>
-        @if (CanBrew)
-        {
-            var words = Categories.Line(Recipe.Line).Words;
-            <button type="button" class="btn btn-secondary card-brew" aria-label="@words.Make: @Recipe.Name" title="@words.Make" @onclick="Brew">
-                <i class="ph @words.MakeIcon"></i><span class="card-brew-label">@words.Make</span>
-            </button>
-        }
+        <div class="card-acts">
+            @if (CanBrew)
+            {
+                var words = Categories.Line(Recipe.Line).Words;
+                <button type="button" class="btn card-brew" aria-label="@words.Make: @Recipe.Name" @onclick="Brew">
+                    <i class="ph @words.MakeIcon"></i><span class="card-brew-label">@words.Make</span>
+                </button>
+            }
+        </div>
     </div>
-    <button type="button" class="swipe-action dup" @onclick="() => Act(Variant)"><i class="ph ph-copy"></i>Варіант</button>
+    <button type="button" class="swipe-action dup" @onclick="() => Act(Duplicate)"><i class="ph ph-copy"></i>Дублювати</button>
     <button type="button" class="swipe-action last" @onclick="() => Act(Delete)"><i class="ph ph-trash"></i>Видалити</button>
 </div>
 
@@ -49,7 +51,7 @@
     [Parameter] public EventCallback Brew { get; set; }
     /// <summary>The brewing checklist would not be empty (a mold alone, or deleted ingredients, are not enough).</summary>
     [Parameter] public bool CanBrew { get; set; }
-    [Parameter] public EventCallback Variant { get; set; }
+    [Parameter] public EventCallback Duplicate { get; set; }
     [Parameter] public EventCallback Delete { get; set; }
 
     /// <summary>«Варили 5 дн. тому · 6 шт» once a batch was made, otherwise the description.</summary>

@@ -17,7 +17,7 @@
 }
 
 @{ var words = Categories.Line(line).Words; }
-<div class="screen brew">
+<div class="screen brew line-tone" style="@Lines.HueStyle(line)">
     @if (_loading)
     {
         <div class="center-state"><div class="spinner"></div></div>

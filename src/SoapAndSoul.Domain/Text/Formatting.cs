@@ -92,6 +92,16 @@ public static class Formatting
     public static string? LastBatch(RecipeDto recipe, DateTimeOffset now, TimeZoneInfo zone) => recipe.LastBatch is { } last
         ? $"{Categories.Line(recipe.Line).Words.Past} {DaysAgo(last.BrewedAt, now, zone)} · {last.Pieces} шт"
         : null;
+
+    /// <summary>«1 рецепт», «3 рецепти», «5 рецептів», «11 рецептів», «21 рецепт».</summary>
+    public static string Recipes(int count)
+    {
+        var (ones, tens) = (Math.Abs(count) % 10, Math.Abs(count) % 100);
+        var word = ones == 1 && tens != 11 ? "рецепт"
+            : ones is >= 2 and <= 4 && tens is < 12 or > 14 ? "рецепти"
+            : "рецептів";
+        return $"{count} {word}";
+    }
 }
 
 /// <param name="Total">«1,2 кг».</param>

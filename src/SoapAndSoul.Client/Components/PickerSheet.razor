@@ -6,7 +6,7 @@
     var chosen = Options.Where(i => Selected.Contains(i.Id)).ToList();
     var missing = chosen.Where(i => !i.InStock).ToList();
 }
-<Sheet Variant="full" Class="pick-sheet" Label="@Category.Label" OnClose="OnClose">
+<Sheet Variant="full" Class="pick-sheet line-tone" Style="@Lines.HueStyle(Category.Line)" Label="@Category.Label" OnClose="OnClose">
     <div class="sheet-head">
         <div class="grabber"></div>
         <div class="sheet-title-row">

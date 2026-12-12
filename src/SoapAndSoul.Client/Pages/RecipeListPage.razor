@@ -16,42 +16,41 @@
     return;
 }
 
-<div class="screen">
+<div class="screen line-tone" style="@Lines.HueStyle(line)">
     <div class="scroll list-scroll noscroll">
         <div class="list-head">
-            <h3>Рецепти</h3>
-            <div class="list-actions">
-                @{ var toBuy = Catalog.Shopping().Count; }
-                <button type="button" class="btn btn-secondary shop-btn" aria-label="@(toBuy > 0 ? $"Купити: {toBuy}" : "Купити")"
-                        @onclick="() => _shopOpen = true">
-                    <i class="ph ph-shopping-cart"></i><span class="shop-label">Купити</span>
-                    @if (toBuy > 0)
-                    {
-                        <span class="count">@toBuy</span>
-                    }
-                </button>
-                <button type="button" class="btn btn-secondary settings-btn" aria-label="Налаштування" @onclick="() => _settingsOpen = true">
-                    <i class="ph ph-gear"></i>
-                </button>
-                <LineSwitch Current="line" Select="SwitchLine" />
+            <div class="title-row">
+                <h3>Рецепти</h3>
+                <button type="button" class="btn btn-primary new-btn" aria-label="Новий рецепт" title="Новий рецепт" disabled="@_creating"
+                        @onclick="CreateAsync"><i class="ph ph-plus"></i></button>
             </div>
+            <LineSwitch Current="line" Select="SwitchLine" />
         </div>
 
         <div class="list-tools">
             <div class="search">
                 <i class="ph ph-magnifying-glass"></i>
-                <input class="input" type="search" enterkeyhint="search" placeholder="Пошук за назвою чи описом"
+                <input class="input" type="search" enterkeyhint="search" aria-label="Пошук" placeholder="Пошук за назвою чи описом"
                        value="@Filters.Query" @oninput="e => Filters.Query = e.Value?.ToString() ?? string.Empty" />
+                @if (Filters.Query.Length > 0)
+                {
+                    <button type="button" class="search-clear" aria-label="Очистити пошук" @onclick="ClearSearch"><i class="ph ph-x"></i></button>
+                }
             </div>
-
-            <div class="chips">
-                <button type="button" class="chip sort" @onclick="CycleSort"><i class="ph @SortIcon"></i>@SortLabel</button>
-                <button type="button" class="chip filter @(FilterIngredient is null ? "" : "on")" @onclick="() => _filterOpen = true">
-                    <i class="ph ph-funnel"></i><span>@(FilterIngredient?.Name ?? "Інгредієнт")</span>
-                    @if (FilterIngredient is not null)
-                    {
-                        <span class="clear" role="button" aria-label="Скинути фільтр" @onclick="ClearFilter" @onclick:stopPropagation="true"><i class="ph ph-x"></i></span>
-                    }
+            @if (!_loading && !_loadError)
+            {
+                <span class="list-count">@CountText(line)</span>
+            }
+            <div class="list-bar">
+                <button type="button" class="sort-btn" aria-label="@($"Сортування: {SortLabel(Filters.Sort)}")" @onclick="CycleSort">
+                    <i class="ph ph-arrows-down-up"></i><span class="sort-cap">Сортування:</span>
+                    <span class="sort-size">
+                        <span class="sort-cur">@SortLabel(Filters.Sort)</span>
+                        @foreach (var sort in Enum.GetValues<RecipeSort>())
+                        {
+                            <span class="sort-ghost" aria-hidden="true" data-label="@SortLabel(sort)"></span>
+                        }
+                    </span>
                 </button>
             </div>
         </div>
@@ -72,7 +71,7 @@
             var shown = Shown(line);
             if (shown.Count == 0)
             {
-                <div class="empty-note">@(Catalog.Recipes(line).Count == 0 ? "Рецептів ще немає. Створіть перший!" : "Нічого не знайдено.")</div>
+                <div class="empty-note">@EmptyText(line)</div>
             }
             <div class="rows">
                 @foreach (var (recipe, cost) in shown)
@@ -80,23 +79,28 @@
                     <RecipeRow @key="recipe.Id" Recipe="recipe" Cost="cost" Missing="ShoppingList.OutOfStock(recipe, Catalog.Lookup)"
                                Open="() => Nav.NavigateTo(Lines.RecipeUrl(line, recipe.Id))"
                                Brew="() => Brewing.Open(recipe)" CanBrew="BrewPlan.For(recipe, Catalog.Lookup).Checklist.Count > 0"
-                               Variant="() => Actions.CreateVariantAsync(recipe)"
+                               Duplicate="() => Actions.CreateVariantAsync(recipe)"
                                Delete="() => Actions.DeleteAsync(recipe)" />
                 }
             </div>
         }
     </div>
 
-    <div class="bottom-cta">
-        <button type="button" class="btn btn-primary" disabled="@_creating" @onclick="CreateAsync"><i class="ph ph-plus"></i>Новий рецепт</button>
+    <div class="list-foot">
+        @{ var toBuy = Catalog.Shopping().Count; }
+        <button type="button" class="btn btn-secondary shop-btn" aria-label="@(toBuy > 0 ? $"Купити: {toBuy}" : "Купити")"
+                @onclick="() => _shopOpen = true">
+            <i class="ph ph-shopping-cart"></i><span class="shop-label">Купити</span>
+            @if (toBuy > 0)
+            {
+                <span class="count">@toBuy</span>
+            }
+        </button>
+        <button type="button" class="btn btn-secondary settings-btn" aria-label="Налаштування" title="Налаштування" @onclick="() => _settingsOpen = true">
+            <i class="ph ph-gear"></i>
+        </button>
     </div>
 </div>
-
-@if (_filterOpen)
-{
-    <FilterSheet Line="line" Ingredients="Catalog.Ingredients(line)" Recipes="Catalog.Recipes(line)" Selected="Filters.IngredientId"
-                 Pick="PickFilter" OnClose="() => _filterOpen = false" />
-}
 
 @if (_settingsOpen)
 {
@@ -114,28 +118,31 @@
     private CosmeticLine? _line;
     private bool _loading = true;
     private bool _loadError;
-    private bool _filterOpen;
     private bool _creating;
     private bool _shopOpen;
     private bool _settingsOpen;
     private IDisposable? _layer;
 
     private ListState.Filters Filters => ListState.For(_line ?? CosmeticLine.Soap);
-    private IngredientDto? FilterIngredient => Filters.IngredientId is { } id ? Catalog.Ingredient(id) : null;
+    private bool Searching => Filters.Query.Trim().Length > 0;
 
-    private string SortLabel => Filters.Sort switch
+    private static string SortLabel(RecipeSort sort) => sort switch
     {
         RecipeSort.Name => "За назвою",
         RecipeSort.Cheapest => "Дешевші спершу",
         _ => "Нещодавні",
     };
 
-    private string SortIcon => Filters.Sort switch
+    private string CountText(CosmeticLine line)
     {
-        RecipeSort.Name => "ph-sort-ascending",
-        RecipeSort.Cheapest => "ph-arrow-up",
-        _ => "ph-clock-counter-clockwise",
-    };
+        var all = Catalog.Recipes(line).Count;
+        return Searching ? $"Знайдено {Shown(line).Count} з {all}" : Formatting.Recipes(all);
+    }
+
+    private string EmptyText(CosmeticLine line) =>
+        Catalog.Recipes(line).Count == 0 ? "Рецептів ще немає. Створіть перший!"
+        : Searching ? $"Нічого не знайдено за «{Filters.Query.Trim()}». Спробуйте коротше слово."
+        : "Нічого не знайдено.";
 
     protected override void OnInitialized()
     {
@@ -179,7 +186,6 @@
     {
         var rows = Catalog.Recipes(line)
             .Where(r => FuzzyMatcher.Matches(Filters.Query, r.Name + " " + r.Description))
-            .Where(r => Filters.IngredientId is not { } id || r.Items.Any(i => i.IngredientId == id))
             .Select(r => (Recipe: r, Cost: Catalog.Cost(r).Total));
         return (Filters.Sort switch
         {
@@ -201,13 +207,7 @@
         _ => RecipeSort.Recent,
     };
 
-    private void PickFilter(Guid? id)
-    {
-        Filters.IngredientId = id;
-        _filterOpen = false;
-    }
-
-    private void ClearFilter() => Filters.IngredientId = null;
+    private void ClearSearch() => Filters.Query = string.Empty;
 
     private async Task CreateAsync()
     {

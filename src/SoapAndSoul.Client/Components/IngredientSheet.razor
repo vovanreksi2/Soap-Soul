@@ -5,7 +5,7 @@
 @inject PriceRefresh Refresher
 @implements IDisposable
 
-<Sheet Variant="form" Class="form-sheet" Top="true" Label="@($"{Title} · {Category.Label}")" OnClose="RequestCloseAsync">
+<Sheet Variant="form" Class="form-sheet line-tone" Style="@Lines.HueStyle(Line)" Top="true" Label="@($"{Title} · {Category.Label}")" OnClose="RequestCloseAsync">
     <div class="grabber"></div>
     <div class="form-head">
         <div class="form-title">

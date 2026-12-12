@@ -1,5 +1,5 @@
 @* The amount panel («дотик до числа»): a tap on an item's amount opens it. Big value, coarse and fine steps, quick amounts. *@
-<Sheet Variant="form" Class="amount-sheet" Top="true" Label="@($"Кількість: {Ingredient.Name}")" OnClose="OnClose">
+<Sheet Variant="form" Class="amount-sheet line-tone" Style="@Lines.HueStyle(Category.Line)" Top="true" Label="@($"Кількість: {Ingredient.Name}")" OnClose="OnClose">
     <div class="grabber"></div>
     <div class="amount-head">
         <Thumb Class="amount-photo" Photo="@Ingredient.PhotoUrl" Icon="@Category.Icon" />
