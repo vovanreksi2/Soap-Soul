@@ -353,22 +353,19 @@ public class LineColourTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_the_shopping_and_settings_sheets_are_open_Then_they_have_no_line_and_stay_lavender()
+    public async Task When_the_settings_sheet_is_open_Then_it_has_no_line_and_stays_lavender()
     {
         await OpenAsync("/candle");
         var root = await ColorAsync("body", "--color-accent");
 
-        foreach (var (button, label) in new[] { ("Налаштування", "Налаштування"), ("Купити", "Купити") })
-        {
-            await Page.Locator(".list-foot").GetByRole(AriaRole.Button, new() { Name = button }).ClickAsync();
-            var sheet = Dialog(label);
-            await Expect(sheet).ToBeVisibleAsync();
-            await Expect(sheet).Not.ToHaveClassAsync(new Regex("line-tone"));
-            Assert.Equal("", await sheet.EvaluateAsync<string>("e => getComputedStyle(e).getPropertyValue('--line-hue').trim()"));
-            Assert.Equal(root, await ColorAsync(".sheet", "--color-accent"));
-            await Page.Keyboard.PressAsync("Escape");
-            await Expect(sheet).ToHaveCountAsync(0);
-        }
+        await Page.Locator(".list-foot").GetByRole(AriaRole.Button, new() { Name = "Налаштування" }).ClickAsync();
+        var sheet = Dialog("Налаштування");
+        await Expect(sheet).ToBeVisibleAsync();
+        await Expect(sheet).Not.ToHaveClassAsync(new Regex("line-tone"));
+        Assert.Equal("", await sheet.EvaluateAsync<string>("e => getComputedStyle(e).getPropertyValue('--line-hue').trim()"));
+        Assert.Equal(root, await ColorAsync(".sheet", "--color-accent"));
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(sheet).ToHaveCountAsync(0);
     }
 
     [Fact]

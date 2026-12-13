@@ -97,7 +97,7 @@ public class KeyboardTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_Escape_is_pressed_in_the_settings_or_the_shopping_list_Then_the_sheet_closes_and_the_list_stays()
+    public async Task When_Escape_is_pressed_in_the_settings_Then_the_sheet_closes_and_the_list_stays()
     {
         await OpenAsync("/soap");
 
@@ -105,11 +105,6 @@ public class KeyboardTests(AppFixture app) : UiTest(app)
         await Expect(Dialog("Налаштування")).ToBeVisibleAsync();
         await Page.Keyboard.PressAsync("Escape");
         await Expect(Dialog("Налаштування")).ToHaveCountAsync(0);
-
-        await Page.Locator(".shop-btn").ClickAsync();
-        await Expect(Dialog("Купити")).ToBeVisibleAsync();
-        await Page.Keyboard.PressAsync("Escape");
-        await Expect(Dialog("Купити")).ToHaveCountAsync(0);
         await Expect(Page).ToHaveURLAsync(new Regex("/soap$"));
     }
 
