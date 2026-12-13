@@ -176,8 +176,8 @@
     /// <summary>Every group together, adjusted for what was deleted or moved since it was fetched.</summary>
     private int Total => _sections.Sum(x => x.Paged.Total);
 
-    /// <summary>A group with nothing to show and nothing counted is not drawn.</summary>
-    private bool Hidden(Section section) => section.Paged.Total == 0 && Shown(section).Count == 0;
+    /// <summary>A group is drawn only while it shows a row; the count in its header follows the totals.</summary>
+    private bool Hidden(Section section) => Shown(section).Count == 0;
 
     private string EmptyText =>
         _applied.Length > 0 ? $"Нічого не знайдено за «{_applied}»."
@@ -241,6 +241,7 @@
             var totalPage = total is null ? null : await total;
             if (generation != _generation) return;
 
+            foreach (var section in _sections) section.Paged.Replace([], 0); // so no group is judged by what the last load showed
             for (var k = 0; k < _sections.Length; k++) Fill(_sections[k], pages[k], since);
             Reconcile(); // a copy written locally after the request started is newer than the page
             if (search.Length == 0) _baseTotals[baseKey] = pages.Sum(p => p.Total);
@@ -266,10 +267,13 @@
         }
     }
 
+    /// <summary>A row is drawn in one group only: pages fetched at different moments can list one ingredient in two.</summary>
+    private Func<Guid, bool> ShownElsewhere(Section section) => id => _sections.Any(o => o != section && o.Paged.Has(id));
+
     private void Fill(Section section, IngredientListPage page, long since)
     {
         Catalog.Absorb(page.Items, since);
-        section.Paged.Replace(page.Items.Select(i => i.Id), page.Total);
+        section.Paged.Replace(page.Items.Select(i => i.Id), page.Total, ShownElsewhere(section));
     }
 
     /// <summary>«Показати ще»: the next page of a group.</summary>
@@ -286,7 +290,7 @@
             var page = await Store.QueryIngredientsAsync(QueryFor(section.State, search.Length > 0 ? search : null, skip, take), _fetch?.Token ?? default);
             if (generation != _generation) return;
             Catalog.Absorb(page.Items, since);
-            section.Paged.Append(page.Items.Select(i => i.Id), page.Total);
+            section.Paged.Append(page.Items.Select(i => i.Id), page.Total, ShownElsewhere(section));
             Reconcile();
         }
         catch (OperationCanceledException) when (generation != _generation || _disposed) { }
@@ -311,6 +315,18 @@
                 for (var skip = 0; skip < section.Paged.Ids.Count; skip += IngredientListing.MaxTake)
                 {
                     var page = await Store.QueryIngredientsAsync(QueryFor(section.State, search, skip, IngredientListing.MaxTake));
+                    if (generation != _generation) return;
+                    Catalog.Absorb(page.Items, since);
+                }
+            }
+            // A row that moved to another group stays drawn where it was: its group's query no longer lists it, so ask for it by name
+            // in the group it is in now (a name finds itself).
+            foreach (var section in _sections)
+            {
+                foreach (var id in section.Paged.Ids)
+                {
+                    if (Catalog.Ingredient(id) is not { } copy || Stock.Of(copy) == section.State) continue;
+                    var page = await Store.QueryIngredientsAsync(new(null, [], Stock.Of(copy), copy.Name.Trim()[..Math.Min(IngredientListing.MaxSearch, copy.Name.Trim().Length)], 0, IngredientListing.MaxTake));
                     if (generation != _generation) return;
                     Catalog.Absorb(page.Items, since);
                 }

@@ -162,15 +162,14 @@ The owner's decisions; they override everything above and in the prototype.
 
 1. **One list.** «Комора» and «Довідник» are one list; the difference is the stock state. There is no membership rule «in stock or used by a recipe».
 2. **Three groups**, in this order, each sorted by name, each with a header and its count: «Треба замовити · 3» (a new explicit state),
-   «В наявності · 28», «Можна замовити · 2 370» (the rest of the catalog, paged 60 at a time with «Показати ще»). Empty groups are
-   hidden. There is no «Немає · потрібно для рецептів» and no sort button.
+   «В наявності · 28», «Можна замовити · 2 370» (the rest of the catalog, paged 60 at a time with «Показати ще»). A group is drawn only while it shows at least one row (its header count follows the totals). There is no «Немає · потрібно для рецептів» and no sort button.
 3. **The mark per group.** «В наявності»: «Закінчилось» (to «Треба замовити»). «Треба замовити»: «Куплено» (to «В наявності»).
    «Можна замовити»: «Треба замовити» (to «Треба замовити»). Each has a toast («Закінчилось: Лаванда», «Куплено: Лаванда»,
    «Треба замовити: Лаванда») with «Повернути», which restores the exact previous state. A «Треба замовити» row also has
    «Прибрати» (`ph-x`, 44 px; to «Можна замовити»; toast «Прибрано: Лаванда»). The ingredient form sets any of the three states
    («Наявність»: «Треба замовити | В наявності | Можна замовити»). Rows stay in place until the line, the chips or the search change.
    Leaving «В наявності» anywhere (brewing's «Закінчилось», the picker's toggle) means «Треба замовити».
-4. **Search, chips and the line narrow every group.** «Знайдено X з N»: X is the sum of the groups, N the whole list of the line.
+4. **Search, chips and the line narrow every group.** «Знайдено X з N»: X is the sum of the groups, N the whole list of the chosen line and categories without the search.
 5. **The badge** on «Комора» in the recipe list is the number of ingredients in «Треба замовити». A recipe's «Немає: …» stays derived
    from the stock (not in stock).
 6. **Model:** `Ingredient.ToOrder` (a bool beside `InStock`; the state is `InStock`, else `ToOrder`, else «Можна замовити»; a save stores

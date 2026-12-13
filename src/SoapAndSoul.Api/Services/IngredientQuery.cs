@@ -20,15 +20,12 @@ public sealed record IngredientQuery(
     int Skip = 0,
     int? Take = null)
 {
-    public const int MaxSearch = IngredientListing.MaxSearch;
-    public const int MaxTake = IngredientListing.MaxTake;
-
     /// <summary>The first thing wrong with the parameters as (field, readable message), or null.</summary>
     public (string Field, string Message)? Validate()
     {
         if (Skip < 0) return ("skip", "Пропуск не може бути від’ємним.");
-        if (Take is < 1 or > MaxTake) return ("take", $"Кількість має бути від 1 до {MaxTake}.");
-        if ((Search ?? "").Trim().Length > MaxSearch) return ("q", $"Пошук може мати не більше {MaxSearch} символів.");
+        if (Take is < 1 or > IngredientListing.MaxTake) return ("take", $"Кількість має бути від 1 до {IngredientListing.MaxTake}.");
+        if ((Search ?? "").Trim().Length > IngredientListing.MaxSearch) return ("q", $"Пошук може мати не більше {IngredientListing.MaxSearch} символів.");
         return null;
     }
 }

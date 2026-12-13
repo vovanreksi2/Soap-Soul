@@ -140,6 +140,32 @@ public class PriceRefreshTests(AppFixture app) : RefreshUiTest(app)
     }
 
     [Fact]
+    public async Task When_a_shown_row_moved_to_another_group_Then_a_refresh_from_its_form_updates_its_packs_and_saving_does_not_conflict()
+    {
+        var pigment = await GoldPigmentAsync("Золото групи");
+        await OpenAsync("/pantry");
+        await Page.GetByPlaceholder("Пошук за назвою").FillAsync(pigment.Name);
+        var row = Page.Locator(".pf-item", new() { HasText = pigment.Name });
+        await Expect(row).ToBeVisibleAsync();
+        await row.GetByRole(AriaRole.Button, new() { Name = "Закінчилось", Exact = true }).ClickAsync(); // now «Треба замовити», drawn where it was
+        await Expect(row.GetByRole(AriaRole.Button, new() { Name = "Куплено", Exact = true })).ToBeVisibleAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = pigment.Name, Exact = true }).ClickAsync();
+        var form = Dialog("· Барвник");
+
+        await RefreshButton(form).ClickAsync();
+
+        await Expect(Toast("Оновлено ціни: 1")).ToBeVisibleAsync();
+        await Expect(Tiles(form)).ToHaveCountAsync(2);
+        await Expect(row.Locator(".pf-meta")).ToContainTextAsync("5 г за 40 грн");
+        await form.GetByLabel("Назва").FillAsync(pigment.Name + " нова");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+
+        await Expect(form).ToHaveCountAsync(0);
+        await Expect(Toast("Інгредієнт змінили на іншому пристрої")).ToHaveCountAsync(0);
+        Assert.Equal(pigment.Name + " нова", (await FromApiAsync(pigment.Id)).Name);
+    }
+
+    [Fact]
     public async Task When_the_pantry_was_visited_Then_refreshing_in_the_form_of_the_recipe_screen_still_saves_without_a_conflict()
     {
         var pigment = await GoldPigmentAsync("Золото після комори");

@@ -33,8 +33,8 @@ public sealed class ListState
         }
     }
 
-    /// <summary>The stored shape. Unknown or damaged values are ignored one by one; <c>PantrySort</c> is no longer used («Комора» has no sort) and is only read.</summary>
-    private sealed record Stored(string? Line, Dictionary<string, string>? Sorts, string? PantrySort = null);
+    /// <summary>The stored shape. Unknown or damaged values are ignored one by one (an old stored <c>PantrySort</c> is skipped by the reader).</summary>
+    private sealed record Stored(string? Line, Dictionary<string, string>? Sorts);
 
     private readonly DeviceStorage _storage;
     private readonly Dictionary<CosmeticLine, Filters> _filters;

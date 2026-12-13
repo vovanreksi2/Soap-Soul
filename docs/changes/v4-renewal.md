@@ -1028,7 +1028,7 @@ decisions there). It replaces «Купити».
 
 Out of scope: «Вироби», sets, merging the duplicate fragrances, «Оновити ціни» from «Комора», a creation time on ingredients.
 
-## «Комора» in three groups, «Треба замовити» (13 Dec 2026, PR #74)
+## «Комора» in three groups, «Треба замовити» (13 Dec 2026, follow-up to #74)
 
 The owner's decision (`docs/design/ingredients-screen.md` «G»): «Комора» and «Довідник» are one list, and the difference is the stock state.
 

@@ -37,7 +37,7 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | A new ingredient from the pantry | visible «Новий», `aria-label` «Новий інгредієнт» | «Новий: …» |
 | All lines / all categories | «Усі» (first in the line switch, `aria-label` «Лінія», and first chip, group `aria-label` «Категорії») | «Всі» |
 | Searching the pantry | placeholder «Пошук за назвою», `aria-label` «Пошук», «✕» `aria-label` «Очистити пошук» | — |
-| How many ingredients the pantry lists | «1 інгредієнт», «3 інгредієнти», «5 інгредієнтів», «2 412 інгредієнтів»; while searching «Знайдено 2 з 5» (X is every group together, N the whole list of the line) | — |
+| How many ingredients the pantry lists | «1 інгредієнт», «3 інгредієнти», «5 інгредієнтів», «2 412 інгредієнтів»; while searching «Знайдено 2 з 5» (X is every group together, N the whole list of the chosen line and categories without the search) | — |
 | The pantry shows nothing | search found nothing: «Нічого не знайдено за «лаван».»; one category chosen with nothing: «У цій категорії порожньо.»; several: «У цих категоріях порожньо.»; the pantry itself empty: «У коморі порожньо.»; not loaded: «Не вдалося завантажити інгредієнти.» on the screen, the toast of a page or a filter that failed: «Не вдалося завантажити інгредієнти» (no full stop, as every toast) | «нічого немає» |
 | The three groups of the pantry (headers with the count, in this order) | «Треба замовити · 3», «В наявності · 28», «Можна замовити · 2 370» | «Немає · потрібно для рецептів», «З довідника» |
 | The mark of a pantry row (`aria-label` and `title` name the action, no `aria-pressed`) | «Закінчилось» (in stock), «Куплено» (to order), «Треба замовити» (orderable); «Прибрати» next to «Куплено» | — |

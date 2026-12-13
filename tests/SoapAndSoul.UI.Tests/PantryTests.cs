@@ -136,6 +136,23 @@ public class PantryTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_the_only_row_of_a_group_is_marked_Then_the_group_it_joined_has_no_header_until_a_row_is_drawn_there()
+    {
+        var mark = Unique("Без порожніх");
+        var item = await Api.SaveAsync(Pigment("А " + mark));
+        await OpenAsync("/pantry");
+        await SearchForAsync(mark);
+
+        await Mark(item.Name, "Закінчилось").ClickAsync();
+
+        await Expect(Mark(item.Name, "Куплено")).ToBeVisibleAsync();
+        await Expect(Headers).ToHaveTextAsync(["В наявності · 0"]);
+        await Expect(Page.Locator(".pf-group[data-group=toorder]")).ToHaveCountAsync(0);
+        await SearchForAsync(mark + "  ");
+        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 1"]);
+    }
+
+    [Fact]
     public async Task When_a_group_has_nothing_to_show_Then_its_header_is_not_drawn()
     {
         var mark = Unique("Порожня група");
@@ -300,7 +317,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".pf-item")).ToHaveCountAsync(60);
         await Mark($"{mark} 59", "Треба замовити").ClickAsync(); // it leaves «Можна замовити» on the server and the rows after it move up
         await Expect(Toast($"Треба замовити: {mark} 59")).ToBeVisibleAsync();
-        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 1", "Можна замовити · 69"]);
+        await Expect(Headers).ToHaveTextAsync(["Можна замовити · 69"]);
 
         await Page.GetByRole(AriaRole.Button, new() { Name = "Показати ще" }).ClickAsync();
 
@@ -360,7 +377,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
         await Page.WaitForTimeoutAsync(400);
 
         await Expect(Mark(oil.Name, "Куплено")).ToBeVisibleAsync();
-        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 1", "В наявності · 0"]); // the row sits where the late page put it
+        await Expect(Headers).ToHaveTextAsync(["В наявності · 0"]); // the row sits where the late page put it; a header needs a row on screen
         Assert.True((await SavedIngredientAsync(oil)).ToOrder);
     }
 
@@ -399,7 +416,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
         Assert.True(await ToOrderAsync(first));
         // The row keeps its place; the headers follow.
         await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([first.Name, second.Name, third.Name]);
-        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 1", "В наявності · 2"]);
+        await Expect(Headers).ToHaveTextAsync(["В наявності · 2"]); // «Треба замовити · 1» has no row on screen yet
 
         await Toast($"Закінчилось: {first.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
         await Expect(Mark(first.Name, "Закінчилось")).ToBeVisibleAsync();
