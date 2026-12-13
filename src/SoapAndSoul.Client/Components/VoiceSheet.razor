@@ -4,7 +4,7 @@
 @inject IRecipeDraftService Drafts
 @inject CatalogState Catalog
 
-<Sheet Variant="form" Class="voice" Top="true" Label="Голосовий ввід" OnClose="CloseAsync">
+<Sheet Variant="form" Class="voice" Line="Line" Top="true" Label="Голосовий ввід" OnClose="CloseAsync">
     <div class="grabber"></div>
     <div class="form-head">
         <div class="dialog-title">@(_draft is null ? "Продиктуйте рецепт" : "Що буде додано")</div>

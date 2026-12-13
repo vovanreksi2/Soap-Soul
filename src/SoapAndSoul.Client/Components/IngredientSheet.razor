@@ -5,7 +5,7 @@
 @inject PriceRefresh Refresher
 @implements IDisposable
 
-<Sheet Variant="form" Class="form-sheet line-tone" Style="@Lines.HueStyle(Line)" Top="true" Label="@($"{Title} · {Category.Label}")" OnClose="RequestCloseAsync">
+<Sheet Variant="form" Class="form-sheet" Line="Line" Top="true" Label="@($"{Title} · {Category.Label}")" OnClose="RequestCloseAsync">
     <div class="grabber"></div>
     <div class="form-head">
         <div class="form-title">
@@ -19,7 +19,7 @@
     </div>
 
     <div class="form-grid">
-        <PhotoPicker Class="form-photo" Inline="true" Label="Фото інгредієнта" OnPicked="UploadPhotoAsync">
+        <PhotoPicker Class="form-photo" Line="Line" Inline="true" Label="Фото інгредієнта" OnPicked="UploadPhotoAsync">
             @if (!string.IsNullOrEmpty(_photo))
             {
                 <div class="lighten"><img src="@_photo" alt="" /></div>
@@ -188,7 +188,7 @@
 
 @if (_confirmClose)
 {
-    <Sheet Variant="form" Class="confirm" Top="true" Label="Зберегти зміни?" OnClose="() => _confirmClose = false">
+    <Sheet Variant="form" Class="confirm" Line="Line" Top="true" Label="Зберегти зміни?" OnClose="() => _confirmClose = false">
         <div class="grabber"></div>
         <div class="dialog-title">Зберегти зміни?</div>
         <p>Ви змінили інгредієнт. Якщо не зберегти, зміни зникнуть.</p>
