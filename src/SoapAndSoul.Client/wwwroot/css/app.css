@@ -1137,3 +1137,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .sync-btn i { font-size: 18px; }
 .sync-btn[aria-busy="true"] i, .pack-refresh[aria-busy="true"] i { animation: spin .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .sync-btn[aria-busy="true"] i, .pack-refresh[aria-busy="true"] i { animation: none; } }
+
+/* Tablet landscape: .recipe-info scrolls on its own (overflow clips), so the frames of the weight/time panels and the notes sit inside their box. */
+@media (min-width: 1024px) {
+  .recipe-info .metric:has(input:focus-visible), .recipe-info .desc:focus-visible { outline-offset: -2px; }
+}
