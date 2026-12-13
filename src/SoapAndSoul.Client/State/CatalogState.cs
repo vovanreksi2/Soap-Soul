@@ -27,6 +27,19 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     public event Action? Changed;
 
+    /// <summary>
+    /// Raised by <see cref="ReloadLoadedAsync"/> (the server changed ingredients, e.g. a price refresh) for screens that hold
+    /// ingredients outside the loaded lines, such as «Комора»; the reload waits for their handlers.
+    /// </summary>
+    public event Func<Task>? Reloading;
+
+    /// <summary>Counts local writes; <see cref="Absorb"/> uses it to ignore a page fetched before a write.</summary>
+    private long _clock;
+    private readonly Dictionary<Guid, long> _written = [];
+
+    /// <summary>The value to hand to <see cref="Absorb"/> for a request that starts now.</summary>
+    public long Stamp => _clock;
+
     /// <summary>Settings shared by every device; the hourly rate turns a recipe's time into labour.</summary>
     public SettingsDto Settings { get; private set; } = new(0);
 
@@ -56,7 +69,8 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     /// <summary>Loads the lines that were loaded before again (the server changed their ingredients, e.g. a price refresh).</summary>
     public Task ReloadLoadedAsync() => Task.WhenAll(
-        _lines.Where(l => l.Value.Loading is { IsFaulted: false }).Select(l => EnsureLoadedAsync(l.Key, force: true)));
+        _lines.Where(l => l.Value.Loading is { IsFaulted: false }).Select(l => EnsureLoadedAsync(l.Key, force: true))
+            .Concat(Reloading?.GetInvocationList().Cast<Func<Task>>().Select(h => h()) ?? []));
 
     private async Task LoadAsync(CosmeticLine line, LineData data)
     {
@@ -85,11 +99,21 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     public Func<Guid, IngredientDto?> Lookup => Ingredient;
 
-    /// <summary>«Купити» over every line loaded so far (load the others with <see cref="EnsureLoadedAsync"/>).</summary>
-    /// <param name="keepListed">Ingredients to list even if they are back in stock (ticked in the open sheet).</param>
-    public ShoppingList Shopping(IReadOnlySet<Guid>? keepListed = null) => ShoppingList.Build(
-        _ingredientsById.Values.Select(i => keepListed?.Contains(i.Id) == true ? i with { InStock = false } : i),
-        [.. _lines.Values.SelectMany(l => l.Recipes)]);
+    /// <summary>What to buy, over every line loaded so far: its count is the number on the «Комора» button.</summary>
+    public ShoppingList Shopping() => ShoppingList.Build(_ingredientsById.Values, [.. _lines.Values.SelectMany(l => l.Recipes)]);
+
+    /// <summary>
+    /// Takes ingredients that «Комора» fetched (a page of them, from any line) as the one copy of each, so a save or a delete
+    /// made elsewhere finds the same object. The copy is the stored shape: the page keeps the recipe counts itself, and a copy
+    /// with a count would never equal the one a form was opened on. A copy written locally after the request started
+    /// (<paramref name="since"/> is <see cref="Stamp"/> from before it) is newer than the page: it is kept.
+    /// </summary>
+    /// <param name="notify">Raise <see cref="Changed"/> (an open form takes over refreshed prices); a page that only shows its own fetch needs none.</param>
+    public void Absorb(IReadOnlyList<IngredientDto> fetched, long since, bool notify = false)
+    {
+        PutMany([.. fetched.Where(i => !_written.TryGetValue(i.Id, out var at) || at <= since).Select(i => i with { RecipeCount = null })], loading: null);
+        if (notify) Changed?.Invoke();
+    }
 
     public async Task<SaveResult<IngredientDto>> SaveIngredientAsync(IngredientDto dto)
     {
@@ -108,6 +132,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         await ingredients.DeleteIngredientAsync(dto.Id);
         foreach (var data in _lines.Values) data.Ingredients.RemoveAll(i => i.Id == dto.Id);
         _ingredientsById.Remove(dto.Id);
+        Written(dto.Id);
         await ReloadRecipesAsync(dto.Category);
         Changed?.Invoke();
     }
@@ -125,7 +150,13 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     /// <summary>Stores the one copy of an ingredient: replaced in every list that holds it and added to the loaded lines that use its category.</summary>
     /// <param name="loading">The line being loaded, which adds the ingredient itself.</param>
-    private void Put(IngredientDto ingredient, CosmeticLine? loading = null) => PutMany([ingredient], loading);
+    private void Put(IngredientDto ingredient, CosmeticLine? loading = null)
+    {
+        Written(ingredient.Id);
+        PutMany([ingredient], loading);
+    }
+
+    private void Written(Guid id) => _written[id] = ++_clock;
 
     private void PutMany(IReadOnlyList<IngredientDto> batch, CosmeticLine? loading)
     {

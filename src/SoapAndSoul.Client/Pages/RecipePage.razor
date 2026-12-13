@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject IRecipeDraftService Drafts
 @inject RecipeActions Actions
+@inject IngredientActions IngredientActions
 @inject Brewing Brewing
 @inject AppUpdates Updates
 @inject EscapeStack Escapes
@@ -530,55 +531,17 @@
             await ToggleAsync(e.Ingredient);
             Toasts.Show($"Додано: {e.Ingredient.Name}");
         }
-        else if (previous is not null) Toasts.Show($"Збережено: {e.Ingredient.Name}", ToastKind.Ok, RestoreValuesAction(previous, e.Ingredient));
-        else Toasts.Show($"Збережено: {e.Ingredient.Name}");
-    }
-
-    /// <summary>Saves the values the ingredient had before the edit. Does not depend on this screen.</summary>
-    private ToastAction RestoreValuesAction(IngredientDto previous, IngredientDto saved)
-    {
-        var (catalog, toasts) = (Catalog, Toasts);
-        return new ToastAction("Повернути", async () =>
-        {
-            try
-            {
-                if (await catalog.SaveIngredientAsync(previous with { Version = saved.Version }) is SaveResult<IngredientDto>.Saved) return;
-            }
-            catch (Exception) // runs from a toast: report, never throw
-            {
-            }
-            toasts.Show("Не вдалося повернути інгредієнт", ToastKind.Error);
-        });
+        else IngredientActions.Saved(e.Ingredient, previous);
     }
 
     private async Task DeleteIngredientAsync(IngredientDto ingredient)
     {
         if (_editor is null) return;
         await _editor.FlushAsync();
-        try
-        {
-            await Catalog.DeleteIngredientAsync(ingredient);
-        }
-        catch (HttpRequestException)
-        {
-            Toasts.Show("Не вдалося видалити", ToastKind.Error);
-            return;
-        }
+        if (!await IngredientActions.DeleteAsync(ingredient)) return;
         // The server hid its items in every recipe and bumped their versions.
         if (Catalog.Recipe(_editor.Line, _editor.Draft.Id) is { } fresh) _editor.ReplaceFromServer(fresh);
         _form = null;
-        var (catalog, toasts) = (Catalog, Toasts);
-        Toasts.Show($"Видалено: {ingredient.Name}", ToastKind.Deleted, new ToastAction("Повернути", async () =>
-        {
-            try
-            {
-                if (await catalog.RestoreIngredientAsync(ingredient)) return;
-            }
-            catch (Exception) // runs from a toast: report, never throw
-            {
-            }
-            toasts.Show("Не вдалося повернути інгредієнт", ToastKind.Error);
-        }));
     }
 
     private async Task UploadPhotoAsync(IBrowserFile file)

@@ -19,6 +19,10 @@ namespace SoapAndSoul.Domain.Contracts;
 /// <c>#RRGGBB</c> on the brewing picture, only for categories whose art role uses colour (<see cref="Palette.UsesColor"/>);
 /// <c>null</c> means «Без кольору».
 /// </param>
+/// <param name="RecipeCount">
+/// Output only, filled by a paged <c>GET /api/ingredients</c> (with <c>take</c>): how many recipes of every line (drafts included, deleted ones not) use
+/// the ingredient. Never read when saving; null in every other response.
+/// </param>
 public sealed record IngredientDto(
     Guid Id,
     CategoryKey Category,
@@ -31,7 +35,8 @@ public sealed record IngredientDto(
     string? PhotoUrl,
     bool InStock = true,
     Guid? Version = null,
-    string? Color = null)
+    string? Color = null,
+    int? RecipeCount = null)
 {
     /// <summary>The pack that is bought (a method, so it is not serialized); null only for an invalid ingredient with no packs.</summary>
     public PackDto? ChosenPack() => Packs.FirstOrDefault(p => p.Chosen) ?? Packs.FirstOrDefault();

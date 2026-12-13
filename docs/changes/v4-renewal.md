@@ -1010,3 +1010,20 @@ Owner feedback after the line-colours change; supersedes the icon-only «+» and
 - The weight and time panels are 48 px high, with a 12 px label, the line-coloured icon and the line edge; editing shows the focus outline instead of the old `.on` ring.
 
 Tests: `LineColourTests` (focus follows the line, fields of every kind, `--lift-from` distinct per line and its contrast, metrics height and icon colour), `RecipeListTests` (the labelled button at 320 to 800 px), a pack tile caption test, and `CssGuardTests` (no raw colour literals or oklch mixes with opaque neutrals in `app.css`).
+
+## «Комора» (issue #30, Dec 2026)
+
+The ingredients get a screen of their own, shaped like the recipe list (design: `docs/design/ingredients-screen.md`, variant F, and the owner's
+decisions there). It replaces «Купити».
+
+- **Entry and routes**: the list's bottom bar holds «Комора» (a link to `/pantry`, the badge counts what the «Купити» badge counted) and the gear.
+  `/pantry` is «Усі» lines, `/pantry/{slug}` one line. The shopping sheet and the bulk «Куплено» are gone; `ShoppingList` stays for «Немає: …» and the badge.
+- **What it holds**: ingredients in stock or used by any recipe of any line (drafts included); the rest of the Довідник only as search results under «З довідника».
+  «Спершу немає» ranks missing ingredients that made recipes need, then those only drafts need, then the rest, by name. No model change.
+- **Rows and tiles**: a 48 px stock mark («Куплено: …», «Закінчилось: …», «Повернути»); the row keeps its place until the order changes; «Немає · для 2 рецептів».
+  Category chips (several at once, one per category name), «+ Новий» (form, or a chooser of categories with their lines), colour per line under «Усі».
+- **API**: `GET /api/ingredients` filters (`line`, `category`, `scope`, `q`), sorts (`sort`), pages (`skip`, `take`) and answers the total in `X-Total-Count`;
+  a paged answer carries `RecipeCount`. The page never loads whole lines (see `CLAUDE.md`).
+- **Client**: `IngredientActions` (shared with the recipe screen), `CatalogState.Absorb`, `LineSwitch` with «Усі», `IngredientSheet` with an optional line.
+
+Out of scope: «Вироби», sets, merging the duplicate fragrances, «Оновити ціни» from «Комора», a creation time on ingredients.

@@ -13,6 +13,19 @@ public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeSt
     public async Task<IReadOnlyList<IngredientDto>> ListIngredientsAsync(CosmeticLine line, CancellationToken ct = default) =>
         await http.GetFromJsonAsync<List<IngredientDto>>($"api/ingredients?line={line}", ct) ?? [];
 
+    public async Task<IngredientListPage> QueryIngredientsAsync(IngredientListQuery query, CancellationToken ct = default)
+    {
+        var parts = new List<string> { $"scope={query.Scope.ToString().ToLowerInvariant()}", $"sort={query.Sort.ToString().ToLowerInvariant()}", $"skip={query.Skip}", $"take={query.Take}" };
+        if (query.Line is { } line) parts.Add($"line={line}");
+        parts.AddRange(query.Categories.Select(c => $"category={c}"));
+        if (!string.IsNullOrWhiteSpace(query.Search)) parts.Add($"q={Uri.EscapeDataString(query.Search.Trim())}");
+        using var response = await http.GetAsync("api/ingredients?" + string.Join("&", parts), ct);
+        response.EnsureSuccessStatusCode();
+        var items = await response.Content.ReadFromJsonAsync<List<IngredientDto>>(ct) ?? [];
+        var total = response.Headers.TryGetValues("X-Total-Count", out var values) && int.TryParse(values.FirstOrDefault(), out var n) ? n : items.Count;
+        return new(items, total);
+    }
+
     public Task<SaveResult<IngredientDto>> SaveIngredientAsync(IngredientDto ingredient, CancellationToken ct = default) =>
         PutAsync($"api/ingredients/{ingredient.Id}", ingredient, ct);
 

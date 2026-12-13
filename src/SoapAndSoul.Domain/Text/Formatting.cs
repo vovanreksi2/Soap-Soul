@@ -34,12 +34,8 @@ public static class Formatting
     /// <summary>A pack's size in the units it is bought in, «50 мл», «1 кг» (drops are bought in millilitres).</summary>
     public static string PackQuantity(decimal quantity, MeasureUnit unit) => Measured(quantity, unit.PurchaseUnit());
 
-    /// <summary>
-    /// What a shopping row adds after the name: «50 мл», but nothing for a single piece («1 шт» after a name reads as a
-    /// count, not a size).
-    /// </summary>
-    public static string? PackSuffix(PackDto pack, MeasureUnit unit) =>
-        unit == MeasureUnit.Piece && pack.Quantity == 1 ? null : PackQuantity(pack.Quantity, unit);
+    /// <summary>A pack as bought, «10 мл за 120 грн».</summary>
+    public static string Purchase(PackDto pack, MeasureUnit unit) => $"{PackQuantity(pack.Quantity, unit)} за {Money(pack.Price)}";
 
     /// <summary>The part of the grey line after the site: «оновлено вчора» or «немає на сайті».</summary>
     public static string PackSourceStatus(PackSourceDto source, DateTimeOffset now, TimeZoneInfo zone) =>
@@ -101,6 +97,28 @@ public static class Formatting
             : ones is >= 2 and <= 4 && tens is < 12 or > 14 ? "рецепти"
             : "рецептів";
         return $"{count} {word}";
+    }
+
+    /// <summary>«1 інгредієнт», «3 інгредієнти», «5 інгредієнтів», «11 інгредієнтів», «21 інгредієнт».</summary>
+    public static string Ingredients(int count)
+    {
+        var (ones, tens) = (Math.Abs(count) % 10, Math.Abs(count) % 100);
+        var word = ones == 1 && tens != 11 ? "інгредієнт"
+            : ones is >= 2 and <= 4 && tens is < 12 or > 14 ? "інгредієнти"
+            : "інгредієнтів";
+        return $"{count} {word}";
+    }
+
+    /// <summary>«для 1 рецепта», «для 2 рецептів», «для 5 рецептів», «для 21 рецепта» (the genitive).</summary>
+    public static string ForRecipes(int count) => "для " + ForRecipesTail(count);
+
+    /// <summary>«Для 1 рецепта», «Для 2 рецептів»: <see cref="ForRecipes"/> at the start of a line.</summary>
+    public static string ForRecipesCapital(int count) => "Для " + ForRecipesTail(count);
+
+    private static string ForRecipesTail(int count)
+    {
+        var (ones, tens) = (Math.Abs(count) % 10, Math.Abs(count) % 100);
+        return $"{count} " + (ones == 1 && tens != 11 ? "рецепта" : "рецептів");
     }
 }
 

@@ -4,21 +4,17 @@ using SoapAndSoul.Domain.Text;
 
 namespace SoapAndSoul.Domain.Shopping;
 
-/// <param name="UsedIn">Names of the recipes that use the ingredient.</param>
-public sealed record ShoppingItem(IngredientDto Ingredient, IReadOnlyList<string> UsedIn);
+public sealed record ShoppingItem(IngredientDto Ingredient);
 
 /// <summary>
-/// «Купити»: ingredients that are not in stock but are used by recipes, of every line. Derived from the stock flag and
+/// What to buy: ingredients that are not in stock but are used by recipes, of every line. Derived from the stock flag and
 /// the draft status, so it has nothing of its own to store.
 /// </summary>
 /// <param name="ForRecipes">Used by at least one recipe that is not a draft.</param>
-/// <param name="DraftsOnly">Used only by drafts (ideas being tried, often with catalog-only ingredients).</param>
-public sealed record ShoppingList(IReadOnlyList<ShoppingItem> ForRecipes, IReadOnlyList<ShoppingItem> DraftsOnly)
+public sealed record ShoppingList(IReadOnlyList<ShoppingItem> ForRecipes)
 {
-    /// <summary>The «Купити» badge: only what made recipes need.</summary>
+    /// <summary>The number on the «Комора» button: only what made recipes need.</summary>
     public int Count => ForRecipes.Count;
-
-    public bool IsEmpty => ForRecipes.Count == 0 && DraftsOnly.Count == 0;
 
     /// <summary>Sorted by the first line (in display order) of the recipes that use it, then category order in that line, then name; a shared ingredient is one row.</summary>
     public static ShoppingList Build(IEnumerable<IngredientDto> ingredients, IReadOnlyCollection<RecipeDto> recipes)
@@ -34,10 +30,10 @@ public sealed record ShoppingList(IReadOnlyList<ShoppingItem> ForRecipes, IReadO
             .OrderBy(x => x.Line)
             .ThenBy(x => CategoryOrder(x.Ingredient, x.Line))
             .ThenBy(x => x.Ingredient.Name, UkrainianComparer.Instance)
-            .Select(x => (Item: new ShoppingItem(x.Ingredient, [.. x.Recipes.Select(r => r.Name).Order(UkrainianComparer.Instance)]),
-                ForRecipe: x.Recipes.Any(r => !r.IsDraft)))
+            .Where(x => x.Recipes.Any(r => !r.IsDraft)) // what only drafts use is not to buy yet
+            .Select(x => new ShoppingItem(x.Ingredient))
             .ToList();
-        return new([.. items.Where(x => x.ForRecipe).Select(x => x.Item)], [.. items.Where(x => !x.ForRecipe).Select(x => x.Item)]);
+        return new(items);
     }
 
     /// <summary>The recipe's ingredients that are not in stock («Немає: …»), in recipe order.</summary>

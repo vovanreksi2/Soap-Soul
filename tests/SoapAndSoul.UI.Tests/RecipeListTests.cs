@@ -209,54 +209,6 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_an_ingredient_is_bought_from_the_shopping_list_Then_it_is_back_in_stock()
-    {
-        var box = await Api.SaveAsync(Pigment(Unique("Коробка")) with { InStock = false });
-        var perfumeOil = await Api.SaveAsync(Fragrance(Unique("Олія")) with { InStock = false });
-        var soap = await Api.SaveAsync(Recipe(Unique("Мило з коробкою"), new RecipeItemDto(box.Id, 1)));
-        var perfume = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Парфум з олією"), new RecipeItemDto(perfumeOil.Id, 10)));
-        await RecordBatchAsync(soap.Id, 6);
-        await OpenAsync("/soap");
-
-        await Expect(Page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Купити: \\d+$") })).ToBeVisibleAsync();
-        await Page.Locator(".shop-btn").ClickAsync();
-        var sheet = Dialog("Купити");
-        var boxRow = sheet.GetByRole(AriaRole.Checkbox, new() { Name = box.Name });
-        await Expect(boxRow).ToContainTextAsync(soap.Name);
-        // The perfume line is loaded in the background, so its draft shows up too.
-        await Expect(sheet.GetByRole(AriaRole.Checkbox, new() { Name = perfumeOil.Name })).ToContainTextAsync(perfume.Name);
-
-        await boxRow.ClickAsync();
-
-        await Expect(boxRow).ToHaveAttributeAsync("aria-checked", "true");
-        var soapIngredients = await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap");
-        Assert.True(soapIngredients!.Single(i => i.Id == box.Id).InStock);
-        await sheet.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
-        await Page.Locator(".shop-btn").ClickAsync();
-        await Expect(Dialog("Купити").GetByRole(AriaRole.Checkbox, new() { Name = box.Name })).ToHaveCountAsync(0);
-    }
-
-    [Fact]
-    public async Task When_an_ingredient_is_to_be_bought_Then_the_row_names_the_chosen_pack_and_a_single_piece_adds_nothing()
-    {
-        var oil = await Api.SaveAsync(Fragrance(Unique("Лаванда")) with
-        {
-            InStock = false,
-            Packs = [new(Guid.CreateVersion7(), 10, 45, false), new(Guid.CreateVersion7(), 50, 165, true)],
-        });
-        var mold = await Api.SaveAsync(Mold(Unique("Форма до купівлі")) with { InStock = false });
-        var recipe = await Api.SaveAsync(Recipe(Unique("Мило до купівлі"), new RecipeItemDto(oil.Id, 10), new RecipeItemDto(mold.Id, 1)));
-        await RecordBatchAsync(recipe.Id, 6);
-        await OpenAsync("/soap");
-
-        await Page.Locator(".shop-btn").ClickAsync();
-        var sheet = Dialog("Купити");
-
-        await Expect(sheet.Locator(".shop-row", new() { HasText = oil.Name }).Locator(".name")).ToHaveTextAsync($"{oil.Name} · 50 мл");
-        await Expect(sheet.Locator(".shop-row", new() { HasText = mold.Name }).Locator(".name")).ToHaveTextAsync(mold.Name);
-    }
-
-    [Fact]
     public async Task When_the_app_is_reopened_Then_the_last_line_and_the_sort_of_each_line_are_remembered()
     {
         await OpenAsync("/soap");
@@ -330,51 +282,13 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator($".costbar .brew-cta i.{icon}")).ToBeVisibleAsync();
     }
 
-    [Fact]
-    public async Task When_the_shopping_sheet_closes_after_ticks_Then_one_toast_counts_them_and_brings_them_back()
-    {
-        var first = await Api.SaveAsync(Pigment(Unique("Куплю одне")) with { InStock = false });
-        var second = await Api.SaveAsync(Pigment(Unique("Куплю друге")) with { InStock = false });
-        await Api.SaveAsync(Recipe(Unique("Для купівлі"), new RecipeItemDto(first.Id, 1), new RecipeItemDto(second.Id, 1)));
-        await OpenAsync("/soap");
-
-        await Page.Locator(".shop-btn").ClickAsync();
-        var sheet = Dialog("Купити");
-        await sheet.GetByRole(AriaRole.Checkbox, new() { Name = first.Name }).ClickAsync();
-        await sheet.GetByRole(AriaRole.Checkbox, new() { Name = second.Name }).ClickAsync();
-        await Expect(sheet.GetByRole(AriaRole.Checkbox, new() { Name = second.Name })).ToHaveAttributeAsync("aria-checked", "true");
-        await Expect(Page.Locator(".toast")).ToHaveCountAsync(0); // nothing until it closes
-        await sheet.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
-
-        await Expect(Page.Locator(".toast", new() { HasText = "Куплено:" })).ToHaveCountAsync(1);
-        await Expect(Toast("Куплено: 2")).ToBeVisibleAsync();
-        Assert.True((await SavedIngredientAsync(first)).InStock);
-
-        await Toast("Куплено: 2").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
-
-        await WaitAsync(async () => !(await SavedIngredientAsync(first)).InStock
-            && !(await SavedIngredientAsync(second)).InStock, "The ingredients stayed in stock.");
-    }
-
-    [Fact]
-    public async Task When_the_shopping_sheet_closes_without_ticks_Then_there_is_no_toast()
-    {
-        await OpenAsync("/soap");
-
-        await Page.Locator(".shop-btn").ClickAsync();
-        await Dialog("Купити").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
-
-        await Expect(Dialog("Купити")).ToHaveCountAsync(0);
-        await Expect(Page.Locator(".toast")).ToHaveCountAsync(0);
-    }
-
     [Theory]
     [InlineData(390)]
     [InlineData(360)]
     [InlineData(320)]
     [InlineData(720)]
     [InlineData(800)]
-    public async Task When_the_screen_is_320_to_800px_wide_Then_the_header_fits_the_title_the_new_button_and_all_three_lines_and_the_bar_holds_buying_and_settings(int width)
+    public async Task When_the_screen_is_320_to_800px_wide_Then_the_header_fits_the_title_the_new_button_and_all_three_lines_and_the_bar_holds_the_pantry_and_settings(int width)
     {
         await Page.SetViewportSizeAsync(width, 780);
         await OpenAsync("/soap");
@@ -400,7 +314,8 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         Assert.True(plus.Width >= 44 && plus.Height >= 44, $"«+ Новий рецепт» is {plus.Width}×{plus.Height} at {width}px, smaller than 44×44.");
 
         var foot = Page.Locator(".list-foot");
-        await Expect(foot.Locator(".shop-btn")).ToBeVisibleAsync();
+        await Expect(foot.GetByRole(AriaRole.Link, new() { Name = "Комора" })).ToBeVisibleAsync();
+        await Expect(foot.GetByRole(AriaRole.Link, new() { Name = "Купити" })).ToHaveCountAsync(0);
         await Expect(foot.GetByRole(AriaRole.Button, new() { Name = "Налаштування" })).ToBeVisibleAsync();
         var settings = (await foot.GetByRole(AriaRole.Button, new() { Name = "Налаштування" }).BoundingBoxAsync())!;
         Assert.True(settings.Width >= 44 && settings.Height >= 44, $"The gear is {settings.Width}×{settings.Height} at {width}px, smaller than 44×44.");

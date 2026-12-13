@@ -13,6 +13,11 @@ public static class Lines
 
     public static string ListUrl(CosmeticLine line) => Slug(line);
 
+    /// <summary>The pantry's address segment: <c>/pantry</c> for every line, <c>/pantry/{slug}</c> for one (no line may use this slug).</summary>
+    public const string PantrySlug = "pantry";
+
+    public static string PantryUrl(CosmeticLine? line = null) => line is { } l ? $"{PantrySlug}/{Slug(l)}" : PantrySlug;
+
     public static string RecipeUrl(CosmeticLine line, Guid id) => $"{Slug(line)}/recipes/{id}";
 
     public static string BrewUrl(CosmeticLine line, Guid id) => RecipeUrl(line, id) + "/brew";

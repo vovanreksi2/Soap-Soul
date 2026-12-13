@@ -245,7 +245,7 @@
         InvokeAsync(StateHasChanged);
     }
 
-    /// <summary>«Закінчилось» marks the ingredient out of stock (it goes to «Купити»); pressed again, it is back.</summary>
+    /// <summary>«Закінчилось» marks the ingredient out of stock («Комора» then lists it to buy); pressed again, it is back.</summary>
     private async Task ToggleStockAsync(IngredientDto ingredient)
     {
         if (!_stockSaving.Add(ingredient.Id)) return;

@@ -19,7 +19,7 @@ public class ShoppingListTests
             [.. items.Select(i => new RecipeItemDto(i.Id, 1))], IsDraft: draft);
 
     [Fact]
-    public void When_ingredients_are_out_of_stock_Then_recipe_needs_are_listed_apart_from_draft_only_needs()
+    public void When_ingredients_are_out_of_stock_Then_only_what_made_recipes_need_is_listed()
     {
         var box = Out(CategoryKey.Packaging, "Коробка");
         var mica = Out(CategoryKey.Pigment, "Слюда");
@@ -36,8 +36,6 @@ public class ShoppingListTests
 
         var forRecipes = Assert.Single(list.ForRecipes);
         Assert.Equal(box, forRecipes.Ingredient);
-        Assert.Equal(["Лавандове", "Ромашка", "Спроба"], forRecipes.UsedIn);
-        Assert.Equal(mica, Assert.Single(list.DraftsOnly).Ingredient);
         Assert.Equal(1, list.Count); // drafts do not add to the badge
     }
 
@@ -63,7 +61,7 @@ public class ShoppingListTests
 
         var list = ShoppingList.Build([owned], [Recipe("Мило", false, owned)]);
 
-        Assert.True(list.IsEmpty);
+        Assert.Empty(list.ForRecipes);
         Assert.Equal(0, list.Count);
     }
 
@@ -80,15 +78,14 @@ public class ShoppingListTests
     }
 
     [Fact]
-    public void When_a_shared_ingredient_is_used_by_recipes_of_two_lines_Then_it_is_one_row_naming_both_recipes()
+    public void When_a_shared_ingredient_is_used_by_recipes_of_two_lines_Then_it_is_one_row()
     {
         var fragrance = Out(CategoryKey.Fragrance, "Лаванда");
         var recipes = new[] { RecipeOf(CosmeticLine.Perfume, "Парфум", false, fragrance), RecipeOf(CosmeticLine.Soap, "Мило", false, fragrance) };
 
         var list = ShoppingList.Build([fragrance], recipes);
 
-        var row = Assert.Single(list.ForRecipes);
-        Assert.Equal(["Мило", "Парфум"], row.UsedIn);
+        Assert.Equal(fragrance, Assert.Single(list.ForRecipes).Ingredient);
     }
 
     [Fact]

@@ -1,0 +1,162 @@
+# Ingredients without a recipe: «Комора» (issue #30)
+
+Status: the owner chose D, «Комора», as the base; variants A, B and C were removed from the prototype. Then the owner asked
+for a leaner take without tabs: E (below); then for one shaped like the recipe list: F (below), which is the design being built
+(see «Decisions» under F; they override the prototype and the older variants).
+The side panel switch «Комора (#30)» (prop `pantryVariant`: F, E or D) shows each. The page
+«Soap and Soul v4 Ingredients Screen» of the Claude Design canvas is exported byte for byte as
+`soap-and-soul-v4-ingredients.html` (a copy of «Soap and Soul v4» with the new screen; start screen `ingredients`).
+Wording follows [`vocabulary.md`](vocabulary.md); the prototype keeps some older words elsewhere (see `v4-ux-review.md`).
+
+Earlier options, for the record: A (a separate screen behind an «Інгредієнти» button), B (a «Рецепти | Інгредієнти» segment),
+C (categories first). All three were per line; the owner rejected them and answered the questions below.
+
+## The owner's answers
+
+- Who and when: the owner goes to ingredients outside a recipe to mark what was bought, to add a new purchase and to check prices
+  and order. Up to 30 ingredients are in stock; the catalog («Довідник», about 2400) is rarely used. It is one pantry for all lines,
+  grouped by category. The commonest action: add or edit, and put something in «Купити» (both: an ingredient that is in stock but
+  running out, and one that is not in the list yet).
+
+## The screen as prototyped
+
+- «Комора» with three tabs «Купити N», «В наявності N», «Довідник» (quieter). Rows by category. One tap changes the state:
+  «Куплено» (in «Купити»), «Закінчилось» (in «В наявності»), «В наявності» (in «Довідник»); the pencil opens the form.
+  «Новий інгредієнт» from the «Купити» tab lands in «Купити».
+- Entry: «Комора» replaces «Купити» in the bottom bar of the recipe list (the badge is the number to buy). The shopping sheet is not
+  needed, and issue #31 (adding to «Купити» by hand) is covered by «Закінчилось» and by creating from the «Купити» tab.
+
+## F. «Комора» shaped like the recipe list (the owner's idea, the design to build)
+
+The same parts in the same places as «Рецепти», so nothing new to learn. The owner's final decisions (they override anything
+older in this file and in the prototype) are listed under «Decisions» below.
+
+- **Title row**: «Комора», «+ Новий» (a new ingredient, as «+ Новий рецепт»; no bottom button; visible text «Новий»,
+  `aria-label` «Новий інгредієнт») and the line switch with «Усі» first («Усі | Свічки | Мило | Парфуми», 48 px, line hues;
+  «Усі» has no line hue: it stays lavender). The owner chose to keep «Усі»: one look at what to buy for every line.
+- **Tools row**: «Пошук за назвою» with «Очистити пошук», the count («29 інгредієнтів», «Знайдено 3 з 12»: pantry only, catalog
+  matches are not counted; `Formatting.Ingredients`) and one «Сортування: …» button of fixed width as on the recipe list.
+  Two orders only: «Спершу немає» (the default) and «За назвою». The sort is remembered on this device; the search and the
+  chosen chips are not.
+- **Category chips**: icon + text, no counts, several at once (`aria-pressed`), «Усі» first and on while none is chosen
+  (tapping it clears the choice). A line chosen: the categories of the line. «Усі» lines: one chip per category label (keys that
+  share a label, such as «Запашка» of candles and of soap, are one chip): 14 chips with «Усі». Quiet until chosen: no fill and
+  no edge, muted icon; a chosen one gets the soft gradient, the accent edge and a check in place of its icon (not colour alone).
+  Phone: one row that scrolls sideways; from 720 px they wrap.
+- **Rows on the phone, tiles from 720 px**, no groups, CSS only on the same markup. A phone row: a 48 px thumb, the name in one
+  line, the meta, «Немає · для 2 рецептів» in warn, and the stock mark at the right end (48 px target). Tiles: a grid (photo 4:3,
+  the category icon on the line's tint when there is no photo, the name in two lines, the meta). Not in stock: the photo dims, the
+  flag «Немає» (cart icon, `--color-warn`) sits on it, and «Для 2 рецептів» follows in warn when recipes need it. Columns: about
+  4 at 800 px, 5 at 1280 px.
+- **Meta** is «Мило · 10 мл за 120 грн»: the line(s) (only while «Усі» lines are shown; a category shared by lines lists them
+  in display order, «Свічки, Мило»), then the chosen pack in the purchase format of `vocabulary.md` (quantity, «за», price).
+- **The row or tile is one stretched button** that opens the ingredient form; its accessible name is the ingredient's name
+  (never «Редагувати: …», a retired word). The stock mark is a separate button above it.
+- **The stock mark** (a 48 px round toggle in the photo's corner on a tile, at the right end of a row; `aria-pressed`,
+  `aria-label` «В наявності») flips the stock with a toast «Куплено: Лаванда» / «Закінчилось: Лаванда» and «Повернути». The row
+  keeps its place (the order is frozen) until the sort, the line, the chosen categories or the search change.
+- Search also lists catalog matches after the pantry under «З довідника» (60 at most); nothing found: «Нічого не знайдено за «…»
+  ні в коморі, ні в довіднику.» A filter that leaves nothing: «У цій категорії порожньо.» (never «нічого немає»).
+
+### Decisions (the owner, final)
+
+1. **Stock mark: yes, and «Комора» replaces «Купити».** The bottom bar of the recipe list holds «Комора» (icon `ph-package`)
+   instead of «Купити»; its badge is the number to buy (what the «Купити» badge counted), and the gear stays. The shopping
+   sheet is removed; the domain `ShoppingList` stays (recipes' «Немає: …», the badge, the pantry's order). Bulk «Куплено» is dropped.
+2. **Routes:** `/pantry` is «Усі» lines, `/pantry/{slug}` one line; a reload or Back keeps the place. From the recipe list the
+   button opens `/pantry`. «‹ Рецепти» in the topbar goes to the chosen line's list, or to the last line used under «Усі».
+   Escape clears the search first, then goes back. An unknown slug is «not found»; no line's slug may equal `pantry`.
+3. **Sort:** «Спершу немає» (default) and «За назвою» only; no «Нещодавні» and no creation time on the ingredient.
+4. **Membership:** the pantry is the ingredients that are in stock or used by any recipe of any line (drafts included).
+   Everything else shows only in search results, after the pantry, under «З довідника» (60 at most). No model change.
+   **«Спершу немає»** ranks: not in stock and needed by a made (not draft) recipe; then not in stock and needed only by drafts;
+   then the rest (in stock, or not in stock and used by nothing); inside each group by name.
+5. **Colour:** with a line chosen the page is that line's tone. Under «Усі» a tile (and its form) of a category used by one line
+   takes that line's tone; a category shared by lines stays lavender.
+6. **«+ Новий»:** if the chosen chips resolve to one category key, the form opens for it; otherwise a chooser lists the
+   categories (a line named under each of a shared label). A new ingredient starts in stock.
+7. **Out of scope:** «Вироби», sets, the merge of duplicate fragrances, bulk «Куплено», «Оновити ціни» from «Комора».
+
+## E. «Комора» without tabs (the owner's idea)
+
+One list instead of three tabs; whether an ingredient is at home is a mark on the row, and two levels of filters narrow it.
+
+- **The list** is the pantry: what is in stock, what is out of stock («Закінчилось» was tapped) and what a recipe uses. The
+  catalog («Довідник») never lists itself: while searching, matches outside the pantry follow under «З довідника» (60 at most).
+  Rows stay in alphabetical order inside a category, so a tap never moves a row under the finger.
+- **The mark**: a 48 px round toggle at the right end (`aria-pressed`, `aria-label` «В наявності: …»). In stock: filled with the
+  gradient and a check. Not in stock: an empty ring, warn-coloured when a recipe needs it; the row's photo dims and the meta starts
+  with «Немає · для 2 рецептів» in `--color-warn` (text and colour, never colour alone). A tap flips it with a toast
+  «Куплено: …» or «Закінчилось: …» and «Повернути».
+- **The row** is one stretched button to the form (named by the ingredient, as in F); no pencil. Meta: the pack «50 шт за 400 грн», and the line
+  while «Усі» lines are shown.
+- **Filters**: level 1, the lines «Усі | Свічки | Мило | Парфуми» (48 px, line hues); level 2, category chips with counts, only the
+  categories that hold something (with «Усі» lines, categories of the same name are one chip). Next to the search, one toggle
+  «Немає N» replaces the «Купити» tab; a row ticked while it is on stays until the filter changes.
+- **Layout**: phone: lines, then search + «Немає», then a row of category chips that scrolls sideways. From 720 px: lines,
+  search and «Немає» in one row, chips wrap, and the categories flow in columns (two at 800 px, three at 1280 px) instead of a grid
+  with half-empty rows.
+- «Новий інгредієнт» opens the form at once when the filters leave one category, otherwise the category chooser (line named under
+  each category while «Усі» lines). A new ingredient starts in stock.
+
+What E fixes from the audit of D: one action per row and the row opens the form (3), 48 px targets (4), the pack on the row (5),
+undo on one-tap changes (2), toasts in the «Що сталося: що» pattern (1), tablet columns (7), the catalog only through search (8),
+shared categories chosen per line (10).
+Still open in E: bulk «Куплено все» with «Немає» on (6), the word «Комора» in the vocabulary, a route for the screen and its filters,
+and «Немає» on an ingredient no recipe uses needs the model change below.
+
+## UI/UX audit of D (phone 390, tablet 800 and 1280)
+
+Measured in the prototype on the phone: tabs 40 px high, the pencil 36 × 44 px, tab counts 11 px, the row's text column
+117 px wide (the action button takes 105 px, the pencil 36 px), so names wrap to four lines and the meta to three.
+Muted text (#9397ab on the row #232532) is about 5:1, which passes.
+
+### Must change
+
+1. **Wording against `vocabulary.md`.** The row meta «Закінчилось · у 2 рец.» uses the action verb as a status (the status is
+   «Немає»; «Закінчилось · у списку покупок» is a retired phrase) and abbreviates «рецепт». «Потрібно для рецептів» is a new phrase.
+   Toasts ««Крафт-коробка» є в наявності» and «… додано в «Купити»» break «Що сталося: що». Proposed: meta «Немає · у 2 рецептах» /
+   «Для 2 рецептів»; toasts «Куплено: Крафт-коробка», «Закінчилось: Лаванда…», «Додано в Купити: …», each with «Повернути».
+   «Комора» needs a row in the vocabulary.
+2. **Undo for one-tap moves.** «Куплено», «Закінчилось» and «В наявності» move the row to another tab at once with no undo.
+   Each needs the «Повернути» toast (as «Купити» has today with «Куплено: N»).
+3. **One action per row, the row opens the form.** Three targets per row (row, a wide text button, a 36 px pencil) and 28 identical
+   «Закінчилось» buttons on «В наявності» make the list heavy and squeeze the name. Make the whole row the stretched button to the form
+   (as recipe cards and picker cards are), drop the pencil, and keep one trailing action: a text button only where it is the job of the
+   tab («Куплено» in «Купити»), a 48 px icon button with an `aria-label` («Закінчилось: …») in «В наявності» and «Довідник».
+4. **Touch targets.** Tabs to 48 px (as the line switch), every icon button to 44 × 44 at least.
+5. **«Купити» rows show what to buy.** The vocabulary says «Купити» shows «Лаванда французька · 50 мл»: add the chosen pack and its
+   price; the tab may end with the sum. Price is one of the owner's three reasons to open the screen.
+6. **Bulk «Куплено».** After a shopping trip the owner marks several at once: a «Куплено все» (or a selection mode) on the «Купити» tab,
+   with one toast «Куплено: N» and «Повернути».
+
+### Should change
+
+7. **Tablet 1024+ shows both sides.** With up to 30 in stock, the three-column grid leaves half-empty rows under one-item categories.
+   From 1024 px put «Купити» and «В наявності» side by side (two columns, «Довідник» stays behind search); keep the tabs on the phone and
+   at 800 px.
+8. **«Довідник» is search-first.** 2400 entries cannot be grouped and listed: show a search prompt and results (60 + «Показати ще», as the
+   picker), not the whole catalog.
+9. **One tools row.** On the tablet the tabs and the search are one 48 px row of fixed proportions; tab counts at the size of the label.
+10. **Shared ingredients.** Grouping by the category label merges «Запашка» of candles (grams) and soap/perfume (ml), and the «Новий
+    інгредієнт» category chooser deduplicates by label, so one of them cannot be created there. Group and choose by category key;
+    show the line marks (line hues) on a row used by more than one line.
+11. **Empty states with a next step.** «Купувати нічого.» → «Усе є» with a hint how something gets here («Закінчилось» in «В наявності»
+    or while brewing).
+
+### Can wait
+
+12. Prices: the date of the last «Ціни з сайтів» refresh and «Оновити ціни» reachable from «Комора».
+13. A route for the screen (`/pantry`, the tab in the query) so back and a reload keep the place.
+14. The prototype shows toasts at the top over the status bar; the app keeps them at the bottom (CLAUDE.md), nothing to port.
+
+Still open from before: the model change for «Немає» on an ingredient no recipe uses (today `ranOut` exists only in the prototype and
+on the brewing screen).
+
+## Idea: «Комора → Рецепти → Вироби» (the owner's, to be discussed)
+
+The app could follow the making itself: ingredients are taken from «Комора», recipes are made of them, batches give finished
+pieces. Three top-level places with one line switch kept across them, and links along the chain (an ingredient shows the recipes
+that use it; a recipe shows what is missing and its batches; a batch shows its recipe and cost). Data for the first two exists;
+«Вироби» can start as the history of `RecipeBatch` (no model change); stock of finished pieces, gift sets and ingredient quantities
+used up by a batch are new models and separate issues. Open: what a «набір» is, and whether finished pieces are counted (sold, left).

@@ -88,14 +88,13 @@
 
     <div class="list-foot">
         @{ var toBuy = Catalog.Shopping().Count; }
-        <button type="button" class="btn btn-secondary shop-btn" aria-label="@(toBuy > 0 ? $"Купити: {toBuy}" : "Купити")"
-                @onclick="() => _shopOpen = true">
-            <i class="ph ph-shopping-cart"></i><span class="shop-label">Купити</span>
+        <a class="btn btn-secondary pantry-btn" href="@Lines.PantryUrl()" aria-label="@(toBuy > 0 ? $"Комора: {toBuy}" : "Комора")">
+            <i class="ph ph-package"></i><span class="pantry-label">Комора</span>
             @if (toBuy > 0)
             {
                 <span class="count">@toBuy</span>
             }
-        </button>
+        </a>
         <button type="button" class="btn btn-secondary settings-btn" aria-label="Налаштування" title="Налаштування" @onclick="() => _settingsOpen = true">
             <i class="ph ph-gear"></i>
         </button>
@@ -107,11 +106,6 @@
     <SettingsSheet OnClose="() => _settingsOpen = false" />
 }
 
-@if (_shopOpen)
-{
-    <ShoppingSheet OnClose="() => _shopOpen = false" />
-}
-
 @code {
     [Parameter] public string? LineSlug { get; set; }
 
@@ -119,7 +113,6 @@
     private bool _loading = true;
     private bool _loadError;
     private bool _creating;
-    private bool _shopOpen;
     private bool _settingsOpen;
     private IDisposable? _layer;
     private ElementReference _search;
@@ -173,7 +166,7 @@
         try { await Catalog.EnsureLoadedAsync(line, force); }
         catch (HttpRequestException) { _loadError = true; }
         finally { _loading = false; }
-        // «Купити» covers every line; the others load after this one is on screen.
+        // The number on «Комора» covers every line; the others load after this one is on screen.
         foreach (var other in Lines.All.Where(l => l != line)) _ = LoadQuietlyAsync(other);
     }
 
@@ -196,9 +189,9 @@
         }).ToList();
     }
 
-    private void SwitchLine(CosmeticLine line)
+    private void SwitchLine(CosmeticLine? line)
     {
-        if (line != _line) Nav.NavigateTo(Lines.ListUrl(line));
+        if (line is { } chosen && chosen != _line) Nav.NavigateTo(Lines.ListUrl(chosen));
     }
 
     private void CycleSort() => Filters.Sort = Filters.Sort switch

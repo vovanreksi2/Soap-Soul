@@ -76,6 +76,45 @@ public class TextTests
     public void When_recipes_are_counted_Then_the_word_agrees_with_the_number(int count, string expected) =>
         Assert.Equal(expected, Formatting.Recipes(count));
 
+    [Theory]
+    [InlineData(0, "0 інгредієнтів")]
+    [InlineData(1, "1 інгредієнт")]
+    [InlineData(3, "3 інгредієнти")]
+    [InlineData(5, "5 інгредієнтів")]
+    [InlineData(11, "11 інгредієнтів")]
+    [InlineData(14, "14 інгредієнтів")]
+    [InlineData(21, "21 інгредієнт")]
+    [InlineData(22, "22 інгредієнти")]
+    [InlineData(112, "112 інгредієнтів")]
+    public void When_ingredients_are_counted_Then_the_word_agrees_with_the_number(int count, string expected) =>
+        Assert.Equal(expected, Formatting.Ingredients(count));
+
+    [Theory]
+    [InlineData(1, "для 1 рецепта")]
+    [InlineData(2, "для 2 рецептів")]
+    [InlineData(5, "для 5 рецептів")]
+    [InlineData(11, "для 11 рецептів")]
+    [InlineData(21, "для 21 рецепта")]
+    [InlineData(22, "для 22 рецептів")]
+    [InlineData(111, "для 111 рецептів")]
+    public void When_recipes_that_need_an_ingredient_are_counted_Then_the_genitive_agrees_with_the_number(int count, string expected) =>
+        Assert.Equal(expected, Formatting.ForRecipes(count));
+
+    [Theory]
+    [InlineData(1, "Для 1 рецепта")]
+    [InlineData(2, "Для 2 рецептів")]
+    [InlineData(21, "Для 21 рецепта")]
+    public void When_recipes_are_counted_at_the_start_of_a_line_Then_it_is_the_same_phrase_capitalised(int count, string expected) =>
+        Assert.Equal(expected, Formatting.ForRecipesCapital(count));
+
+    [Fact]
+    public void When_a_pack_is_bought_Then_it_reads_quantity_for_price()
+    {
+        Assert.Equal("10 мл за 120 грн", Formatting.Purchase(new(Guid.NewGuid(), 10, 120, true), MeasureUnit.Milliliter));
+        Assert.Equal("10 мл за 120 грн", Formatting.Purchase(new(Guid.NewGuid(), 10, 120, true), MeasureUnit.Drop));
+        Assert.Equal("1 кг за 1\u00A0290 грн", Formatting.Purchase(new(Guid.NewGuid(), 1000, 1290, true), MeasureUnit.Gram));
+    }
+
     private static PackDto Pack(decimal qty, decimal price = 100, PackSourceDto? source = null) => new(Guid.NewGuid(), qty, price, true, source);
 
     [Theory]
@@ -88,14 +127,6 @@ public class TextTests
     [InlineData(12, MeasureUnit.Piece, "12 шт")]
     public void When_a_pack_is_shown_Then_its_size_is_in_the_purchase_unit(decimal quantity, MeasureUnit unit, string expected) =>
         Assert.Equal(expected, Formatting.PackQuantity(quantity, unit));
-
-    [Fact]
-    public void When_a_shopping_row_names_a_pack_Then_a_single_piece_adds_nothing()
-    {
-        Assert.Equal("50 мл", Formatting.PackSuffix(Pack(50), MeasureUnit.Drop));
-        Assert.Equal("12 шт", Formatting.PackSuffix(Pack(12), MeasureUnit.Piece));
-        Assert.Null(Formatting.PackSuffix(Pack(1), MeasureUnit.Piece));
-    }
 
     [Fact]
     public void When_a_pack_has_a_source_Then_the_grey_line_says_how_old_it_is_or_that_it_is_gone()

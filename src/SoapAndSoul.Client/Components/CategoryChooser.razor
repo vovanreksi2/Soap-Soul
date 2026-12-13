@@ -1,0 +1,42 @@
+@* «Новий інгредієнт» from the pantry when the chosen categories leave more than one: pick the category of the new ingredient.
+   Categories that share a name (the «Запашка» of candles is grams, the others' is millilitres) show their lines under it. *@
+<Sheet Variant="tall" Top="true" Label="Новий інгредієнт" OnClose="OnClose">
+    <div class="sheet-head">
+        <div class="grabber"></div>
+        <div class="sheet-title-row">
+            <i class="ph ph-plus"></i>
+            <div class="dialog-title">Новий інгредієнт</div>
+        </div>
+        <div class="sheet-hint"><i class="ph ph-info"></i><span>Оберіть категорію.</span></div>
+    </div>
+    <div class="sheet-body noscroll">
+        <div class="chooser-list" role="group" aria-label="Категорії">
+            @foreach (var category in Options)
+            {
+                <button type="button" class="chooser-row" @key="category.Key" @onclick="() => Choose.InvokeAsync(category)">
+                    <i class="ph @category.Icon" aria-hidden="true"></i>
+                    <span class="text">
+                        <span class="name">@category.Label</span>
+                        @if (Shared(category))
+                        {
+                            <small>@string.Join(", ", Categories.LinesOf(category.Key).Select(Categories.LineLabel))</small>
+                        }
+                    </span>
+                </button>
+            }
+        </div>
+    </div>
+    <div class="chooser-foot">
+        <button type="button" class="btn btn-secondary" data-main="true" @onclick="OnClose">Скасувати</button>
+    </div>
+</Sheet>
+
+@code {
+    /// <summary>The categories to choose from, in display order.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<CategoryDefinition> Options { get; set; } = [];
+    [Parameter] public EventCallback<CategoryDefinition> Choose { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Another option has the same name, so the lines tell them apart.</summary>
+    private bool Shared(CategoryDefinition category) => Options.Any(o => o.Key != category.Key && o.Label == category.Label);
+}
