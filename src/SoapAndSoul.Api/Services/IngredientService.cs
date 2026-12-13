@@ -17,10 +17,9 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
         (await QueryAsync(new IngredientQuery(line), ct)).Items;
 
     /// <summary>
-    /// The ingredients that match the query, sorted and paged. A paged answer (<see cref="IngredientQuery.Take"/>) also carries
-    /// the number of recipes that use each one. Recipes are read only when the query needs them (a scope, the «Спершу немає»
-    /// order or a page); the plain list of a line reads the ingredients once and nothing else. The filtering and sorting of a
-    /// page run on a light projection (a few thousand rows at most); only the page is loaded in full.
+    /// The ingredients that match the query, sorted and paged. Without a page the order is category, then name (the plain list
+    /// of a line); a page is ordered by name, then id, so every group of «Комора» pages the same way. The filtering and sorting
+    /// run on a light projection (a few thousand rows at most); only the page is loaded in full. No recipes are read.
     /// </summary>
     public async Task<IngredientPage> QueryAsync(IngredientQuery query, CancellationToken ct)
     {
@@ -34,46 +33,28 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
         if (query.Take is null)
         {
             all = await db.Ingredients.AsNoTracking().Where(i => keys.Contains(i.Category)).ToListAsync(ct);
-            rows = [.. all.Select(i => new Row(i.Id, i.Category, i.Name, i.InStock))];
+            rows = [.. all.Select(i => new Row(i.Id, i.Category, i.Name, i.InStock, i.ToOrder))];
         }
         else
         {
             rows = await db.Ingredients.AsNoTracking().Where(i => keys.Contains(i.Category))
-                .Select(i => new Row(i.Id, i.Category, i.Name, i.InStock)).ToListAsync(ct);
+                .Select(i => new Row(i.Id, i.Category, i.Name, i.InStock, i.ToOrder)).ToListAsync(ct);
         }
 
-        // The places of every ingredient in recipes (a recipe holds an ingredient once): the recipes that use it, and how many
-        // of them are not drafts. A recipe is a draft until its first batch. Two plain queries, joined here (SQLite has no APPLY).
-        var needsUsage = query.Scope is not null || query.Sort == IngredientSort.Missing || query.Take is not null;
-        var usage = new Dictionary<Guid, (int Recipes, int Made)>();
-        if (needsUsage)
-        {
-            var drafts = await db.Recipes.AsNoTracking().Select(r => new { r.Id, Draft = r.IsDraft && !r.Batches.Any() }).ToDictionaryAsync(r => r.Id, r => r.Draft, ct);
-            var places = await db.RecipeItems.AsNoTracking().Select(i => new { i.IngredientId, i.RecipeId }).ToListAsync(ct);
-            usage = places.Where(p => drafts.ContainsKey(p.RecipeId)) // a deleted recipe is not in the dictionary
-                .GroupBy(p => p.IngredientId)
-                .ToDictionary(g => g.Key, g => (Recipes: g.Count(), Made: g.Count(p => !drafts[p.RecipeId])));
-        }
-        (int Recipes, int Made) UsageOf(Guid id) => usage.GetValueOrDefault(id);
-
-        var matches = rows.Where(r => query.Scope is not { } scope
-                || Pantry.Holds(r.InStock, UsageOf(r.Id).Recipes) == (scope == PantryScope.Pantry))
+        var matches = rows.Where(r => query.Stock is not { } state || Stock.Of(r.InStock, r.ToOrder) == state)
             .Where(r => FuzzyMatcher.Matches(query.Search, r.Name));
-        var sorted = (query.Sort switch
-        {
-            IngredientSort.Missing => matches.OrderBy(r => Pantry.RankOf(r.InStock, UsageOf(r.Id).Recipes, UsageOf(r.Id).Made)).ThenBy(r => r.Name, UkrainianComparer.Instance),
-            IngredientSort.Name => matches.OrderBy(r => r.Name, UkrainianComparer.Instance),
-            _ => matches.OrderBy(r => r.Category).ThenBy(r => r.Name, UkrainianComparer.Instance),
-        }).ThenBy(r => r.Id).ToList();
+        var sorted = (query.Take is null
+            ? matches.OrderBy(r => r.Category).ThenBy(r => r.Name, UkrainianComparer.Instance)
+            : matches.OrderBy(r => r.Name, UkrainianComparer.Instance)).ThenBy(r => r.Id).ToList();
 
         var page = sorted.Skip(query.Skip).Take(query.Take ?? int.MaxValue).Select(r => r.Id).ToList();
         var entities = all ?? await db.Ingredients.AsNoTracking().Where(i => page.Contains(i.Id)).ToListAsync(ct);
         var byId = entities.ToDictionary(e => e.Id);
-        var items = page.Where(byId.ContainsKey).Select(id => query.Take is null ? byId[id].ToDto() : byId[id].ToDto() with { RecipeCount = UsageOf(id).Recipes }).ToList();
+        var items = page.Where(byId.ContainsKey).Select(id => byId[id].ToDto()).ToList();
         return new(items, sorted.Count);
     }
 
-    private sealed record Row(Guid Id, CategoryKey Category, string Name, bool InStock);
+    private sealed record Row(Guid Id, CategoryKey Category, string Name, bool InStock, bool ToOrder);
 
     public async Task<IngredientDto?> GetAsync(Guid id, CancellationToken ct) =>
         (await db.Ingredients.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id, ct))?.ToDto();
