@@ -22,14 +22,14 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | An empty slot of a recipe | «Не обрано: …» | «Бракує: …» |
 | A recipe never made | «Чернетка» (tag on the list card); on the recipe screen the last-batch line reads «Чернетка до першої партії» | «Перевірений» (no positive tag) |
 | A copy of a recipe | «Дублювати» (recipe «⋯» menu, the card's swipe action), «… — копія» | «Варіант», «Створити варіант», «… — варіант», «(копія)» |
-| A new blank recipe | «Новий рецепт» (the «+» button's `aria-label`, the blank recipe's name) | — |
+| A new blank recipe | «Новий рецепт» (the label of the list's «+ Новий рецепт» button, the blank recipe's name) | — |
 | One piece | «1 шт»: «Собівартість 1 шт», «Вага 1 шт», «Порція на 1 шт», «84 г на 1 шт» | «на штуку», «на рецепт», «· 1 шт» |
 | A batch | «партія»: «Час партії», «Собівартість партії», «Партію записано» | — |
 | Colour ingredients (every line) | «Барвник» | «Колір» (that word is only the picture colour: «Колір на картинці») |
 | Essential oils | «Ефірна олія», «Ефірні олії» | «Ефірне масло» |
 | Fragrance oils | «Запашка», «Запашки» | «аромат» |
 | Soap / perfume / candles | «лінія» (only in messages and as the line switch's `aria-label` «Лінія»; the switch shows the line names Свічки, Мило, Парфуми) | «лінійка» |
-| The size an ingredient is sold in (quantity + price); the chosen one is what is bought and what the cost uses | «Фасовка», «Додати фасовку», «Прибрати фасовку» | «Покупка», «Упаковка» («Пакування» is a category) |
+| The size an ingredient is sold in (quantity + price); the chosen one is what is bought and what the cost uses | «Фасовка», «Додати фасовку», «Прибрати фасовку»; the dashed tile shows «+» with the caption «Додати» | «Покупка», «Упаковка» («Пакування» is a category) |
 | A supplier site | «сайт»: «aromasoap.com.ua · оновлено вчора», «немає на сайті» | «магазин» |
 | Reading new prices and products from the supplier sites | «Ціни з сайтів» (section of «Налаштування», one row per site: «aromasoap.com.ua» / «оновлено 5 дн. тому»), «Оновити ціни», «Оновити» (grey line, `aria-label` «Оновити ціни з сайту») | «Синхронізувати», «Оновити каталог» |
 | Hourly rate | «Ставка за годину, грн» in «Налаштування» | — |

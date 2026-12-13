@@ -303,6 +303,16 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_the_form_has_packs_Then_the_add_tile_shows_the_caption_Додати()
+    {
+        var pigment = await SavedWithPacksAsync("Підпис додати",
+            new PackDto(Guid.CreateVersion7(), 10, 45, true), new PackDto(Guid.CreateVersion7(), 50, 165, false));
+        var form = await OpenFormAsync(pigment);
+
+        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Додати фасовку" })).ToContainTextAsync("Додати");
+    }
+
+    [Fact]
     public async Task When_a_pack_is_added_edited_and_removed_Then_the_set_is_saved_with_the_chosen_one()
     {
         var pigment = await SavedWithPacksAsync("Додати фасовку",

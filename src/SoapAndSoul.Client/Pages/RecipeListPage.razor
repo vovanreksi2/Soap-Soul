@@ -21,8 +21,8 @@
         <div class="list-head">
             <div class="title-row">
                 <h3>Рецепти</h3>
-                <button type="button" class="btn btn-primary new-btn" aria-label="Новий рецепт" title="Новий рецепт" disabled="@_creating"
-                        @onclick="CreateAsync"><i class="ph ph-plus"></i></button>
+                <button type="button" class="btn btn-primary new-btn" disabled="@_creating"
+                        @onclick="CreateAsync"><i class="ph ph-plus" aria-hidden="true"></i>Новий рецепт</button>
             </div>
             <LineSwitch Current="line" Select="SwitchLine" />
         </div>

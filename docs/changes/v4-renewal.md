@@ -918,7 +918,7 @@ changed; `ListState` still reads the stored shape it wrote before.
 ### Decisions taken here
 
 - The app's three sort orders are kept (the mockup shows four).
-- The «+» is icon-only at every width (44 px), with `aria-label` and `title` «Новий рецепт».
+- The «+» is icon-only at every width (44 px), with `aria-label` and `title` «Новий рецепт». (Superseded: see «Line colours, follow-up».)
 - «Новий інгредієнт» stays the picker's first entry («Новий: …» is a retired word).
 - The line order is Свічки, Мило, Парфуми (owner decision on the PR review) everywhere lines are listed: the switch,
   `Categories.Lines`, «Купити» and the MCP descriptions; domain and UI tests fix it. This supersedes the candle stage's
@@ -967,8 +967,19 @@ every window of it, not only a mark and a wash. No visible text changes.
 - `.screen.line-tone` has an opaque ground under its wash and glow, so the root lavender glow of `.app` does not show
   through. `.btn-ghost` text uses `--color-accent-300` (4.8:1 at the worst point). `.list-foot` gets the same top rule as
   the other bottom bars.
-- The focus ring is lavender accent-300 (about 3.5:1 or better at the top left of a line screen; it was 2.3:1 with accent).
+- (Superseded: the focus ring follows the line, see «Line colours, follow-up».) The focus ring is lavender accent-300 (about 3.5:1 or better at the top left of a line screen; it was 2.3:1 with accent).
 
 Tests: UI `LineColourTests` (contrast of the primary button stops and the accent per line and screen, three different
 accents, focus and warning colours equal to the root, sheets carrying the line's hue, none on Shopping and Settings, the
 brewing picture's colours the same on every line).
+
+## Line colours, follow-up (Dec 2026)
+
+Owner feedback after the line-colours change; supersedes the icon-only «+» and the pinned focus ring above.
+
+- The list's «+» is the labelled button «+ Новий рецепт» in the title row beside «Рецепти» (no bottom band; about 266 px needed, 288 available at 320 px). The pack tile «+» shows the caption «Додати» (`aria-label` «Додати фасовку» stays).
+- `--focus` is the line's accent-300 and is declared in the `:root, .line-tone` block, so every focus frame (buttons, search, name, notes, ingredient form, amount, metrics) follows the line. Contrast 4.78 to 4.96 at the top left of a line screen, at least 7.6 on a surface. Settings, Shopping and toasts stay lavender; `--color-warn` and `--app-*` stay pinned.
+- Lifted surfaces were near-identical on the three lines because the card tint was `color-mix(in oklch, line, surface)`, which pulls the hue toward the surface's (278). `--surface-lift` is now built from `--lift-from`/`--lift-to`, oklch values at the line's own hue (`.35 .045` / `.29 .025`); thumbs use `--line-dim`; edges use `--line-edge`. Text on them keeps at least 9.1:1, neutral-400 at least 5.5:1.
+- The weight and time panels are 48 px high, with a 12 px label, the line-coloured icon and the line edge; editing shows the focus outline instead of the old `.on` ring.
+
+Tests: `LineColourTests` (focus follows the line, fields of every kind, `--lift-from` distinct per line and its contrast, metrics height and icon colour), `RecipeListTests` (the labelled button at 320 to 800 px), a pack tile caption test, and `CssGuardTests` (no raw colour literals or oklch mixes with opaque neutrals in `app.css`).
