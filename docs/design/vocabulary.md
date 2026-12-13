@@ -16,9 +16,10 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 |---|---|---|
 | A thing a recipe is made of | «Інгредієнт» | — |
 | The supplier catalog / all known ingredients | «Довідник» | «каталог» |
-| Has it at home | «В наявності» (tab, form option, the picker's stock button and its title) | «Є», «Є в наявності» |
+| Has it at home | «В наявності» (tab, form option, group header, the picker's stock button and its title) | «Є», «Є в наявності» |
 | Doesn't have it at home | «Немає», «Немає в наявності», «Немає: A, B» | «Закінчилось · у списку покупок», «Бракує» |
-| The pantry: what is at home and what to buy (a screen opened from the recipe list's bottom bar, `/pantry`; its badge is the number of ingredients that made recipes need and are not in stock) | «Комора»; «Комора: 3» (`aria-label` of the bar button with its badge) | «Купити», «список покупок» |
+| Has to be ordered (an explicit state, the pantry's first group) / the rest of the catalog | «Треба замовити» / «Можна замовити» | «Купити», «Немає» (that is only the recipe's stock line) |
+| The pantry: what is at home and what to order (a screen opened from the recipe list's bottom bar, `/pantry`; its badge is the number of ingredients in «Треба замовити») | «Комора»; «Комора: 3» (`aria-label` of the bar button with its badge) | «Купити», «список покупок» |
 | An empty slot of a recipe | «Не обрано: …» | «Бракує: …» |
 | A recipe never made | «Чернетка» (tag on the list card); on the recipe screen the last-batch line reads «Чернетка до першої партії» | «Перевірений» (no positive tag) |
 | A copy of a recipe | «Дублювати» (recipe «⋯» menu, the card's swipe action), «… — копія» | «Варіант», «Створити варіант», «… — варіант», «(копія)» |
@@ -36,13 +37,13 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | A new ingredient from the pantry | visible «Новий», `aria-label` «Новий інгредієнт» | «Новий: …» |
 | All lines / all categories | «Усі» (first in the line switch, `aria-label` «Лінія», and first chip, group `aria-label` «Категорії») | «Всі» |
 | Searching the pantry | placeholder «Пошук за назвою», `aria-label` «Пошук», «✕» `aria-label` «Очистити пошук» | — |
-| How many ingredients the pantry holds | «1 інгредієнт», «3 інгредієнти», «5 інгредієнтів»; while searching «Знайдено 2 з 5» (the pantry only: catalog matches are not counted) | — |
-| Who needs an ingredient that is not in stock | «Немає · для 1 рецепта» (row, warn), «Для 2 рецептів» (tile), «для 5 рецептів» | «у 2 рец.», «Потрібно для рецептів» |
-| Ingredients outside the pantry found by a search | «З довідника» (at most 60) | — |
-| The pantry shows nothing | search found nothing: «Нічого не знайдено за «лаван» ні в коморі, ні в довіднику.»; one category chosen with nothing: «У цій категорії порожньо.»; several: «У цих категоріях порожньо.»; the pantry itself empty: «У коморі порожньо.»; not loaded: «Не вдалося завантажити інгредієнти.» on the screen, the toast of a page or a filter that failed: «Не вдалося завантажити інгредієнти» (no full stop, as every toast) | «нічого немає» |
+| How many ingredients the pantry lists | «1 інгредієнт», «3 інгредієнти», «5 інгредієнтів», «2 412 інгредієнтів»; while searching «Знайдено 2 з 5» (X is every group together, N the whole list of the chosen line and categories without the search) | — |
+| The pantry shows nothing | search found nothing: «Нічого не знайдено за «лаван».»; one category chosen with nothing: «У цій категорії порожньо.»; several: «У цих категоріях порожньо.»; the pantry itself empty: «У коморі порожньо.»; not loaded: «Не вдалося завантажити інгредієнти.» on the screen, the toast of a page or a filter that failed: «Не вдалося завантажити інгредієнти» (no full stop, as every toast) | «нічого немає» |
+| The three groups of the pantry (headers with the count, in this order) | «Треба замовити · 3», «В наявності · 28», «Можна замовити · 2 370» | «Немає · потрібно для рецептів», «З довідника» |
+| The mark of a pantry row (`aria-label` and `title` name the action, no `aria-pressed`) | «Закінчилось» (in stock), «Куплено» (to order), «Треба замовити» (orderable); «Прибрати» next to «Куплено» | — |
+| The form's «Наявність» options (in this order) | «Треба замовити», «В наявності», «Можна замовити» | — |
 | Choosing the category of a new ingredient (when the chips leave more than one) | sheet «Оберіть категорію.», the categories (a shared one names its lines), «Скасувати» | — |
-| A missing ingredient in the picker | «Немає в наявності: A, B. Що купити, покаже «Комора».» (the screen's name in guillemets, as everywhere in a sentence) | «Комора покаже, що купити.» |
-| The order of the pantry | one button «Сортування: Спершу немає» → «Сортування: За назвою» | «Нещодавні» (that is the recipe list's) |
+| A missing ingredient in the picker | «Немає в наявності: A, B.» | «Що купити, покаже «Комора».» |
 | Searching the recipe list | placeholder «Пошук за назвою чи описом», `aria-label` «Пошук», «✕» `aria-label` «Очистити пошук» | — |
 | How many recipes the list holds | «1 рецепт», «3 рецепти», «5 рецептів»; while searching «Знайдено 2 з 5» | — |
 | The list shows nothing | no recipes yet: «Рецептів ще немає. Створіть перший!»; a search found nothing: «Нічого не знайдено за «лаван». Спробуйте коротше слово.» | — |
@@ -76,7 +77,7 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 | «Збільшити фото» | open the photo viewer | the photo of a filled slot on the recipe screen (not the picker: there a tap on the card, photo included, picks it) |
 | «Сортування: …» | switch to the next order of the list | the sort button of the recipe list |
 | «Замінити» (⇄) | swap the single item of a category | mold, base, bottle, container, wax |
-| «Прибрати» (×) | take out of this recipe; the ingredient stays | recipe items, a photo in the form, «Прибрати фасовку» (a form edit saved with «Зберегти»; `ph-x`, not the trash) |
+| «Прибрати» (×) | take out of a set; the ingredient stays | recipe items, a photo in the form, «Прибрати фасовку» (a form edit saved with «Зберегти»; `ph-x`, not the trash), the «Треба замовити» row's button (to «Можна замовити», toast «Прибрано: Лаванда») |
 | «Видалити» | remove everywhere, with «Повернути» | recipe, ingredient |
 | «Додати» | put something new in | ingredient form (new), voice draft, «Додати фасовку» |
 | «Зберегти» | write changes that are not auto-saved | ingredient form (existing), «Налаштування» |
@@ -86,8 +87,9 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 | «Повернути» | undo the action in the toast | every undo toast |
 | «Оновити» | load the new app version | «Доступна нова версія» |
 | «Оновити ціни», «Оновити» | read the prices (and new products) from the supplier sites; the owner's exception to the line above, «Оновити» in the grey line only next to a site | «Налаштування» (all sites), the grey line of a pack (this ingredient) |
-| «Закінчилось» | mark out of stock (toast «Закінчилось: Лаванда» with «Повернути» on the pantry) | brewing row, the stock mark of a pantry row or tile |
-| «Куплено» | mark bought (toast «Куплено: Лаванда» with «Повернути») | the stock mark of a pantry row or tile |
+| «Закінчилось» | mark out of stock, which means «Треба замовити» (toast «Закінчилось: Лаванда» with «Повернути») | the mark of an «В наявності» row or tile, brewing row |
+| «Куплено» | mark bought (toast «Куплено: Лаванда» with «Повернути») | the mark of a «Треба замовити» row or tile |
+| «Треба замовити» | put on the list to order (toast «Треба замовити: Лаванда» with «Повернути») | the mark of a «Можна замовити» row or tile |
 | «Партію …» (per line) | record a batch and close brewing | brewing finish |
 | «Вийти» | leave brewing without recording | brewing only |
 
@@ -96,7 +98,7 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 - «Немає …» is only about stock (not «Немає в довіднику», not «Немає з’єднання» in new strings). The one exception, by the owner's decision: a pack no longer sold on its site says «немає на сайті».
 - «Не обрано» is only an empty slot.
 - «Готово» never records data. «Зберегти» and «Партію …» do.
-- «Прибрати» is from a recipe; «Видалити» is everywhere.
+- «Прибрати» is taking out of a set (a recipe, the form's packs, «Треба замовити»); the ingredient stays. «Видалити» is everywhere.
 - «Оновити» is the app («Доступна нова версія») and, by the owner's decision, prices from the sites («Оновити ціни», «Оновити» in the grey line); a saved ingredient says «Збережено».
 - «Довідник» everywhere; the word «каталог» is not shown.
 - Per-piece values say «1 шт»; per-batch values say «партія».
@@ -105,7 +107,7 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 
 One pattern, «Що сталося: що»:
 «Прибрано: Лаванда», «Замінено: Овал → Квадрат», «Видалено: Лавандове мило», «Збережено: Лаванда», «Додано: Лаванда»,
-«Куплено: Лаванда», «Закінчилось: Лаванда», «Партію записано: 6 шт», «Оновлено ціни: 37» (the number of ingredients whose packs changed or were added),
+«Куплено: Лаванда», «Закінчилось: Лаванда», «Треба замовити: Лаванда», «Партію записано: 6 шт», «Оновлено ціни: 37» (the number of ingredients whose packs changed or were added),
 «Не знайдено в довіднику: …».
 Exceptions that explain a rule or need no name: «Запашки прибрано» / «Ефірні олії прибрано», «Фото замінено»,
 «Створено копію», «Додано з голосу», «Ціни без змін». Errors: «Не вдалося …» («Не вдалося зберегти», «Не вдалося видалити», «Не вдалося створити копію»,
@@ -153,4 +155,5 @@ Never shown in the app. Each «…» below is checked as a substring of `src/` c
 - «Лише в довіднику» → «Немає»
 - «Новий: », «Редагувати: » → «Новий інгредієнт», the ingredient's name
 - «з іншої лінії», «не належить до цієї лінії» → «не підходить для цієї лінії» (an ingredient whose category the recipe's line does not use)
+- «Спершу немає», «З довідника», «ні в коморі», «Що купити, покаже» → the three groups «Треба замовити», «В наявності», «Можна замовити» (no sort button, no «З довідника»)
 <!-- retired:end -->

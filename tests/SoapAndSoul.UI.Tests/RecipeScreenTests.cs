@@ -103,7 +103,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(referenceRow.GetByRole(AriaRole.Button)).ToHaveCountAsync(2); // «В наявності» and «Редагувати»
         await referenceRow.GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         var form = Dialog("· Барвник");
-        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Немає" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Можна замовити" })).ToHaveAttributeAsync("aria-pressed", "true");
         await form.GetByRole(AriaRole.Button, new() { Name = "В наявності" }).ClickAsync();
         await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
         await Expect(form).ToHaveCountAsync(0);

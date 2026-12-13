@@ -1,5 +1,6 @@
 using SoapAndSoul.Client.State;
 using SoapAndSoul.Domain.Contracts;
+using SoapAndSoul.Domain.Shopping;
 
 namespace SoapAndSoul.Client.Services;
 
@@ -58,26 +59,35 @@ public sealed class IngredientActions(CatalogState catalog, ToastService toasts)
     }
 
     /// <summary>
-    /// The stock mark: «Куплено: …» when it is in stock now, «Закінчилось: …» when it is not, each with «Повернути».
+    /// The stock mark: moves the ingredient to <paramref name="state"/> with a toast and «Повернути», which brings back the state it
+    /// had: «Закінчилось: …» (from «В наявності»), «Куплено: …» (to «В наявності»), «Треба замовити: …» (from «Можна замовити»),
+    /// «Прибрано: …» (to «Можна замовити»).
     /// </summary>
     /// <returns>False when it could not be saved.</returns>
-    public async Task<bool> SetInStockAsync(IngredientDto ingredient, bool inStock)
+    public async Task<bool> SetStockAsync(IngredientDto ingredient, StockState state)
     {
-        if (!await SaveStockAsync(ingredient, inStock))
+        var before = Stock.Of(catalog.Ingredient(ingredient.Id) ?? ingredient);
+        if (!await SaveStockAsync(ingredient, state))
         {
             toasts.Show("Не вдалося зберегти", ToastKind.Error);
             return false;
         }
-        toasts.Show($"{(inStock ? "Куплено" : "Закінчилось")}: {ingredient.Name}", ToastKind.Ok, new ToastAction("Повернути", async () =>
+        var what = state switch
         {
-            if (!await SaveStockAsync(ingredient, !inStock)) toasts.Show("Не вдалося повернути інгредієнт", ToastKind.Error);
+            StockState.InStock => "Куплено",
+            StockState.Orderable => "Прибрано",
+            _ => before == StockState.InStock ? "Закінчилось" : "Треба замовити",
+        };
+        toasts.Show($"{what}: {ingredient.Name}", ToastKind.Ok, new ToastAction("Повернути", async () =>
+        {
+            if (!await SaveStockAsync(ingredient, before)) toasts.Show("Не вдалося повернути інгредієнт", ToastKind.Error);
         }));
         return true;
     }
 
-    private async Task<bool> SaveStockAsync(IngredientDto ingredient, bool inStock)
+    private async Task<bool> SaveStockAsync(IngredientDto ingredient, StockState state)
     {
-        try { return await catalog.SetInStockAsync(ingredient, inStock); }
+        try { return await catalog.SetStockAsync(ingredient, state); }
         catch (Exception) // offline: report, never throw (this also runs from a toast)
         {
             return false;

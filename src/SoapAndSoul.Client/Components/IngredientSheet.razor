@@ -138,13 +138,11 @@
 
     <div class="field">
         <label>Наявність</label>
-        <div class="seg units">
-            <button type="button" class="seg-btn @(_inStock ? "on" : "")" aria-pressed="@(_inStock ? "true" : "false")" @onclick="() => _inStock = true">
-                <i class="ph ph-package"></i>В наявності
-            </button>
-            <button type="button" class="seg-btn @(_inStock ? "" : "on")" aria-pressed="@(_inStock ? "false" : "true")" @onclick="() => _inStock = false">
-                <i class="ph ph-minus-circle"></i>Немає
-            </button>
+        <div class="seg units stock-seg">
+            @foreach (var (state, label) in StockOptions)
+            {
+                <button type="button" class="seg-btn @(_stock == state ? "on" : "")" aria-pressed="@(_stock == state ? "true" : "false")" @onclick="() => _stock = state">@label</button>
+            }
         </div>
     </div>
 
@@ -225,7 +223,9 @@
     private bool _editing = true;
     private string _uses = "";
     private string? _photo;
-    private bool _inStock = true;
+    private StockState _stock = StockState.InStock;
+    private static readonly (StockState State, string Label)[] StockOptions =
+        [(StockState.ToOrder, "Треба замовити"), (StockState.InStock, "В наявності"), (StockState.Orderable, "Можна замовити")];
     /// <summary>Upper case <c>#RRGGBB</c> that passed <see cref="Palette.IsValid"/>, or null for «Без кольору».</summary>
     private string? _color;
     private bool _uploading;
@@ -263,7 +263,7 @@
         if (_packs.Count == 0) AddPack();
         _uses = e.UsesPerItem.ToString(CultureInfo.InvariantCulture);
         _photo = e.PhotoUrl;
-        _inStock = e.InStock;
+        _stock = Stock.Of(e);
         _color = Palette.IsValid(e.Color) ? e.Color!.ToUpperInvariant() : null;
     }
 
@@ -332,7 +332,8 @@
             Capacity: Category.HasCapacity ? portion : null,
             UsesPerItem: uses,
             PhotoUrl: _photo,
-            InStock: _inStock,
+            InStock: _stock == StockState.InStock,
+            ToOrder: _stock == StockState.ToOrder,
             Version: _base?.Version,
             Color: UsesColor ? _color : null);
         return (dto, IngredientValidator.Validate(dto).IsValid);

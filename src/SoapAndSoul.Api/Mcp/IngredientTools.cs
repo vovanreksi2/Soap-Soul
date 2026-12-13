@@ -4,6 +4,7 @@ using ModelContextProtocol.Server;
 using SoapAndSoul.Api.Services;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
+using SoapAndSoul.Domain.Shopping;
 using SoapAndSoul.Domain.Text;
 
 namespace SoapAndSoul.Api.Mcp;
@@ -22,18 +23,18 @@ public sealed class IngredientTools(IngredientService ingredients)
 
     [McpServerTool(Name = "list_ingredients", ReadOnly = true, Idempotent = true)]
     [Description("Lists the ingredients usable in a product line (those of its categories, shared with other lines when the category is) with their packs (sizes it is sold in; the chosen one is bought and costed) and unit price (UAH). " +
-                 "The list includes the supplier catalog (reference entries with inStock false); " +
+                 "The list includes the supplier catalog (reference entries, stock Orderable); " +
                  "optionally filtered by stock, category and a typo-tolerant name search.")]
     public async Task<IReadOnlyList<IngredientView>> ListIngredients(
         [LinesDescription("Product line: {lines}.")] CosmeticLine line,
         [Description("Only this category.")] CategoryKey? category = null,
         [Description("Part of the name, in Ukrainian.")] string? search = null,
-        [Description("true: only what the user has in stock; false: only reference entries.")] bool? inStock = null,
+        [Description("Only this stock state: ToOrder (has to be ordered), InStock (at home) or Orderable (the rest of the catalog).")] StockState? stock = null,
         CancellationToken ct = default)
     {
         var all = await ingredients.ListAsync(line, ct);
         return all
-            .Where(i => inStock is null || i.InStock == inStock)
+            .Where(i => stock is null || Stock.Of(i) == stock)
             .Where(i => category is null || i.Category == category)
             .Where(i => FuzzyMatcher.Matches(search, i.Name))
             .Select(i => i.ToView())
@@ -53,7 +54,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         [LinesDescription("Default amount added to a recipe, in unit. Required except for {vessels}.")] decimal? typicalAmount = null,
         [LinesDescription("Capacity of the vessel: {capacities}. Required for categories with capacity.")] decimal? capacity = null,
         [LinesDescription("How many recipes one purchased item serves. Categories reused across recipes ({reused}): default 100; 1 otherwise.")] int? usesPerItem = null,
-        [Description("Whether the user has it in stock (default true).")] bool inStock = true,
+        [Description("Stock state: ToOrder (has to be ordered), InStock (at home) or Orderable (just a catalog entry). Default InStock.")] StockState stock = StockState.InStock,
         [LinesDescription("Colour on the brewing picture as #RRGGBB; only for categories with hasColor ({colored}). Palette: {palette}. Omit or \"none\" for no colour.")] string? color = null,
         CancellationToken ct = default)
     {
@@ -65,8 +66,9 @@ public sealed class IngredientTools(IngredientService ingredients)
             cat.HasCapacity ? capacity : null,
             usesPerItem ?? (cat.Amortized ? Categories.DefaultMoldUses : 1),
             PhotoUrl: null,
-            InStock: inStock,
-            Color: ParseColor(color));
+            InStock: stock == StockState.InStock,
+            Color: ParseColor(color),
+            ToOrder: stock == StockState.ToOrder);
         return (await ingredients.SaveAsync(dto, ct)).Unwrap("ingredient").ToView();
     }
 
@@ -82,12 +84,12 @@ public sealed class IngredientTools(IngredientService ingredients)
         [Description("Default amount added to a recipe.")] decimal? typicalAmount = null,
         [LinesDescription("Capacity of the vessel: {capacities}.")] decimal? capacity = null,
         [Description("How many recipes one purchased item serves.")] int? usesPerItem = null,
-        [Description("Whether the user has it in stock.")] bool? inStock = null,
+        [Description("Stock state: ToOrder, InStock or Orderable; omitted keeps it.")] StockState? stock = null,
         [LinesDescription("Colour on the brewing picture as #RRGGBB, only for categories with hasColor ({colored}); \"none\" removes it; omitted keeps it. Palette: {palette}.")] string? color = null,
         CancellationToken ct = default)
     {
         var current = await ingredients.GetAsync(id, ct) ?? throw new McpException($"Ingredient {id} not found.");
-        var dto = current with
+        var dto = (stock is { } state ? Stock.With(current, state) : current) with
         {
             Name = name ?? current.Name,
             Packs = [.. current.Packs.Select(p => p.Chosen
@@ -97,7 +99,6 @@ public sealed class IngredientTools(IngredientService ingredients)
             TypicalAmount = typicalAmount ?? current.TypicalAmount,
             Capacity = capacity ?? current.Capacity,
             UsesPerItem = usesPerItem ?? current.UsesPerItem,
-            InStock = inStock ?? current.InStock,
             Color = color is null ? current.Color : ParseColor(color),
         };
         return (await ingredients.SaveAsync(dto, ct)).Unwrap("ingredient").ToView();

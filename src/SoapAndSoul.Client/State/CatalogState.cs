@@ -99,19 +99,18 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     public Func<Guid, IngredientDto?> Lookup => Ingredient;
 
-    /// <summary>What to buy, over every line loaded so far: its count is the number on the «Комора» button.</summary>
-    public ShoppingList Shopping() => ShoppingList.Build(_ingredientsById.Values, [.. _lines.Values.SelectMany(l => l.Recipes)]);
+    /// <summary>The ingredients in «Треба замовити» that are of the loaded lines (the recipe list loads every line): the number on the «Комора» button.</summary>
+    public int ToOrderCount() => _ingredientsById.Values.Count(i => Stock.Of(i) == StockState.ToOrder);
 
     /// <summary>
     /// Takes ingredients that «Комора» fetched (a page of them, from any line) as the one copy of each, so a save or a delete
-    /// made elsewhere finds the same object. The copy is the stored shape: the page keeps the recipe counts itself, and a copy
-    /// with a count would never equal the one a form was opened on. A copy written locally after the request started
+    /// made elsewhere finds the same object. A copy written locally after the request started
     /// (<paramref name="since"/> is <see cref="Stamp"/> from before it) is newer than the page: it is kept.
     /// </summary>
     /// <param name="notify">Raise <see cref="Changed"/> (an open form takes over refreshed prices); a page that only shows its own fetch needs none.</param>
     public void Absorb(IReadOnlyList<IngredientDto> fetched, long since, bool notify = false)
     {
-        PutMany([.. fetched.Where(i => !_written.TryGetValue(i.Id, out var at) || at <= since).Select(i => i with { RecipeCount = null })], loading: null);
+        PutMany([.. fetched.Where(i => !_written.TryGetValue(i.Id, out var at) || at <= since)], loading: null);
         if (notify) Changed?.Invoke();
     }
 
@@ -188,20 +187,20 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     }
 
     /// <summary>
-    /// Sets the stock flag. If the ingredient was changed elsewhere meanwhile, sets it on that copy instead, once.
+    /// Sets the stock state. If the ingredient was changed elsewhere meanwhile, sets it on that copy instead, once.
     /// </summary>
     /// <returns>False when it could not be saved.</returns>
-    public async Task<bool> SetInStockAsync(IngredientDto ingredient, bool inStock)
+    public async Task<bool> SetStockAsync(IngredientDto ingredient, StockState state)
     {
         var current = Ingredient(ingredient.Id) ?? ingredient;
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            switch (await SaveIngredientAsync(current with { InStock = inStock }))
+            switch (await SaveIngredientAsync(Stock.With(current, state)))
             {
                 case SaveResult<IngredientDto>.Saved:
                     return true;
                 case SaveResult<IngredientDto>.Conflict conflict:
-                    if (conflict.Current.InStock == inStock) return true;
+                    if (Stock.Of(conflict.Current) == state) return true;
                     current = conflict.Current;
                     break;
                 default:

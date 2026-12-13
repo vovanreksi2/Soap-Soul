@@ -15,7 +15,7 @@ public abstract record SaveResult<T>
 }
 
 /// <summary>The parameters of <c>GET /api/ingredients</c> that «Комора» uses (see <c>IngredientQuery</c> on the server).</summary>
-public sealed record IngredientListQuery(CosmeticLine? Line, IReadOnlyList<CategoryKey> Categories, PantryScope Scope, string? Search, IngredientSort Sort, int Skip, int Take);
+public sealed record IngredientListQuery(CosmeticLine? Line, IReadOnlyList<CategoryKey> Categories, StockState? Stock, string? Search, int Skip, int Take);
 
 /// <param name="Total">How many ingredients match the query, before it was paged.</param>
 public sealed record IngredientListPage(IReadOnlyList<IngredientDto> Items, int Total);
@@ -28,7 +28,7 @@ public interface IIngredientStore
 {
     Task<IReadOnlyList<IngredientDto>> ListIngredientsAsync(CosmeticLine line, CancellationToken ct = default);
 
-    /// <summary>One page of the pantry (or of the reference outside it), each ingredient with its <see cref="IngredientDto.RecipeCount"/>.</summary>
+    /// <summary>One page of the pantry, ordered by name, of one stock group or of all of them.</summary>
     Task<IngredientListPage> QueryIngredientsAsync(IngredientListQuery query, CancellationToken ct = default);
     Task<SaveResult<IngredientDto>> SaveIngredientAsync(IngredientDto ingredient, CancellationToken ct = default);
     Task DeleteIngredientAsync(Guid id, CancellationToken ct = default);

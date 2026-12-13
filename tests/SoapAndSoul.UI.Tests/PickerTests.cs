@@ -33,7 +33,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
 
         await Expect(picker.Locator(".pick-count")).ToHaveTextAsync("Обрано: 2");
         await Expect(picker.Locator(".pick-names")).ToContainTextAsync(owned.Name);
-        await Expect(picker.Locator(".pick-warn")).ToHaveTextAsync($"Немає в наявності: {gone.Name}. Що купити, покаже «Комора».");
+        await Expect(picker.Locator(".pick-warn")).ToHaveTextAsync($"Немає в наявності: {gone.Name}.");
         await Expect(picker.GetByRole(AriaRole.Button, new() { Name = "Готово" })).ToHaveCountAsync(1);
         var footer = (await picker.Locator(".pick-foot").BoundingBoxAsync())!;
         var body = (await picker.Locator(".sheet-body").BoundingBoxAsync())!;
@@ -84,6 +84,8 @@ public class PickerTests(AppFixture app) : UiTest(app)
         await button.ClickAsync();
         await Expect(button).ToHaveAttributeAsync("aria-pressed", "false");
         await Expect(card.Locator(".pick-stock")).ToHaveCountAsync(0);
+        // Leaving «В наявності» means «Треба замовити», not the reference it came from.
+        await WaitAsync(async () => (await SavedIngredientAsync(reference)) is { InStock: false, ToOrder: true }, "The ingredient was not put to order.");
     }
 
     [Fact]

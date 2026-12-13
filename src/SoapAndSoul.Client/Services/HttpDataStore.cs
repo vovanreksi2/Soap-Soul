@@ -15,7 +15,8 @@ public sealed class HttpDataStore(HttpClient http) : IIngredientStore, IRecipeSt
 
     public async Task<IngredientListPage> QueryIngredientsAsync(IngredientListQuery query, CancellationToken ct = default)
     {
-        var parts = new List<string> { $"scope={query.Scope.ToString().ToLowerInvariant()}", $"sort={query.Sort.ToString().ToLowerInvariant()}", $"skip={query.Skip}", $"take={query.Take}" };
+        var parts = new List<string> { $"skip={query.Skip}", $"take={query.Take}" };
+        if (query.Stock is { } stock) parts.Add($"stock={stock.ToString().ToLowerInvariant()}");
         if (query.Line is { } line) parts.Add($"line={line}");
         parts.AddRange(query.Categories.Select(c => $"category={c}"));
         if (!string.IsNullOrWhiteSpace(query.Search)) parts.Add($"q={Uri.EscapeDataString(query.Search.Trim())}");

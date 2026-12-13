@@ -84,6 +84,9 @@ namespace SoapAndSoul.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ToOrder")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("TypicalAmount")
                         .HasPrecision(18, 4)
                         .HasColumnType("TEXT");

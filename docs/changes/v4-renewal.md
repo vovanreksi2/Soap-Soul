@@ -1027,3 +1027,15 @@ decisions there). It replaces «Купити».
 - **Client**: `IngredientActions` (shared with the recipe screen), `CatalogState.Absorb`, `LineSwitch` with «Усі», `IngredientSheet` with an optional line.
 
 Out of scope: «Вироби», sets, merging the duplicate fragrances, «Оновити ціни» from «Комора», a creation time on ingredients.
+
+## «Комора» in three groups, «Треба замовити» (13 Dec 2026, follow-up to #74)
+
+The owner's decision (`docs/design/ingredients-screen.md` «G»): «Комора» and «Довідник» are one list, and the difference is the stock state.
+
+- **Model**: `Ingredient.ToOrder` beside `InStock` (migration `IngredientToOrder` in both providers; stored as `ToOrder && !InStock`); `Domain/Shopping/Stock.cs` has the three states.
+  Leaving «В наявності» anywhere (brewing's «Закінчилось», the recipe screen's and the picker's stock button) means «Треба замовити».
+- **Screen**: three groups with counts, each by name; marks «Закінчилось» / «Куплено» / «Треба замовити» and «Прибрати» with «Повернути» restoring the exact state; no sort button, no «З довідника», no «Немає» flag.
+  The badge on «Комора» counts «Треба замовити». A recipe's «Немає: …» stays derived from the stock.
+- **API and MCP**: `GET /api/ingredients?stock=toorder|instock|orderable` replaces `scope` and `sort` (a page is ordered by name); `RecipeCount` is gone; MCP `stock` replaces `inStock`.
+- **Removed**: `Pantry` (`Holds`, `RankOf`), `PantryScope`, `IngredientSort`, the pantry sort in `ListState`, `ShoppingList.Build`/`Count`, «для N рецептів».
+

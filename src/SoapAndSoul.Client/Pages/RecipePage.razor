@@ -442,7 +442,7 @@
 
     private async Task ToggleStockAsync(IngredientDto ingredient)
     {
-        if (!await Catalog.SetInStockAsync(ingredient, !ingredient.InStock)) Toasts.Show("Не вдалося зберегти", ToastKind.Error);
+        if (!await Catalog.SetStockAsync(ingredient, Stock.Toggled(ingredient))) Toasts.Show("Не вдалося зберегти", ToastKind.Error);
     }
 
     private void OpenPicker(CategoryDefinition category)

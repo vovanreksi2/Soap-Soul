@@ -17,12 +17,12 @@ public static class IngredientEndpoints
     }
 
     /// <summary>
-    /// Every parameter is optional: <c>line</c> (omitted: every line), <c>category</c> (repeatable), <c>scope</c> (<c>pantry</c> or
-    /// <c>catalog</c>), <c>q</c>, <c>sort</c> (<c>missing</c> or <c>name</c>), <c>skip</c> and <c>take</c> (1–200; omitted: all of the line). Without `line`, `take` is required.
+    /// Every parameter is optional: <c>line</c> (omitted: every line), <c>category</c> (repeatable), <c>stock</c> (<c>toorder</c>, <c>instock</c> or
+    /// <c>orderable</c>), <c>q</c>, <c>skip</c> and <c>take</c> (1–200; omitted: all of the line). Without `line`, `take` is required.
     /// The body is the page; <c>X-Total-Count</c> is how many match before paging.
     /// </summary>
-    private static async Task<IResult> List(HttpContext http, CosmeticLine? line, string[]? category, string? scope, string? q,
-        string? sort, int? skip, int? take, IngredientService ingredients, CancellationToken ct)
+    private static async Task<IResult> List(HttpContext http, CosmeticLine? line, string[]? category, string? stock, string? q,
+        int? skip, int? take, IngredientService ingredients, CancellationToken ct)
     {
         if (line is { } given && !Enum.IsDefined(given)) return ApiResults.Invalid("line", "Невідома лінія.");
         var keys = new List<CategoryKey>();
@@ -32,9 +32,8 @@ public static class IngredientEndpoints
                 return ApiResults.Invalid("category", $"Невідома категорія: {name}.");
             keys.Add(key);
         }
-        if (!TryParseOption<PantryScope>(scope, out var pantryScope)) return ApiResults.Invalid("scope", "Невідомий розділ: потрібно pantry або catalog.");
-        if (!TryParseOption<IngredientSort>(sort, out var order)) return ApiResults.Invalid("sort", "Невідомий порядок: потрібно missing або name.");
-        var query = new IngredientQuery(line, keys, pantryScope, q?.Trim(), order, skip ?? 0, take);
+        if (!TryParseOption<StockState>(stock, out var state)) return ApiResults.Invalid("stock", $"Невідома наявність: {stock}.");
+        var query = new IngredientQuery(line, keys, state, q?.Trim(), skip ?? 0, take);
         if (query.Validate() is var (field, message)) return ApiResults.Invalid(field, message);
         // Not the whole table by accident: a line, or a page.
         if (line is null && take is null) return ApiResults.Invalid("take", "Потрібна лінія або кількість.");
@@ -49,7 +48,7 @@ public static class IngredientEndpoints
     {
         value = null;
         if (string.IsNullOrEmpty(text)) return true;
-        if (!Enum.TryParse<T>(text, ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed)) return false;
+        if (!Enum.GetNames<T>().Any(n => n.Equals(text, StringComparison.OrdinalIgnoreCase)) || !Enum.TryParse<T>(text, ignoreCase: true, out var parsed)) return false;
         value = parsed;
         return true;
     }

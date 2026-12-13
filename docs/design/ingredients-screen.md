@@ -34,43 +34,38 @@ older in this file and in the prototype) are listed under «Decisions» below.
 - **Title row**: «Комора», «+ Новий» (a new ingredient, as «+ Новий рецепт»; no bottom button; visible text «Новий»,
   `aria-label` «Новий інгредієнт») and the line switch with «Усі» first («Усі | Свічки | Мило | Парфуми», 48 px, line hues;
   «Усі» has no line hue: it stays lavender). The owner chose to keep «Усі»: one look at what to buy for every line.
-- **Tools row**: «Пошук за назвою» with «Очистити пошук», the count («29 інгредієнтів», «Знайдено 3 з 12»: pantry only, catalog
-  matches are not counted; `Formatting.Ingredients`) and one «Сортування: …» button of fixed width as on the recipe list.
-  Two orders only: «Спершу немає» (the default) and «За назвою». The sort is remembered on this device; the search and the
-  chosen chips are not.
+- **Tools row**: «Пошук за назвою» with «Очистити пошук» and the count («2 412 інгредієнтів», «Знайдено 3 з 2 412»: the sum of the
+  groups; `Formatting.Ingredients`). No sort button: every group is sorted by name. The search and the chosen chips are not remembered.
 - **Category chips**: icon + text, no counts, several at once (`aria-pressed`), «Усі» first and on while none is chosen
   (tapping it clears the choice). A line chosen: the categories of the line. «Усі» lines: one chip per category label (keys that
   share a label, such as «Запашка» of candles and of soap, are one chip): 14 chips with «Усі». Quiet until chosen: no fill and
   no edge, muted icon; a chosen one gets the soft gradient, the accent edge and a check in place of its icon (not colour alone).
   Phone: one row that scrolls sideways; from 720 px they wrap.
-- **Rows on the phone, tiles from 720 px**, no groups, CSS only on the same markup. A phone row: a 48 px thumb, the name in one
-  line, the meta, «Немає · для 2 рецептів» in warn, and the stock mark at the right end (48 px target). Tiles: a grid (photo 4:3,
-  the category icon on the line's tint when there is no photo, the name in two lines, the meta). Not in stock: the photo dims, the
-  flag «Немає» (cart icon, `--color-warn`) sits on it, and «Для 2 рецептів» follows in warn when recipes need it. Columns: about
-  4 at 800 px, 5 at 1280 px.
+- **Rows on the phone, tiles from 720 px**, in three groups (see «Decisions (13 Dec 2026, final)»), CSS only on the same markup.
+  A phone row: a 48 px thumb, the name in one line, the meta and the mark at the right end (48 px target). Tiles: a grid (photo 4:3,
+  the category icon on the line's tint when there is no photo, the name in two lines, the meta). The group and the mark's icon say
+  the state: no «Немає» flag and no dimming. Columns: about 4 at 800 px, 5 at 1280 px.
 - **Meta** is «Мило · 10 мл за 120 грн»: the line(s) (only while «Усі» lines are shown; a category shared by lines lists them
   in display order, «Свічки, Мило»), then the chosen pack in the purchase format of `vocabulary.md` (quantity, «за», price).
 - **The row or tile is one stretched button** that opens the ingredient form; its accessible name is the ingredient's name
   (never «Редагувати: …», a retired word). The stock mark is a separate button above it.
-- **The stock mark** (a 48 px round toggle in the photo's corner on a tile, at the right end of a row; `aria-pressed`,
-  `aria-label` «В наявності») flips the stock with a toast «Куплено: Лаванда» / «Закінчилось: Лаванда» and «Повернути». The row
-  keeps its place (the order is frozen) until the sort, the line, the chosen categories or the search change.
-- Search also lists catalog matches after the pantry under «З довідника» (60 at most); nothing found: «Нічого не знайдено за «…»
-  ні в коморі, ні в довіднику.» A filter that leaves nothing: «У цій категорії порожньо.» (never «нічого немає»).
+- **The stock mark** (a 48 px round button in the photo's corner on a tile, at the right end of a row; no `aria-pressed`, its
+  `aria-label` names the action: «Закінчилось», «Куплено», «Треба замовити») moves the ingredient to the next state with a toast and
+  «Повернути» (see «Decisions (13 Dec 2026, final)»). The row keeps its place until the line, the chosen categories or the search change.
+- Search narrows every group; there is no «З довідника» section. Nothing found: «Нічого не знайдено за «…».» A filter that leaves
+  nothing: «У цій категорії порожньо.» (never «нічого немає»).
 
 ### Decisions (the owner, final)
 
 1. **Stock mark: yes, and «Комора» replaces «Купити».** The bottom bar of the recipe list holds «Комора» (icon `ph-package`)
-   instead of «Купити»; its badge is the number to buy (what the «Купити» badge counted), and the gear stays. The shopping
-   sheet is removed; the domain `ShoppingList` stays (recipes' «Немає: …», the badge, the pantry's order). Bulk «Куплено» is dropped.
+   instead of «Купити»; its badge is the number of ingredients in «Треба замовити», and the gear stays. The shopping
+   sheet is removed; the domain `ShoppingList` keeps only `OutOfStock` (recipes' «Немає: …»); the badge counts «Треба замовити». Bulk «Куплено» is dropped.
 2. **Routes:** `/pantry` is «Усі» lines, `/pantry/{slug}` one line; a reload or Back keeps the place. From the recipe list the
    button opens `/pantry`. «‹ Рецепти» in the topbar goes to the chosen line's list, or to the last line used under «Усі».
    Escape clears the search first, then goes back. An unknown slug is «not found»; no line's slug may equal `pantry`.
-3. **Sort:** «Спершу немає» (default) and «За назвою» only; no «Нещодавні» and no creation time on the ingredient.
-4. **Membership:** the pantry is the ingredients that are in stock or used by any recipe of any line (drafts included).
-   Everything else shows only in search results, after the pantry, under «З довідника» (60 at most). No model change.
-   **«Спершу немає»** ranks: not in stock and needed by a made (not draft) recipe; then not in stock and needed only by drafts;
-   then the rest (in stock, or not in stock and used by nothing); inside each group by name.
+3. **Sort (removed 13 Dec 2026):** the groups are sorted by name; there is no sort button.
+4. **Membership (replaced 13 Dec 2026, see «Decisions (13 Dec 2026, final)»):** «Комора» and «Довідник» are one list; the
+   difference is the stock state. There is no «in stock or used by a recipe» rule.
 5. **Colour:** with a line chosen the page is that line's tone. Under «Усі» a tile (and its form) of a category used by one line
    takes that line's tone; a category shared by lines stays lavender.
 6. **«+ Новий»:** if the chosen chips resolve to one category key, the form opens for it; otherwise a chooser lists the
@@ -160,3 +155,22 @@ pieces. Three top-level places with one line switch kept across them, and links 
 that use it; a recipe shows what is missing and its batches; a batch shows its recipe and cost). Data for the first two exists;
 «Вироби» can start as the history of `RecipeBatch` (no model change); stock of finished pieces, gift sets and ingredient quantities
 used up by a batch are new models and separate issues. Open: what a «набір» is, and whether finished pieces are counted (sold, left).
+
+## G. Decisions (13 Dec 2026, final)
+
+The owner's decisions; they override everything above and in the prototype.
+
+1. **One list.** «Комора» and «Довідник» are one list; the difference is the stock state. There is no membership rule «in stock or used by a recipe».
+2. **Three groups**, in this order, each sorted by name, each with a header and its count: «Треба замовити · 3» (a new explicit state),
+   «В наявності · 28», «Можна замовити · 2 370» (the rest of the catalog, paged 60 at a time with «Показати ще»). A group is drawn only while it shows at least one row (its header count follows the totals). There is no «Немає · потрібно для рецептів» and no sort button.
+3. **The mark per group.** «В наявності»: «Закінчилось» (to «Треба замовити»). «Треба замовити»: «Куплено» (to «В наявності»).
+   «Можна замовити»: «Треба замовити» (to «Треба замовити»). Each has a toast («Закінчилось: Лаванда», «Куплено: Лаванда»,
+   «Треба замовити: Лаванда») with «Повернути», which restores the exact previous state. A «Треба замовити» row also has
+   «Прибрати» (`ph-x`, 44 px; to «Можна замовити»; toast «Прибрано: Лаванда»). The ingredient form sets any of the three states
+   («Наявність»: «Треба замовити | В наявності | Можна замовити»). Rows stay in place until the line, the chips or the search change.
+   Leaving «В наявності» anywhere (brewing's «Закінчилось», the picker's toggle) means «Треба замовити».
+4. **Search, chips and the line narrow every group.** «Знайдено X з N»: X is the sum of the groups, N the whole list of the chosen line and categories without the search.
+5. **The badge** on «Комора» in the recipe list is the number of ingredients in «Треба замовити». A recipe's «Немає: …» stays derived
+   from the stock (not in stock).
+6. **Model:** `Ingredient.ToOrder` (a bool beside `InStock`; the state is `InStock`, else `ToOrder`, else «Можна замовити»; a save stores
+   `ToOrder && !InStock`); `GET /api/ingredients?stock=toorder|instock|orderable`; MCP `stock`.

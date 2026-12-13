@@ -1,6 +1,7 @@
 using SoapAndSoul.Api.Services;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
+using SoapAndSoul.Domain.Shopping;
 using SoapAndSoul.Domain.Costing;
 using ModelContextProtocol;
 
@@ -18,7 +19,7 @@ public sealed record CategoryView(
 /// <param name="UnitPrice">Price of one <see cref="Unit"/> in a recipe, UAH (molds already amortized).</param>
 public sealed record IngredientView(
     Guid Id, IReadOnlyList<CosmeticLine> Lines, CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
-    IReadOnlyList<PackView> Packs, decimal? Capacity, int UsesPerItem, decimal UnitPrice, bool InStock, string? Color);
+    IReadOnlyList<PackView> Packs, decimal? Capacity, int UsesPerItem, decimal UnitPrice, StockState Stock, string? Color);
 
 /// <param name="Quantity">In the purchase unit (ml for drops).</param>
 /// <param name="Price">UAH for the whole pack.</param>
@@ -58,7 +59,7 @@ internal static class McpViews
     public static IngredientView ToView(this IngredientDto i) =>
         new(i.Id, Categories.LinesOf(i.Category), i.Category, i.Name, i.Unit, i.TypicalAmount,
             i.Packs.Select(p => new PackView(p.Id, p.Quantity, p.Price, p.Chosen, p.Source?.Site, p.Source?.Url, p.Source?.RefreshedAt, p.Source?.Gone ?? false)).ToList(),
-            i.Capacity, i.UsesPerItem, Money(CostCalculator.UnitPrice(i)), i.InStock, i.Color);
+            i.Capacity, i.UsesPerItem, Money(CostCalculator.UnitPrice(i)), Stock.Of(i), i.Color);
 
     public static RecipeSummary ToSummary(this RecipeDto r, Func<Guid, IngredientDto?> lookup, decimal hourlyRate)
     {

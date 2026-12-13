@@ -520,6 +520,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .units { display: flex; }
 .units .seg-btn { flex: 1; min-height: 44px; font-size: 14px; }
 .units .seg-btn i { font-size: 18px; }
+/* Three states in one row: the labels wrap instead of overflowing a narrow sheet. */
+.stock-seg .seg-btn { min-width: 0; padding: 8px 6px; font-size: 13px; line-height: 1.2; text-align: center; }
 .field-error { font-size: 12px; color: var(--color-warn); margin-top: 4px; }
 .field-heading { display: block; font-size: 12px; margin-bottom: 5px; color: color-mix(in srgb, var(--color-text) 70%, transparent); } /* a heading over a group: same look as `.field > label` */
 .hint-box { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-md);
@@ -1161,11 +1163,10 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .pf-list { display: flex; flex-direction: column; gap: 8px; }
 .pf-group { margin: 14px 2px 2px; font-size: 13px; font-weight: 500; color: var(--color-neutral-400); }
 /* A row: photo, text, stock mark. The name's button is stretched over the whole row; the mark sits above it. */
-.pf-item { position: relative; isolation: isolate; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 12px;
+.pf-item { position: relative; isolation: isolate; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px;
   min-height: 64px; padding: 8px 4px 8px 8px; border-radius: var(--radius-lg); background: var(--surface-lift);
   box-shadow: inset 0 0 0 1px var(--line-edge, var(--edge)), inset 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent); }
 .pf-media .thumb { width: 48px; height: 48px; border-radius: var(--radius-sm); font-size: 20px; }
-.pf-item.out .pf-media .thumb { opacity: .55; }
 .pf-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pf-main { display: block; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pf-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
@@ -1174,16 +1175,22 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .pf-item:has(.pf-main:active) { filter: brightness(1.08); }
 .pf-name { display: block; font-size: 15px; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pf-meta { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--color-neutral-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pf-need { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-warn); }
-.pf-need i { flex: none; font-size: 14px; }
-.pf-need-tile, .pf-flag { display: none; }
-/* The stock mark: a ring while it is missing, the gradient with a check while it is at home. 48 px to hit, 32 px to see. */
+/* The marks of a row: «Прибрати» (only «Треба замовити») and the state's mark. 44 px and 48 px to hit, 32 px to see. */
+.pf-actions { position: relative; z-index: 1; display: flex; align-items: center; }
+.pf-remove { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: transparent; color: var(--color-neutral-400); cursor: pointer; }
+.pf-remove i { font-size: 18px; }
+.pf-remove:disabled { opacity: .5; cursor: progress; }
+.pf-remove:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* The stock mark: a ring for «Можна замовити» («+»), a warn ring with a cart for «Треба замовити», the gradient with a check for «В наявності». */
 .pf-mark { position: relative; z-index: 1; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
   background: transparent; color: var(--color-neutral-400); cursor: pointer; }
 .pf-mark::before { content: ""; position: absolute; width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--color-neutral-500); }
 .pf-mark i { position: relative; font-size: 18px; }
 .pf-mark.on { color: var(--color-bg); }
 .pf-mark.on::before { background: var(--grad); box-shadow: none; }
+.pf-mark.order { color: var(--color-warn); }
+.pf-mark.order::before { box-shadow: inset 0 0 0 2px var(--color-warn); }
 .pf-mark:disabled { opacity: .5; cursor: progress; }
 .pf-mark:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
@@ -1199,7 +1206,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .chooser-foot .btn { flex: 1; min-height: 48px; }
 .sheet-body:has(+ .chooser-foot) { padding-bottom: 12px; }
 
-/* From 720 px: tiles. The photo 4:3 on top, the mark in its corner; «Немає» sits on the dimmed photo and the need follows under the meta. */
+/* From 720 px: tiles. The photo 4:3 on top, the marks in its corner. */
 @media (min-width: 720px) {
   .pf-chips { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
   .pf-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -1207,15 +1214,10 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .pf-item { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-height: 0; padding: 0 0 12px; overflow: hidden; }
   .pf-media { position: relative; }
   .pf-media .thumb { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0; font-size: 36px; }
-  .pf-flag { display: flex; align-items: center; gap: 4px; position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 999px;
-    background: color-mix(in srgb, var(--color-bg) 78%, transparent); font-size: 12px; line-height: 16px; color: var(--color-warn); }
-  .pf-flag i { font-size: 14px; }
   .pf-text { padding: 0 12px; }
   .pf-meta { white-space: normal; }
   .pf-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .pf-need-row { display: none; }
-  .pf-need-tile { display: flex; }
-  .pf-mark { position: absolute; top: 4px; right: 4px; background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+  .pf-actions { position: absolute; top: 4px; right: 4px; border-radius: 999px; background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
 }
 @media (min-width: 1100px) {
   .pf-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }

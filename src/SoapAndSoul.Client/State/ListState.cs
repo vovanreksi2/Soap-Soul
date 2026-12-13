@@ -1,7 +1,6 @@
 using System.Text.Json;
 using SoapAndSoul.Client.Services;
 using SoapAndSoul.Domain.Catalog;
-using SoapAndSoul.Domain.Shopping;
 
 namespace SoapAndSoul.Client.State;
 
@@ -34,13 +33,12 @@ public sealed class ListState
         }
     }
 
-    /// <summary>The stored shape. Unknown or damaged values are ignored one by one.</summary>
-    private sealed record Stored(string? Line, Dictionary<string, string>? Sorts, string? PantrySort = null);
+    /// <summary>The stored shape. Unknown or damaged values are ignored one by one (an old stored <c>PantrySort</c> is skipped by the reader).</summary>
+    private sealed record Stored(string? Line, Dictionary<string, string>? Sorts);
 
     private readonly DeviceStorage _storage;
     private readonly Dictionary<CosmeticLine, Filters> _filters;
     private CosmeticLine _lastLine = CosmeticLine.Soap;
-    private IngredientSort _pantrySort = IngredientSort.Missing;
 
     public ListState(DeviceStorage storage)
     {
@@ -62,18 +60,6 @@ public sealed class ListState
         }
     }
 
-    /// <summary>The order of the pantry, one for every line: «Спершу немає» (<see cref="IngredientSort.Missing"/>) or «За назвою».</summary>
-    public IngredientSort PantrySort
-    {
-        get => _pantrySort;
-        set
-        {
-            if (_pantrySort == value) return;
-            _pantrySort = value;
-            Save();
-        }
-    }
-
     private void Load()
     {
         if (_storage.Get(Key) is not { Length: > 0 } json) return;
@@ -81,8 +67,6 @@ public sealed class ListState
         {
             if (JsonSerializer.Deserialize<Stored>(json) is not { } stored) return;
             if (Enum.TryParse<CosmeticLine>(stored.Line, out var line) && Enum.IsDefined(line)) _lastLine = line;
-            if (stored.PantrySort == "NeedFirst") _pantrySort = IngredientSort.Missing; // the name this order was first stored under
-            else if (Enum.TryParse<IngredientSort>(stored.PantrySort, out var pantry) && Enum.IsDefined(pantry)) _pantrySort = pantry;
             foreach (var (name, sort) in stored.Sorts ?? [])
             {
                 if (Enum.TryParse<CosmeticLine>(name, out var l) && Enum.IsDefined(l)
@@ -94,5 +78,5 @@ public sealed class ListState
     }
 
     private void Save() => _storage.Set(Key, JsonSerializer.Serialize(new Stored(
-        _lastLine.ToString(), _filters.ToDictionary(f => f.Key.ToString(), f => f.Value.Sort.ToString()), _pantrySort.ToString())));
+        _lastLine.ToString(), _filters.ToDictionary(f => f.Key.ToString(), f => f.Value.Sort.ToString()))));
 }
