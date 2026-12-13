@@ -33,7 +33,7 @@ An ingredient is sold in one or more sizes, like shoe sizes in a shop. Each size
   `aria-expanded` and `aria-controls` (owner's decision, UI polish, Dec 2026; the editor used to open only on a second tap).
 - Tap another tile: it becomes the chosen one and the editor stays open, now for that pack. Tap the chosen tile: the
   editor closes; tap it again to open it. «Прибрати фасовку» closes the editor.
-- A dashed «+» tile (`aria-label` «Додати фасовку») adds a new chosen pack with the editor open.
+- A dashed tile with «+» and the caption «Додати» under it (`aria-label` «Додати фасовку») adds a new chosen pack with the editor open.
 - «Прибрати фасовку» is hidden while there is only one pack. Like all form edits it is saved with «Зберегти». The pack
   that was chosen before the removed one is chosen again (else its neighbour), so the bought pack never changes by itself.
 - Tiles are in size order. A new pack sits at the end while it is filled; the tiles are re-sorted when the editor closes
