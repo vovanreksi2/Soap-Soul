@@ -741,7 +741,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   --color-rose: oklch(0.76 0.12 350);
   --color-rose-deep: oklch(0.40 0.10 350);
   /* Pinned to the root lavender: what must never follow the line (the focus ring, the brewing picture's defaults). */
-  --focus: var(--color-accent);
+  --focus: var(--color-accent-300);
   --app-accent-100: var(--color-accent-100);
   --app-accent-400: var(--color-accent-400);
   --app-accent-500: var(--color-accent-500);

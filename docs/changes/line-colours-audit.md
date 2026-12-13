@@ -5,7 +5,7 @@ Method: `ui-ux-pro-max` rules (priority 1 accessibility: contrast 4.5:1 text, 3:
 no raw hex in components; priority 1: focus ring stays visible) applied to `app.css`, `nocturne.css` and every `.razor`
 under `Pages/`, `Components/`, `Layout/`.
 
-## How it works today
+## Before this change
 
 `.line-tone` (set with `Lines.HueStyle`) derives `--line-c` (oklch .80/.09), `--line-wash`, `--line-soft`, `--line-deep`,
 `--line-mid`, `--line-light` from `--line-hue`. Everything else — primary buttons, selected states, bars, rules, glows,

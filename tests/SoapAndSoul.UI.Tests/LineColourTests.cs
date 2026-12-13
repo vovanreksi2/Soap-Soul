@@ -110,7 +110,7 @@ public class LineColourTests(AppFixture app) : UiTest(app)
             accents.Add(await ColorAsync(".screen", "--color-accent"));
         }
 
-        Assert.Equal(3, accents.Select(a => string.Join(",", a)).Distinct().Count());
+        Assert.Equal(Categories.Lines.Count, accents.Select(a => string.Join(",", a)).Distinct().Count());
         var root = await ColorAsync("body", "--color-accent");
         Assert.DoesNotContain(accents, a => a.SequenceEqual(root));
     }
@@ -191,7 +191,7 @@ public class LineColourTests(AppFixture app) : UiTest(app)
         var picker = Dialog(category);
         await AssertCarriesAsync(picker);
         var search = picker.GetByPlaceholder("Пошук");
-        if (await search.CountAsync() > 0) await search.FillAsync(ingredient.Name);
+        if (await search.CountAsync() > 0) await search.FillAsync(ingredient.Name); // the search field appears only in a long list
         await picker.Locator(".pick", new() { HasText = ingredient.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         var form = Dialog($"{ingredient.Name} · {category}");
         await AssertCarriesAsync(form);

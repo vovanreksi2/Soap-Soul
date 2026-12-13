@@ -958,7 +958,7 @@ every window of it, not only a mark and a wash. No visible text changes.
   chroma capped so all three hues fit sRGB; the gradient's second stop (`--color-rose`) is the same hue at
   `oklch(.74 .11 h)`. `--grad`, `--grad-soft`, `--surface-lift`, `--edge`, `--lift`, `--glow`, `--rule-grad` and `--tint`
   are declared in one `:root, .line-tone` block, because a custom property resolves `var()` where it is declared.
-- Not following the line: the focus ring (`--focus`, root only, today's lavender), `--color-warn` (candles' hue 70 is
+- Not following the line: the focus ring (`--focus`, root only, lavender accent-300), `--color-warn` (candles' hue 70 is
   close to it, so a warning always carries text such as «Немає…»), and the brewing picture's default colours (`--app-*`
   root pins). Layers with no line stay lavender: Shopping, Settings, toasts, the photo viewer, boot, not found, the page
   backdrop from 560 px, `theme-color` and the manifest.
@@ -967,7 +967,7 @@ every window of it, not only a mark and a wash. No visible text changes.
 - `.screen.line-tone` has an opaque ground under its wash and glow, so the root lavender glow of `.app` does not show
   through. `.btn-ghost` text uses `--color-accent-300` (4.8:1 at the worst point). `.list-foot` gets the same top rule as
   the other bottom bars.
-- Follow-up, not in this change: the focus ring is about 2.3:1 at the top left of a line screen (also before this change).
+- The focus ring is lavender accent-300 (about 3.5:1 or better at the top left of a line screen; it was 2.3:1 with accent).
 
 Tests: UI `LineColourTests` (contrast of the primary button stops and the accent per line and screen, three different
 accents, focus and warning colours equal to the root, sheets carrying the line's hue, none on Shopping and Settings, the

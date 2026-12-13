@@ -19,7 +19,7 @@
     </div>
 
     <div class="form-grid">
-        <PhotoPicker Class="form-photo" Line="Line" Inline="true" Label="Фото інгредієнта" OnPicked="UploadPhotoAsync">
+        <PhotoPicker Class="form-photo" Inline="true" Label="Фото інгредієнта" OnPicked="UploadPhotoAsync">
             @if (!string.IsNullOrEmpty(_photo))
             {
                 <div class="lighten"><img src="@_photo" alt="" /></div>
