@@ -26,6 +26,15 @@ public class SharedIngredientTests(ApiFactory factory) : IClassFixture<ApiFactor
     private async Task<RecipeDto> GetAsync(Guid id) => (await _http.GetFromJsonAsync<RecipeDto>($"/api/recipes/{id}"))!;
 
     [Fact]
+    public async Task When_an_undefined_line_is_listed_Then_the_list_is_empty()
+    {
+        var response = await _http.GetAsync("/api/ingredients?line=7");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty((await response.Content.ReadFromJsonAsync<List<IngredientDto>>())!);
+    }
+
+    [Fact]
     public async Task When_ingredients_are_listed_Then_each_line_has_the_ingredients_of_its_categories()
     {
         var fragrance = await _http.SaveAsync(Fragrance(Unique("Спільна запашка")));
@@ -119,7 +128,7 @@ public class SharedIngredientTests(ApiFactory factory) : IClassFixture<ApiFactor
     [Fact]
     public async Task When_a_database_from_before_shared_categories_is_migrated_Then_candle_fragrances_are_re_keyed_and_nothing_else_is_lost()
     {
-        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
         await connection.OpenAsync();
         var options = new DbContextOptionsBuilder<SoapAndSoulDbContext>().UseSqlite(connection).Options;
         await using var db = new SoapAndSoulDbContext(options);

@@ -986,7 +986,7 @@ Spec: [`ingredients-rework.md`](ingredients-rework.md) (decision 1, «Shared mat
 - **`Ingredient.Line` is gone** (column, entity, `IngredientDto`, `SiteProduct`; the index is now on `Category`). One migration per provider:
   the re-key first (hand-written `UPDATE`), then the index and the column. `GET /api/ingredients?line=` lists the line's categories.
   Validation: the ingredient knows only its category («Невідома категорія.»); a recipe item must be of a category its line uses
-  («“{name}” не підходить для цієї лінії.»); changing a saved ingredient's category is refused («Категорію інгредієнта змінити не можна.»).
+  (««{name}» не підходить для цієї лінії.»); changing a saved ingredient's category is refused («Категорію інгредієнта змінити не можна.»).
 - **Price refresh** matches by (source URL, quantity) as before; the «new product» name check and the guard are by category.
 - **MCP**: `IngredientView` and `CategoryView` carry `lines`; `add_recipe_ingredient` accepts an ingredient whose category the recipe's line
   uses and otherwise names the lines it belongs to; `create_ingredient` keeps `line` only to check the category.

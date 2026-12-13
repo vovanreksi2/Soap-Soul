@@ -65,9 +65,11 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         var s = settings.GetSettingsAsync();
         var old = data.Ingredients;
         data.Ingredients = [.. await i];
-        foreach (var ingredient in data.Ingredients.ToList()) Put(ingredient, line); // a copy: Put replaces entries of the lists
+        PutMany([.. data.Ingredients], line); // a copy: PutMany replaces entries of the lists
         // Gone from this line; it stays while another loaded line still lists it.
-        foreach (var gone in old.Where(o => data.Ingredients.All(n => n.Id != o.Id) && !_lines.Values.Any(l => l.Ingredients.Any(x => x.Id == o.Id))))
+        var listed = data.Ingredients.Select(n => n.Id).ToHashSet();
+        var elsewhere = _lines.Values.SelectMany(l => l.Ingredients).Select(x => x.Id).ToHashSet();
+        foreach (var gone in old.Where(o => !listed.Contains(o.Id) && !elsewhere.Contains(o.Id)))
             _ingredientsById.Remove(gone.Id);
         data.Recipes = [.. await r];
         Settings = await s;
@@ -123,15 +125,24 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     /// <summary>Stores the one copy of an ingredient: replaced in every list that holds it and added to the loaded lines that use its category.</summary>
     /// <param name="loading">The line being loaded, which adds the ingredient itself.</param>
-    private void Put(IngredientDto ingredient, CosmeticLine? loading = null)
+    private void Put(IngredientDto ingredient, CosmeticLine? loading = null) => PutMany([ingredient], loading);
+
+    private void PutMany(IReadOnlyList<IngredientDto> batch, CosmeticLine? loading)
     {
-        _ingredientsById[ingredient.Id] = ingredient;
-        var users = Categories.LinesOf(ingredient.Category);
+        foreach (var ingredient in batch) _ingredientsById[ingredient.Id] = ingredient;
         foreach (var (line, data) in _lines)
         {
-            var index = data.Ingredients.FindIndex(i => i.Id == ingredient.Id);
-            if (index >= 0) data.Ingredients[index] = ingredient;
-            else if (line != loading && users.Contains(line) && data.Loading is { IsFaulted: false }) data.Ingredients.Add(ingredient);
+            var at = new Dictionary<Guid, int>(data.Ingredients.Count);
+            for (var k = 0; k < data.Ingredients.Count; k++) at[data.Ingredients[k].Id] = k;
+            foreach (var ingredient in batch)
+            {
+                if (at.TryGetValue(ingredient.Id, out var index)) data.Ingredients[index] = ingredient;
+                else if (line != loading && Categories.LinesOf(ingredient.Category).Contains(line) && data.Loading is { IsFaulted: false })
+                {
+                    at[ingredient.Id] = data.Ingredients.Count;
+                    data.Ingredients.Add(ingredient);
+                }
+            }
         }
     }
 

@@ -14,6 +14,7 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
     public async Task<IReadOnlyList<IngredientDto>> ListAsync(CosmeticLine line, CancellationToken ct)
     {
         // An ingredient belongs to its category; a line lists every ingredient of the categories it uses.
+        if (!Enum.IsDefined(line)) return [];
         var keys = Categories.For(line).Select(c => c.Key).ToList();
         var items = await db.Ingredients.AsNoTracking().Where(i => keys.Contains(i.Category)).ToListAsync(ct);
         return items
