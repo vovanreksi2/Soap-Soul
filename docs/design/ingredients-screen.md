@@ -1,7 +1,9 @@
 # Ingredients without a recipe: three layouts (issue #30)
 
-Status: options in the prototype, none chosen yet. The prototype `soap-and-soul-v4.html` has a switch «Інгредієнти окремо від
-рецептів (#30)» in its side panel (A, B, C; the prop `ingredientsVariant`, start screen `ingredients`). All three give the same
+Status: options in the prototype, none chosen yet. The page «Soap and Soul v4 Ingredients Screen» of the Claude Design canvas
+(exported byte for byte as `soap-and-soul-v4-ingredients.html`, a copy of «Soap and Soul v4» with the new screen) has a switch
+«Інгредієнти окремо від рецептів (#30)» in its side panel (A, B, C; the prop `ingredientsVariant`, start screen `ingredients`),
+with the three lines. `soap-and-soul-v4.html` and `soap-and-soul-v4-brewing.html` are re-exported from the canvas as they are there. All three give the same
 things: the ingredients of the line by category, «В наявності» / «Довідник» tabs and search, «Новий інгредієнт», the pencil
 (the existing form), the stock toggle, and delete with a «Повернути» toast («Видалено: …»). They differ in where it lives.
 

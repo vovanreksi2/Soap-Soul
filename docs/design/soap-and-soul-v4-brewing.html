@@ -418,7 +418,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .start-label { margin: 10px 2px 2px; font-size: 12px; color: var(--color-neutral-500); }
 
 /* Brewing mode: full screen over the app */
-.brew { position: absolute; inset: 0; z-index: 35; display: flex; flex-direction: column; background: var(--color-bg); animation: toastIn .18s ease-out; }
+.brew { position: absolute; inset: 0; z-index: 35; display: flex; flex-direction: column; background: var(--color-bg); animation: toastIn .18s ease-out; container: brew / size; }
 .brew-top { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(8px + var(--safe-top)) 16px 8px; }
 .brew-top .title { flex: 1; min-width: 0; }
 .brew-top .title small { display: block; font-size: 13px; color: var(--color-accent-300); }
@@ -635,6 +635,13 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .tile-photo, .chips-add { display: none; }
 .item-fixed > i { display: none; }
 .rot-btn { align-self: flex-start; margin-top: 4px; min-height: 40px; }
+.rot-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--color-accent); color: var(--color-accent-200); }
+.fake-kbd { position: absolute; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; flex-direction: column; gap: 10px; padding: 8px 0 16px;
+  background: #23252c; box-shadow: 0 -1px 0 #3a3d47; }
+.fk-bar { display: flex; justify-content: space-around; font-size: 22px; color: #9a9caa; }
+.fk-keys { flex: 1; min-height: 0; align-self: center; width: min(560px, 92%); display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 8px; }
+.fk-key { display: grid; place-items: center; border-radius: 8px; background: #3b4a45; color: #e8ecef; font-size: 24px; }
+.fk-key.fn { background: #34363f; font-size: 17px; color: #8fd0ff; }
 .scheme { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
 .scheme-row { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border-radius: var(--radius-md); font-size: 12px;
   color: var(--color-neutral-400); box-shadow: inset 0 0 0 1px var(--color-neutral-800); }
@@ -734,6 +741,20 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .brew-side .brew-count, .brew-side .brew-alert { margin-inline: 0; }
   .brew-body .brew-list { flex: 1; padding-inline: 0; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
+/* ── Short screen (on-screen keyboard open, phone/tablet landscape): the picture gives way to the count, the left column
+   scrolls, header and footer tighten so the focused field and «Партію виготовлено» both stay visible ── */
+@container brew (max-height: 560px) {
+  .brew-art { display: none; }
+  .brew-top { padding-top: calc(4px + var(--safe-top)); padding-bottom: 4px; }
+  .brew-top .title b { font-size: 18px; }
+  .brew-top .wake { display: none; }
+  .brew-body { min-height: 0; }
+  .brew-side { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .brew-count { margin-bottom: 8px; padding: 8px 12px; gap: 12px; }
+  .brew-foot { padding-top: 8px; padding-bottom: 8px; }
+  .brew-foot .btn { min-height: 44px; }
+  .brew-foot .bar { display: none; }
+}
 </style>
 </helmet>
 <div style="min-height:100vh;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;justify-content:center;padding:40px 24px;background:radial-gradient(ellipse at 20% 10%, var(--color-accent-900), var(--color-bg) 55%);font-family:var(--font-body);color:var(--color-text)">
@@ -749,6 +770,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
       </div>
       <div style="font-size:12px;color:var(--color-neutral-500)">{{ deviceNote }}</div>
       <sc-if value="{{ isTablet }}"><button type="button" class="btn btn-secondary rot-btn" onClick="{{ rotate }}"><i class="ph ph-arrows-clockwise"></i>{{ rotateLabel }}</button></sc-if>
+      <button type="button" class="btn btn-secondary rot-btn" aria-pressed="{{ kbdOn }}" onClick="{{ toggleKbd }}"><i class="ph ph-keyboard"></i>{{ kbdLabel }}</button>
       <div class="scheme" role="list" aria-label="Склад рецепта на різних екранах">
         <sc-for list="{{ scheme }}" as="x" hint-placeholder-count="3">
           <div class="scheme-row {{ x.cls }}" role="listitem"><i class="ph {{ x.icon }}" aria-hidden="true"></i><span class="sr-dev"><b>{{ x.label }}</b>{{ x.width }}</span><span class="sr-look">{{ x.look }}</span></div>
@@ -782,7 +804,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   </div>
 
   <div class="device {{ lookCls }} {{ groundCls }}" style="width:{{ devW }}px;height:{{ devH }}px;border-radius:{{ devRadius }}px;zoom:{{ devZoom }}">
-  <div class="app" style="--safe-bottom:{{ safeBottom }}px">
+  <div class="app" style="--safe-bottom:{{ safeBottom }}px;bottom:{{ kbdH }}px">
     <div class="statusbar" style="height:{{ statusH }}px;padding:{{ statusPad }};font-size:{{ statusFont }}px">
       <span>9:41</span>
       <div style="display:flex;gap:6px" aria-hidden="true"><i class="ph ph-wifi-high"></i><i class="ph ph-battery-full"></i></div>
@@ -1237,74 +1259,74 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
               <sc-if value="{{ artCandle }}" hint-placeholder-val="{{ true }}">
               <svg viewBox="0 0 240 270" aria-hidden="true" focusable="false">
                 <defs>
-                  <filter id="cSoft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
-                  <linearGradient id="cGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".18"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".04"/><stop offset="1" stop-color="#ffffff" stop-opacity=".12"/></linearGradient>
-                  <linearGradient id="cShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".16"/></linearGradient>
-                  <radialGradient id="cGlow"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".6"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
-                  <linearGradient id="cFlame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff8a3d"/><stop offset=".55" stop-color="#ffc35a"/><stop offset="1" stop-color="#fff1b8"/></linearGradient>
-                  <linearGradient id="cKraft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6cda4"/><stop offset="1" stop-color="#c9a571"/></linearGradient>
-                  <clipPath id="cIn"><path d="M63 102 V238 Q63 253 78 253 H162 Q177 253 177 238 V102 Z"/></clipPath>
+                  <filter id="cSoft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
+                  <linearGradient id="cGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".18"></stop><stop offset=".5" stop-color="#ffffff" stop-opacity=".04"></stop><stop offset="1" stop-color="#ffffff" stop-opacity=".12"></stop></linearGradient>
+                  <linearGradient id="cShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"></stop><stop offset=".55" stop-color="#ffffff" stop-opacity="0"></stop><stop offset="1" stop-color="#000000" stop-opacity=".16"></stop></linearGradient>
+                  <radialGradient id="cGlow"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".6"></stop><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"></stop></radialGradient>
+                  <linearGradient id="cFlame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff8a3d"></stop><stop offset=".55" stop-color="#ffc35a"></stop><stop offset="1" stop-color="#fff1b8"></stop></linearGradient>
+                  <linearGradient id="cKraft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6cda4"></stop><stop offset="1" stop-color="#c9a571"></stop></linearGradient>
+                  <clipPath id="cIn"><path d="M63 102 V238 Q63 253 78 253 H162 Q177 253 177 238 V102 Z"></path></clipPath>
                 </defs>
-                <ellipse cx="120" cy="259" rx="70" ry="6" fill="#000000" opacity=".45" filter="url(#cSoft)"/>
+                <ellipse cx="120" cy="259" rx="70" ry="6" fill="#000000" opacity=".45" filter="url(#cSoft)"></ellipse>
                 <g class="art-layer" style="opacity: {{ aGhost }}" fill="none" stroke="#9397ab" stroke-width="2" stroke-dasharray="6 7" stroke-linecap="round">
-                  <path d="M60 98 V238 Q60 256 78 256 H162 Q180 256 180 238 V98"/>
-                  <ellipse cx="120" cy="98" rx="60" ry="8"/>
+                  <path d="M60 98 V238 Q60 256 78 256 H162 Q180 256 180 238 V98"></path>
+                  <ellipse cx="120" cy="98" rx="60" ry="8"></ellipse>
                 </g>
                 <g class="art-layer" style="opacity: {{ aGlass }}">
-                  <path d="M60 98 V238 Q60 256 78 256 H162 Q180 256 180 238 V98 Z" fill="url(#cGlass)"/>
-                  <ellipse cx="120" cy="98" rx="60" ry="8" fill="#ffffff" fill-opacity=".05"/>
+                  <path d="M60 98 V238 Q60 256 78 256 H162 Q180 256 180 238 V98 Z" fill="url(#cGlass)"></path>
+                  <ellipse cx="120" cy="98" rx="60" ry="8" fill="#ffffff" fill-opacity=".05"></ellipse>
                 </g>
                 <g class="art-layer" style="opacity: {{ aWick }}">
-                  <rect x="111" y="246" width="18" height="5" rx="2" fill="#a3a9c0"/>
-                  <path d="M120 247 V116" stroke="#e8dcc8" stroke-width="3" stroke-linecap="round"/>
-                  <path d="M120 117 q2.5 -4 -0.5 -9" stroke="#3a3340" stroke-width="3" stroke-linecap="round" fill="none"/>
+                  <rect x="111" y="246" width="18" height="5" rx="2" fill="#a3a9c0"></rect>
+                  <path d="M120 247 V116" stroke="#e8dcc8" stroke-width="3" stroke-linecap="round"></path>
+                  <path d="M120 117 q2.5 -4 -0.5 -9" stroke="#3a3340" stroke-width="3" stroke-linecap="round" fill="none"></path>
                 </g>
                 <g clip-path="url(#cIn)">
                   <g class="art-fill" style="transform: scaleY({{ aFill }})">
-                    <rect x="60" y="128" width="120" height="128" fill="{{ aFillColor }}"/>
-                    <rect class="art-layer" x="60" y="128" width="120" height="128" fill="{{ aTint }}" style="opacity: {{ aTintOp }}"/>
-                    <rect x="60" y="128" width="120" height="128" fill="url(#cShade)"/>
-                    <ellipse cx="120" cy="128" rx="58" ry="7" fill="#ffffff" fill-opacity=".45"/>
-                    <ellipse class="art-layer" cx="120" cy="129" rx="42" ry="5" fill="#ffd27a" style="opacity: {{ aWarm }}"/>
+                    <rect x="60" y="128" width="120" height="128" fill="{{ aFillColor }}"></rect>
+                    <rect class="art-layer" x="60" y="128" width="120" height="128" fill="{{ aTint }}" style="opacity: {{ aTintOp }}"></rect>
+                    <rect x="60" y="128" width="120" height="128" fill="url(#cShade)"></rect>
+                    <ellipse cx="120" cy="128" rx="58" ry="7" fill="#ffffff" fill-opacity=".45"></ellipse>
+                    <ellipse class="art-layer" cx="120" cy="129" rx="42" ry="5" fill="#ffd27a" style="opacity: {{ aWarm }}"></ellipse>
                   </g>
                 </g>
                 <g class="art-layer" style="opacity: {{ aDrop }}" fill="{{ aTint }}">
-                  <ellipse cx="120" cy="248" rx="24" ry="3.5"/>
-                  <path d="M120 214 C126 223 128 229 124 233 C122 235 118 235 116 233 C112 229 114 223 120 214 Z"/>
+                  <ellipse cx="120" cy="248" rx="24" ry="3.5"></ellipse>
+                  <path d="M120 214 C126 223 128 229 124 233 C122 235 118 235 116 233 C112 229 114 223 120 214 Z"></path>
                 </g>
                 <g class="art-layer" style="opacity: {{ aDeco }}; transform: translateY({{ aDecoY }}px)">
-                  <ellipse cx="86" cy="127" rx="6" ry="2.6" fill="#8b6cc8" transform="rotate(-20 86 127)"/>
-                  <ellipse cx="96" cy="131" rx="5" ry="2.2" fill="#a88be0" transform="rotate(25 96 131)"/>
-                  <circle cx="104" cy="126" r="2.3" fill="#e7b3cf"/>
-                  <ellipse cx="139" cy="129" rx="6" ry="2.4" fill="#93ad72" transform="rotate(15 139 129)"/>
-                  <ellipse cx="150" cy="126" rx="5" ry="2.2" fill="#8b6cc8" transform="rotate(-30 150 126)"/>
-                  <circle cx="158" cy="131" r="2.1" fill="#e7b3cf"/>
-                  <circle cx="92" cy="134" r="1.6" fill="#f3e3a6"/>
-                  <circle cx="146" cy="134" r="1.6" fill="#f3e3a6"/>
+                  <ellipse cx="86" cy="127" rx="6" ry="2.6" fill="#8b6cc8" transform="rotate(-20 86 127)"></ellipse>
+                  <ellipse cx="96" cy="131" rx="5" ry="2.2" fill="#a88be0" transform="rotate(25 96 131)"></ellipse>
+                  <circle cx="104" cy="126" r="2.3" fill="#e7b3cf"></circle>
+                  <ellipse cx="139" cy="129" rx="6" ry="2.4" fill="#93ad72" transform="rotate(15 139 129)"></ellipse>
+                  <ellipse cx="150" cy="126" rx="5" ry="2.2" fill="#8b6cc8" transform="rotate(-30 150 126)"></ellipse>
+                  <circle cx="158" cy="131" r="2.1" fill="#e7b3cf"></circle>
+                  <circle cx="92" cy="134" r="1.6" fill="#f3e3a6"></circle>
+                  <circle cx="146" cy="134" r="1.6" fill="#f3e3a6"></circle>
                 </g>
                 <g class="art-layer" style="opacity: {{ aGlass }}" fill="none">
-                  <path d="M60 98 V238 Q60 256 78 256 H162 Q180 256 180 238 V98" stroke="#e9e9ed" stroke-opacity=".5" stroke-width="2.5"/>
-                  <ellipse cx="120" cy="98" rx="60" ry="8" stroke="#e9e9ed" stroke-opacity=".6" stroke-width="2.5"/>
-                  <path d="M72 116 V232" stroke="#ffffff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/>
-                  <path d="M168 128 V168" stroke="#ffffff" stroke-opacity=".15" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M60 98 V238 Q60 256 78 256 H162 Q180 256 180 238 V98" stroke="#e9e9ed" stroke-opacity=".5" stroke-width="2.5"></path>
+                  <ellipse cx="120" cy="98" rx="60" ry="8" stroke="#e9e9ed" stroke-opacity=".6" stroke-width="2.5"></ellipse>
+                  <path d="M72 116 V232" stroke="#ffffff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"></path>
+                  <path d="M168 128 V168" stroke="#ffffff" stroke-opacity=".15" stroke-width="3" stroke-linecap="round"></path>
                 </g>
                 <g class="art-layer" style="opacity: {{ aPack }}; transform: translateY({{ aPackY }}px)">
-                  <rect x="82" y="168" width="76" height="52" rx="8" fill="url(#cKraft)"/>
-                  <rect x="86" y="172" width="68" height="44" rx="6" fill="none" stroke="#7a5a36" stroke-opacity=".35" stroke-dasharray="2 3"/>
-                  <path d="M120 179 c-4 4 -4 9 0 12 c4 -3 4 -8 0 -12 Z" fill="#7a5a36" fill-opacity=".75"/>
-                  <rect x="100" y="198" width="40" height="3.5" rx="1.75" fill="#6b4c2c"/>
-                  <rect x="106" y="206" width="28" height="2.5" rx="1.25" fill="#6b4c2c" fill-opacity=".6"/>
+                  <rect x="82" y="168" width="76" height="52" rx="8" fill="url(#cKraft)"></rect>
+                  <rect x="86" y="172" width="68" height="44" rx="6" fill="none" stroke="#7a5a36" stroke-opacity=".35" stroke-dasharray="2 3"></rect>
+                  <path d="M120 179 c-4 4 -4 9 0 12 c4 -3 4 -8 0 -12 Z" fill="#7a5a36" fill-opacity=".75"></path>
+                  <rect x="100" y="198" width="40" height="3.5" rx="1.75" fill="#6b4c2c"></rect>
+                  <rect x="106" y="206" width="28" height="2.5" rx="1.25" fill="#6b4c2c" fill-opacity=".6"></rect>
                 </g>
                 <g class="art-layer" style="opacity: {{ aScent }}" fill="none" stroke="#e69bc3" stroke-width="3" stroke-linecap="round">
-                  <path class="art-wisp" d="M86 82 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"/>
-                  <path class="art-wisp w2" d="M154 82 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"/>
-                  <path class="art-wisp w3" d="M120 60 c-8 -12 8 -20 0 -34 c-4 -8 2 -14 0 -18"/>
+                  <path class="art-wisp" d="M86 82 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"></path>
+                  <path class="art-wisp w2" d="M154 82 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"></path>
+                  <path class="art-wisp w3" d="M120 60 c-8 -12 8 -20 0 -34 c-4 -8 2 -14 0 -18"></path>
                 </g>
                 <g class="art-layer" style="opacity: {{ aFin }}">
-                  <circle cx="120" cy="96" r="54" fill="url(#cGlow)"/>
+                  <circle cx="120" cy="96" r="54" fill="url(#cGlow)"></circle>
                   <g class="art-flame">
-                    <path d="M120 70 C129 84 132 95 127 104 C124 110 116 110 113 104 C108 95 111 84 120 70 Z" fill="url(#cFlame)"/>
-                    <ellipse cx="120" cy="101" rx="3.2" ry="5.5" fill="#fff8de"/>
+                    <path d="M120 70 C129 84 132 95 127 104 C124 110 116 110 113 104 C108 95 111 84 120 70 Z" fill="url(#cFlame)"></path>
+                    <ellipse cx="120" cy="101" rx="3.2" ry="5.5" fill="#fff8de"></ellipse>
                   </g>
                 </g>
               </svg>
@@ -1312,101 +1334,101 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
               <sc-if value="{{ artSoap }}" hint-placeholder-val="{{ false }}">
               <svg viewBox="0 0 240 270" aria-hidden="true" focusable="false">
                 <defs>
-                  <filter id="sSoft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
-                  <linearGradient id="sTray" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2f7"/><stop offset="1" stop-color="#b9c4d1"/></linearGradient>
-                  <linearGradient id="sCav" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9b4c1"/><stop offset="1" stop-color="#dde4ec"/></linearGradient>
-                  <linearGradient id="sShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".3"/><stop offset="1" stop-color="#000000" stop-opacity=".12"/></linearGradient>
-                  <linearGradient id="sKraft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6cda4"/><stop offset="1" stop-color="#c9a571"/></linearGradient>
-                  <clipPath id="sIn"><path d="M48 150 V214 Q48 226 60 226 H180 Q192 226 192 214 V150 Z"/></clipPath>
+                  <filter id="sSoft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
+                  <linearGradient id="sTray" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2f7"></stop><stop offset="1" stop-color="#b9c4d1"></stop></linearGradient>
+                  <linearGradient id="sCav" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9b4c1"></stop><stop offset="1" stop-color="#dde4ec"></stop></linearGradient>
+                  <linearGradient id="sShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".3"></stop><stop offset="1" stop-color="#000000" stop-opacity=".12"></stop></linearGradient>
+                  <linearGradient id="sKraft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6cda4"></stop><stop offset="1" stop-color="#c9a571"></stop></linearGradient>
+                  <clipPath id="sIn"><path d="M48 150 V214 Q48 226 60 226 H180 Q192 226 192 214 V150 Z"></path></clipPath>
                 </defs>
-                <ellipse cx="120" cy="252" rx="98" ry="7" fill="#000000" opacity=".45" filter="url(#sSoft)"/>
+                <ellipse cx="120" cy="252" rx="98" ry="7" fill="#000000" opacity=".45" filter="url(#sSoft)"></ellipse>
                 <g class="art-layer" style="opacity: {{ aMold }}; transform: translateY({{ aMoldY }}px)">
-                  <path d="M28 132 H212 V222 Q212 244 190 244 H50 Q28 244 28 222 Z" fill="url(#sTray)"/>
-                  <rect x="28" y="127" width="184" height="10" rx="5" fill="#f4f7fa"/>
-                  <path d="M44 136 V214 Q44 230 60 230 H180 Q196 230 196 214 V136 Z" fill="url(#sCav)"/>
-                  <path d="M36 150 V216" stroke="#ffffff" stroke-opacity=".8" stroke-width="5" stroke-linecap="round"/>
+                  <path d="M28 132 H212 V222 Q212 244 190 244 H50 Q28 244 28 222 Z" fill="url(#sTray)"></path>
+                  <rect x="28" y="127" width="184" height="10" rx="5" fill="#f4f7fa"></rect>
+                  <path d="M44 136 V214 Q44 230 60 230 H180 Q196 230 196 214 V136 Z" fill="url(#sCav)"></path>
+                  <path d="M36 150 V216" stroke="#ffffff" stroke-opacity=".8" stroke-width="5" stroke-linecap="round"></path>
                 </g>
-                <g class="art-layer" style="opacity: {{ aP1Drop }}" fill="{{ aP1c }}"><circle cx="98" cy="220" r="5"/><circle cx="110" cy="223" r="3"/></g>
-                <g class="art-layer" style="opacity: {{ aP2Drop }}" fill="{{ aP2c }}"><circle cx="146" cy="220" r="5"/><circle cx="135" cy="223" r="2.6"/></g>
-                <g class="art-layer" style="opacity: {{ aSpeckPile }}" fill="{{ aSpeckC }}"><circle cx="120" cy="224" r="2.2"/><circle cx="126" cy="222" r="1.8"/><circle cx="116" cy="221" r="1.6"/><circle cx="123" cy="219" r="1.5"/></g>
-                <ellipse class="art-layer" cx="120" cy="214" rx="76" ry="6" fill="#000000" filter="url(#sSoft)" style="opacity: {{ aFinShadow }}"/>
+                <g class="art-layer" style="opacity: {{ aP1Drop }}" fill="{{ aP1c }}"><circle cx="98" cy="220" r="5"></circle><circle cx="110" cy="223" r="3"></circle></g>
+                <g class="art-layer" style="opacity: {{ aP2Drop }}" fill="{{ aP2c }}"><circle cx="146" cy="220" r="5"></circle><circle cx="135" cy="223" r="2.6"></circle></g>
+                <g class="art-layer" style="opacity: {{ aSpeckPile }}" fill="{{ aSpeckC }}"><circle cx="120" cy="224" r="2.2"></circle><circle cx="126" cy="222" r="1.8"></circle><circle cx="116" cy="221" r="1.6"></circle><circle cx="123" cy="219" r="1.5"></circle></g>
+                <ellipse class="art-layer" cx="120" cy="214" rx="76" ry="6" fill="#000000" filter="url(#sSoft)" style="opacity: {{ aFinShadow }}"></ellipse>
                 <g class="art-layer" style="transform: translateY({{ aBarY }}px)">
                   <g clip-path="url(#sIn)">
                     <g class="art-fill" style="transform: scaleY({{ aFill }})">
-                      <rect x="48" y="150" width="144" height="76" fill="{{ aFillColor }}"/>
-                      <path class="art-layer" d="M48 194 C72 178 94 210 120 194 S168 178 192 198 V210 C168 194 146 222 120 208 S72 198 48 214 Z" fill="{{ aP1c }}" style="opacity: {{ aP1 }}"/>
-                      <path class="art-layer" d="M48 166 C70 158 88 176 112 166 S156 154 192 170 V178 C158 166 138 182 112 176 S70 168 48 178 Z" fill="{{ aP2c }}" style="opacity: {{ aP2 }}"/>
+                      <rect x="48" y="150" width="144" height="76" fill="{{ aFillColor }}"></rect>
+                      <path class="art-layer" d="M48 194 C72 178 94 210 120 194 S168 178 192 198 V210 C168 194 146 222 120 208 S72 198 48 214 Z" fill="{{ aP1c }}" style="opacity: {{ aP1 }}"></path>
+                      <path class="art-layer" d="M48 166 C70 158 88 176 112 166 S156 154 192 170 V178 C158 166 138 182 112 176 S70 168 48 178 Z" fill="{{ aP2c }}" style="opacity: {{ aP2 }}"></path>
                       <g class="art-layer" fill="{{ aSpeckC }}" style="opacity: {{ aSpeck }}">
-                        <circle cx="62" cy="170" r="1.8"/><circle cx="78" cy="200" r="2"/><circle cx="90" cy="162" r="1.6"/><circle cx="104" cy="214" r="2"/>
-                        <circle cx="128" cy="172" r="1.7"/><circle cx="140" cy="206" r="2.1"/><circle cx="158" cy="164" r="1.6"/><circle cx="170" cy="196" r="1.9"/>
-                        <circle cx="182" cy="214" r="1.7"/><circle cx="70" cy="218" r="1.6"/><circle cx="116" cy="186" r="1.8"/><circle cx="150" cy="184" r="1.6"/>
+                        <circle cx="62" cy="170" r="1.8"></circle><circle cx="78" cy="200" r="2"></circle><circle cx="90" cy="162" r="1.6"></circle><circle cx="104" cy="214" r="2"></circle>
+                        <circle cx="128" cy="172" r="1.7"></circle><circle cx="140" cy="206" r="2.1"></circle><circle cx="158" cy="164" r="1.6"></circle><circle cx="170" cy="196" r="1.9"></circle>
+                        <circle cx="182" cy="214" r="1.7"></circle><circle cx="70" cy="218" r="1.6"></circle><circle cx="116" cy="186" r="1.8"></circle><circle cx="150" cy="184" r="1.6"></circle>
                       </g>
-                      <rect x="48" y="150" width="144" height="76" fill="url(#sShade)"/>
-                      <rect x="48" y="150" width="144" height="4" fill="#ffffff" fill-opacity=".55"/>
+                      <rect x="48" y="150" width="144" height="76" fill="url(#sShade)"></rect>
+                      <rect x="48" y="150" width="144" height="4" fill="#ffffff" fill-opacity=".55"></rect>
                     </g>
                   </g>
                   <g class="art-layer" style="opacity: {{ aPack }}">
-                    <rect x="98" y="146" width="44" height="84" rx="3" fill="url(#sKraft)"/>
-                    <rect x="108" y="180" width="24" height="3.5" rx="1.75" fill="#6b4c2c"/>
-                    <rect x="111" y="188" width="18" height="2.5" rx="1.25" fill="#6b4c2c" fill-opacity=".6"/>
+                    <rect x="98" y="146" width="44" height="84" rx="3" fill="url(#sKraft)"></rect>
+                    <rect x="108" y="180" width="24" height="3.5" rx="1.75" fill="#6b4c2c"></rect>
+                    <rect x="111" y="188" width="18" height="2.5" rx="1.25" fill="#6b4c2c" fill-opacity=".6"></rect>
                   </g>
                 </g>
                 <g class="art-layer" style="opacity: {{ aScent }}" fill="none" stroke="#e69bc3" stroke-width="3" stroke-linecap="round">
-                  <path class="art-wisp" d="M88 120 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"/>
-                  <path class="art-wisp w2" d="M152 120 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"/>
-                  <path class="art-wisp w3" d="M120 104 c-8 -12 8 -20 0 -34 c-4 -8 2 -14 0 -18"/>
+                  <path class="art-wisp" d="M88 120 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"></path>
+                  <path class="art-wisp w2" d="M152 120 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"></path>
+                  <path class="art-wisp w3" d="M120 104 c-8 -12 8 -20 0 -34 c-4 -8 2 -14 0 -18"></path>
                 </g>
                 <g class="art-layer" style="opacity: {{ aFin }}" fill="#f5f4ff">
-                  <g transform="translate(44 104)"><path class="art-spark" d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z"/></g>
-                  <g transform="translate(198 92)"><path class="art-spark s2" d="M0 -7 L1.6 -1.6 L7 0 L1.6 1.6 L0 7 L-1.6 1.6 L-7 0 L-1.6 -1.6 Z"/></g>
-                  <g transform="translate(186 126)"><path class="art-spark s3" d="M0 -6 L1.4 -1.4 L6 0 L1.4 1.4 L0 6 L-1.4 1.4 L-6 0 L-1.4 -1.4 Z"/></g>
+                  <g transform="translate(44 104)"><path class="art-spark" d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z"></path></g>
+                  <g transform="translate(198 92)"><path class="art-spark s2" d="M0 -7 L1.6 -1.6 L7 0 L1.6 1.6 L0 7 L-1.6 1.6 L-7 0 L-1.6 -1.6 Z"></path></g>
+                  <g transform="translate(186 126)"><path class="art-spark s3" d="M0 -6 L1.4 -1.4 L6 0 L1.4 1.4 L0 6 L-1.4 1.4 L-6 0 L-1.4 -1.4 Z"></path></g>
                 </g>
               </svg>
               </sc-if>
               <sc-if value="{{ artPerfume }}" hint-placeholder-val="{{ false }}">
               <svg viewBox="0 0 240 270" aria-hidden="true" focusable="false">
                 <defs>
-                  <filter id="pSoft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
-                  <linearGradient id="pGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".18"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".04"/><stop offset="1" stop-color="#ffffff" stop-opacity=".12"/></linearGradient>
-                  <linearGradient id="pShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".25"/><stop offset=".6" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".14"/></linearGradient>
-                  <linearGradient id="pCap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8e8a97"/><stop offset=".4" stop-color="#e9e7ee"/><stop offset="1" stop-color="#7c7885"/></linearGradient>
-                  <clipPath id="pIn"><rect x="73" y="133" width="94" height="114" rx="16"/></clipPath>
+                  <filter id="pSoft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
+                  <linearGradient id="pGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".18"></stop><stop offset=".5" stop-color="#ffffff" stop-opacity=".04"></stop><stop offset="1" stop-color="#ffffff" stop-opacity=".12"></stop></linearGradient>
+                  <linearGradient id="pShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".25"></stop><stop offset=".6" stop-color="#ffffff" stop-opacity="0"></stop><stop offset="1" stop-color="#000000" stop-opacity=".14"></stop></linearGradient>
+                  <linearGradient id="pCap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8e8a97"></stop><stop offset=".4" stop-color="#e9e7ee"></stop><stop offset="1" stop-color="#7c7885"></stop></linearGradient>
+                  <clipPath id="pIn"><rect x="73" y="133" width="94" height="114" rx="16"></rect></clipPath>
                 </defs>
-                <ellipse cx="120" cy="258" rx="62" ry="6" fill="#000000" opacity=".45" filter="url(#pSoft)"/>
+                <ellipse cx="120" cy="258" rx="62" ry="6" fill="#000000" opacity=".45" filter="url(#pSoft)"></ellipse>
                 <g class="art-layer" style="opacity: {{ aGhost }}" fill="none" stroke="#9397ab" stroke-width="2" stroke-dasharray="6 7" stroke-linecap="round">
-                  <rect x="70" y="130" width="100" height="120" rx="18"/>
-                  <path d="M106 130 V106 H134 V130"/>
+                  <rect x="70" y="130" width="100" height="120" rx="18"></rect>
+                  <path d="M106 130 V106 H134 V130"></path>
                 </g>
                 <g class="art-layer" style="opacity: {{ aGlass }}">
-                  <rect x="70" y="130" width="100" height="120" rx="18" fill="url(#pGlass)"/>
-                  <rect x="106" y="106" width="28" height="26" rx="3" fill="#ffffff" fill-opacity=".08"/>
+                  <rect x="70" y="130" width="100" height="120" rx="18" fill="url(#pGlass)"></rect>
+                  <rect x="106" y="106" width="28" height="26" rx="3" fill="#ffffff" fill-opacity=".08"></rect>
                 </g>
                 <g clip-path="url(#pIn)">
                   <g class="art-fill" style="transform: scaleY({{ aFill }})">
-                    <rect x="70" y="150" width="100" height="100" fill="{{ aFillColor }}" fill-opacity=".85"/>
-                    <rect class="art-layer" x="70" y="150" width="100" height="100" fill="{{ aTint }}" style="opacity: {{ aTintOp }}"/>
-                    <rect x="70" y="150" width="100" height="100" fill="url(#pShade)"/>
-                    <rect x="70" y="150" width="100" height="3" fill="#ffffff" fill-opacity=".5"/>
+                    <rect x="70" y="150" width="100" height="100" fill="{{ aFillColor }}" fill-opacity=".85"></rect>
+                    <rect class="art-layer" x="70" y="150" width="100" height="100" fill="{{ aTint }}" style="opacity: {{ aTintOp }}"></rect>
+                    <rect x="70" y="150" width="100" height="100" fill="url(#pShade)"></rect>
+                    <rect x="70" y="150" width="100" height="3" fill="#ffffff" fill-opacity=".5"></rect>
                   </g>
                 </g>
                 <g class="art-layer" style="opacity: {{ aGlass }}" fill="none" stroke="#e9e9ed" stroke-opacity=".55" stroke-width="2.5">
-                  <rect x="70" y="130" width="100" height="120" rx="18"/>
-                  <path d="M106 130 V106 H134 V130"/>
-                  <path d="M82 148 V226" stroke="#ffffff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/>
+                  <rect x="70" y="130" width="100" height="120" rx="18"></rect>
+                  <path d="M106 130 V106 H134 V130"></path>
+                  <path d="M82 148 V226" stroke="#ffffff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"></path>
                 </g>
                 <g class="art-layer" style="opacity: {{ aScent }}" fill="none" stroke="#e69bc3" stroke-width="3" stroke-linecap="round">
-                  <path class="art-wisp" d="M92 96 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"/>
-                  <path class="art-wisp w2" d="M148 96 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"/>
-                  <path class="art-wisp w3" d="M120 70 c-8 -12 8 -20 0 -34 c-4 -8 2 -14 0 -18"/>
+                  <path class="art-wisp" d="M92 96 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"></path>
+                  <path class="art-wisp w2" d="M148 96 c-8 -14 8 -22 0 -36 c-4 -8 2 -14 0 -20"></path>
+                  <path class="art-wisp w3" d="M120 70 c-8 -12 8 -20 0 -34 c-4 -8 2 -14 0 -18"></path>
                 </g>
                 <g class="art-layer" style="opacity: {{ aFin }}; transform: translateY({{ aCapY }}px)">
-                  <rect x="100" y="78" width="40" height="30" rx="6" fill="url(#pCap)"/>
-                  <rect x="114" y="68" width="12" height="12" rx="3" fill="#cfcbd8"/>
+                  <rect x="100" y="78" width="40" height="30" rx="6" fill="url(#pCap)"></rect>
+                  <rect x="114" y="68" width="12" height="12" rx="3" fill="#cfcbd8"></rect>
                 </g>
                 <g class="art-layer" style="opacity: {{ aFin }}" fill="#f5f4ff">
-                  <g transform="translate(58 120)"><path class="art-spark" d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z"/></g>
-                  <g transform="translate(184 108)"><path class="art-spark s2" d="M0 -7 L1.6 -1.6 L7 0 L1.6 1.6 L0 7 L-1.6 1.6 L-7 0 L-1.6 -1.6 Z"/></g>
-                  <g transform="translate(176 156)"><path class="art-spark s3" d="M0 -6 L1.4 -1.4 L6 0 L1.4 1.4 L0 6 L-1.4 1.4 L-6 0 L-1.4 -1.4 Z"/></g>
+                  <g transform="translate(58 120)"><path class="art-spark" d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z"></path></g>
+                  <g transform="translate(184 108)"><path class="art-spark s2" d="M0 -7 L1.6 -1.6 L7 0 L1.6 1.6 L0 7 L-1.6 1.6 L-7 0 L-1.6 -1.6 Z"></path></g>
+                  <g transform="translate(176 156)"><path class="art-spark s3" d="M0 -6 L1.4 -1.4 L6 0 L1.4 1.4 L0 6 L-1.4 1.4 L-6 0 L-1.4 -1.4 Z"></path></g>
                 </g>
               </svg>
               </sc-if>
@@ -1463,6 +1485,14 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
     <sc-if value="{{ isPhone }}" hint-placeholder-val="{{ false }}"><div class="home-ind"></div></sc-if>
   </div>
+  <sc-if value="{{ kbdOn }}" hint-placeholder-val="{{ false }}">
+    <div class="fake-kbd" style="height:{{ kbdH }}px" aria-hidden="true">
+      <div class="fk-bar"><i class="ph ph-smiley"></i><i class="ph ph-clipboard"></i><i class="ph ph-gear"></i></div>
+      <div class="fk-keys">
+        <sc-for list="{{ kbdKeys }}" as="k" hint-placeholder-count="12"><span class="fk-key {{ k.cls }}">{{ k.t }}</span></sc-for>
+      </div>
+    </div>
+  </sc-if>
   </div>
 </div>
 </x-dc>
@@ -2099,6 +2129,10 @@ class Component extends DCLogic {
       devices, looks, grounds, groundNote, groundCls: groundKey === 'orig' ? 'ground-orig' : '', lookCls: lookKey === 'vivid' ? 'vivid' : '', deviceNote: dev.note, isTablet, scheme, addChips,
       rotate: () => this.setState({ device: devKey === 'tablet-landscape' ? 'tablet-portrait' : 'tablet-landscape' }),
       rotateLabel: devKey === 'tablet-landscape' ? 'Повернути вертикально' : 'Повернути горизонтально',
+      kbdOn: !!st.kbd, kbdH: st.kbd ? (isPhone ? 300 : devKey === 'tablet-landscape' ? 350 : 400) : 0,
+      kbdLabel: st.kbd ? 'Сховати клавіатуру' : 'Показати клавіатуру',
+      toggleKbd: () => this.setState({ kbd: !st.kbd }),
+      kbdKeys: ['1','2','3','⌫','4','5','6','Далі','7','8','9','.','','0','',','].map(t => ({ t, cls: t === '⌫' || t === 'Далі' || t === '.' || t === ',' || t === '' ? 'fn' : '' })),
       devW: dev.w, devH: dev.h, devRadius: isPhone ? 48 : 28, isPhone,
       devZoom: Math.round(Math.min(1, Math.max(0.25, ((st.vw || window.innerWidth) - 48) / dev.w)) * 1000) / 1000,
       safeBottom: isPhone ? 20 : 8, statusH: isPhone ? 48 : 28, statusPad: isPhone ? '0 28px 0 34px' : '0 20px', statusFont: isPhone ? 15 : 12,
