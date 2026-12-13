@@ -1,6 +1,8 @@
 # Ingredients without a recipe: «Комора» (issue #30)
 
-Status: the owner chose D, «Комора», as the base; variants A, B and C were removed from the prototype. The page
+Status: the owner chose D, «Комора», as the base; variants A, B and C were removed from the prototype. Then the owner asked
+for a leaner take without tabs: E (below), now the prototype's default; the side panel switch «Комора (#30)» (prop
+`pantryVariant`, E or D) shows either. The page
 «Soap and Soul v4 Ingredients Screen» of the Claude Design canvas is exported byte for byte as
 `soap-and-soul-v4-ingredients.html` (a copy of «Soap and Soul v4» with the new screen; start screen `ingredients`).
 Wording follows [`vocabulary.md`](vocabulary.md); the prototype keeps some older words elsewhere (see `v4-ux-review.md`).
@@ -22,6 +24,34 @@ C (categories first). All three were per line; the owner rejected them and answe
   «Новий інгредієнт» from the «Купити» tab lands in «Купити».
 - Entry: «Комора» replaces «Купити» in the bottom bar of the recipe list (the badge is the number to buy). The shopping sheet is not
   needed, and issue #31 (adding to «Купити» by hand) is covered by «Закінчилось» and by creating from the «Купити» tab.
+
+## E. «Комора» without tabs (the owner's idea)
+
+One list instead of three tabs; whether an ingredient is at home is a mark on the row, and two levels of filters narrow it.
+
+- **The list** is the pantry: what is in stock, what is out of stock («Закінчилось» was tapped) and what a recipe uses. The
+  catalog («Довідник») never lists itself: while searching, matches outside the pantry follow under «З довідника» (60 at most).
+  Rows stay in alphabetical order inside a category, so a tap never moves a row under the finger.
+- **The mark**: a 48 px round toggle at the right end (`aria-pressed`, `aria-label` «В наявності: …»). In stock: filled with the
+  gradient and a check. Not in stock: an empty ring, warn-coloured when a recipe needs it; the row's photo dims and the meta starts
+  with «Немає · для 2 рецептів» in `--color-warn` (text and colour, never colour alone). A tap flips it with a toast
+  «Куплено: …» or «Закінчилось: …» and «Повернути».
+- **The row** is one stretched button to the form («Редагувати: …»); no pencil. Meta: the pack «50 шт за 400 грн», and the line
+  while «Усі» lines are shown.
+- **Filters**: level 1, the lines «Усі | Свічки | Мило | Парфуми» (48 px, line hues); level 2, category chips with counts, only the
+  categories that hold something (with «Усі» lines, categories of the same name are one chip). Next to the search, one toggle
+  «Немає N» replaces the «Купити» tab; a row ticked while it is on stays until the filter changes.
+- **Layout**: phone: lines, then search + «Немає», then a row of category chips that scrolls sideways. From 720 px: lines,
+  search and «Немає» in one row, chips wrap, and the categories flow in columns (two at 800 px, three at 1280 px) instead of a grid
+  with half-empty rows.
+- «Новий інгредієнт» opens the form at once when the filters leave one category, otherwise the category chooser (line named under
+  each category while «Усі» lines). A new ingredient starts in stock.
+
+What E fixes from the audit of D: one action per row and the row opens the form (3), 48 px targets (4), the pack on the row (5),
+undo on one-tap changes (2), toasts in the «Що сталося: що» pattern (1), tablet columns (7), the catalog only through search (8),
+shared categories chosen per line (10).
+Still open in E: bulk «Куплено все» with «Немає» on (6), the word «Комора» in the vocabulary, a route for the screen and its filters,
+and «Немає» on an ingredient no recipe uses needs the model change below.
 
 ## UI/UX audit of D (phone 390, tablet 800 and 1280)
 
