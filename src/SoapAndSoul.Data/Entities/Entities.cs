@@ -27,6 +27,8 @@ public class Ingredient : TrackedEntity
     public string? PhotoUrl { get; set; }
     /// <summary>False for supplier-catalog entries the user only keeps for reference.</summary>
     public bool InStock { get; set; } = true;
+    /// <summary>«Треба замовити»: only while not <see cref="InStock"/>; a save stores <c>ToOrder &amp;&amp; !InStock</c>.</summary>
+    public bool ToOrder { get; set; }
     /// <summary><c>#RRGGBB</c> upper case for the brewing picture; null means «Без кольору».</summary>
     public string? Color { get; set; }
     /// <summary>The sizes it is sold in; replaced as a set from the DTO (no tombstones). Always loaded with the ingredient.</summary>

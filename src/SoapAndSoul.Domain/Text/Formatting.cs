@@ -96,7 +96,7 @@ public static class Formatting
         var word = ones == 1 && tens != 11 ? "рецепт"
             : ones is >= 2 and <= 4 && tens is < 12 or > 14 ? "рецепти"
             : "рецептів";
-        return $"{count} {word}";
+        return $"{count.ToString("#,0", Uk)} {word}";
     }
 
     /// <summary>«1 інгредієнт», «3 інгредієнти», «5 інгредієнтів», «11 інгредієнтів», «21 інгредієнт».</summary>
@@ -106,19 +106,7 @@ public static class Formatting
         var word = ones == 1 && tens != 11 ? "інгредієнт"
             : ones is >= 2 and <= 4 && tens is < 12 or > 14 ? "інгредієнти"
             : "інгредієнтів";
-        return $"{count} {word}";
-    }
-
-    /// <summary>«для 1 рецепта», «для 2 рецептів», «для 5 рецептів», «для 21 рецепта» (the genitive).</summary>
-    public static string ForRecipes(int count) => "для " + ForRecipesTail(count);
-
-    /// <summary>«Для 1 рецепта», «Для 2 рецептів»: <see cref="ForRecipes"/> at the start of a line.</summary>
-    public static string ForRecipesCapital(int count) => "Для " + ForRecipesTail(count);
-
-    private static string ForRecipesTail(int count)
-    {
-        var (ones, tens) = (Math.Abs(count) % 10, Math.Abs(count) % 100);
-        return $"{count} " + (ones == 1 && tens != 11 ? "рецепта" : "рецептів");
+        return $"{count.ToString("#,0", Uk)} {word}";
     }
 }
 

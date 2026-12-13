@@ -11,7 +11,7 @@ public static class Mapping
     public static IngredientDto ToDto(this Ingredient e) => new(
         e.Id, e.Category, e.Name, e.Unit, e.TypicalAmount,
         e.Packs.OrderBy(p => p.Quantity).ThenBy(p => p.Price).ThenBy(p => p.Id).Select(ToDto).ToList(),
-        e.Capacity, e.UsesPerItem, e.PhotoUrl, e.InStock, e.Version, e.Color);
+        e.Capacity, e.UsesPerItem, e.PhotoUrl, e.InStock, e.Version, e.Color, e.ToOrder);
 
     public static PackDto ToDto(this IngredientPack p) => new(
         p.Id, p.Quantity, p.Price, p.IsChosen,
@@ -27,6 +27,7 @@ public static class Mapping
         e.UsesPerItem = d.UsesPerItem;
         e.PhotoUrl = d.PhotoUrl;
         e.InStock = d.InStock;
+        e.ToOrder = d.ToOrder && !d.InStock;
         // Stored upper case; the validator has already checked it (null for categories without a colour).
         e.Color = d.Color?.ToUpperInvariant();
         ApplyPacks(e, d.Packs);

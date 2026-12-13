@@ -11,6 +11,7 @@ public sealed class PagedIds
     private readonly List<Guid> _ids = [];
     private readonly HashSet<Guid> _shown = [];
     private readonly HashSet<Guid> _left = [];
+    private readonly HashSet<Guid> _elsewhere = [];
 
     /// <summary>The ids in the order they were shown.</summary>
     public IReadOnlyList<Guid> Ids => _ids;
@@ -27,7 +28,7 @@ public sealed class PagedIds
     /// <summary>The ids shown that still match (not deleted, not moved out of the list).</summary>
     public int Present => _ids.Count - _left.Count;
 
-    public bool More => !Done && Present < Total;
+    public bool More => !Done && Present + _elsewhere.Count < Total;
 
     /// <summary>The first page: what is shown becomes exactly this.</summary>
     public void Replace(IEnumerable<Guid> ids, int total)
@@ -35,6 +36,7 @@ public sealed class PagedIds
         _ids.Clear();
         _shown.Clear();
         _left.Clear();
+        _elsewhere.Clear();
         Changes = 0;
         Done = false;
         Total = total;
@@ -52,7 +54,7 @@ public sealed class PagedIds
         var added = 0;
         foreach (var id in ids)
         {
-            if (!_shown.Add(id)) continue;
+            if (_elsewhere.Contains(id) || !_shown.Add(id)) continue;
             _ids.Add(id);
             added++;
         }
@@ -78,6 +80,24 @@ public sealed class PagedIds
         if (!_left.Remove(id)) return;
         Total++;
         Changes++;
+    }
+
+    /// <summary>
+    /// An id's change was applied to this list (several lists, one per group, see them all): <paramref name="matches"/> says
+    /// whether it matches this list now. A shown id leaves or returns; an id shown in another list arrives here (its row stays
+    /// in the other list) or departs again, and is never added by a later page.
+    /// </summary>
+    public void Track(Guid id, bool matches)
+    {
+        if (_shown.Contains(id))
+        {
+            if (matches) Returned(id); else Left(id);
+        }
+        else if (matches ? _elsewhere.Add(id) : _elsewhere.Remove(id))
+        {
+            Total = Math.Max(0, Total + (matches ? 1 : -1));
+            Changes++;
+        }
     }
 
     /// <summary>A new id at the top; the server will place it by its own order.</summary>
