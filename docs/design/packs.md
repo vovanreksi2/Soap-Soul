@@ -80,9 +80,9 @@ quantity the size. A pack that still has a source always has the site's quantity
   quantity is not added.
 - **The chosen pack never changes by a refresh**, only its price (if it is a site pack).
 - **New products** (full refresh from «Налаштування» only, not the single-ingredient «Оновити»): a product of the site whose URL was
-  never stored (deleted rows included) and that has no live ingredient of the same line, category and name is added to «Довідник»
+  never stored (deleted rows included) and that has no live ingredient of the same category and name is added to «Довідник»
   (`InStock = false`, one chosen pack: the reader's pick, as the seed, plus the other sizes as tiles), with the colour from the name rules.
-- **Guard.** A broken page must never mark everything gone: if the products of a line and category that were not found on the site
+- **Guard.** A broken page must never mark everything gone: if the products of a category that were not found on the site
   are more than max(10, half) of those the app links to it, the whole site fails and nothing is written. Packs already marked
   `Gone` are not counted, so discontinued products never block later refreshes.
 - **Pause.** A site is read at most once per 5 minutes: a refresh within 5 minutes of the last read (successful or failed) reuses it,

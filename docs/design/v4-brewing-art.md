@@ -25,7 +25,7 @@ never looks at the line, only at roles and at the line's **shape**.
 | Wick | the wick standing in the container | | | Wick |
 | Fill | the base that fills the vessel | SoapBase | PerfumeBase | Wax |
 | Tint | colour | Pigment | | Dye |
-| Scent | wisps; on the bottle also a tint | Fragrance, EssentialOil | Fragrance | Fragrance |
+| Scent | wisps; on the bottle also a tint | Fragrance, EssentialOil | Fragrance | CandleFragrance |
 | Inclusion | specks in the fill | Extract | | |
 | Decor | dried flowers on the surface of the fill | | | Decor |
 | Wrap | packaging | Packaging | | Packaging |
@@ -76,7 +76,7 @@ Soap's two swirls are the first two marks of the Tint layer.
 
 The «Свічки» line (slug `candle`, icon `ph-fire`, base Wax, capacity in grams: «Вага свічки (г)») was appended after soap and
 perfume in the `CosmeticLine` enum; since the UI polish (Dec 2026) it is shown first (`Categories.Lines`: candles, soap, perfume). Categories in order: Container (Vessel, Single, HasCapacity,
-Required), Wick (Required), Wax (Fill, Single, Required), Dye (Tint), Fragrance (Scent, Required; «Зазвичай 6–10 % від ваги
+Required), Wick (Required), Wax (Fill, Single, Required), Dye (Tint), CandleFragrance (key `CandleFragrance`, label «Запашка», Scent, Required; «Зазвичай 6–10 % від ваги
 воску» is a hint only, there is no rule), Decor, Packaging (Wrap, Required). Words: «Виготовити», «Виготовлення»,
 «Виготовляли», «Партію виготовлено», finished «Свічка готова».
 
