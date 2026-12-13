@@ -150,4 +150,68 @@ public class PagedIdsTests
         Assert.Equal(200, paged.Next(60, 200).Take);
         Assert.Equal(0, paged.Next(60, 200).Skip);
     }
+
+    [Fact]
+    public void When_a_row_of_one_list_moves_to_another_Then_neither_list_loses_or_repeats_a_row()
+    {
+        // «Можна замовити» shows its first 60 of 130; the 60th is marked and joins «Треба замовити» (100 rows, 60 shown),
+        // where the name order puts it far down, so a later page of that list will bring it.
+        var orderable = Ids(130).ToList();
+        var toOrder = Enumerable.Range(1001, 100).Select(i => new Guid(i, 0, 0, new byte[8])).ToList();
+        var from = new PagedIds();
+        var to = new PagedIds();
+        from.Replace(orderable.Take(60), 130);
+        to.Replace(toOrder.Take(60), 100);
+        var marked = orderable[59];
+
+        from.Track(marked, false);
+        to.Track(marked, true);
+        orderable.Remove(marked);
+        toOrder.Insert(70, marked);
+
+        Assert.Equal(129, from.Total);
+        Assert.Equal(101, to.Total);
+        Assert.Contains(marked, from.Ids); // the row stays where it was shown
+        while (from.More && from.Append(Page(orderable, from.Next(60, 200)), 129) > 0) { }
+        while (to.More && to.Append(Page(toOrder, to.Next(60, 200)), 101) > 0) { }
+
+        Assert.Equal(129, from.Present);
+        Assert.Equal(from.Ids.Count, from.Ids.Distinct().Count());
+        Assert.DoesNotContain(marked, to.Ids);
+        Assert.Equal(100, to.Ids.Count);
+        Assert.Equal(to.Ids.Count, to.Ids.Distinct().Count());
+        Assert.False(to.More);
+    }
+
+    [Fact]
+    public void When_a_row_arrives_and_departs_again_Then_the_total_is_back()
+    {
+        var paged = new PagedIds();
+        paged.Replace(Ids(3), 3);
+        var guest = Guid.NewGuid();
+
+        paged.Track(guest, true);
+        paged.Track(guest, true);
+        Assert.Equal(4, paged.Total);
+        paged.Track(guest, false);
+        paged.Track(guest, false);
+
+        Assert.Equal(3, paged.Total);
+        Assert.False(paged.More);
+    }
+
+    [Fact]
+    public void When_a_shown_row_is_tracked_Then_it_leaves_and_returns()
+    {
+        var paged = new PagedIds();
+        var ids = Ids(3);
+        paged.Replace(ids, 3);
+
+        paged.Track(ids[1], false);
+        Assert.Equal(2, paged.Total);
+        paged.Track(ids[1], true);
+
+        Assert.Equal(3, paged.Total);
+        Assert.Equal(3, paged.Present);
+    }
 }
