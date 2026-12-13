@@ -26,12 +26,11 @@ public class SharedIngredientTests(ApiFactory factory) : IClassFixture<ApiFactor
     private async Task<RecipeDto> GetAsync(Guid id) => (await _http.GetFromJsonAsync<RecipeDto>($"/api/recipes/{id}"))!;
 
     [Fact]
-    public async Task When_an_undefined_line_is_listed_Then_the_list_is_empty()
+    public async Task When_an_undefined_line_is_listed_Then_it_is_rejected()
     {
         var response = await _http.GetAsync("/api/ingredients?line=7");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Empty((await response.Content.ReadFromJsonAsync<List<IngredientDto>>())!);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

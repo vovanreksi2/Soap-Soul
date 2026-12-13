@@ -12,39 +12,48 @@ namespace SoapAndSoul.Api.Services;
 /// <summary>Ingredient operations shared by the REST API and the MCP server.</summary>
 public sealed class IngredientService(SoapAndSoulDbContext db)
 {
-    public async Task<IReadOnlyList<IngredientDto>> ListAsync(CosmeticLine line, CancellationToken ct)
-    {
-        // An ingredient belongs to its category; a line lists every ingredient of the categories it uses.
-        if (!Enum.IsDefined(line)) return [];
-        var keys = Categories.For(line).Select(c => c.Key).ToList();
-        var items = await db.Ingredients.AsNoTracking().Where(i => keys.Contains(i.Category)).ToListAsync(ct);
-        return items
-            .OrderBy(i => i.Category)
-            .ThenBy(i => i.Name, UkrainianComparer.Instance)
-            .Select(i => i.ToDto())
-            .ToList();
-    }
+    /// <summary>The ingredients of the categories a line uses, by category and name (the same query as <see cref="QueryAsync"/>, unpaged).</summary>
+    public async Task<IReadOnlyList<IngredientDto>> ListAsync(CosmeticLine line, CancellationToken ct) =>
+        (await QueryAsync(new IngredientQuery(line), ct)).Items;
 
     /// <summary>
-    /// The ingredients that match the query, sorted and paged (a paged answer, with <see cref="IngredientQuery.Take"/>, also carries
-    /// the number of recipes that use each one; the plain list of a line stays as it was). The filtering and
-    /// sorting run on a light projection (a few thousand rows at most); only the page is loaded in full.
+    /// The ingredients that match the query, sorted and paged. A paged answer (<see cref="IngredientQuery.Take"/>) also carries
+    /// the number of recipes that use each one. Recipes are read only when the query needs them (a scope, the «Спершу немає»
+    /// order or a page); the plain list of a line reads the ingredients once and nothing else. The filtering and sorting of a
+    /// page run on a light projection (a few thousand rows at most); only the page is loaded in full.
     /// </summary>
     public async Task<IngredientPage> QueryAsync(IngredientQuery query, CancellationToken ct)
     {
         if (query.Line is { } line && !Enum.IsDefined(line)) return new([], 0);
         var keys = (query.Line is { } l ? Categories.For(l).Select(c => c.Key) : Categories.Lines.SelectMany(x => x.Categories).Select(c => c.Key))
             .Distinct().Where(k => query.Categories is not { Count: > 0 } wanted || wanted.Contains(k)).ToList();
-        var rows = await db.Ingredients.AsNoTracking().Where(i => keys.Contains(i.Category))
-            .Select(i => new Row(i.Id, i.Category, i.Name, i.InStock)).ToListAsync(ct);
 
-        // One query for the places of every ingredient in recipes (a recipe holds an ingredient once): the recipes that use it,
-        // and how many of them are not drafts. A recipe is a draft until its first batch.
-        var drafts = await db.Recipes.AsNoTracking().Select(r => new { r.Id, Draft = r.IsDraft && !r.Batches.Any() }).ToDictionaryAsync(r => r.Id, r => r.Draft, ct);
-        var places = await db.RecipeItems.AsNoTracking().Select(i => new { i.IngredientId, i.RecipeId }).ToListAsync(ct);
-        var usage = places.Where(p => drafts.ContainsKey(p.RecipeId)) // a deleted recipe is not in the dictionary
-            .GroupBy(p => p.IngredientId)
-            .ToDictionary(g => g.Key, g => (Recipes: g.Count(), Made: g.Count(p => !drafts[p.RecipeId])));
+        // Unpaged: one read of the full ingredients. Paged: a light projection, then the page's rows.
+        List<Ingredient>? all = null;
+        List<Row> rows;
+        if (query.Take is null)
+        {
+            all = await db.Ingredients.AsNoTracking().Where(i => keys.Contains(i.Category)).ToListAsync(ct);
+            rows = [.. all.Select(i => new Row(i.Id, i.Category, i.Name, i.InStock))];
+        }
+        else
+        {
+            rows = await db.Ingredients.AsNoTracking().Where(i => keys.Contains(i.Category))
+                .Select(i => new Row(i.Id, i.Category, i.Name, i.InStock)).ToListAsync(ct);
+        }
+
+        // The places of every ingredient in recipes (a recipe holds an ingredient once): the recipes that use it, and how many
+        // of them are not drafts. A recipe is a draft until its first batch. Two plain queries, joined here (SQLite has no APPLY).
+        var needsUsage = query.Scope is not null || query.Sort == IngredientSort.Missing || query.Take is not null;
+        var usage = new Dictionary<Guid, (int Recipes, int Made)>();
+        if (needsUsage)
+        {
+            var drafts = await db.Recipes.AsNoTracking().Select(r => new { r.Id, Draft = r.IsDraft && !r.Batches.Any() }).ToDictionaryAsync(r => r.Id, r => r.Draft, ct);
+            var places = await db.RecipeItems.AsNoTracking().Select(i => new { i.IngredientId, i.RecipeId }).ToListAsync(ct);
+            usage = places.Where(p => drafts.ContainsKey(p.RecipeId)) // a deleted recipe is not in the dictionary
+                .GroupBy(p => p.IngredientId)
+                .ToDictionary(g => g.Key, g => (Recipes: g.Count(), Made: g.Count(p => !drafts[p.RecipeId])));
+        }
         (int Recipes, int Made) UsageOf(Guid id) => usage.GetValueOrDefault(id);
 
         var matches = rows.Where(r => query.Scope is not { } scope
@@ -58,9 +67,7 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
         }).ThenBy(r => r.Id).ToList();
 
         var page = sorted.Skip(query.Skip).Take(query.Take ?? int.MaxValue).Select(r => r.Id).ToList();
-        var entities = query.Take is null
-            ? await db.Ingredients.AsNoTracking().Where(i => keys.Contains(i.Category)).ToListAsync(ct)
-            : await db.Ingredients.AsNoTracking().Where(i => page.Contains(i.Id)).ToListAsync(ct);
+        var entities = all ?? await db.Ingredients.AsNoTracking().Where(i => page.Contains(i.Id)).ToListAsync(ct);
         var byId = entities.ToDictionary(e => e.Id);
         var items = page.Where(byId.ContainsKey).Select(id => query.Take is null ? byId[id].ToDto() : byId[id].ToDto() with { RecipeCount = UsageOf(id).Recipes }).ToList();
         return new(items, sorted.Count);

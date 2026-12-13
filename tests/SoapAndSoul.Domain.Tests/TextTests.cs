@@ -100,6 +100,13 @@ public class TextTests
     public void When_recipes_that_need_an_ingredient_are_counted_Then_the_genitive_agrees_with_the_number(int count, string expected) =>
         Assert.Equal(expected, Formatting.ForRecipes(count));
 
+    [Theory]
+    [InlineData(1, "Для 1 рецепта")]
+    [InlineData(2, "Для 2 рецептів")]
+    [InlineData(21, "Для 21 рецепта")]
+    public void When_recipes_are_counted_at_the_start_of_a_line_Then_it_is_the_same_phrase_capitalised(int count, string expected) =>
+        Assert.Equal(expected, Formatting.ForRecipesCapital(count));
+
     [Fact]
     public void When_a_pack_is_bought_Then_it_reads_quantity_for_price()
     {

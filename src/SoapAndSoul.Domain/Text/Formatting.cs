@@ -109,11 +109,16 @@ public static class Formatting
         return $"{count} {word}";
     }
 
-    /// <summary>«для 1 рецепта», «для 2 рецептів», «для 5 рецептів», «для 21 рецепта» (the genitive; the caller capitalises it).</summary>
-    public static string ForRecipes(int count)
+    /// <summary>«для 1 рецепта», «для 2 рецептів», «для 5 рецептів», «для 21 рецепта» (the genitive).</summary>
+    public static string ForRecipes(int count) => "для " + ForRecipesTail(count);
+
+    /// <summary>«Для 1 рецепта», «Для 2 рецептів»: <see cref="ForRecipes"/> at the start of a line.</summary>
+    public static string ForRecipesCapital(int count) => "Для " + ForRecipesTail(count);
+
+    private static string ForRecipesTail(int count)
     {
         var (ones, tens) = (Math.Abs(count) % 10, Math.Abs(count) % 100);
-        return $"для {count} " + (ones == 1 && tens != 11 ? "рецепта" : "рецептів");
+        return $"{count} " + (ones == 1 && tens != 11 ? "рецепта" : "рецептів");
     }
 }
 

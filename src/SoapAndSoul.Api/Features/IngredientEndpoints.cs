@@ -1,6 +1,7 @@
 using SoapAndSoul.Api.Services;
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
+using SoapAndSoul.Domain.Shopping;
 
 namespace SoapAndSoul.Api.Features;
 
@@ -17,12 +18,13 @@ public static class IngredientEndpoints
 
     /// <summary>
     /// Every parameter is optional: <c>line</c> (omitted: every line), <c>category</c> (repeatable), <c>scope</c> (<c>pantry</c> or
-    /// <c>catalog</c>), <c>q</c>, <c>sort</c> (<c>missing</c> or <c>name</c>), <c>skip</c> and <c>take</c> (1–200; omitted: all).
+    /// <c>catalog</c>), <c>q</c>, <c>sort</c> (<c>missing</c> or <c>name</c>), <c>skip</c> and <c>take</c> (1–200; omitted: all of the line). Without `line`, `take` is required.
     /// The body is the page; <c>X-Total-Count</c> is how many match before paging.
     /// </summary>
     private static async Task<IResult> List(HttpContext http, CosmeticLine? line, string[]? category, string? scope, string? q,
         string? sort, int? skip, int? take, IngredientService ingredients, CancellationToken ct)
     {
+        if (line is { } given && !Enum.IsDefined(given)) return ApiResults.Invalid("line", "Невідома лінія.");
         var keys = new List<CategoryKey>();
         foreach (var name in category ?? [])
         {
@@ -34,6 +36,8 @@ public static class IngredientEndpoints
         if (!TryParseOption<IngredientSort>(sort, out var order)) return ApiResults.Invalid("sort", "Невідомий порядок: потрібно missing або name.");
         var query = new IngredientQuery(line, keys, pantryScope, q?.Trim(), order, skip ?? 0, take);
         if (query.Validate() is var (field, message)) return ApiResults.Invalid(field, message);
+        // Not the whole table by accident: a line, or a page.
+        if (line is null && take is null) return ApiResults.Invalid("take", "Потрібна лінія або кількість.");
 
         var page = await ingredients.QueryAsync(query, ct);
         http.Response.Headers["X-Total-Count"] = page.Total.ToString(System.Globalization.CultureInfo.InvariantCulture);

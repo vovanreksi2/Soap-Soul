@@ -18,6 +18,8 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private async Task<Listed> ListAsync(string query)
     {
+        // Without a line the server wants a page: ask for the most.
+        if (!query.Contains("line=") && !query.Contains("take=")) query += "&take=200";
         var response = await _http.GetAsync("/api/ingredients?" + query);
         response.EnsureSuccessStatusCode();
         return new((await response.Content.ReadFromJsonAsync<List<IngredientDto>>())!, int.Parse(response.Headers.GetValues("X-Total-Count").Single()));
@@ -238,6 +240,34 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Null(saved.RecipeCount);
         Assert.Equal(0, (await ListAsync($"q={mark}&take=5")).Items.Single().RecipeCount);
-        Assert.Null((await ListAsync($"q={mark}")).Items.Single().RecipeCount);
+        Assert.Null((await ListAsync($"q={mark}&line=Soap")).Items.Single().RecipeCount);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("q=abc")]
+    [InlineData("scope=pantry&sort=missing")]
+    [InlineData("line=7")]
+    public async Task When_there_is_neither_a_line_nor_a_page_or_the_line_is_undefined_Then_the_answer_is_400(string query)
+    {
+        var response = await _http.GetAsync("/api/ingredients?" + query);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task When_a_line_is_listed_without_a_page_Then_it_needs_no_recipes_and_sorts_by_category_then_name()
+    {
+        var mark = Mark();
+        var b = await _http.SaveAsync(Pigment(mark + " б"));
+        var a = await _http.SaveAsync(Pigment(mark + " а"));
+        var mold = await _http.SaveAsync(Mold(mark + " форма"));
+        await _http.SaveAsync(Recipe(Unique("Рецепт"), new RecipeItemDto(a.Id, 1)));
+
+        var listed = (await _http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Where(i => i.Name.StartsWith(mark)).ToList();
+
+        Assert.Equal(3, listed.Count);
+        Assert.All(listed, i => Assert.Null(i.RecipeCount));
+        Assert.Equal([a.Name, b.Name], listed.Where(i => i.Category == CategoryKey.Pigment).Select(i => i.Name));
     }
 }

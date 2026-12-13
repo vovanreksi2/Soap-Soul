@@ -89,6 +89,13 @@ public class LineTests
     }
 
     [Fact]
+    public void When_a_category_has_a_capacity_Then_exactly_one_line_uses_it_because_the_form_takes_its_unit_from_that_line()
+    {
+        foreach (var key in Categories.Lines.SelectMany(l => l.Categories).Where(c => c.HasCapacity).Select(c => c.Key).Distinct())
+            Assert.Single(Categories.LinesOf(key));
+    }
+
+    [Fact]
     public void When_line_hues_are_read_Then_candles_are_yellow_soap_is_blue_and_perfume_is_pink()
     {
         Assert.Equal(70, Categories.Line(CosmeticLine.Candle).Hue);

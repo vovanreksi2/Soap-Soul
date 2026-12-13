@@ -1,12 +1,7 @@
 using SoapAndSoul.Domain.Catalog;
+using SoapAndSoul.Domain.Shopping;
 
 namespace SoapAndSoul.Api.Services;
-
-/// <summary>Which ingredients «Комора» asks for: the ones it holds, or the rest of the reference.</summary>
-public enum PantryScope { Pantry, Catalog }
-
-/// <summary>The order of a listing: «Спершу немає» (<see cref="Missing"/>) or by name.</summary>
-public enum IngredientSort { Name, Missing }
 
 /// <summary>
 /// The parameters of <c>GET /api/ingredients</c>, every one optional.
@@ -27,8 +22,8 @@ public sealed record IngredientQuery(
     int Skip = 0,
     int? Take = null)
 {
-    public const int MaxSearch = 100;
-    public const int MaxTake = 200;
+    public const int MaxSearch = IngredientListing.MaxSearch;
+    public const int MaxTake = IngredientListing.MaxTake;
 
     /// <summary>The first thing wrong with the parameters as (field, readable message), or null.</summary>
     public (string Field, string Message)? Validate()
