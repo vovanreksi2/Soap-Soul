@@ -692,6 +692,30 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .slot-empty .text { flex: none; align-items: center; }
   .slot-empty .cta { font-size: 13px; }
 }
+
+/* Ingredients without a recipe (issue #30), three layouts of one screen. */
+.ing-btn { white-space: nowrap; }
+.list-tools .pick-tabs { flex: none; }
+.list-tools .pick-tabs .seg-btn { white-space: nowrap; padding: 8px 14px; }
+.ing-seg { margin: 0 0 12px; display: flex; }
+.ing-seg .seg-btn { flex: 1; min-height: 44px; }
+.ing-layout { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.ing-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.ing-group-head { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.ing-group-head h4 { margin: 0; font-size: 16px; flex: 1; }
+.ing-group-head i.ph { color: var(--color-accent); }
+.ing-rows { display: flex; flex-direction: column; gap: 6px; }
+.ing-row { cursor: default; background: var(--color-surface); }
+.ing-cats, .ing-rail { display: flex; flex-direction: column; gap: 6px; }
+.ing-cat { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.ing-cat span { flex: 1; }
+.ing-cat small { color: var(--color-neutral-400); }
+.ing-cat.on { background: var(--tint); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.ing-layout.master { flex-direction: row; align-items: flex-start; }
+.ing-layout.master .ing-rail { width: 220px; flex: none; position: sticky; top: 0; }
+@container app (min-width: 720px) { .ing-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } }
+.ing-choices { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 4px; }
 </style>
 </helmet>
 <div style="min-height:100vh;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;justify-content:center;padding:40px 24px;background:radial-gradient(ellipse at 20% 10%, var(--color-accent-900), var(--color-bg) 55%);font-family:var(--font-body);color:var(--color-text)">
@@ -719,6 +743,13 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
           <button type="button" class="seg-btn {{ k.cls }}" aria-pressed="{{ k.pressed }}" onClick="{{ k.pick }}" style="flex:1"><i class="ph {{ k.icon }}"></i>{{ k.label }}</button>
         </sc-for>
       </div>
+      <div style="font-size:12px;color:var(--color-neutral-500);margin-top:6px">Інгредієнти окремо від рецептів (#30)</div>
+      <div class="seg" style="display:flex">
+        <sc-for list="{{ ingVariants }}" as="k" hint-placeholder-count="3">
+          <button type="button" class="seg-btn {{ k.cls }}" aria-pressed="{{ k.pressed }}" onClick="{{ k.pick }}" style="flex:1"><i class="ph {{ k.icon }}"></i>{{ k.label }}</button>
+        </sc-for>
+      </div>
+      <div style="font-size:12px;color:var(--color-neutral-500)">{{ ingVariantNote }}</div>
       <div style="font-size:12px;color:var(--color-neutral-500);margin-top:6px">Фон</div>
       <div class="seg" style="display:flex">
         <sc-for list="{{ grounds }}" as="g" hint-placeholder-count="2">
@@ -751,6 +782,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
           <div class="list-head">
             <h3>Рецепти</h3>
             <div class="list-actions">
+            <sc-if value="{{ ingBtn }}"><button type="button" class="btn btn-secondary ing-btn" aria-label="Інгредієнти" onClick="{{ openIngredients }}"><i class="ph ph-flask"></i>Інгредієнти</button></sc-if>
             <button type="button" class="btn btn-secondary shop-btn" aria-label="Купити: {{ shopCount }}" onClick="{{ openShop }}"><i class="ph ph-shopping-cart"></i>Купити<sc-if value="{{ hasShop }}"><span class="count">{{ shopCount }}</span></sc-if></button>
             <div class="seg">
               <sc-for list="{{ lines }}" as="l" hint-placeholder-count="2">
@@ -759,6 +791,10 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
             </div>
             </div>
           </div>
+          <sc-if value="{{ segB }}"><div class="seg ing-seg" role="tablist">
+            <button type="button" role="tab" class="seg-btn {{ segRecipesCls }}" onClick="{{ segRecipes }}"><i class="ph ph-notebook"></i>Рецепти</button>
+            <button type="button" role="tab" class="seg-btn {{ segIngCls }}" onClick="{{ segIng }}"><i class="ph ph-flask"></i>Інгредієнти</button>
+          </div></sc-if>
           <div class="list-tools">
             <div class="search">
               <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
@@ -801,6 +837,75 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
         </div>
         <div class="bottom-cta">
           <button type="button" class="btn btn-primary" onClick="{{ newRecipe }}"><i class="ph ph-plus"></i>Новий рецепт</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isIngredients }}" hint-placeholder-val="{{ false }}">
+      <div class="screen">
+        <sc-if value="{{ ingBackBar }}"><div class="topbar">
+          <button type="button" class="btn btn-ghost back" onClick="{{ ingBack }}"><i class="ph ph-caret-left"></i>{{ ingBackLabel }}</button>
+        </div></sc-if>
+        <div class="scroll list-scroll noscroll">
+          <div class="list-head">
+            <h3>Інгредієнти</h3>
+            <div class="list-actions">
+              <div class="seg">
+                <sc-for list="{{ ingLines }}" as="l" hint-placeholder-count="2">
+                  <button type="button" class="seg-btn {{ l.cls }}" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}"><i class="ph {{ l.icon }}"></i>{{ l.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+          <sc-if value="{{ segB }}"><div class="seg ing-seg" role="tablist">
+            <button type="button" role="tab" class="seg-btn {{ segRecipesCls }}" onClick="{{ segRecipes }}"><i class="ph ph-notebook"></i>Рецепти</button>
+            <button type="button" role="tab" class="seg-btn {{ segIngCls }}" onClick="{{ segIng }}"><i class="ph ph-flask"></i>Інгредієнти</button>
+          </div></sc-if>
+          <div class="list-tools">
+            <div class="seg pick-tabs" role="tablist">
+              <button type="button" role="tab" class="seg-btn {{ ingTabStockCls }}" aria-selected="{{ ingTabStockOn }}" onClick="{{ showIngStock }}"><i class="ph ph-package"></i>В наявності<span class="count">{{ ingStockCount }}</span></button>
+              <button type="button" role="tab" class="seg-btn {{ ingTabAllCls }}" aria-selected="{{ ingTabAllOn }}" onClick="{{ showIngAll }}"><i class="ph ph-books"></i>Довідник<span class="count">{{ ingAllCount }}</span></button>
+            </div>
+            <div class="search">
+              <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+              <input class="input" type="search" aria-label="Пошук" placeholder="Пошук" value="{{ ingQuery }}" onChange="{{ onIngQuery }}">
+            </div>
+          </div>
+          <div class="ing-layout {{ ingLayoutCls }}">
+            <sc-if value="{{ ingMaster }}"><div class="ing-rail" role="list" aria-label="Категорії">
+              <sc-for list="{{ ingCats }}" as="c" hint-placeholder-count="5">
+                <button type="button" class="ing-cat {{ c.cls }}" onClick="{{ c.pick }}"><i class="ph {{ c.icon }}"></i><span>{{ c.label }}</span><small>{{ c.count }}</small></button>
+              </sc-for>
+            </div></sc-if>
+            <sc-if value="{{ ingCatList }}"><div class="ing-cats" role="list">
+              <sc-for list="{{ ingCats }}" as="c" hint-placeholder-count="5">
+                <button type="button" class="ing-cat {{ c.cls }}" onClick="{{ c.pick }}"><i class="ph {{ c.icon }}"></i><span>{{ c.label }}</span><small>{{ c.count }}</small><i class="ph ph-caret-right"></i></button>
+              </sc-for>
+            </div></sc-if>
+            <sc-if value="{{ showIngList }}"><div class="ing-main">
+              <sc-if value="{{ ingEmpty }}"><div class="empty-note">{{ ingEmptyText }}</div></sc-if>
+              <sc-for list="{{ ingGroups }}" as="g" hint-placeholder-count="2">
+                <div class="ing-group">
+                  <sc-if value="{{ g.showHead }}"><div class="ing-group-head"><i class="ph {{ g.icon }}"></i><h4>{{ g.label }}</h4>
+                    <button type="button" class="icon-btn" aria-label="{{ g.addLabel }}" onClick="{{ g.add }}"><i class="ph ph-plus"></i></button></div></sc-if>
+                  <div class="ing-rows">
+                    <sc-for list="{{ g.rows }}" as="p" hint-placeholder-count="3">
+                      <div class="pick ing-row">
+                        <sc-if value="{{ p.hasPhoto }}"><div class="thumb"><div class="lighten"><div class="photo" style="background-image:url({{ p.photo }})"></div></div></div></sc-if>
+                        <sc-if value="{{ p.noPhoto }}"><div class="thumb"><i class="ph {{ p.icon }}"></i></div></sc-if>
+                        <div class="text"><div class="name">{{ p.name }}</div><div class="price">{{ p.priceText }}</div><sc-if value="{{ p.outOfStock }}"><div class="price">Немає в наявності</div></sc-if></div>
+                        <button type="button" class="icon-btn stock {{ p.stockCls }}" aria-pressed="{{ p.stockPressed }}" aria-label="{{ p.stockLabel }}" onClick="{{ p.toggleStock }}"><i class="ph ph-package"></i></button>
+                        <button type="button" class="icon-btn edit" aria-label="Редагувати" onClick="{{ p.edit }}"><i class="ph ph-pencil-simple"></i></button>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-for>
+            </div></sc-if>
+          </div>
+        </div>
+        <div class="bottom-cta">
+          <button type="button" class="btn btn-primary" onClick="{{ newIng }}"><i class="ph ph-plus"></i>Новий інгредієнт</button>
         </div>
       </div>
     </sc-if>
@@ -1107,6 +1212,20 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
       </div>
     </sc-if>
 
+    <sc-if value="{{ catChooseOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="scrim" onClick="{{ closeCatChoose }}">
+        <div class="sheet form" role="dialog" aria-modal="true" aria-label="Категорія" onClick="{{ stopProp }}">
+          <div class="grabber"></div>
+          <div class="dialog-title">Категорія</div>
+          <div class="ing-choices">
+            <sc-for list="{{ catChoices }}" as="c" hint-placeholder-count="5">
+              <button type="button" class="pick" onClick="{{ c.pick }}"><div class="thumb"><i class="ph {{ c.icon }}"></i></div><div class="text"><div class="name">{{ c.label }}</div></div></button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ confirmOpen }}" hint-placeholder-val="{{ false }}">
       <div class="scrim top" style="z-index:28" onClick="{{ cancelConfirm }}">
         <div class="sheet form confirm" role="dialog" aria-modal="true" aria-label="{{ confirmTitle }}" onClick="{{ stopProp }}">
@@ -1233,7 +1352,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"device":{"editor":"enum","options":["phone","tablet-portrait","tablet-landscape"],"default":"tablet-landscape","tsType":"&#39;phone&#39;|&#39;tablet-portrait&#39;|&#39;tablet-landscape&#39;"},"startScreen":{"editor":"enum","options":["list","recipe","brew"],"default":"list","tsType":"&#39;list&#39;|&#39;recipe&#39;|&#39;brew&#39;"},"look":{"editor":"enum","options":["vivid","calm"],"default":"vivid","tsType":"&#39;vivid&#39;|&#39;calm&#39;"}}'>
+<script type="text/x-dc" data-dc-script data-props='{"device":{"editor":"enum","options":["phone","tablet-portrait","tablet-landscape"],"default":"tablet-landscape","tsType":"&#39;phone&#39;|&#39;tablet-portrait&#39;|&#39;tablet-landscape&#39;"},"startScreen":{"editor":"enum","options":["list","recipe","brew","ingredients"],"default":"list","tsType":"&#39;list&#39;|&#39;recipe&#39;|&#39;brew&#39;|&#39;ingredients&#39;"},"ingredientsVariant":{"editor":"enum","options":["A","B","C"],"default":"A","tsType":"&#39;A&#39;|&#39;B&#39;|&#39;C&#39;"},"look":{"editor":"enum","options":["vivid","calm"],"default":"vivid","tsType":"&#39;vivid&#39;|&#39;calm&#39;"}}'>
 class Component extends DCLogic {
   CATS = {
     soap: [
@@ -1325,11 +1444,13 @@ class Component extends DCLogic {
       editing: null, dirty: false, slot: null, pickAll: false, pickQuery: '', sheet: null,
       confirm: null, viewer: null, voice: null, toasts: [],
       menu: null, start: false, shop: false, brew: null,
+      ingVar: null, ingTab: 'stock', ingQuery: '', ingCat: null, catChoose: false,
     };
   }
 
   componentDidMount() {
     if (this.props.startScreen === 'recipe') this.setState({ screen: 'recipe', currentId: { soap: 'r2', perfume: 'r5' } });
+    if (this.props.startScreen === 'ingredients') this.setState({ screen: 'ingredients' });
     if (this.props.startScreen === 'brew') this.openBrew(this.state.recipes.find(r => r.id === 'r2'));
     // The stage scales the device to fit a narrow window; zoom keeps the device's own layout.
     this.onResize = () => this.setState({ vw: window.innerWidth });
@@ -1471,15 +1592,22 @@ class Component extends DCLogic {
     } else {
       const ing = { id: 'i' + Date.now(), line, cat: sheet.cat, ...data };
       this.setState(s => ({ sheet: null, ingredients: [...s.ingredients, ing] }), () => { if (this.state.screen === 'recipe') this.toggleIng(ing); });
-      this.toast('Додано в рецепт');
+      this.toast(this.state.screen === 'recipe' ? 'Додано в рецепт' : 'Інгредієнт додано');
     }
   }
   deleteIng(id) {
+    const ing = this.state.ingredients.find(i => i.id === id), at = this.state.ingredients.findIndex(i => i.id === id);
+    const places = this.state.recipes.filter(r => r.items[id] != null).map(r => [r.id, r.items[id]]);
     this.setState(s => ({
       sheet: null, confirm: null, ingredients: s.ingredients.filter(i => i.id !== id),
       recipes: s.recipes.map(r => { if (r.items[id] == null) return r; const items = { ...r.items }; delete items[id]; return { ...r, items }; }),
     }));
-    this.toast('Інгредієнт видалено', 'del');
+    // «Повернути» brings the ingredient back with its places in recipes.
+    this.toast('Видалено: ' + ing.name, 'del', () => this.setState(s => {
+      const ingredients = [...s.ingredients]; ingredients.splice(at, 0, ing);
+      const recipes = s.recipes.map(r => { const p = places.find(x => x[0] === r.id); return p ? { ...r, items: { ...r.items, [id]: p[1] } } : r; });
+      return { ingredients, recipes };
+    }));
   }
   // Deleting asks nothing: the toast offers to bring the recipe back.
   deleteRecipe(r) {
@@ -1687,7 +1815,7 @@ class Component extends DCLogic {
         onFUses: e => this.setForm({ uses: e.target.value }),
         onFormPhoto: e => this.readPhoto(e, p => this.setForm({ photo: p })),
         closeSheet: () => this.setState({ sheet: null }), submitIng: () => this.submitIng(),
-        askDelIng: () => this.setState({ confirm: { title: 'Видалити інгредієнт?', text: `«${f.name}» зникне з каталогу й з усіх рецептів.`, run: () => this.deleteIng(sh.id) } }),
+        askDelIng: () => this.deleteIng(sh.id),
       };
     }
 
@@ -1776,7 +1904,51 @@ class Component extends DCLogic {
     const reqMissing = slotData.filter(s => s.isReq && !s.filled).map(s => s.label);
     const rlb = this.lastBrew(r);
     const ed = st.editing;
+    // Ingredients without a recipe (issue #30): three layouts of the same screen, chosen by ingredientsVariant.
+    const ingVar = st.ingVar || this.props.ingredientsVariant || 'A';
+    const ingAll = st.ingredients.filter(i => i.line === line), tabAll = st.ingTab === 'all';
+    const ingMaster = ingVar === 'C' && isTablet, ingCatList = ingVar === 'C' && isPhone && !st.ingCat;
+    const activeCat = ingVar === 'C' ? (st.ingCat || (ingMaster ? cats[0].key : null)) : null;
+    const visible = i => (tabAll || i.inStock) && this.fuzzy(st.ingQuery, i.name);
+    const ingCats = cats.map(c => ({ label: c.label, icon: c.icon, cls: on(activeCat === c.key),
+      count: ingAll.filter(i => i.cat === c.key && (tabAll || i.inStock)).length, pick: () => this.setState({ ingCat: c.key }) }));
+    const ingGroups = ingCatList ? [] : cats.filter(c => !activeCat || c.key === activeCat).map(c => ({
+      label: c.label, icon: c.icon, showHead: !activeCat, add: () => this.openSheet(c.key, null), addLabel: 'Новий інгредієнт',
+      rows: ingAll.filter(i => i.cat === c.key && visible(i)).sort((a, b) => a.name.localeCompare(b.name, 'uk')).map(i => ({
+        name: i.name, ...thumb(i.photo), icon: c.icon, outOfStock: !i.inStock, stockCls: on(i.inStock), stockPressed: i.inStock ? 'true' : 'false',
+        stockLabel: i.inStock ? 'В наявності' : 'Немає в наявності',
+        priceText: c.capacity ? `${i.capacity} ${this.CAPU[line]} · ${this.money(this.unitPrice(i))}` + (i.uses > 1 ? ' за використання' : '')
+          : `${this.money(this.unitPrice(i))} / ${i.unit} · типово ${i.typical} ${i.unit}`,
+        edit: () => this.openSheet(i.cat, i), toggleStock: () => this.toggleStock(i),
+      })),
+    })).filter(g => g.rows.length > 0 || activeCat);
+    const ingEmpty = !ingCatList && ingGroups.every(g => g.rows.length === 0);
+    const ingVals = {
+      ingVariantNote: { A: 'A. Окремий екран: вхід кнопкою «Інгредієнти» у списку рецептів.', B: 'B. Сегмент «Рецепти | Інгредієнти» над списком лінії.',
+        C: 'C. Категорії й інгредієнти: на планшеті колонка категорій ліворуч, на телефоні спершу категорії.' }[ingVar],
+      ingVariants: [['A', 'A', 'ph-squares-four'], ['B', 'B', 'ph-columns'], ['C', 'C', 'ph-sidebar']].map(([k, label, icon]) => ({
+        label, icon, cls: on(k === ingVar), pressed: k === ingVar ? 'true' : 'false', pick: () => this.setState({ ingVar: k, ingCat: null }) })),
+      isIngredients: st.screen === 'ingredients', ingBtn: ingVar !== 'B', segB: ingVar === 'B',
+      openIngredients: () => this.setState({ screen: 'ingredients', ingQuery: '', ingCat: null }),
+      segRecipesCls: on(st.screen !== 'ingredients'), segIngCls: on(st.screen === 'ingredients'),
+      segRecipes: () => this.setState({ screen: 'list' }), segIng: () => this.setState({ screen: 'ingredients', ingQuery: '' }),
+      ingBack: () => (ingVar === 'C' && isPhone && st.ingCat) ? this.setState({ ingCat: null }) : this.setState({ screen: 'list' }),
+      ingBackLabel: (ingVar === 'C' && isPhone && st.ingCat) ? 'Категорії' : 'Рецепти',
+      ingBackBar: ingVar !== 'B', ingLines: ['soap', 'perfume'].map(k => ({ label: k === 'soap' ? 'Мило' : 'Парфуми', icon: k === 'soap' ? 'ph-hand-soap' : 'ph-sparkle',
+        cls: on(line === k), on: line === k, pick: () => this.setState({ line: k, ingCat: null, ingQuery: '' }) })),
+      ingTabStockCls: on(!tabAll), ingTabAllCls: on(tabAll), ingTabStockOn: !tabAll, ingTabAllOn: tabAll,
+      ingStockCount: ingAll.filter(i => i.inStock).length, ingAllCount: ingAll.length,
+      showIngStock: () => this.setState({ ingTab: 'stock' }), showIngAll: () => this.setState({ ingTab: 'all' }),
+      ingQuery: st.ingQuery, onIngQuery: e => this.setState({ ingQuery: e.target.value }),
+      ingMaster, ingCatList, ingCats, ingGroups, ingEmpty, showIngList: !ingCatList,
+      ingEmptyText: st.ingQuery.trim() ? 'Нічого не знайдено.' : (tabAll ? 'Інгредієнтів ще немає.' : 'Поки нічого не позначено як наявне.'),
+      ingLayoutCls: ingMaster ? 'master' : '',
+      newIng: () => (activeCat ? this.openSheet(activeCat, null) : this.setState({ catChoose: true })),
+      catChooseOpen: st.catChoose, closeCatChoose: () => this.setState({ catChoose: false }),
+      catChoices: cats.map(c => ({ label: c.label, icon: c.icon, pick: () => { this.setState({ catChoose: false }); this.openSheet(c.key, null); } })),
+    };
     return {
+      ...ingVals,
       devices, looks, grounds, groundNote, groundCls: groundKey === 'orig' ? 'ground-orig' : '', lookCls: lookKey === 'vivid' ? 'vivid' : '', deviceNote: dev.note, isTablet, scheme, addChips,
       rotate: () => this.setState({ device: devKey === 'tablet-landscape' ? 'tablet-portrait' : 'tablet-landscape' }),
       rotateLabel: devKey === 'tablet-landscape' ? 'Повернути вертикально' : 'Повернути горизонтально',
