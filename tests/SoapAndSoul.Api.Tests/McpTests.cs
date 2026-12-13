@@ -220,6 +220,34 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_the_stock_is_given_through_mcp_Then_it_defaults_to_in_stock_is_kept_on_update_and_filters_the_list()
+    {
+        await using var mcp = await ConnectAsync();
+        var plain = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Soap", ["category"] = "Pigment", ["name"] = "Барвник MCP наявність", ["purchasePrice"] = 90, ["purchaseQuantity"] = 10, ["typicalAmount"] = 3,
+        });
+        var ordered = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Soap", ["category"] = "Pigment", ["name"] = "Барвник MCP замовити", ["purchasePrice"] = 90, ["purchaseQuantity"] = 10, ["typicalAmount"] = 3,
+            ["stock"] = "ToOrder",
+        });
+        Assert.Equal("InStock", plain.GetProperty("stock").GetString());
+        Assert.Equal("ToOrder", ordered.GetProperty("stock").GetString());
+        Assert.False(plain.TryGetProperty("inStock", out _));
+        var id = ordered.GetProperty("id").GetString();
+
+        var renamed = await Call(mcp, "update_ingredient", new() { ["id"] = id, ["name"] = "Барвник MCP замовити 2" });
+        Assert.Equal("ToOrder", renamed.GetProperty("stock").GetString());
+        var orderable = await Call(mcp, "update_ingredient", new() { ["id"] = id, ["stock"] = "Orderable" });
+        Assert.Equal("Orderable", orderable.GetProperty("stock").GetString());
+
+        var listed = await mcp.CallToolAsync("list_ingredients", new Dictionary<string, object?> { ["line"] = "Soap", ["category"] = "Pigment", ["stock"] = "Orderable" });
+        Assert.Contains("Барвник MCP замовити 2", string.Join(" ", listed.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(c => c.Text)));
+        Assert.DoesNotContain("Барвник MCP наявність", string.Join(" ", listed.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(c => c.Text)));
+    }
+
+    [Fact]
     public async Task When_an_ingredient_is_created_through_mcp_Then_it_has_one_own_chosen_pack_and_updates_change_that_pack()
     {
         await using var mcp = await ConnectAsync();

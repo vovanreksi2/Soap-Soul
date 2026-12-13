@@ -27,9 +27,6 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static string[] Names(Listed l) => [.. l.Items.Select(i => i.Name)];
 
-    private async Task RecordBatchAsync(Guid recipeId) =>
-        (await _http.PutAsJsonAsync($"/api/recipes/{recipeId}/batches/{Guid.CreateVersion7()}", new BatchRequest(6))).EnsureSuccessStatusCode();
-
     [Fact]
     public async Task When_the_line_is_omitted_Then_every_line_is_listed_and_a_line_narrows_it()
     {
@@ -50,11 +47,10 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task When_a_line_is_asked_alone_Then_the_old_list_comes_back_ordered_by_category_with_no_recipe_count()
+    public async Task When_a_line_is_asked_alone_Then_the_old_list_comes_back_ordered_by_category()
     {
         var response = await _http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap");
 
-        Assert.All(response!, i => Assert.Null(i.RecipeCount));
         Assert.Equal(response!.Select(i => i.Category).OrderBy(c => c), response!.Select(i => i.Category));
     }
 
@@ -89,39 +85,65 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task When_the_scope_is_given_Then_the_pantry_holds_what_is_in_stock_or_used_by_a_recipe_and_the_catalog_the_rest()
+    public async Task When_the_stock_is_given_Then_the_three_groups_partition_the_list_whatever_the_recipes_use()
     {
         var mark = Mark();
         var owned = await _http.SaveAsync(Pigment(mark + " є"));
-        var needed = await _http.SaveAsync(Pigment(mark + " потрібен") with { InStock = false });
-        var draftOnly = await _http.SaveAsync(Pigment(mark + " чернетка") with { InStock = false });
-        var onlyDeleted = await _http.SaveAsync(Pigment(mark + " видалений рецепт") with { InStock = false });
+        var ordered = await _http.SaveAsync(Pigment(mark + " замовити") with { InStock = false, ToOrder = true });
+        var usedNotOwned = await _http.SaveAsync(Pigment(mark + " у рецепті") with { InStock = false });
         var reference = await _http.SaveAsync(Pigment(mark + " довідник") with { InStock = false });
-        var made = await _http.SaveAsync(Recipe(Unique("Зварене"), new RecipeItemDto(needed.Id, 1)));
-        await RecordBatchAsync(made.Id);
-        await _http.SaveAsync(Recipe(Unique("Чернетка"), new RecipeItemDto(draftOnly.Id, 1)));
-        var deleted = await _http.SaveAsync(Recipe(Unique("Видалене"), new RecipeItemDto(onlyDeleted.Id, 1)));
-        (await _http.DeleteAsync($"/api/recipes/{deleted.Id}")).EnsureSuccessStatusCode();
+        await _http.SaveAsync(Recipe(Unique("Рецепт"), new RecipeItemDto(usedNotOwned.Id, 1)));
 
-        var pantry = await ListAsync($"q={mark}&scope=pantry");
-        var catalog = await ListAsync($"q={mark}&scope=catalog");
-        var both = await ListAsync($"q={mark}");
+        var toOrder = await ListAsync($"q={mark}&stock=toorder");
+        var inStock = await ListAsync($"q={mark}&stock=instock");
+        var orderable = await ListAsync($"q={mark}&stock=orderable");
+        var all = await ListAsync($"q={mark}");
 
-        Assert.Equal(new[] { owned.Id, needed.Id, draftOnly.Id }.Order(), pantry.Items.Select(i => i.Id).Order());
-        Assert.Equal(3, pantry.Total);
-        Assert.Equal(new[] { onlyDeleted.Id, reference.Id }.Order(), catalog.Items.Select(i => i.Id).Order());
-        Assert.Equal(5, both.Total);
+        Assert.Equal([ordered.Id], toOrder.Items.Select(i => i.Id));
+        Assert.Equal([owned.Id], inStock.Items.Select(i => i.Id));
+        Assert.Equal(new[] { usedNotOwned.Id, reference.Id }.Order(), orderable.Items.Select(i => i.Id).Order()); // a recipe's use does not matter
+        Assert.Equal(4, all.Total);
+        Assert.Equal(all.Total, toOrder.Total + inStock.Total + orderable.Total);
     }
 
     [Fact]
-    public async Task When_an_ingredient_is_deleted_Then_it_is_in_no_scope()
+    public async Task When_an_ingredient_is_deleted_Then_it_is_in_no_group()
     {
         var mark = Mark();
-        var gone = await _http.SaveAsync(Pigment(mark + " зник"));
+        var gone = await _http.SaveAsync(Pigment(mark + " зник") with { InStock = false, ToOrder = true });
         (await _http.DeleteAsync($"/api/ingredients/{gone.Id}")).EnsureSuccessStatusCode();
 
-        Assert.Equal(0, (await ListAsync($"q={mark}&scope=pantry")).Total);
-        Assert.Equal(0, (await ListAsync($"q={mark}&scope=catalog")).Total);
+        foreach (var stock in new[] { "toorder", "instock", "orderable" })
+            Assert.Equal(0, (await ListAsync($"q={mark}&stock={stock}")).Total);
+    }
+
+    [Fact]
+    public async Task When_the_stock_is_in_another_case_Then_it_is_accepted_and_numbers_and_unknown_names_are_400()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await _http.GetAsync("/api/ingredients?stock=ToOrder&take=1")).StatusCode);
+        foreach (var bad in new[] { "everything", "1", "" + "-1" })
+        {
+            var response = await _http.GetAsync($"/api/ingredients?stock={bad}&take=1");
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains($"Невідома наявність: {bad}.", await response.Content.ReadAsStringAsync());
+        }
+    }
+
+    [Fact]
+    public async Task When_an_ingredient_is_saved_to_order_Then_it_round_trips_and_in_stock_wins_over_to_order()
+    {
+        var mark = Mark();
+        var ordered = await _http.SaveAsync(Pigment(mark + " а") with { InStock = false, ToOrder = true });
+        var both = await _http.SaveAsync(Pigment(mark + " б") with { InStock = true, ToOrder = true });
+
+        var read = (await ListAsync($"q={mark}&stock=toorder")).Items.Single();
+
+        Assert.True(ordered.ToOrder);
+        Assert.False(ordered.InStock);
+        Assert.True(read.ToOrder);
+        Assert.True(both.InStock);
+        Assert.False(both.ToOrder); // stored as ToOrder = false
+        Assert.Equal([ordered.Id], (await ListAsync($"q={mark}&stock=toorder")).Items.Select(i => i.Id));
     }
 
     [Fact]
@@ -149,32 +171,15 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task When_the_sort_is_missing_Then_what_made_recipes_need_comes_first_then_drafts_then_the_rest_and_name_sorts_alone()
-    {
-        var mark = Mark();
-        var owned = await _http.SaveAsync(Pigment(mark + " А є"));
-        var draft = await _http.SaveAsync(Pigment(mark + " Б чернетка") with { InStock = false });
-        var made = await _http.SaveAsync(Pigment(mark + " В рецепт") with { InStock = false });
-        await _http.SaveAsync(Recipe(Unique("Ч"), new RecipeItemDto(draft.Id, 1)));
-        var recipe = await _http.SaveAsync(Recipe(Unique("З"), new RecipeItemDto(made.Id, 1), new RecipeItemDto(owned.Id, 1)));
-        await RecordBatchAsync(recipe.Id);
-
-        var missing = await ListAsync($"q={mark}&sort=missing");
-        var name = await ListAsync($"q={mark}&sort=name");
-
-        Assert.Equal([made.Name, draft.Name, owned.Name], Names(missing));
-        Assert.Equal([owned.Name, draft.Name, made.Name], Names(name));
-    }
-
-    [Fact]
-    public async Task When_the_sort_is_by_name_Then_the_ukrainian_alphabet_decides()
+    public async Task When_a_page_is_asked_Then_it_is_ordered_by_name_whatever_the_category_and_the_ukrainian_alphabet_decides()
     {
         var mark = Mark();
         foreach (var name in new[] { "Ї", "І", "Є", "Е", "Ж" }) await _http.SaveAsync(Pigment($"{mark} {name}"));
+        await _http.SaveAsync(Mold($"{mark} А")); // another category, first by name
 
-        var sorted = await ListAsync($"q={mark}&sort=name");
+        var sorted = await ListAsync($"q={mark}&take=10");
 
-        Assert.Equal(["Е", "Є", "Ж", "І", "Ї"], Names(sorted).Select(n => n[^1..]));
+        Assert.Equal(["А", "Е", "Є", "Ж", "І", "Ї"], Names(sorted).Select(n => n[^1..]));
     }
 
     [Fact]
@@ -183,10 +188,10 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var mark = Mark();
         foreach (var letter in "АБВГД") await _http.SaveAsync(Pigment($"{mark} {letter}"));
 
-        var first = await ListAsync($"q={mark}&sort=name&take=2");
-        var second = await ListAsync($"q={mark}&sort=name&skip=2&take=2");
-        var last = await ListAsync($"q={mark}&sort=name&skip=4&take=2");
-        var past = await ListAsync($"q={mark}&sort=name&skip=9&take=2");
+        var first = await ListAsync($"q={mark}&take=2");
+        var second = await ListAsync($"q={mark}&skip=2&take=2");
+        var last = await ListAsync($"q={mark}&skip=4&take=2");
+        var past = await ListAsync($"q={mark}&skip=9&take=2");
 
         Assert.Equal(["А", "Б"], Names(first).Select(n => n[^1..]));
         Assert.Equal(["В", "Г"], Names(second).Select(n => n[^1..]));
@@ -200,8 +205,7 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("take=0")]
     [InlineData("take=-3")]
     [InlineData("skip=-1")]
-    [InlineData("scope=everything")]
-    [InlineData("sort=newest")]
+    [InlineData("stock=everything")]
     [InlineData("line=Nowhere")]
     public async Task When_a_parameter_is_out_of_range_Then_the_answer_is_400(string query)
     {
@@ -210,43 +214,10 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
-    public async Task When_a_page_is_asked_Then_each_ingredient_carries_the_number_of_recipes_that_use_it_drafts_included_deleted_ones_not()
-    {
-        var mark = Mark();
-        var oil = await _http.SaveAsync(Fragrance(mark + " спільна"));
-        var unused = await _http.SaveAsync(Fragrance(mark + " нічия"));
-        var soap = await _http.SaveAsync(Recipe(Unique("Мило"), new RecipeItemDto(oil.Id, 5)));
-        await RecordBatchAsync(soap.Id);
-        await _http.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Парфум"), new RecipeItemDto(oil.Id, 5)));
-        var deleted = await _http.SaveAsync(Recipe(Unique("Видалене"), new RecipeItemDto(oil.Id, 5)));
-        (await _http.DeleteAsync($"/api/recipes/{deleted.Id}")).EnsureSuccessStatusCode();
-
-        var page = await ListAsync($"q={mark}&take=10");
-
-        Assert.Equal(2, page.Items.Single(i => i.Id == oil.Id).RecipeCount);
-        Assert.Equal(0, page.Items.Single(i => i.Id == unused.Id).RecipeCount);
-    }
-
-    [Fact]
-    public async Task When_a_recipe_count_is_sent_with_a_save_Then_it_is_ignored_and_never_returned()
-    {
-        var mark = Mark();
-        var oil = Fragrance(mark + " рахунок");
-
-        var response = await _http.PutAsJsonAsync($"/api/ingredients/{oil.Id}", oil with { RecipeCount = 99 });
-        response.EnsureSuccessStatusCode();
-        var saved = (await response.Content.ReadFromJsonAsync<IngredientDto>())!;
-
-        Assert.Null(saved.RecipeCount);
-        Assert.Equal(0, (await ListAsync($"q={mark}&take=5")).Items.Single().RecipeCount);
-        Assert.Null((await ListAsync($"q={mark}&line=Soap")).Items.Single().RecipeCount);
-    }
-
     [Theory]
     [InlineData("")]
     [InlineData("q=abc")]
-    [InlineData("scope=pantry&sort=missing")]
+    [InlineData("stock=toorder")]
     [InlineData("line=7")]
     public async Task When_there_is_neither_a_line_nor_a_page_or_the_line_is_undefined_Then_the_answer_is_400(string query)
     {
@@ -256,7 +227,7 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task When_a_line_is_listed_without_a_page_Then_it_needs_no_recipes_and_sorts_by_category_then_name()
+    public async Task When_a_line_is_listed_without_a_page_Then_it_sorts_by_category_then_name()
     {
         var mark = Mark();
         var b = await _http.SaveAsync(Pigment(mark + " б"));
@@ -267,7 +238,6 @@ public class IngredientListTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var listed = (await _http.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!.Where(i => i.Name.StartsWith(mark)).ToList();
 
         Assert.Equal(3, listed.Count);
-        Assert.All(listed, i => Assert.Null(i.RecipeCount));
         Assert.Equal([a.Name, b.Name], listed.Where(i => i.Category == CategoryKey.Pigment).Select(i => i.Name));
     }
 }
