@@ -139,7 +139,8 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 - **Colour**: base, pigment, extract, wax, dye and decor ingredients can have a colour (`#RRGGBB`, a palette of 12 in the form,
   or none), which the brewing picture uses. Over MCP: `color` on `create_ingredient` / `update_ingredient` (`"none"` clears it).
 - Required slots: soap — Mold, Base, Color, Extract, Packaging; perfume — Bottle, Base, Fragrance;
-  candles — Container, Wick, Wax, Fragrance, Packaging (dye and decor are optional).
+  candles — Container, Wick, Wax, candle fragrance (its own category, in grams), Packaging (dye and decor are optional).
+- **Shared ingredients**: an ingredient belongs to its category, and every line that uses the category offers it: fragrances are shared by soap and perfume, packaging by candles and soap (a perfume fragrance is kept in drops, as in soap). Over MCP `list_categories` and `list_ingredients` name the `lines` of each.
 - **Lines** (shown in the order candles, soap, perfume; the app opens on soap) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,
   categories, a colour hue (candles yellow, soap blue, perfume pink; it tints the list, recipe and brewing screens and the
   card's «Зварити») and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували», candles «Виготовити / Виготовляли»). A candle's container sets the weight

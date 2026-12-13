@@ -972,3 +972,30 @@ every window of it, not only a mark and a wash. No visible text changes.
 Tests: UI `LineColourTests` (contrast of the primary button stops and the accent per line and screen, three different
 accents, focus and warning colours equal to the root, sheets carrying the line's hue, none on Shopping and Settings, the
 brewing picture's colours the same on every line).
+
+## Ingredients shared across lines (Dec 2026, #32)
+
+Spec: [`ingredients-rework.md`](ingredients-rework.md) (decision 1, «Shared materials»). An ingredient now belongs to its
+**category**; each line lists the categories it uses, and an ingredient is offered in every line that uses its category.
+
+- **Mapping** (`Categories`, data, not branches): `Fragrance` → soap and perfume; `Packaging` → candles and soap; every other category one line.
+  `Categories.LinesOf(key)` gives the lines in display order, `Categories.Definition(key)` the line-free definition. A test keeps a shared
+  key the same (label, icon, units, flags) in every line.
+- **Candle fragrance** is its own category, `CandleFragrance` («Запашка», grams, candles only), as the candle table of the spec says; the
+  migration re-keys the existing candle `Fragrance` rows (deleted ones too).
+- **`Ingredient.Line` is gone** (column, entity, `IngredientDto`, `SiteProduct`; the index is now on `Category`). One migration per provider:
+  the re-key first (hand-written `UPDATE`), then the index and the column. `GET /api/ingredients?line=` lists the line's categories.
+  Validation: the ingredient knows only its category («Невідома категорія.»); a recipe item must be of a category its line uses
+  («“{name}” не підходить для цієї лінії.»); changing a saved ingredient's category is refused («Категорію інгредієнта змінити не можна.»).
+- **Price refresh** matches by (source URL, quantity) as before; the «new product» name check and the guard are by category.
+- **MCP**: `IngredientView` and `CategoryView` carry `lines`; `add_recipe_ingredient` accepts an ingredient whose category the recipe's line
+  uses and otherwise names the lines it belongs to; `create_ingredient` keeps `line` only to check the category.
+- **Client**: `CatalogState` keeps one object per ingredient id. A save, delete or restore of a shared ingredient updates every loaded
+  line that lists it; a new one is added to every loaded line that uses its category; a delete or restore reloads the recipes of those
+  lines. «Купити» is one row for an ingredient used by several lines, ordered by the first line (display order) of the recipes that use it.
+
+Owner decisions: the app of a device that was not reloaded after the deploy breaks until it is (as in #50); the ~312 catalog
+fragrances now also show in perfume, in drops, and duplicates between soap and perfume are not merged (#30); consumables are deferred to #35.
+
+Not done: vessel sizes as packs, unit changes and conversion, «one of» groups, the brewing block for missing required categories,
+new categories, removing `Decor`, `ExclusiveWith` as data, stock counts, percentages.
