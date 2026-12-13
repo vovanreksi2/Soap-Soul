@@ -48,7 +48,7 @@ public static class Categories
             "Кількість = об’єм обраної ємності.", ArtRole.Fill, "Віск залито", Single: true),
         new(CategoryKey.Dye, CosmeticLine.Candle, "Барвник", "ph-palette", [Gram, Drop], Required: false,
             "Можна кілька відтінків.", ArtRole.Tint, "Віск забарвлено"),
-        new(CategoryKey.Fragrance, CosmeticLine.Candle, "Запашка", "ph-drop", [Gram], Required: true,
+        new(CategoryKey.CandleFragrance, CosmeticLine.Candle, "Запашка", "ph-drop", [Gram], Required: true,
             "Зазвичай 6–10 % від ваги воску.", ArtRole.Scent, "Додано запашку"),
         new(CategoryKey.Decor, CosmeticLine.Candle, "Декор", "ph-flower-lotus", [Gram, Piece], Required: false,
             "Сухоцвіти, блискітки на поверхні.", ArtRole.Decor, "Декор на поверхні"),
@@ -74,6 +74,17 @@ public static class Categories
 
     public static CategoryDefinition? Find(CosmeticLine line, CategoryKey key) =>
         For(line).FirstOrDefault(c => c.Key == key);
+
+    /// <summary>
+    /// The category by its key, whatever the line (null for a key no line defines). A key shared by several lines has the
+    /// same label, icon, units and flags in each (a domain test keeps them equal); only the hint and the rules of the line differ.
+    /// </summary>
+    public static CategoryDefinition? Definition(CategoryKey key) =>
+        Lines.SelectMany(l => l.Categories).FirstOrDefault(c => c.Key == key);
+
+    /// <summary>The lines an ingredient of this category can be used in, in display order (empty for an undefined key).</summary>
+    public static IReadOnlyList<CosmeticLine> LinesOf(CategoryKey key) =>
+        [.. Lines.Where(l => l.Categories.Any(c => c.Key == key)).Select(l => l.Line)];
 
     public static CategoryDefinition Get(CosmeticLine line, CategoryKey key) =>
         Find(line, key) ?? throw new ArgumentException($"Category {key} does not exist in line {line}.", nameof(key));

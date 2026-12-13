@@ -2,7 +2,10 @@ using SoapAndSoul.Domain.Catalog;
 
 namespace SoapAndSoul.Domain.Contracts;
 
-/// <summary>An ingredient (component) with the packs it is sold in.</summary>
+/// <summary>
+/// An ingredient (component) with the packs it is sold in. It belongs to its category only: the lines it can be used in are
+/// <see cref="Categories.LinesOf"/> of <see cref="Category"/>.
+/// </summary>
 /// <param name="Packs">
 /// The sizes it is sold in (1–30): exactly one is chosen, the one bought and the one the cost uses.
 /// Their unit is <see cref="Catalog.Units.PurchaseUnit"/> of <see cref="Unit"/>.
@@ -18,7 +21,6 @@ namespace SoapAndSoul.Domain.Contracts;
 /// </param>
 public sealed record IngredientDto(
     Guid Id,
-    CosmeticLine Line,
     CategoryKey Category,
     string Name,
     MeasureUnit Unit,

@@ -20,9 +20,9 @@ public static class IngredientValidator
     public static ValidationErrors Validate(IngredientDto i)
     {
         var e = new ValidationErrors();
-        if (Categories.Find(i.Line, i.Category) is not { } cat)
+        if (Categories.Definition(i.Category) is not { } cat)
         {
-            e.Add(nameof(i.Category), "Категорія не належить до цієї лінії.");
+            e.Add(nameof(i.Category), "Невідома категорія.");
             return e;
         }
         if (string.IsNullOrWhiteSpace(i.Name)) e.Add(nameof(i.Name), "Вкажіть назву.");
@@ -110,7 +110,7 @@ public static class RecipeValidator
         {
             var ing = lookup(item.IngredientId);
             if (ing is null) e.Add(nameof(r.Items), $"Інгредієнт {item.IngredientId} не знайдено.");
-            else if (ing.Line != r.Line) e.Add(nameof(r.Items), $"«{ing.Name}» з іншої лінії.");
+            else if (Categories.Find(r.Line, ing.Category) is null) e.Add(nameof(r.Items), $"«{ing.Name}» не підходить для цієї лінії.");
             else categories.Add(ing.Category);
             if (item.Amount < 0) e.Add(nameof(r.Items), "Кількість не може бути від’ємною.");
         }
