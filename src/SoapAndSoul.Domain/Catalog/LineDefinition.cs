@@ -8,9 +8,10 @@ namespace SoapAndSoul.Domain.Catalog;
 /// <param name="Measure">What the recipe weight is called: «Вага» or «Об’єм» (as in «Вага 1 шт»).</param>
 /// <param name="MeasureIcon">Icon shown with it.</param>
 /// <param name="Shape">Silhouette of the brewing picture (it decides how the batch looks when finished).</param>
-/// <param name="Hue">The line's colour, an OKLCH hue in degrees (candles honey, soap aqua, perfume orchid). The app tints the
-/// screen, the recipe cards, photo placeholders, «Зварити» on a card and the chosen line button with it; never focus,
-/// warnings or errors, and always next to an icon and a label.</param>
+/// <param name="Hue">The line's colour, an OKLCH hue in degrees (candles honey, soap aqua, perfume orchid). Inside the line's
+/// screens and sheets the app re-points its accent ramp, the gradient's second stop and the look tokens derived from them
+/// to this hue (buttons, selected states, bars, washes, photo placeholders); never the focus ring, warnings, errors or the
+/// brewing picture's own colours. Screens with no line stay lavender.</param>
 /// <param name="Categories">The line's ingredient categories, in display order.</param>
 public sealed record LineDefinition(
     CosmeticLine Line,

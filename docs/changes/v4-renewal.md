@@ -948,3 +948,27 @@ the picker photo selects, the pack editor open on open (single taps instead of d
 
 No .NET SDK or browser was available while this was written: nothing was built or run. The swipe-down gesture on a real
 touch screen and the Escape key on an Android tablet's keyboard are not verified.
+
+## Line colours on every screen and window (Dec 2026)
+
+Audit: `docs/changes/line-colours-audit.md`. The selected line (candles, soap, perfume) now colours its whole screen and
+every window of it, not only a mark and a wash. No visible text changes.
+
+- Inside `.line-tone` the accent ramp (`--color-accent*`) keeps the lavender ramp's lightness at the line's hue, with
+  chroma capped so all three hues fit sRGB; the gradient's second stop (`--color-rose`) is the same hue at
+  `oklch(.74 .11 h)`. `--grad`, `--grad-soft`, `--surface-lift`, `--edge`, `--lift`, `--glow`, `--rule-grad` and `--tint`
+  are declared in one `:root, .line-tone` block, because a custom property resolves `var()` where it is declared.
+- Not following the line: the focus ring (`--focus`, root only, today's lavender), `--color-warn` (candles' hue 70 is
+  close to it, so a warning always carries text such as «Немає…»), and the brewing picture's default colours (`--app-*`
+  root pins). Layers with no line stay lavender: Shopping, Settings, toasts, the photo viewer, boot, not found, the page
+  backdrop from 560 px, `theme-color` and the manifest.
+- `Sheet` takes `Line` (it adds `line-tone` and `--line-hue`) instead of `Style`; `PhotoPicker` takes `Line` for its
+  chooser; the confirm and «⋯» menu sheets get the line too.
+- `.screen.line-tone` has an opaque ground under its wash and glow, so the root lavender glow of `.app` does not show
+  through. `.btn-ghost` text uses `--color-accent-300` (4.8:1 at the worst point). `.list-foot` gets the same top rule as
+  the other bottom bars.
+- Follow-up, not in this change: the focus ring is about 2.3:1 at the top left of a line screen (also before this change).
+
+Tests: UI `LineColourTests` (contrast of the primary button stops and the accent per line and screen, three different
+accents, focus and warning colours equal to the root, sheets carrying the line's hue, none on Shopping and Settings, the
+brewing picture's colours the same on every line).

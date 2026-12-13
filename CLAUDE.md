@@ -125,7 +125,7 @@ Migrations are applied at API startup.
     Use Nocturne variables, Phosphor icons (`ph ph-*`), no hard-coded colors (`--color-warn` for problems such as
     «Немає: …», never the accent). The look is a lavender → rose gradient (last section of `app.css`): `--grad` for
     primary actions and progress, `--grad-soft` for selected states, `--surface-lift` + `--lift` for cards, `--glow` behind
-    the app; rose (`--color-rose`) is decoration only. Toasts that undo an edit made on the recipe screen are dismissed when the screen is left (an exception to «actions must not depend on the page»: their undo needs the editor); other undo toasts (recipe delete, batch, ingredient delete, «Купити») outlive the page. Toasts sit at the bottom, clear of the header controls: above the list's bottom bar or the cost bar on phones, bottom-left from 720px (still above the list's bottom bar), above the footer on the brewing page.
+    the app (the lavender is the default; a line screen or sheet re-points it to its hue, see «Line colours»); rose (`--color-rose`) is decoration only. Toasts that undo an edit made on the recipe screen are dismissed when the screen is left (an exception to «actions must not depend on the page»: their undo needs the editor); other undo toasts (recipe delete, batch, ingredient delete, «Купити») outlive the page. Toasts sit at the bottom, clear of the header controls: above the list's bottom bar or the cost bar on phones, bottom-left from 720px (still above the list's bottom bar), above the footer on the brewing page.
     Responsive: phone layout below 720px; ≥ 720px (tablet portrait) full width, card grid, sheets as centered dialogs;
     ≥ 1024px (tablet landscape/desktop) the recipe screen splits into `.recipe-info` | `.recipe-parts` columns.
   - Escape goes only through `Services/EscapeStack`, the one judge of the top layer: `Sheet` and `PhotoViewer` push a layer
@@ -139,9 +139,17 @@ Migrations are applied at API startup.
     grabber and the head's title and hint are drag handles (`touch-action: none`, grab cursor); fields and buttons in a
     sheet head keep their own behaviour.
   - Line colours: `LineDefinition.Hue` (candles 70, soap 200, perfume 330; a domain test keeps them 60° apart).
-    `Lines.HueStyle(line)` writes `--line-hue` (invariant culture) on an element that also has the class `line-tone`,
-    which derives `--line-c`, `--line-soft`, `--line-wash` from it; use those only for line marks (screen wash, cards,
-    photo placeholders, the card's «Зварити», the chosen line button), never for the accent, focus or warnings.
+    `Lines.HueStyle(line)` writes `--line-hue` (invariant culture) on an element that also has the class `line-tone`
+    (list, recipe and brewing screens; `Sheet`'s `Line` parameter for every sheet of a line; `PhotoPicker`'s `Line`).
+    Inside `.line-tone` the accent ramp (`--color-accent*`, lavender's lightness at the line's hue, chroma capped for
+    sRGB), the rose end of the gradient (`--color-rose*`, same hue) and every look token derived from them (`--tint`,
+    `--grad`, `--grad-soft`, `--surface-lift`, `--edge`, `--lift`, `--glow`, `--rule-grad`, declared in the one
+    `:root, .line-tone` block of `app.css`, because `var()` resolves where a property is declared) follow the line, plus
+    `--line-c`, `--line-soft`, `--line-wash` for line marks (screen wash, cards, photo placeholders, the card's
+    «Зварити», the chosen line button). Never following the line: the focus ring (`--focus`, root only),
+    `--color-warn`, and the brewing picture's default colours (`--app-*` root pins). Layers with no line (Shopping,
+    Settings, toasts, the photo viewer, boot, not found) stay lavender. Use `--line-c` for text; `--line-mid` and
+    `--line-deep` are not exact in sRGB for every hue.
   - Recipe list: «Рецепти» and the round «+» («Новий рецепт») in the title row with the line switch («Лінія», 48 px);
     search with «Очистити пошук» and the count («5 рецептів», «Знайдено 2 з 5», `Formatting.Recipes`); one
     «Сортування: …» button whose width stays fixed (hidden labels of every order); `.list-foot` with «Купити» and the
