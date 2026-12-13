@@ -17,7 +17,7 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -80,11 +80,6 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<string>("Line")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -115,7 +110,7 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Line", "Category");
+                    b.HasIndex("Category");
 
                     b.ToTable("Ingredients");
                 });

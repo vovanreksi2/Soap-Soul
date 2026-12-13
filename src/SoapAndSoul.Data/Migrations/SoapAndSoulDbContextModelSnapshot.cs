@@ -15,7 +15,7 @@ namespace SoapAndSoul.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("SoapAndSoul.Data.Entities.AppSettings", b =>
                 {
@@ -75,11 +75,6 @@ namespace SoapAndSoul.Data.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Line")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -110,7 +105,7 @@ namespace SoapAndSoul.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Line", "Category");
+                    b.HasIndex("Category");
 
                     b.ToTable("Ingredients");
                 });

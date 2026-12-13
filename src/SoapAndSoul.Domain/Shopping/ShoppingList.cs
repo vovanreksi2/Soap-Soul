@@ -20,7 +20,7 @@ public sealed record ShoppingList(IReadOnlyList<ShoppingItem> ForRecipes, IReadO
 
     public bool IsEmpty => ForRecipes.Count == 0 && DraftsOnly.Count == 0;
 
-    /// <summary>Sorted by line, then category order, then name.</summary>
+    /// <summary>Sorted by the first line (in display order) of the recipes that use it, then category order in that line, then name; a shared ingredient is one row.</summary>
     public static ShoppingList Build(IEnumerable<IngredientDto> ingredients, IReadOnlyCollection<RecipeDto> recipes)
     {
         // Most out-of-stock ingredients are supplier-catalog entries no recipe uses, so start from the recipes.
@@ -30,8 +30,9 @@ public sealed record ShoppingList(IReadOnlyList<ShoppingItem> ForRecipes, IReadO
         var items = ingredients
             .Where(i => !i.InStock && usedBy.Contains(i.Id))
             .Select(i => (Ingredient: i, Recipes: usedBy[i.Id].ToList()))
-            .OrderBy(x => LineOrder(x.Ingredient.Line))
-            .ThenBy(x => CategoryOrder(x.Ingredient))
+            .Select(x => (x.Ingredient, x.Recipes, Line: x.Recipes.Select(r => LineOrder(r.Line)).Min()))
+            .OrderBy(x => x.Line)
+            .ThenBy(x => CategoryOrder(x.Ingredient, x.Line))
             .ThenBy(x => x.Ingredient.Name, UkrainianComparer.Instance)
             .Select(x => (Item: new ShoppingItem(x.Ingredient, [.. x.Recipes.Select(r => r.Name).Order(UkrainianComparer.Instance)]),
                 ForRecipe: x.Recipes.Any(r => !r.IsDraft)))
@@ -46,6 +47,6 @@ public sealed record ShoppingList(IReadOnlyList<ShoppingItem> ForRecipes, IReadO
     private static int LineOrder(CosmeticLine line) =>
         Categories.Lines.Select(l => l.Line).ToList().IndexOf(line);
 
-    private static int CategoryOrder(IngredientDto i) =>
-        Categories.For(i.Line).Select(c => c.Key).ToList().IndexOf(i.Category);
+    private static int CategoryOrder(IngredientDto i, int lineOrder) =>
+        Categories.For(Categories.Lines[lineOrder].Line).Select(c => c.Key).ToList().IndexOf(i.Category);
 }

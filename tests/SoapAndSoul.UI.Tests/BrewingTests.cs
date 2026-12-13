@@ -342,7 +342,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         var wick = await Api.SaveAsync(CandleItem(CategoryKey.Wick, Unique("Ґніт"), MeasureUnit.Piece));
         var wax = await Api.SaveAsync(Wax(Unique("Віск")));
         var dye = await Api.SaveAsync(CandleItem(CategoryKey.Dye, Unique("Барвник"), MeasureUnit.Gram, 0.5m));
-        var scent = await Api.SaveAsync(CandleItem(CategoryKey.Fragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
+        var scent = await Api.SaveAsync(CandleItem(CategoryKey.CandleFragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
         var decor = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Сухоцвіти"), MeasureUnit.Gram));
         var label = await Api.SaveAsync(CandleItem(CategoryKey.Packaging, Unique("Етикетка"), MeasureUnit.Piece));
         IngredientDto[] all = withWick ? [jar, wick, wax, dye, scent, decor, label] : [jar, wax, dye, scent, decor, label];
@@ -372,7 +372,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
             [CategoryKey.Wick] = ("vessel wick", "Ґніт закріплено"),
             [CategoryKey.Wax] = ("vessel wick fill", "Віск залито"),
             [CategoryKey.Dye] = ("vessel wick fill tint", "Віск забарвлено"),
-            [CategoryKey.Fragrance] = ("vessel wick fill tint scent", "Додано запашку"),
+            [CategoryKey.CandleFragrance] = ("vessel wick fill tint scent", "Додано запашку"),
             [CategoryKey.Decor] = ("vessel wick fill tint scent decor", "Декор на поверхні"),
             [CategoryKey.Packaging] = ("vessel wick fill tint scent decor wrap", "Пакування готове"),
         };

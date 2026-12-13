@@ -212,7 +212,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     public async Task When_an_ingredient_is_bought_from_the_shopping_list_Then_it_is_back_in_stock()
     {
         var box = await Api.SaveAsync(Pigment(Unique("Коробка")) with { InStock = false });
-        var perfumeOil = await Api.SaveAsync(Fragrance(CosmeticLine.Perfume, Unique("Олія")) with { InStock = false });
+        var perfumeOil = await Api.SaveAsync(Fragrance(Unique("Олія")) with { InStock = false });
         var soap = await Api.SaveAsync(Recipe(Unique("Мило з коробкою"), new RecipeItemDto(box.Id, 1)));
         var perfume = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Парфум з олією"), new RecipeItemDto(perfumeOil.Id, 10)));
         await RecordBatchAsync(soap.Id, 6);
@@ -239,7 +239,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     [Fact]
     public async Task When_an_ingredient_is_to_be_bought_Then_the_row_names_the_chosen_pack_and_a_single_piece_adds_nothing()
     {
-        var oil = await Api.SaveAsync(Fragrance(CosmeticLine.Soap, Unique("Лаванда")) with
+        var oil = await Api.SaveAsync(Fragrance(Unique("Лаванда")) with
         {
             InStock = false,
             Packs = [new(Guid.CreateVersion7(), 10, 45, false), new(Guid.CreateVersion7(), 50, 165, true)],
@@ -312,7 +312,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         var ingredient = await Api.SaveAsync(line switch
         {
             CosmeticLine.Soap => SoapBase(Unique("Основа")),
-            CosmeticLine.Perfume => Fragrance(CosmeticLine.Perfume, Unique("Аромат")),
+            CosmeticLine.Perfume => Fragrance(Unique("Аромат")),
             _ => Wax(Unique("Віск")),
         });
         var recipe = await Api.SaveAsync(Recipe(line, Unique("Кнопка"), new RecipeItemDto(ingredient.Id, 10)));

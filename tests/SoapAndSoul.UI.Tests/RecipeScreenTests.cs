@@ -245,7 +245,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var jar = await Api.SaveAsync(Container(Unique("Склянка")));
         var wick = await Api.SaveAsync(CandleItem(CategoryKey.Wick, Unique("Ґніт"), MeasureUnit.Piece));
         var wax = await Api.SaveAsync(Wax(Unique("Віск")));
-        var scent = await Api.SaveAsync(CandleItem(CategoryKey.Fragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
+        var scent = await Api.SaveAsync(CandleItem(CategoryKey.CandleFragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
         var label = await Api.SaveAsync(CandleItem(CategoryKey.Packaging, Unique("Етикетка"), MeasureUnit.Piece));
         var flowers = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Сухоцвіти"), MeasureUnit.Gram));
         var glitter = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Блискітки"), MeasureUnit.Gram));

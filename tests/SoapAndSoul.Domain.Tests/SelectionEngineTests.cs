@@ -50,9 +50,9 @@ public class SelectionEngineTests
     [Fact]
     public void When_a_candle_container_is_picked_Then_it_sets_the_weight_and_the_wax_amount()
     {
-        var oldJar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 85, line: CosmeticLine.Candle);
-        var jar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170, line: CosmeticLine.Candle);
-        var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram, typical: 100, line: CosmeticLine.Candle);
+        var oldJar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 85);
+        var jar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170);
+        var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram, typical: 100);
         RecipeItemDto[] items = [new(oldJar.Id, 1), new(wax.Id, 85)];
 
         var result = _engine.Toggle(CosmeticLine.Candle, items, 85, jar, Lookup(oldJar, jar, wax));
@@ -64,8 +64,8 @@ public class SelectionEngineTests
     [Fact]
     public void When_wax_is_picked_after_a_container_Then_it_fills_the_container()
     {
-        var jar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170, line: CosmeticLine.Candle);
-        var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram, typical: 100, line: CosmeticLine.Candle);
+        var jar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170);
+        var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram, typical: 100);
 
         var result = _engine.Toggle(CosmeticLine.Candle, [new(jar.Id, 1)], 170, wax, Lookup(jar, wax));
 
@@ -108,10 +108,23 @@ public class SelectionEngineTests
     [Fact]
     public void When_perfume_fragrances_are_combined_Then_none_is_removed()
     {
-        var a = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 10, line: CosmeticLine.Perfume);
-        var b = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 5, line: CosmeticLine.Perfume);
+        var a = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 10);
+        var b = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 5);
 
         var result = _engine.Toggle(CosmeticLine.Perfume, [new(a.Id, 10)], 0, b, Lookup(a, b));
+
+        Assert.Equal(2, result.Items.Count);
+        Assert.Empty(result.Notices);
+    }
+
+    [Fact]
+    public void When_a_shared_fragrance_is_added_to_perfume_Then_exclusivity_with_essential_oil_does_not_apply()
+    {
+        // Soap removes fragrances when an essential oil is added; the rule is the line's, not the category's.
+        var oil = Ing(CategoryKey.EssentialOil, MeasureUnit.Drop, typical: 12);
+        var fragrance = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 10);
+
+        var result = _engine.Toggle(CosmeticLine.Perfume, [new(oil.Id, 12)], 0, fragrance, Lookup(oil, fragrance));
 
         Assert.Equal(2, result.Items.Count);
         Assert.Empty(result.Notices);

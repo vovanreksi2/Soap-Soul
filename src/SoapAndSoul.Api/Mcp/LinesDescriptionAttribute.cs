@@ -18,11 +18,11 @@ public sealed class LinesDescriptionAttribute(string template) : DescriptionAttr
 
     private static string Expand(string template) => template
         .Replace("{lines}", Join(Categories.Lines.Select(l => l.Line.ToString())), StringComparison.Ordinal)
-        .Replace("{vessels}", Join(Vessels().Select(v => v.Category.Key.ToString()), "/"), StringComparison.Ordinal)
+        .Replace("{vessels}", Join(Vessels().Select(v => v.Category.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal)
         .Replace("{capacities}", Join(Vessels().Select(v => $"{v.Category.Key} ({Unit(v.Line.CapacityUnit)})")), StringComparison.Ordinal)
-        .Replace("{colored}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => Palette.UsesColor(c.Art)).Select(c => c.Key.ToString()), "/"), StringComparison.Ordinal)
+        .Replace("{colored}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => Palette.UsesColor(c.Art)).Select(c => c.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal)
         .Replace("{palette}", string.Join(", ", Palette.Colors.Select(c => $"{c.Name} {c.Hex}")), StringComparison.Ordinal)
-        .Replace("{reused}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => c.Amortized).Select(c => c.Key.ToString()), "/"), StringComparison.Ordinal);
+        .Replace("{reused}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => c.Amortized).Select(c => c.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal);
 
     private static IEnumerable<(LineDefinition Line, CategoryDefinition Category)> Vessels() =>
         Categories.Lines.SelectMany(l => l.Categories.Where(c => c.HasCapacity).Select(c => (l, c)));

@@ -65,7 +65,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Candle" })).EnumerateArray().ToList();
 
-        Assert.Equal(["Container", "Wick", "Wax", "Dye", "Fragrance", "Decor", "Packaging"],
+        Assert.Equal(["Container", "Wick", "Wax", "Dye", "CandleFragrance", "Decor", "Packaging"],
             categories.Select(c => c.GetProperty("key").GetString()));
         var container = categories[0];
         Assert.True(container.GetProperty("hasCapacity").GetBoolean());

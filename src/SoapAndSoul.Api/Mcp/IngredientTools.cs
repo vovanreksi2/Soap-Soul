@@ -21,7 +21,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         Categories.For(line).Select(c => c.ToView()).ToList();
 
     [McpServerTool(Name = "list_ingredients", ReadOnly = true, Idempotent = true)]
-    [Description("Lists the ingredients of a product line with their packs (sizes it is sold in; the chosen one is bought and costed) and unit price (UAH). " +
+    [Description("Lists the ingredients usable in a product line (those of its categories, shared with other lines when the category is) with their packs (sizes it is sold in; the chosen one is bought and costed) and unit price (UAH). " +
                  "The list includes the supplier catalog (reference entries with inStock false); " +
                  "optionally filtered by stock, category and a typo-tolerant name search.")]
     public async Task<IReadOnlyList<IngredientView>> ListIngredients(
@@ -45,7 +45,7 @@ public sealed class IngredientTools(IngredientService ingredients)
                  "drops are bought in millilitres (1 ml = 20 drops), so for a Drop ingredient give purchaseQuantity in ml.")]
     public async Task<IngredientView> CreateIngredient(
         [LinesDescription("Product line: {lines}.")] CosmeticLine line,
-        [Description("Category key, see list_categories.")] CategoryKey category,
+        [Description("Category key, see list_categories. The ingredient is available in every line that uses the category (the lines field of list_categories).")] CategoryKey category,
         [Description("Name in Ukrainian.")] string name,
         [Description("Price paid for purchaseQuantity, UAH.")] decimal purchasePrice,
         [LinesDescription("How much was bought (ml for drops, pieces for {vessels}).")] decimal purchaseQuantity,
@@ -60,7 +60,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         var cat = Categories.Find(line, category)
             ?? throw new McpException($"Category {category} does not exist in line {line}. Use list_categories.");
         var dto = new IngredientDto(
-            Guid.CreateVersion7(), line, category, name, unit ?? cat.DefaultUnit,
+            Guid.CreateVersion7(), category, name, unit ?? cat.DefaultUnit,
             typicalAmount ?? (cat.HasCapacity ? 1 : 0), [new PackDto(Guid.CreateVersion7(), purchaseQuantity, purchasePrice, Chosen: true)],
             cat.HasCapacity ? capacity : null,
             usesPerItem ?? (cat.Amortized ? Categories.DefaultMoldUses : 1),
@@ -71,7 +71,7 @@ public sealed class IngredientTools(IngredientService ingredients)
     }
 
     [McpServerTool(Name = "update_ingredient", Idempotent = true)]
-    [Description("Changes fields of an ingredient; omitted fields stay as they are. Line and category cannot change. " +
+    [Description("Changes fields of an ingredient; omitted fields stay as they are. The category cannot change. " +
                  "purchasePrice and purchaseQuantity change the chosen pack; editing them makes a pack that came from a site the user's own.")]
     public async Task<IngredientView> UpdateIngredient(
         [Description("Ingredient id.")] Guid id,

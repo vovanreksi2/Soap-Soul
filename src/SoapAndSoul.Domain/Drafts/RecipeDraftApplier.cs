@@ -27,7 +27,7 @@ public static class RecipeDraftApplier
 
         foreach (var d in draft.Items)
         {
-            if (d.IngredientId is not { } id || lookup(id) is not { } ing || ing.Line != recipe.Line)
+            if (d.IngredientId is not { } id || lookup(id) is not { } ing || Categories.Find(recipe.Line, ing.Category) is null)
             {
                 unmatched.Add(d.SpokenName);
                 continue;

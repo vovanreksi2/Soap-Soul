@@ -32,15 +32,16 @@ public enum CategoryKey
     Packaging,
     Tools,
 
-    // Perfume (Fragrance is shared with soap)
+    // Perfume (Fragrance is shared with soap: a category is used in every line that lists it, see Categories.LinesOf)
     Bottle,
     PerfumeBase,
 
-    // Candles (Fragrance and Packaging are shared)
+    // Candles (Packaging is shared with soap; the candle fragrance is its own category, in grams)
     Container,
     Wick,
     Wax,
     Dye,
+    CandleFragrance,
     Decor,
 }
 

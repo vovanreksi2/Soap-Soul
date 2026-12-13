@@ -10,13 +10,14 @@ namespace SoapAndSoul.Api.Mcp;
 // an assistant would otherwise have to compute itself.
 
 public sealed record CategoryView(
-    CategoryKey Key, string Label, string Hint, IReadOnlyList<MeasureUnit> Units,
+    CategoryKey Key, IReadOnlyList<CosmeticLine> Lines, string Label, string Hint, IReadOnlyList<MeasureUnit> Units,
     bool Required, bool Single, bool HasCapacity, bool Amortized, bool HasColor);
 
+/// <param name="Lines">The lines it can be used in: those that use its category.</param>
 /// <param name="Packs">The sizes it is sold in; the chosen one is what is bought and what <paramref name="UnitPrice"/> uses.</param>
 /// <param name="UnitPrice">Price of one <see cref="Unit"/> in a recipe, UAH (molds already amortized).</param>
 public sealed record IngredientView(
-    Guid Id, CosmeticLine Line, CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
+    Guid Id, IReadOnlyList<CosmeticLine> Lines, CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
     IReadOnlyList<PackView> Packs, decimal? Capacity, int UsesPerItem, decimal UnitPrice, bool InStock, string? Color);
 
 /// <param name="Quantity">In the purchase unit (ml for drops).</param>
@@ -52,10 +53,10 @@ public sealed record RecipeView(
 internal static class McpViews
 {
     public static CategoryView ToView(this CategoryDefinition c) =>
-        new(c.Key, c.Label, c.Hint, c.Units, c.Required, c.Single, c.HasCapacity, c.Amortized, Palette.UsesColor(c.Art));
+        new(c.Key, Categories.LinesOf(c.Key), c.Label, c.Hint, c.Units, c.Required, c.Single, c.HasCapacity, c.Amortized, Palette.UsesColor(c.Art));
 
     public static IngredientView ToView(this IngredientDto i) =>
-        new(i.Id, i.Line, i.Category, i.Name, i.Unit, i.TypicalAmount,
+        new(i.Id, Categories.LinesOf(i.Category), i.Category, i.Name, i.Unit, i.TypicalAmount,
             i.Packs.Select(p => new PackView(p.Id, p.Quantity, p.Price, p.Chosen, p.Source?.Site, p.Source?.Url, p.Source?.RefreshedAt, p.Source?.Gone ?? false)).ToList(),
             i.Capacity, i.UsesPerItem, Money(CostCalculator.UnitPrice(i)), i.InStock, i.Color);
 

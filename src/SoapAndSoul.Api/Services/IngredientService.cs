@@ -13,7 +13,10 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
 {
     public async Task<IReadOnlyList<IngredientDto>> ListAsync(CosmeticLine line, CancellationToken ct)
     {
-        var items = await db.Ingredients.AsNoTracking().Where(i => i.Line == line).ToListAsync(ct);
+        // An ingredient belongs to its category; a line lists every ingredient of the categories it uses.
+        if (!Enum.IsDefined(line)) return [];
+        var keys = Categories.For(line).Select(c => c.Key).ToList();
+        var items = await db.Ingredients.AsNoTracking().Where(i => keys.Contains(i.Category)).ToListAsync(ct);
         return items
             .OrderBy(i => i.Category)
             .ThenBy(i => i.Name, UkrainianComparer.Instance)
@@ -41,8 +44,8 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
         {
             if (entity.IsDeleted) return new SaveOutcome<IngredientDto>.NotFound();
             if (entity.Version != dto.Version) return new SaveOutcome<IngredientDto>.Conflict(entity.ToDto());
-            if (entity.Line != dto.Line || entity.Category != dto.Category)
-                return SaveOutcome<IngredientDto>.Invalid.Of(nameof(dto.Category), "Лінію й категорію інгредієнта змінити не можна.");
+            if (entity.Category != dto.Category)
+                return SaveOutcome<IngredientDto>.Invalid.Of(nameof(dto.Category), "Категорію інгредієнта змінити не можна.");
         }
 
         entity.Apply(dto);

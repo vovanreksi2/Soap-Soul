@@ -56,7 +56,7 @@ public class PriceRefreshTests(AppFixture app) : RefreshUiTest(app)
     [Fact]
     public async Task When_prices_are_refreshed_in_the_settings_Then_one_toast_counts_them_and_undo_brings_everything_back()
     {
-        var soapBase = await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.SoapBase, Unique("Основа"),
+        var soapBase = await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.SoapBase, Unique("Основа"),
             MeasureUnit.Gram, 100, [new PackDto(Guid.CreateVersion7(), 1000, 300, true, Source(Crystal))], null, 1, null, false));
         var before = (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!;
         await OpenAsync("/soap");

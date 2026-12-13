@@ -9,7 +9,7 @@ public static class Mapping
     public static SettingsDto ToDto(this AppSettings e) => new(e.HourlyRate, e.Version);
 
     public static IngredientDto ToDto(this Ingredient e) => new(
-        e.Id, e.Line, e.Category, e.Name, e.Unit, e.TypicalAmount,
+        e.Id, e.Category, e.Name, e.Unit, e.TypicalAmount,
         e.Packs.OrderBy(p => p.Quantity).ThenBy(p => p.Price).ThenBy(p => p.Id).Select(ToDto).ToList(),
         e.Capacity, e.UsesPerItem, e.PhotoUrl, e.InStock, e.Version, e.Color);
 
@@ -19,7 +19,6 @@ public static class Mapping
 
     public static void Apply(this Ingredient e, IngredientDto d)
     {
-        e.Line = d.Line;
         e.Category = d.Category;
         e.Name = d.Name.Trim();
         e.Unit = d.Unit;

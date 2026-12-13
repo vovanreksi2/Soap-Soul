@@ -18,7 +18,7 @@ namespace SoapAndSoul.Data.Catalog;
 public static class CatalogSeed
 {
     public sealed record Entry(
-        CosmeticLine Line, CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
+        CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
         decimal PurchaseQuantity, decimal PurchasePrice, decimal? Capacity, int UsesPerItem, string? PhotoUrl, string Source, string? Color = null)
     {
         public Guid Id { get; } = IdFor(Source);
@@ -35,17 +35,16 @@ public static class CatalogSeed
     /// <summary>Adds catalog entries that were never stored; returns how many were added.</summary>
     public static async Task<int> SeedAsync(SoapAndSoulDbContext db, CancellationToken ct = default)
     {
-        // All ids of the catalog's lines, compared in memory: an IN list of the whole catalog would exceed
+        // Every stored id (deleted ones too), compared in memory: an IN list of the whole catalog would exceed
         // SQL Server's 2100-parameter limit.
-        var lines = Entries.Select(e => e.Line).Distinct().ToList();
-        var existing = await db.Ingredients.IgnoreQueryFilters().Where(i => lines.Contains(i.Line)).Select(i => i.Id).ToListAsync(ct);
+        var existing = await db.Ingredients.IgnoreQueryFilters().Select(i => i.Id).ToListAsync(ct);
         var missing = Entries.ExceptBy(existing, e => e.Id).ToList();
         if (missing.Count == 0) return 0;
 
         var now = DateTimeOffset.UtcNow;
         db.Ingredients.AddRange(missing.Select(e => new Ingredient
         {
-            Id = e.Id, Line = e.Line, Category = e.Category, Name = e.Name, Unit = e.Unit, TypicalAmount = e.TypicalAmount,
+            Id = e.Id, Category = e.Category, Name = e.Name, Unit = e.Unit, TypicalAmount = e.TypicalAmount,
             Capacity = e.Capacity, UsesPerItem = e.UsesPerItem, PhotoUrl = e.PhotoUrl, InStock = false, Color = e.Color,
             CreatedAt = now, UpdatedAt = now, Version = Guid.NewGuid(),
             // The pack's id is the entry's: unique, and the same one the migration gave the packs of existing rows.

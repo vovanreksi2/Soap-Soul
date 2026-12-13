@@ -29,6 +29,19 @@ public class RecipeDraftApplierTests
     }
 
     [Fact]
+    public void When_a_draft_for_perfume_names_a_soap_fragrance_Then_it_is_applied_and_a_candle_fragrance_is_unmatched()
+    {
+        var fragrance = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 10);
+        var candle = Ing(CategoryKey.CandleFragrance, MeasureUnit.Gram, typical: 14);
+        var perfume = Recipe() with { Line = CosmeticLine.Perfume };
+
+        var result = RecipeDraftApplier.Apply(perfume, Draft(Item(fragrance), Item(candle, spoken: "свічкова")), Lookup(fragrance, candle));
+
+        Assert.Equal([new RecipeItemDto(fragrance.Id, 10)], result.Recipe.Items);
+        Assert.Equal(["свічкова"], result.Unmatched);
+    }
+
+    [Fact]
     public void When_millilitres_are_dictated_for_a_drops_ingredient_Then_they_are_converted()
     {
         var oil = Ing(CategoryKey.EssentialOil, MeasureUnit.Drop, typical: 5);
@@ -62,7 +75,7 @@ public class RecipeDraftApplierTests
     [Fact]
     public void When_ingredients_are_unknown_or_foreign_Then_they_are_reported_not_added()
     {
-        var perfumeBase = Ing(CategoryKey.PerfumeBase, MeasureUnit.Milliliter, line: CosmeticLine.Perfume);
+        var perfumeBase = Ing(CategoryKey.PerfumeBase, MeasureUnit.Milliliter);
 
         var result = RecipeDraftApplier.Apply(Recipe(),
             Draft(Item(null, spoken: "мед"), Item(perfumeBase, spoken: "спирт")), Lookup(perfumeBase));
