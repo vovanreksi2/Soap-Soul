@@ -116,7 +116,7 @@ Every toast of an action that removes, replaces or overwrites offers «Пове�
 
 - Units: «г», «мл», «крап», «шт», «грн», «хв», «кг», «л»; drops are «крап» (1 мл = 20 крап).
 - Decimal comma, thin grouping: always through `Domain/Text/Formatting` («5,5», «1,2 кг»).
-- Prices: unit price «4,80 грн / г», piece price «37 грн / шт», purchase «5 г за 24 грн». A pack tile shows «50 мл» over «1 290 грн»; a pantry row's meta is «Мило · 10 мл за 120 грн» (the line only while «Усі» are shown; a category shared by lines lists them «Свічки, Мило»; a single-piece pack «1 шт» adds no suffix).
+- Prices: unit price «4,80 грн / г», piece price «37 грн / шт», purchase «5 г за 24 грн». A pack tile shows «50 мл» over «1 290 грн»; a pantry row's meta is «Мило · 10 мл за 120 грн» (the line only while «Усі» are shown; a category shared by lines lists them «Свічки, Мило»).
 - Batch amounts: «200 г × 6», approximate values with «≈».
 - Dates: «сьогодні», «вчора», «5 дн. тому».
 

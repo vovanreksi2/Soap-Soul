@@ -16,6 +16,13 @@ public class LineTests
     }
 
     [Fact]
+    public void When_lines_are_defined_Then_no_slug_is_a_reserved_screen_name()
+    {
+        // /pantry is «Комора»; a line with that slug would be taken for it.
+        Assert.DoesNotContain(Categories.Lines, l => l.Slug is "pantry");
+    }
+
+    [Fact]
     public void When_line_words_are_read_Then_soap_is_boiled_and_perfume_is_mixed()
     {
         Assert.Equal(new LineWords("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове", "ph-cooking-pot"), Categories.Line(CosmeticLine.Soap).Words);

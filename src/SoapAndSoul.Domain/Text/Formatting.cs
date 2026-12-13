@@ -41,6 +41,9 @@ public static class Formatting
     public static string? PackSuffix(PackDto pack, MeasureUnit unit) =>
         unit == MeasureUnit.Piece && pack.Quantity == 1 ? null : PackQuantity(pack.Quantity, unit);
 
+    /// <summary>A pack as bought, «10 мл за 120 грн».</summary>
+    public static string Purchase(PackDto pack, MeasureUnit unit) => $"{PackQuantity(pack.Quantity, unit)} за {Money(pack.Price)}";
+
     /// <summary>The part of the grey line after the site: «оновлено вчора» or «немає на сайті».</summary>
     public static string PackSourceStatus(PackSourceDto source, DateTimeOffset now, TimeZoneInfo zone) =>
         source.Gone ? "немає на сайті" : Refreshed(source.RefreshedAt, now, zone);
@@ -101,6 +104,23 @@ public static class Formatting
             : ones is >= 2 and <= 4 && tens is < 12 or > 14 ? "рецепти"
             : "рецептів";
         return $"{count} {word}";
+    }
+
+    /// <summary>«1 інгредієнт», «3 інгредієнти», «5 інгредієнтів», «11 інгредієнтів», «21 інгредієнт».</summary>
+    public static string Ingredients(int count)
+    {
+        var (ones, tens) = (Math.Abs(count) % 10, Math.Abs(count) % 100);
+        var word = ones == 1 && tens != 11 ? "інгредієнт"
+            : ones is >= 2 and <= 4 && tens is < 12 or > 14 ? "інгредієнти"
+            : "інгредієнтів";
+        return $"{count} {word}";
+    }
+
+    /// <summary>«для 1 рецепта», «для 2 рецептів», «для 5 рецептів», «для 21 рецепта» (the genitive; the caller capitalises it).</summary>
+    public static string ForRecipes(int count)
+    {
+        var (ones, tens) = (Math.Abs(count) % 10, Math.Abs(count) % 100);
+        return $"для {count} " + (ones == 1 && tens != 11 ? "рецепта" : "рецептів");
     }
 }
 
