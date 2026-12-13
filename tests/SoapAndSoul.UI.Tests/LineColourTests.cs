@@ -250,6 +250,37 @@ public class LineColourTests(AppFixture app) : UiTest(app)
         Assert.Equal(starts.Count, starts.Select(c => string.Join(",", c)).Distinct().Count());
     }
 
+    [Fact]
+    public async Task When_the_three_lines_are_open_Then_the_rendered_card_backgrounds_differ_in_text_and_in_first_stop_colour()
+    {
+        var images = new List<string>();
+        var firstStops = new List<int[]>();
+        foreach (var line in Categories.Lines)
+        {
+            await OpenPageAsync("list", line.Line);
+            await Expect(Page.Locator(".swipe-main").First).ToBeVisibleAsync();
+            images.Add(await Page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('.swipe-main')).backgroundImage"));
+            firstStops.Add(await Page.EvaluateAsync<int[]>(
+                """
+                () => {
+                  const image = getComputedStyle(document.querySelector('.swipe-main')).backgroundImage;
+                  const first = /(?:oklch|oklab|lch|lab|color|rgba?)\([^)]*\)/.exec(image)[0];
+                  const c = document.createElement('canvas'); c.width = c.height = 1;
+                  const x = c.getContext('2d', { willReadFrequently: true });
+                  x.fillStyle = '#000'; x.fillStyle = first; x.fillRect(0, 0, 1, 1);
+                  return Array.from(x.getImageData(0, 0, 1, 1).data).slice(0, 3);
+                }
+                """));
+        }
+        Assert.Equal(images.Count, images.Distinct().Count());
+        for (var i = 0; i < firstStops.Count; i++)
+            for (var j = i + 1; j < firstStops.Count; j++)
+            {
+                var d = Math.Sqrt(Enumerable.Range(0, 3).Sum(k => Math.Pow(firstStops[i][k] - firstStops[j][k], 2)));
+                Assert.True(d >= 12, $"The card backgrounds of lines {i} and {j} start {d:0.0} apart in RGB, less than 12.");
+            }
+    }
+
     [Theory]
     [InlineData(390, CosmeticLine.Candle)]
     [InlineData(390, CosmeticLine.Perfume)]
@@ -262,7 +293,6 @@ public class LineColourTests(AppFixture app) : UiTest(app)
 
         var metrics = Page.Locator(".metric");
         await Expect(metrics).ToHaveCountAsync(2);
-        Assert.Equal(2, await metrics.CountAsync());
         var lineColour = await ColorAsync(".screen", "--line-c");
         for (var i = 0; i < 2; i++)
         {

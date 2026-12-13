@@ -139,6 +139,7 @@ Migrations are applied at API startup.
     grabber and the head's title and hint are drag handles (`touch-action: none`, grab cursor); fields and buttons in a
     sheet head keep their own behaviour.
   - Line colours: `LineDefinition.Hue` (candles 70, soap 200, perfume 330; a domain test keeps them 60° apart).
+    Each line-switch button is its own `.line-tone`, so its focus ring is in its own line's colour (on purpose). `CssGuardTests` keeps app.css free of raw colour literals, rule-level `oklch(` and `color-mix` of a line colour with an opaque neutral.
     `Lines.HueStyle(line)` writes `--line-hue` (invariant culture) on an element that also has the class `line-tone`
     (list, recipe and brewing screens; `Sheet`'s `Line` parameter for every sheet of a line; `PhotoPicker`'s `Line`).
     Inside `.line-tone` the accent ramp (`--color-accent*`, lavender's lightness at the line's hue, chroma capped for

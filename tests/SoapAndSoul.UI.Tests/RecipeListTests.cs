@@ -374,7 +374,7 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     [InlineData(320)]
     [InlineData(720)]
     [InlineData(800)]
-    public async Task When_on_a_phone_Then_the_header_fits_the_title_the_new_button_and_all_three_lines_and_the_bar_holds_buying_and_settings(int width)
+    public async Task When_the_screen_is_320_to_800px_wide_Then_the_header_fits_the_title_the_new_button_and_all_three_lines_and_the_bar_holds_buying_and_settings(int width)
     {
         await Page.SetViewportSizeAsync(width, 780);
         await OpenAsync("/soap");
@@ -387,6 +387,8 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
         {
             await Expect(head.GetByRole(AriaRole.Button, new() { Name = line })).ToBeVisibleAsync();
         }
+        var title = await head.GetByRole(AriaRole.Heading, new() { Name = "Рецепти" }).EvaluateAsync<int[]>("e => [e.scrollWidth, e.clientWidth]");
+        Assert.True(title[0] <= title[1], $"The heading «Рецепти» is truncated at {width}px: {title[0]} > {title[1]}.");
         var size = await head.EvaluateAsync<int[]>("e => [e.scrollWidth, e.clientWidth]");
         Assert.True(size[0] <= size[1], $"The header overflows at {width}px: {size[0]} > {size[1]}.");
         foreach (var line in new[] { "Свічки", "Мило", "Парфуми" })

@@ -29,7 +29,7 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | Essential oils | «Ефірна олія», «Ефірні олії» | «Ефірне масло» |
 | Fragrance oils | «Запашка», «Запашки» | «аромат» |
 | Soap / perfume / candles | «лінія» (only in messages and as the line switch's `aria-label` «Лінія»; the switch shows the line names Свічки, Мило, Парфуми) | «лінійка» |
-| The size an ingredient is sold in (quantity + price); the chosen one is what is bought and what the cost uses | «Фасовка», «Додати фасовку», «Прибрати фасовку» | «Покупка», «Упаковка» («Пакування» is a category) |
+| The size an ingredient is sold in (quantity + price); the chosen one is what is bought and what the cost uses | «Фасовка», «Додати фасовку», «Прибрати фасовку»; the dashed tile shows «+» with the caption «Додати» | «Покупка», «Упаковка» («Пакування» is a category) |
 | A supplier site | «сайт»: «aromasoap.com.ua · оновлено вчора», «немає на сайті» | «магазин» |
 | Reading new prices and products from the supplier sites | «Ціни з сайтів» (section of «Налаштування», one row per site: «aromasoap.com.ua» / «оновлено 5 дн. тому»), «Оновити ціни», «Оновити» (grey line, `aria-label` «Оновити ціни з сайту») | «Синхронізувати», «Оновити каталог» |
 | Hourly rate | «Ставка за годину, грн» in «Налаштування» | — |

@@ -842,6 +842,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   --line-mid: oklch(0.58 0.11 var(--line-hue)); --line-light: oklch(0.92 0.04 var(--line-hue));
   /* Surfaces at the line's own hue (an oklch mix with the surface would pull the hue to the surface's). */
   --lift-from: oklch(0.35 0.045 var(--line-hue)); --lift-to: oklch(0.29 0.025 var(--line-hue));
+  --thumb-from: oklch(0.33 0.05 var(--line-hue)); --photo-end: oklch(0.30 0.05 var(--line-hue));
   --line-dim: oklch(0.27 0.02 var(--line-hue)); --line-edge: color-mix(in oklch, var(--line-c) 55%, transparent); }
 .screen.line-tone { background: linear-gradient(180deg, var(--line-wash), color-mix(in oklch, var(--line-c) 6%, transparent) 55%), var(--glow), var(--color-bg); }
 /* A line screen paints its own glow, so the lavender one behind it (the iOS status-bar strip, the backdrop of a wide window) is dropped. */
@@ -854,14 +855,14 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .line-tone .card-brew, .line-tone .card-brew:hover, .line-tone .card-brew:active { background: var(--line-c); color: var(--color-bg); }
 .line-tone .card-brew:active { filter: brightness(.94); }
 .line-tone .thumb:not(:has(> .lighten)) { color: var(--line-c);
-  background: linear-gradient(145deg, oklch(0.33 0.05 var(--line-hue)), var(--line-dim)); }
+  background: linear-gradient(145deg, var(--thumb-from), var(--line-dim)); }
 .line-tone .recipe-thumb:not(:has(> .lighten)) { color: var(--line-light); background: linear-gradient(145deg, var(--line-mid), var(--line-deep)); }
 .line-tone .hero-photo:not(:has(> .lighten)), .line-tone .form-photo:not(:has(> .lighten)) {
   background: radial-gradient(ellipse at 30% 25%, color-mix(in oklch, var(--line-mid) 70%, transparent), transparent 70%),
-    linear-gradient(145deg, var(--line-deep), oklch(0.30 0.05 var(--line-hue))); }
+    linear-gradient(145deg, var(--line-deep), var(--photo-end)); }
 .line-tone .hero-photo > i, .line-tone .form-photo .label i { color: var(--line-light); }
 .line-tone .recipe-status.is-draft > i { color: var(--line-c); }
-.line-tone .metric { box-shadow: inset 0 0 0 1px var(--line-edge), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); }
+.line-tone .metric { box-shadow: inset 0 0 0 1px var(--line-edge), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent), var(--lift); }
 .line-tone .metric > i { color: var(--line-c); }
 
 /* ── Tablet landscape / desktop (≥ 1024 px): photo tiles ───────────────
