@@ -896,6 +896,9 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .ing-tools .pick-tabs { flex: 1 1 100%; }
 .ing-tools .search { flex: 1 1 220px; }
 @container app (min-width: 720px) { .ing-tools .pick-tabs { flex: none; } }
+.pantry-act { min-height: 44px; white-space: nowrap; padding: 0 12px; }
+.pantry-act.primary { background: var(--grad, var(--color-accent)); color: var(--color-bg); border-color: transparent; }
+.pantry-tabs .seg-btn:last-child { color: var(--color-neutral-400); }
 </style>
 </helmet>
 <div style="min-height:100vh;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;justify-content:center;padding:40px 24px;background:radial-gradient(ellipse at 20% 10%, var(--color-accent-900), var(--color-bg) 55%);font-family:var(--font-body);color:var(--color-text)">
@@ -1068,7 +1071,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
         </div>
         <div class="list-foot">
           <sc-if value="{{ ingBtn }}"><button type="button" class="btn btn-secondary foot-ing" aria-label="Інгредієнти" onClick="{{ openIngredients }}"><i class="ph ph-flask"></i>Інгредієнти</button></sc-if>
-          <button type="button" class="btn btn-secondary foot-shop" aria-label="Купити: {{ shopCount }}" onClick="{{ openShop }}"><i class="ph ph-shopping-cart"></i>Купити<sc-if value="{{ hasShop }}"><span class="count">{{ shopCount }}</span></sc-if></button>
+          <sc-if value="{{ pantry }}"><button type="button" class="btn btn-secondary foot-shop" aria-label="Комора: {{ shopCount }}" onClick="{{ openPantry }}"><i class="ph ph-package"></i>Комора<sc-if value="{{ hasShop }}"><span class="count">{{ shopCount }}</span></sc-if></button></sc-if>
+          <sc-if value="{{ notPantry }}">          <button type="button" class="btn btn-secondary foot-shop" aria-label="Купити: {{ shopCount }}" onClick="{{ openShop }}"><i class="ph ph-shopping-cart"></i>Купити<sc-if value="{{ hasShop }}"><span class="count">{{ shopCount }}</span></sc-if></button></sc-if>
           <button type="button" class="btn btn-secondary btn-icon foot-set" aria-label="Налаштування" title="Налаштування" onClick="{{ openSettings }}"><i class="ph ph-gear"></i></button>
         </div>
       </div>
@@ -1081,22 +1085,27 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
         </div></sc-if>
         <div class="scroll list-scroll noscroll">
           <div class="list-head">
-            <div class="title-row"><h3>Інгредієнти</h3></div>
-            <div class="seg lines" role="group" aria-label="Лінія">
+            <div class="title-row"><h3>{{ ingTitle }}</h3></div>
+            <sc-if value="{{ ingShowLines }}"><div class="seg lines" role="group" aria-label="Лінія">
               <sc-for list="{{ ingLines }}" as="l" hint-placeholder-count="3">
                 <button type="button" class="seg-btn line-btn {{ l.cls }}" style="--line-hue:{{ l.hue }}" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}"><i class="ph {{ l.icon }}"></i>{{ l.label }}</button>
               </sc-for>
-            </div>
+            </div></sc-if>
           </div>
           <sc-if value="{{ segB }}"><div class="seg ing-seg" role="tablist">
             <button type="button" role="tab" class="seg-btn {{ segRecipesCls }}" aria-selected="{{ segRecipesOn }}" onClick="{{ segRecipes }}"><i class="ph ph-notebook"></i>Рецепти</button>
             <button type="button" role="tab" class="seg-btn {{ segIngCls }}" aria-selected="{{ segIngOn }}" onClick="{{ segIng }}"><i class="ph ph-flask"></i>Інгредієнти</button>
           </div></sc-if>
           <div class="list-tools ing-tools">
-            <div class="seg pick-tabs" role="tablist">
+            <sc-if value="{{ pantry }}"><div class="seg pick-tabs pantry-tabs" role="tablist" aria-label="Комора">
+              <button type="button" role="tab" class="seg-btn {{ ptBuyCls }}" aria-selected="{{ ptBuyOn }}" onClick="{{ ptBuy }}"><i class="ph ph-shopping-cart"></i>Купити<span class="count">{{ ptBuyCount }}</span></button>
+              <button type="button" role="tab" class="seg-btn {{ ptStockCls }}" aria-selected="{{ ptStockOn }}" onClick="{{ ptStock }}"><i class="ph ph-package"></i>В наявності<span class="count">{{ ptStockCount }}</span></button>
+              <button type="button" role="tab" class="seg-btn {{ ptAllCls }}" aria-selected="{{ ptAllOn }}" onClick="{{ ptAll }}"><i class="ph ph-books"></i>Довідник</button>
+            </div></sc-if>
+            <sc-if value="{{ notPantry }}"><div class="seg pick-tabs" role="tablist">
               <button type="button" role="tab" class="seg-btn {{ ingTabStockCls }}" aria-selected="{{ ingTabStockOn }}" onClick="{{ showIngStock }}"><i class="ph ph-package"></i>В наявності<span class="count">{{ ingStockCount }}</span></button>
               <button type="button" role="tab" class="seg-btn {{ ingTabAllCls }}" aria-selected="{{ ingTabAllOn }}" onClick="{{ showIngAll }}"><i class="ph ph-books"></i>Довідник<span class="count">{{ ingAllCount }}</span></button>
-            </div>
+            </div></sc-if>
             <div class="search">
               <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
               <input class="input" type="search" aria-label="Пошук" placeholder="Пошук" value="{{ ingQuery }}" onChange="{{ onIngQuery }}">
@@ -1118,14 +1127,15 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
               <sc-for list="{{ ingGroups }}" as="g" hint-placeholder-count="2">
                 <div class="ing-group">
                   <sc-if value="{{ g.showHead }}"><div class="ing-group-head"><i class="ph {{ g.icon }}"></i><h4>{{ g.label }}</h4>
-                    <button type="button" class="icon-btn" aria-label="{{ g.addLabel }}" onClick="{{ g.add }}"><i class="ph ph-plus"></i></button></div></sc-if>
+                    <sc-if value="{{ g.showAdd }}"><button type="button" class="icon-btn" aria-label="{{ g.addLabel }}" onClick="{{ g.add }}"><i class="ph ph-plus"></i></button></sc-if></div></sc-if>
                   <div class="ing-rows">
                     <sc-for list="{{ g.rows }}" as="p" hint-placeholder-count="3">
                       <div class="pick ing-row">
                         <sc-if value="{{ p.hasPhoto }}"><div class="thumb"><div class="lighten"><div class="photo" style="background-image:url({{ p.photo }})"></div></div></div></sc-if>
                         <sc-if value="{{ p.noPhoto }}"><div class="thumb"><i class="ph {{ p.icon }}"></i></div></sc-if>
                         <div class="text"><div class="name">{{ p.name }}</div><div class="price">{{ p.priceText }}</div><sc-if value="{{ p.outOfStock }}"><div class="price">Немає в наявності</div></sc-if></div>
-                        <button type="button" class="icon-btn stock {{ p.stockCls }}" aria-pressed="{{ p.stockPressed }}" aria-label="{{ p.stockLabel }}" onClick="{{ p.toggleStock }}"><i class="ph ph-package"></i></button>
+                        <sc-if value="{{ notPantry }}"><button type="button" class="icon-btn stock {{ p.stockCls }}" aria-pressed="{{ p.stockPressed }}" aria-label="{{ p.stockLabel }}" onClick="{{ p.toggleStock }}"><i class="ph ph-package"></i></button></sc-if>
+                        <sc-if value="{{ pantry }}"><button type="button" class="btn btn-secondary pantry-act {{ p.actCls }}" aria-label="{{ p.actLabel }}" onClick="{{ p.act }}"><i class="ph {{ p.actIcon }}"></i>{{ p.actText }}</button></sc-if>
                         <button type="button" class="icon-btn edit" aria-label="Редагувати" onClick="{{ p.edit }}"><i class="ph ph-pencil-simple"></i></button>
                       </div>
                     </sc-for>
@@ -1596,7 +1606,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;phone&quot;,&quot;tablet-portrait&quot;,&quot;tablet-landscape&quot;],&quot;default&quot;:&quot;tablet-landscape&quot;,&quot;tsType&quot;:&quot;'phone'|'tablet-portrait'|'tablet-landscape'&quot;},&quot;startScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;list&quot;,&quot;recipe&quot;,&quot;brew&quot;,&quot;ingredients&quot;],&quot;default&quot;:&quot;list&quot;,&quot;tsType&quot;:&quot;'list'|'recipe'|'brew'|'ingredients'&quot;},&quot;ingredientsVariant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;A&quot;,&quot;B&quot;,&quot;C&quot;],&quot;default&quot;:&quot;A&quot;,&quot;tsType&quot;:&quot;'A'|'B'|'C'&quot;},&quot;look&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;vivid&quot;,&quot;calm&quot;],&quot;default&quot;:&quot;vivid&quot;,&quot;tsType&quot;:&quot;'vivid'|'calm'&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;phone&quot;,&quot;tablet-portrait&quot;,&quot;tablet-landscape&quot;],&quot;default&quot;:&quot;tablet-landscape&quot;,&quot;tsType&quot;:&quot;'phone'|'tablet-portrait'|'tablet-landscape'&quot;},&quot;startScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;list&quot;,&quot;recipe&quot;,&quot;brew&quot;,&quot;ingredients&quot;],&quot;default&quot;:&quot;list&quot;,&quot;tsType&quot;:&quot;'list'|'recipe'|'brew'|'ingredients'&quot;},&quot;ingredientsVariant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;D&quot;,&quot;A&quot;,&quot;B&quot;,&quot;C&quot;],&quot;default&quot;:&quot;D&quot;,&quot;tsType&quot;:&quot;'D'|'A'|'B'|'C'&quot;},&quot;look&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;vivid&quot;,&quot;calm&quot;],&quot;default&quot;:&quot;vivid&quot;,&quot;tsType&quot;:&quot;'vivid'|'calm'&quot;}}">
 class Component extends DCLogic {
   CATS = {
     soap: [
@@ -1711,7 +1721,7 @@ class Component extends DCLogic {
       editing: null, dirty: false, slot: null, pickAll: false, pickQuery: '', sheet: null,
       confirm: null, viewer: null, voice: null, toasts: [],
       menu: null, start: false, shop: false, brew: null, ask: false,
-      ingVar: null, ingTab: 'stock', ingQuery: '', ingCat: null, catChoose: false,
+      ingVar: null, ingTab: 'buy', ingQuery: '', ingCat: null, catChoose: false,
     };
   }
 
@@ -1891,6 +1901,7 @@ class Component extends DCLogic {
     this.setState({ slot: key, editing: null, pickAll: !anyInStock, pickQuery: '' });
   }
 
+  openSheetFor(line, cat, ing) { this.setState({ line }, () => this.openSheet(cat, ing)); }
   openSheet(cat, ing) {
     const c = this.catDef(this.state.line, cat);
     const form = ing
@@ -1912,8 +1923,9 @@ class Component extends DCLogic {
       this.toast('Інгредієнт оновлено');
     } else {
       const ing = { id: 'i' + Date.now(), line, cat: sheet.cat, ...data };
+      if (this.state.screen === 'ingredients' && this.state.ingTab === 'buy' && (this.state.ingVar || this.props.ingredientsVariant) === 'D') { ing.inStock = false; ing.ranOut = true; }
       this.setState(s => ({ sheet: null, ingredients: [...s.ingredients, ing] }), () => { if (this.state.screen === 'recipe') this.toggleIng(ing); });
-      this.toast(this.state.screen === 'recipe' ? 'Додано в рецепт' : 'Інгредієнт додано');
+      this.toast(this.state.screen === 'recipe' ? 'Додано в рецепт' : (this.state.screen === 'ingredients' && this.state.ingTab === 'buy' ? 'Додано в Купити' : 'Інгредієнт додано'));
     }
   }
   deleteIng(id) {
@@ -2264,7 +2276,7 @@ class Component extends DCLogic {
     const rlb = this.lastBrew(r);
     const ed = st.editing;
     // Ingredients without a recipe (issue #30): three layouts of the same screen, chosen by ingredientsVariant.
-    const ingVar = st.ingVar || this.props.ingredientsVariant || 'A';
+    const ingVar = st.ingVar || this.props.ingredientsVariant || 'D';
     const ingAll = st.ingredients.filter(i => i.line === line), tabAll = st.ingTab === 'all';
     const ingMaster = ingVar === 'C' && isTablet, ingCatList = ingVar === 'C' && isPhone && !st.ingCat;
     const activeCat = ingVar === 'C' ? (st.ingCat || (ingMaster ? cats[0].key : null)) : null;
@@ -2272,7 +2284,7 @@ class Component extends DCLogic {
     const ingCats = cats.map(c => ({ label: c.label, icon: c.icon, cls: on(activeCat === c.key),
       count: ingAll.filter(i => i.cat === c.key && (tabAll || i.inStock)).length, pick: () => this.setState({ ingCat: c.key }) }));
     const ingGroups = ingCatList ? [] : cats.filter(c => !activeCat || c.key === activeCat).map(c => ({
-      label: c.label, icon: c.icon, showHead: !activeCat, add: () => this.openSheet(c.key, null), addLabel: 'Новий інгредієнт',
+      label: c.label, icon: c.icon, showHead: !activeCat, showAdd: true, add: () => this.openSheet(c.key, null), addLabel: 'Новий інгредієнт',
       rows: ingAll.filter(i => i.cat === c.key && visible(i)).sort((a, b) => a.name.localeCompare(b.name, 'uk')).map(i => ({
         name: i.name, ...thumb(i.photo), icon: c.icon, outOfStock: !i.inStock, stockCls: on(i.inStock), stockPressed: i.inStock ? 'true' : 'false',
         stockLabel: i.inStock ? 'В наявності' : 'Немає в наявності',
@@ -2282,10 +2294,47 @@ class Component extends DCLogic {
       })),
     })).filter(g => g.rows.length > 0 || activeCat);
     const ingEmpty = !ingCatList && ingGroups.every(g => g.rows.length === 0);
+    // Variant D, «Комора»: one pantry for every line, «Купити» and «В наявності» as two sides of one flow.
+    const pantry = ingVar === 'D';
+    const pTab = ['buy', 'stock', 'all'].includes(st.ingTab) ? st.ingTab : 'buy';
+    const needIds = new Set(needed.map(i => i.id));
+    const catOf = i => this.catDef(i.line, i.cat);
+    const pSrc = { buy: needed, stock: st.ingredients.filter(i => i.inStock), all: st.ingredients.filter(i => !i.inStock && !needIds.has(i.id)) };
+    const pAct = {
+      buy: i => ({ actIcon: 'ph-check', actText: 'Куплено', actLabel: 'Куплено: ' + i.name, actCls: 'primary', act: () => this.bought(i) }),
+      stock: i => ({ actIcon: 'ph-shopping-cart-simple', actText: 'Закінчилось', actLabel: 'Закінчилось: ' + i.name, actCls: '', act: () => this.toggleRanOut(i) }),
+      all: i => ({ actIcon: 'ph-package', actText: 'В наявності', actLabel: 'В наявності: ' + i.name, actCls: '', act: () => this.bought(i) }),
+    };
+    const pLabels = [];
+    pSrc[pTab].filter(i => this.fuzzy(st.ingQuery, i.name)).forEach(i => { const c = catOf(i); if (!pLabels.includes(c.label)) pLabels.push(c.label); });
+    const pGroups = pLabels.map(label => {
+      const rows = pSrc[pTab].filter(i => catOf(i).label === label && this.fuzzy(st.ingQuery, i.name)).sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+      const c0 = catOf(rows[0]);
+      return { label, icon: c0.icon, showHead: true, showAdd: false, add: () => {}, addLabel: '', rows: rows.map(i => {
+        const c = catOf(i), n = usedIn(i.id).length;
+        return { name: i.name, ...thumb(i.photo), icon: c.icon, outOfStock: false,
+          priceText: (pTab === 'buy' ? (i.ranOut ? 'Закінчилось' : 'Потрібно для рецептів') + (n ? ' · у ' + n + ' рец.' : '') + ' · ' : '')
+            + (c.capacity ? `${i.capacity} ${this.CAPU[i.line]}` : `${this.money(this.unitPrice(i))} / ${i.unit}`),
+          edit: () => this.openSheetFor(i.line, i.cat, i), ...pAct[pTab](i) };
+      }) };
+    });
+    const pChoices = []; LINES.forEach(([lk]) => this.CATS[lk].forEach(c => { if (!pChoices.some(x => x.label === c.label)) pChoices.push({ label: c.label, icon: c.icon, line: lk, key: c.key }); }));
+    const pantryVals = pantry ? {
+      ingTitle: 'Комора', ingShowLines: false, pantry: true, notPantry: false, ingBtn: false, segB: false, ingBackBar: true,
+      ingBackLabel: 'Рецепти', ingBack: () => this.setState({ screen: 'list' }),
+      ptBuyCls: on(pTab === 'buy'), ptBuyOn: pTab === 'buy', ptStockCls: on(pTab === 'stock'), ptStockOn: pTab === 'stock', ptAllCls: on(pTab === 'all'), ptAllOn: pTab === 'all',
+      ptBuyCount: needed.length, ptStockCount: pSrc.stock.length,
+      ptBuy: () => this.setState({ ingTab: 'buy' }), ptStock: () => this.setState({ ingTab: 'stock' }), ptAll: () => this.setState({ ingTab: 'all' }),
+      ingMaster: false, ingCatList: false, showIngList: true, ingGroups: pGroups, ingEmpty: pGroups.length === 0, ingLayoutCls: '',
+      ingEmptyText: st.ingQuery.trim() ? 'Нічого не знайдено.' : ({ buy: 'Купувати нічого.', stock: 'Поки нічого не позначено як наявне.', all: 'У довіднику порожньо.' })[pTab],
+      newIng: () => this.setState({ catChoose: true }),
+      catChoices: pChoices.map(c => ({ label: c.label, icon: c.icon, pick: () => { this.setState({ catChoose: false }); this.openSheetFor(c.line, c.key, null); } })),
+      openPantry: () => this.setState({ screen: 'ingredients', ingQuery: '', ingTab: needed.length ? 'buy' : 'stock' }),
+    } : { ingTitle: 'Інгредієнти', ingShowLines: true, pantry: false, notPantry: true, openPantry: () => {} };
     const ingVals = {
-      ingVariantNote: { A: 'A. Окремий екран: вхід кнопкою «Інгредієнти» біля «Купити».', B: 'B. Сегмент «Рецепти | Інгредієнти» над списком лінії.',
+      ingVariantNote: { D: 'D. «Комора»: одна комора для всіх ліній. «Купити» і «В наявності» поряд; «Куплено» і «Закінчилось» одним дотиком; «Довідник» тихіше. Вхід: «Комора» замість «Купити» у нижній панелі списку.', A: 'A. Окремий екран: вхід кнопкою «Інгредієнти» біля «Купити».', B: 'B. Сегмент «Рецепти | Інгредієнти» над списком лінії.',
         C: 'C. Категорії й інгредієнти: на планшеті колонка категорій ліворуч, на телефоні спершу категорії.' }[ingVar],
-      ingVariants: [['A', 'A', 'ph-squares-four'], ['B', 'B', 'ph-columns'], ['C', 'C', 'ph-sidebar']].map(([k, label, icon]) => ({
+      ingVariants: [['D', 'D', 'ph-package'], ['A', 'A', 'ph-squares-four'], ['B', 'B', 'ph-columns'], ['C', 'C', 'ph-sidebar']].map(([k, label, icon]) => ({
         label, icon, cls: on(k === ingVar), pressed: k === ingVar ? 'true' : 'false', pick: () => this.setState({ ingVar: k, ingCat: null }) })),
       isIngredients: st.screen === 'ingredients', ingBtn: ingVar !== 'B', segB: ingVar === 'B',
       openIngredients: () => this.setState({ screen: 'ingredients', ingQuery: '', ingCat: null }),
@@ -2314,7 +2363,7 @@ class Component extends DCLogic {
       devW: dev.w, devH: dev.h, devRadius: isPhone ? 48 : 28, isPhone,
       devZoom: Math.round(Math.min(1, Math.max(0.25, ((st.vw || window.innerWidth) - 48) / dev.w)) * 1000) / 1000,
       safeBottom: isPhone ? 20 : 8, statusH: isPhone ? 48 : 28, statusPad: isPhone ? '0 28px 0 34px' : '0 20px', statusFont: isPhone ? 15 : 12,
-      ...ingVals, isList: st.screen === 'list', isRecipe: st.screen === 'recipe',
+      ...ingVals, ...pantryVals, isList: st.screen === 'list', isRecipe: st.screen === 'recipe',
       lines, lineIcon, lineHue: curLine[3], lineLabel: curLine[1], dragSheet: e => this.dragSheet(e), query: st.query, onQuery: e => this.setState({ query: e.target.value }), hasQuery, clearQuery: () => this.setState({ query: '' }),
       cardVars, cardVarNote: CARDV[cardVar][1], cardText: cardVar === 'text', cardIcons: cardVar === 'icons' || cardVar === 'accent', cardMixed: cardVar === 'mixed', iconsCls: cardVar === 'accent' ? 'strong' : '',
       recipeRows, noResults: shown.length === 0, emptyText: all.length === 0 ? 'Рецептів ще немає. Створіть перший!' : (hasQuery ? 'Нічого не знайдено за «' + st.query.trim() + '». Спробуйте коротше слово.' : 'Нічого не знайдено.'),
