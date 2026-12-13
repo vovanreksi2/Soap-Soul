@@ -85,11 +85,14 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     public Func<Guid, IngredientDto?> Lookup => Ingredient;
 
-    /// <summary>«Купити» over every line loaded so far (load the others with <see cref="EnsureLoadedAsync"/>).</summary>
-    /// <param name="keepListed">Ingredients to list even if they are back in stock (ticked in the open sheet).</param>
-    public ShoppingList Shopping(IReadOnlySet<Guid>? keepListed = null) => ShoppingList.Build(
-        _ingredientsById.Values.Select(i => keepListed?.Contains(i.Id) == true ? i with { InStock = false } : i),
-        [.. _lines.Values.SelectMany(l => l.Recipes)]);
+    /// <summary>What to buy, over every line loaded so far: its count is the number on the «Комора» button.</summary>
+    public ShoppingList Shopping() => ShoppingList.Build(_ingredientsById.Values, [.. _lines.Values.SelectMany(l => l.Recipes)]);
+
+    /// <summary>
+    /// Takes ingredients that «Комора» fetched (a page of them, from any line) as the one copy of each, so a save or a delete
+    /// made elsewhere finds the same object. No event: the page that fetched them already shows them.
+    /// </summary>
+    public void Absorb(IReadOnlyList<IngredientDto> fetched) => PutMany(fetched, loading: null);
 
     public async Task<SaveResult<IngredientDto>> SaveIngredientAsync(IngredientDto dto)
     {

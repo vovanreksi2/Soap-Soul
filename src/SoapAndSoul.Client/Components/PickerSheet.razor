@@ -1,5 +1,5 @@
 @* Full-height sheet with the ingredients of one category: what the user has in stock, or the whole reference catalog.
-   Tap toggles; single-choice categories close after a pick. Stock is set by the box button on each card, in the ingredient form and by «Купити». *@
+   Tap toggles; single-choice categories close after a pick. Stock is set by the box button on each card, in the ingredient form and in «Комора». *@
 @{
     var matches = Matches;
     var shown = matches.Take(_limit).ToList();
@@ -93,7 +93,7 @@
                 }
                 @if (missing.Count > 0)
                 {
-                    <span class="pick-warn"><i class="ph ph-warning"></i>Немає в наявності: @string.Join(", ", missing.Select(i => i.Name)). Буде в «Купити».</span>
+                    <span class="pick-warn"><i class="ph ph-warning"></i>Немає в наявності: @string.Join(", ", missing.Select(i => i.Name)). Комора покаже, що купити.</span>
                 }
             </div>
         </div>

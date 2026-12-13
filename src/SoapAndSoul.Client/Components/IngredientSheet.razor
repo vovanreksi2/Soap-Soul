@@ -200,7 +200,8 @@
 }
 
 @code {
-    [Parameter, EditorRequired] public CosmeticLine Line { get; set; }
+    /// <summary>The line whose colours the form takes (only the colour); null stays lavender, e.g. for a category several lines use.</summary>
+    [Parameter] public CosmeticLine? Line { get; set; }
     [Parameter, EditorRequired] public CategoryDefinition Category { get; set; } = null!;
     [Parameter] public IngredientDto? Existing { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
@@ -237,10 +238,11 @@
     /// <summary>«Новий інгредієнт» or the ingredient's saved name; the category is shown under it.</summary>
     private string Title => Existing is { Name: { Length: > 0 } name } ? name : "Новий інгредієнт";
 
-    private MeasureUnit PortionUnit => Category.HasCapacity ? Categories.CapacityUnit(Line) : _unit;
+    // Only a mold, bottle or container has a capacity, and each belongs to one line.
+    private MeasureUnit PortionUnit => Category.HasCapacity ? Categories.CapacityUnit(Category.Line) : _unit;
 
     private string PortionLabel => Category.HasCapacity
-        ? Categories.Line(Line).CapacityLabel
+        ? Categories.Line(Category.Line).CapacityLabel
         : "Порція на 1 шт";
 
     protected override void OnInitialized()

@@ -17,9 +17,20 @@ public abstract record SaveResult<T>
 /// Where the app reads and writes data. Today it is the HTTP API (<see cref="HttpDataStore"/>);
 /// an offline store (IndexedDB + sync queue) can implement the same interfaces later.
 /// </summary>
+/// <summary>The parameters of <c>GET /api/ingredients</c> that «Комора» uses (see <c>IngredientQuery</c> on the server).</summary>
+/// <param name="Scope"><c>pantry</c> or <c>catalog</c>.</param>
+/// <param name="Sort"><c>missing</c> or <c>name</c>.</param>
+public sealed record IngredientListQuery(CosmeticLine? Line, IReadOnlyList<CategoryKey> Categories, string Scope, string? Search, string Sort, int Skip, int Take);
+
+/// <param name="Total">How many ingredients match the query, before it was paged.</param>
+public sealed record IngredientListPage(IReadOnlyList<IngredientDto> Items, int Total);
+
 public interface IIngredientStore
 {
     Task<IReadOnlyList<IngredientDto>> ListIngredientsAsync(CosmeticLine line, CancellationToken ct = default);
+
+    /// <summary>One page of the pantry (or of the reference outside it), each ingredient with its <see cref="IngredientDto.RecipeCount"/>.</summary>
+    Task<IngredientListPage> QueryIngredientsAsync(IngredientListQuery query, CancellationToken ct = default);
     Task<SaveResult<IngredientDto>> SaveIngredientAsync(IngredientDto ingredient, CancellationToken ct = default);
     Task DeleteIngredientAsync(Guid id, CancellationToken ct = default);
 

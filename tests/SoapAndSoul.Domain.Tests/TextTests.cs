@@ -122,14 +122,6 @@ public class TextTests
         Assert.Equal(expected, Formatting.PackQuantity(quantity, unit));
 
     [Fact]
-    public void When_a_shopping_row_names_a_pack_Then_a_single_piece_adds_nothing()
-    {
-        Assert.Equal("50 мл", Formatting.PackSuffix(Pack(50), MeasureUnit.Drop));
-        Assert.Equal("12 шт", Formatting.PackSuffix(Pack(12), MeasureUnit.Piece));
-        Assert.Null(Formatting.PackSuffix(Pack(1), MeasureUnit.Piece));
-    }
-
-    [Fact]
     public void When_a_pack_has_a_source_Then_the_grey_line_says_how_old_it_is_or_that_it_is_gone()
     {
         var now = DateTimeOffset.Parse("2026-03-10T12:00:00+02:00");

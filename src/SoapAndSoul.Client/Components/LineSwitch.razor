@@ -1,4 +1,13 @@
-<div class="seg lines" role="group" aria-label="Лінія">
+<div class="seg lines @(ShowAll ? "with-all" : "")" role="group" aria-label="Лінія">
+    @if (ShowAll)
+    {
+        @* «Усі» belongs to no line, so it has no line hue: it stays lavender. *@
+        <button type="button" class="seg-btn all @(Current is null ? "on" : "")"
+                aria-pressed="@(Current is null ? "true" : "false")"
+                @onclick="() => Select.InvokeAsync(null)">
+            <i class="ph ph-squares-four" aria-hidden="true"></i><span class="seg-label">Усі</span>
+        </button>
+    }
     @foreach (var line in Lines.All)
     {
         <button type="button" class="seg-btn line-tone @(line == Current ? "on" : "")" style="@Lines.HueStyle(line)"
@@ -10,6 +19,9 @@
 </div>
 
 @code {
-    [Parameter, EditorRequired] public CosmeticLine Current { get; set; }
-    [Parameter] public EventCallback<CosmeticLine> Select { get; set; }
+    /// <summary>The chosen line; null is «Усі» (only when <see cref="ShowAll"/>).</summary>
+    [Parameter] public CosmeticLine? Current { get; set; }
+    /// <summary>Adds «Усі» before the lines.</summary>
+    [Parameter] public bool ShowAll { get; set; }
+    [Parameter] public EventCallback<CosmeticLine?> Select { get; set; }
 }

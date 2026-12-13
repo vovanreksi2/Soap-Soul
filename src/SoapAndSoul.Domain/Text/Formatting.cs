@@ -34,13 +34,6 @@ public static class Formatting
     /// <summary>A pack's size in the units it is bought in, «50 мл», «1 кг» (drops are bought in millilitres).</summary>
     public static string PackQuantity(decimal quantity, MeasureUnit unit) => Measured(quantity, unit.PurchaseUnit());
 
-    /// <summary>
-    /// What a shopping row adds after the name: «50 мл», but nothing for a single piece («1 шт» after a name reads as a
-    /// count, not a size).
-    /// </summary>
-    public static string? PackSuffix(PackDto pack, MeasureUnit unit) =>
-        unit == MeasureUnit.Piece && pack.Quantity == 1 ? null : PackQuantity(pack.Quantity, unit);
-
     /// <summary>A pack as bought, «10 мл за 120 грн».</summary>
     public static string Purchase(PackDto pack, MeasureUnit unit) => $"{PackQuantity(pack.Quantity, unit)} за {Money(pack.Price)}";
 
