@@ -169,18 +169,18 @@ public sealed class PriceRefreshService(
         ingredient.Packs.Where(p => p.Site == site && p.SourceUrl is not null);
 
     /// <summary>
-    /// A broken page must never mark everything «немає на сайті»: when, in one line and category, more of the products the app
+    /// A broken page must never mark everything «немає на сайті»: when, in one category, more of the products the app
     /// links to the site are missing than max(10, half), the whole site fails and nothing is written. Packs already marked
     /// «немає на сайті» are not counted, so discontinued products never block later refreshes.
     /// </summary>
     private static void EnsureNotBroken(List<Ingredient> linked, string site, Dictionary<string, SiteProduct> products)
     {
-        foreach (var group in linked.GroupBy(i => (i.Line, i.Category)))
+        foreach (var group in linked.GroupBy(i => i.Category))
         {
             var urls = group.SelectMany(i => SitePacks(i, site)).Where(p => !p.IsGone).Select(p => p.SourceUrl!).Distinct().ToList();
             var missing = urls.Count(u => !products.ContainsKey(u));
             if (missing > Math.Max(10, urls.Count / 2))
-                throw new InvalidOperationException($"{missing} of {urls.Count} {group.Key.Category} products are missing from {site}; the page looks broken.");
+                throw new InvalidOperationException($"{missing} of {urls.Count} {group.Key} products are missing from {site}; the page looks broken.");
         }
     }
 
@@ -240,14 +240,14 @@ public sealed class PriceRefreshService(
     }
 
     /// <summary>
-    /// Adds the products the app has never seen (no stored id, deleted rows included, and no live ingredient of the same line,
+    /// Adds the products the app has never seen (no stored id, deleted rows included, and no live ingredient of the same
     /// category and name) to «Довідник»: out of stock, with the reader's chosen pack and its other sizes as tiles.
     /// </summary>
     private async Task<List<NewProductUndo>> AddNewProductsAsync(
         List<SiteProduct> products, HashSet<string> linkedUrls, HashSet<Guid> storedIds, string site, DateTimeOffset readAt, DateTimeOffset now, CancellationToken ct)
     {
-        var names = (await db.Ingredients.Select(i => new { i.Line, i.Category, i.Name }).ToListAsync(ct))
-            .Select(i => (i.Line, i.Category, Name: i.Name.Trim().ToLowerInvariant())).ToHashSet();
+        var names = (await db.Ingredients.Select(i => new { i.Category, i.Name }).ToListAsync(ct))
+            .Select(i => (i.Category, Name: i.Name.Trim().ToLowerInvariant())).ToHashSet();
         var added = new List<NewProductUndo>();
         foreach (var product in products)
         {
@@ -255,7 +255,7 @@ public sealed class PriceRefreshService(
             if (linkedUrls.Contains(product.Url) || storedIds.Contains(id)) continue;
             var ingredient = NewIngredient(product, id, site, readAt, now);
             if (!IngredientValidator.Validate(ingredient.ToDto()).IsValid) continue;
-            if (!names.Add((ingredient.Line, ingredient.Category, ingredient.Name.ToLowerInvariant()))) continue;
+            if (!names.Add((ingredient.Category, ingredient.Name.ToLowerInvariant()))) continue;
             db.Ingredients.Add(ingredient);
             added.Add(new NewProductUndo(id, ingredient.Version));
         }
@@ -264,7 +264,7 @@ public sealed class PriceRefreshService(
 
     private static Ingredient NewIngredient(SiteProduct product, Guid id, string site, DateTimeOffset readAt, DateTimeOffset now) => new()
     {
-        Id = id, Line = product.Line, Category = product.Category, Name = product.Name.Trim(), Unit = product.Unit,
+        Id = id, Category = product.Category, Name = product.Name.Trim(), Unit = product.Unit,
         TypicalAmount = product.TypicalAmount, Capacity = product.Capacity, UsesPerItem = product.UsesPerItem,
         // The photo is shown in an <img>: only an address on the site itself is kept.
         PhotoUrl = product.PhotoUrl is { Length: <= 500 } photo && PackSource.IsUrl(photo, site) ? photo : null,

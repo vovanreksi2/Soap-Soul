@@ -7,13 +7,13 @@ namespace SoapAndSoul.Api.Sites;
 /// <param name="Price">UAH for the whole pack.</param>
 public sealed record SitePack(decimal Quantity, decimal Price);
 
-/// <summary>A product as a supplier site lists it, already in the app's terms (line, category, unit).</summary>
+/// <summary>A product as a supplier site lists it, already in the app's terms (category, unit).</summary>
 /// <param name="Url">The product page; with the quantity it identifies a pack.</param>
 /// <param name="Capacity">Mold weight; only known for molds that are new to the app (an existing product needs none).</param>
 /// <param name="Packs">Every size on the site, one per quantity, all in one unit family.</param>
 /// <param name="ChosenQuantity">The size the app picks when it adds the product (its quantity is one of <paramref name="Packs"/>).</param>
 public sealed record SiteProduct(
-    string Url, CosmeticLine Line, CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
+    string Url, CategoryKey Category, string Name, MeasureUnit Unit, decimal TypicalAmount,
     decimal? Capacity, int UsesPerItem, string? PhotoUrl, IReadOnlyList<SitePack> Packs, decimal ChosenQuantity);
 
 /// <summary>

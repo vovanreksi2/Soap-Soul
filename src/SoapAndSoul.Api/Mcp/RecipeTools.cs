@@ -83,14 +83,15 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
                  "If the ingredient is already in the recipe, only its amount is changed. The result lists what the rules changed.")]
     public async Task<RecipeView> AddRecipeIngredient(
         [Description("Recipe id.")] Guid recipeId,
-        [Description("Ingredient id from list_ingredients (same line as the recipe).")] Guid ingredientId,
+        [Description("Ingredient id from list_ingredients (its category must be used in the recipe's line).")] Guid ingredientId,
         [LinesDescription("Amount in the ingredient's unit; ignored for {vessels}.")] decimal? amount = null,
         CancellationToken ct = default)
     {
         var ingredient = await ingredients.GetAsync(ingredientId, ct) ?? throw new McpException($"Ingredient {ingredientId} not found.");
         return await EditAsync(recipeId, (r, lookup) =>
         {
-            if (ingredient.Line != r.Line) throw new McpException($"Ingredient «{ingredient.Name}» belongs to the {ingredient.Line} line.");
+            if (Categories.Find(r.Line, ingredient.Category) is null)
+                throw new McpException($"Ingredient «{ingredient.Name}» ({ingredient.Category}) cannot be used in the {r.Line} line; it is used in {string.Join(", ", Categories.LinesOf(ingredient.Category))}.");
             var items = r.Items;
             var weight = r.Weight;
             IReadOnlyList<string> notices = [];

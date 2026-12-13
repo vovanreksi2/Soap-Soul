@@ -342,7 +342,7 @@ public sealed partial class AromasoapReader(HttpClient http) : ISiteReader
     {
         var list = packs.Where(p => p.Price > 0).OrderBy(p => p.Quantity).Select(p => new SitePack(p.Quantity, p.Price)).ToList();
         return list.Any(p => p.Quantity == chosenQuantity)
-            ? new SiteProduct(card.Url, CosmeticLine.Soap, category, Clean(card.Name), unit, typical, capacity, uses, card.Image, list, chosenQuantity)
+            ? new SiteProduct(card.Url, category, Clean(card.Name), unit, typical, capacity, uses, card.Image, list, chosenQuantity)
             : null;
     }
 
