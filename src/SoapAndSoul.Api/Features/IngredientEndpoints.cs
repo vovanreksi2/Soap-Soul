@@ -15,8 +15,40 @@ public static class IngredientEndpoints
         g.MapPost("/{id:guid}/restore", Restore);
     }
 
-    private static async Task<IResult> List(CosmeticLine line, IngredientService ingredients, CancellationToken ct) =>
-        Results.Ok(await ingredients.ListAsync(line, ct));
+    /// <summary>
+    /// Every parameter is optional: <c>line</c> (omitted: every line), <c>category</c> (repeatable), <c>scope</c> (<c>pantry</c> or
+    /// <c>catalog</c>), <c>q</c>, <c>sort</c> (<c>missing</c> or <c>name</c>), <c>skip</c> and <c>take</c> (1–200; omitted: all).
+    /// The body is the page; <c>X-Total-Count</c> is how many match before paging.
+    /// </summary>
+    private static async Task<IResult> List(HttpContext http, CosmeticLine? line, string[]? category, string? scope, string? q,
+        string? sort, int? skip, int? take, IngredientService ingredients, CancellationToken ct)
+    {
+        var keys = new List<CategoryKey>();
+        foreach (var name in category ?? [])
+        {
+            if (!Enum.TryParse<CategoryKey>(name, ignoreCase: true, out var key) || !Enum.IsDefined(key) || Categories.Definition(key) is null)
+                return ApiResults.Invalid("category", $"Невідома категорія: {name}.");
+            keys.Add(key);
+        }
+        if (!TryParseOption<PantryScope>(scope, out var pantryScope)) return ApiResults.Invalid("scope", "Невідомий розділ: потрібно pantry або catalog.");
+        if (!TryParseOption<IngredientSort>(sort, out var order)) return ApiResults.Invalid("sort", "Невідомий порядок: потрібно missing або name.");
+        var query = new IngredientQuery(line, keys, pantryScope, q?.Trim(), order, skip ?? 0, take);
+        if (query.Validate() is var (field, message)) return ApiResults.Invalid(field, message);
+
+        var page = await ingredients.QueryAsync(query, ct);
+        http.Response.Headers["X-Total-Count"] = page.Total.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return Results.Ok(page.Items);
+    }
+
+    /// <summary>An omitted option is fine (null); a given one must be a name of the enum, in any case.</summary>
+    private static bool TryParseOption<T>(string? text, out T? value) where T : struct, Enum
+    {
+        value = null;
+        if (string.IsNullOrEmpty(text)) return true;
+        if (!Enum.TryParse<T>(text, ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed)) return false;
+        value = parsed;
+        return true;
+    }
 
     private static async Task<IResult> Upsert(Guid id, IngredientDto dto, IngredientService ingredients, CancellationToken ct)
     {

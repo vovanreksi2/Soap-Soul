@@ -24,7 +24,9 @@ public sealed record ShoppingList(IReadOnlyList<ShoppingItem> ForRecipes, IReadO
     public static ShoppingList Build(IEnumerable<IngredientDto> ingredients, IReadOnlyCollection<RecipeDto> recipes)
     {
         // Most out-of-stock ingredients are supplier-catalog entries no recipe uses, so start from the recipes.
-        var usedBy = UsedBy(recipes);
+        var usedBy = recipes
+            .SelectMany(r => r.Items.Select(i => (i.IngredientId, Recipe: r)))
+            .ToLookup(x => x.IngredientId, x => x.Recipe);
         var items = ingredients
             .Where(i => !i.InStock && usedBy.Contains(i.Id))
             .Select(i => (Ingredient: i, Recipes: usedBy[i.Id].ToList()))
@@ -37,11 +39,6 @@ public sealed record ShoppingList(IReadOnlyList<ShoppingItem> ForRecipes, IReadO
             .ToList();
         return new([.. items.Where(x => x.ForRecipe).Select(x => x.Item)], [.. items.Where(x => !x.ForRecipe).Select(x => x.Item)]);
     }
-
-    /// <summary>The recipes that use each ingredient.</summary>
-    public static ILookup<Guid, RecipeDto> UsedBy(IEnumerable<RecipeDto> recipes) => recipes
-        .SelectMany(r => r.Items.Select(i => (i.IngredientId, Recipe: r)))
-        .ToLookup(x => x.IngredientId, x => x.Recipe);
 
     /// <summary>The recipe's ingredients that are not in stock («Немає: …»), in recipe order.</summary>
     public static IReadOnlyList<IngredientDto> OutOfStock(RecipeDto recipe, Func<Guid, IngredientDto?> lookup) =>
