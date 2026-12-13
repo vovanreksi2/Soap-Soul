@@ -431,7 +431,14 @@
     /// <summary>Escape clears the search first; with nothing to clear it goes back (a press that only left a field does not).</summary>
     private async Task EscapeAsync(bool leftField)
     {
-        if (Searching) await ClearSearchAsync(focus: false);
+        if (Searching)
+        {
+            // Not awaited: the stack ignores presses while a close runs, and the three requests of a reload take a while.
+            _pause?.Cancel();
+            _query = string.Empty;
+            _ = ReloadAsync();
+            await InvokeAsync(StateHasChanged);
+        }
         else if (!leftField) Back();
     }
 
