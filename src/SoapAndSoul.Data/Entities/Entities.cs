@@ -18,7 +18,6 @@ public abstract class TrackedEntity
 
 public class Ingredient : TrackedEntity
 {
-    public CosmeticLine Line { get; set; }
     public CategoryKey Category { get; set; }
     public string Name { get; set; } = "";
     public MeasureUnit Unit { get; set; }
