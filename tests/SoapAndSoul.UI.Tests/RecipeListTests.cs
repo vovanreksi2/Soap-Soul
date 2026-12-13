@@ -372,6 +372,8 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
     [InlineData(390)]
     [InlineData(360)]
     [InlineData(320)]
+    [InlineData(720)]
+    [InlineData(800)]
     public async Task When_on_a_phone_Then_the_header_fits_the_title_the_new_button_and_all_three_lines_and_the_bar_holds_buying_and_settings(int width)
     {
         await Page.SetViewportSizeAsync(width, 780);
@@ -379,7 +381,8 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
 
         var head = Page.Locator(".list-head");
         await Expect(head.GetByRole(AriaRole.Heading, new() { Name = "Рецепти" })).ToBeVisibleAsync();
-        await Expect(head.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" })).ToBeVisibleAsync();
+        await Expect(head.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт", Exact = true })).ToBeVisibleAsync();
+        await Expect(head.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт", Exact = true })).ToHaveTextAsync("Новий рецепт");
         foreach (var line in new[] { "Свічки", "Мило", "Парфуми" })
         {
             await Expect(head.GetByRole(AriaRole.Button, new() { Name = line })).ToBeVisibleAsync();
@@ -391,8 +394,8 @@ public class RecipeListTests(AppFixture app) : UiTest(app)
             var box = (await head.GetByRole(AriaRole.Button, new() { Name = line }).BoundingBoxAsync())!;
             Assert.True(box.Height >= 48, $"«{line}» is {box.Height}px high at {width}px, lower than 48.");
         }
-        var plus = (await head.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).BoundingBoxAsync())!;
-        Assert.True(plus.Width >= 44 && plus.Height >= 44, $"«+» is {plus.Width}×{plus.Height} at {width}px, smaller than 44×44.");
+        var plus = (await head.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт", Exact = true }).BoundingBoxAsync())!;
+        Assert.True(plus.Width >= 44 && plus.Height >= 44, $"«+ Новий рецепт» is {plus.Width}×{plus.Height} at {width}px, smaller than 44×44.");
 
         var foot = Page.Locator(".list-foot");
         await Expect(foot.Locator(".shop-btn")).ToBeVisibleAsync();

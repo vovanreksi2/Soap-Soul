@@ -9,7 +9,7 @@ using static SoapAndSoul.Api.Tests.TestCatalog;
 namespace SoapAndSoul.UI.Tests;
 
 /// <summary>
-/// Every screen and window of a line takes the line's accent ramp, gradient and look tokens; the focus ring, the warning colour,
+/// Every screen and window of a line takes the line's accent ramp, gradient, look tokens and focus ring; the warning colour,
 /// the brewing picture's own colours and the windows with no line stay as they are (docs/changes/line-colours-audit.md).
 /// Colours are resolved by the browser (a 1×1 canvas) and the contrast is computed here.
 /// </summary>
@@ -146,19 +146,130 @@ public class LineColourTests(AppFixture app) : UiTest(app)
     [InlineData(CosmeticLine.Candle, "list", ".screen .btn-primary")]
     [InlineData(CosmeticLine.Soap, "recipe", ".brew-cta")]
     [InlineData(CosmeticLine.Perfume, "brew", ".brew-foot .btn-primary")]
-    public async Task When_a_line_screen_is_open_Then_the_focus_ring_and_the_warning_colour_stay_the_root_ones(CosmeticLine line, string page, string focusTarget)
+    public async Task When_a_line_screen_is_open_Then_the_focus_ring_follows_the_line_and_the_warning_colour_stays_the_root_one(CosmeticLine line, string page, string focusTarget)
     {
         await OpenPageAsync(page, line);
 
-        foreach (var token in new[] { "--focus", "--color-warn" })
-            Assert.Equal(await ColorAsync("body", token), await ColorAsync(".screen", token));
+        Assert.Equal(await ColorAsync("body", "--color-warn"), await ColorAsync(".screen", "--color-warn"));
+        var focus = await ColorAsync(".screen", "--focus");
+        Assert.NotEqual(await ColorAsync("body", "--focus"), focus);
+        Assert.Equal(await ColorAsync(".screen", "--color-accent-300"), focus);
 
-        await Page.Keyboard.PressAsync("Tab");
         await Page.Locator(focusTarget).First.FocusAsync();
-        var ring = await Page.EvaluateAsync<string>("() => getComputedStyle(document.activeElement).outlineColor");
-        var expected = await Page.EvaluateAsync<string>(
-            "() => { const e = document.createElement('i'); e.style.color = getComputedStyle(document.body).getPropertyValue('--focus'); document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; }");
-        Assert.Equal(expected, ring);
+        await Page.Keyboard.PressAsync("Shift+Tab");
+        await Page.Keyboard.PressAsync("Tab");
+        Assert.Equal(focus, await RenderedAsync("document.activeElement", "outlineColor"));
+    }
+
+    private async Task<int[]> RenderedAsync(string element, string property) => await Page.EvaluateAsync<int[]>(
+        $$"""
+        () => {
+          const css = getComputedStyle({{element}}).{{property}};
+          const c = document.createElement('canvas'); c.width = c.height = 1;
+          const x = c.getContext('2d', { willReadFrequently: true });
+          x.fillStyle = '#000'; x.fillStyle = css; x.fillRect(0, 0, 1, 1);
+          return Array.from(x.getImageData(0, 0, 1, 1).data).slice(0, 3);
+        }
+        """);
+
+    [Theory]
+    [InlineData(CosmeticLine.Candle)]
+    [InlineData(CosmeticLine.Soap)]
+    [InlineData(CosmeticLine.Perfume)]
+    public async Task When_a_text_field_is_focused_on_a_line_Then_its_frame_is_the_line_colour(CosmeticLine line)
+    {
+        var (ingredient, recipe) = await SeedAsync(line);
+        var root = await ColorAsync("body", "--focus");
+        await OpenAsync($"/{Slug(line)}");
+        var expected = await ColorAsync(".screen", "--color-accent-300");
+        Assert.NotEqual(root, expected);
+
+        var search = Page.Locator(".search .input");
+        await search.FocusAsync();
+        await Page.Keyboard.PressAsync("Shift+Tab");
+        await Page.Keyboard.PressAsync("Tab");
+        Assert.Equal(expected, await RenderedAsync("document.activeElement", "outlineColor"));
+
+        await OpenAsync($"/{Slug(line)}/recipes/{recipe.Id}");
+        await Page.Locator(".title-btn").ClickAsync();
+        await Expect(Page.Locator(".title-input")).ToBeFocusedAsync();
+        Assert.Equal(expected, await RenderedAsync("document.activeElement", "outlineColor"));
+        await Page.Keyboard.PressAsync("Tab");
+
+        await Page.Locator("textarea.desc").FocusAsync();
+        await Page.Keyboard.PressAsync("Shift+Tab");
+        await Page.Keyboard.PressAsync("Tab");
+        Assert.Equal(expected, await RenderedAsync("document.activeElement", "outlineColor"));
+
+        await Page.Locator(".metric").First.ClickAsync();
+        Assert.Equal(expected, await RenderedAsync("document.activeElement.closest('.metric')", "outlineColor"));
+        await Page.Keyboard.PressAsync("Escape");
+
+        var category = Categories.Get(line, ingredient.Category).Label;
+        await Page.Locator(".slots .item", new() { HasText = ingredient.Name }).Locator(".item-main").ClickAsync();
+        var picker = Dialog(category);
+        var pickerSearch = picker.GetByPlaceholder("Пошук");
+        if (await pickerSearch.CountAsync() > 0) await pickerSearch.FillAsync(ingredient.Name);
+        await picker.Locator(".pick", new() { HasText = ingredient.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        await Page.Locator("#ing-name").FocusAsync();
+        await Page.Keyboard.PressAsync("Shift+Tab");
+        await Page.Keyboard.PressAsync("Tab");
+        Assert.Equal(expected, await RenderedAsync("document.activeElement", "outlineColor"));
+    }
+
+    [Fact]
+    public async Task When_the_settings_field_is_focused_Then_its_frame_stays_lavender()
+    {
+        await OpenAsync("/candle");
+        var root = await ColorAsync("body", "--focus");
+        await Page.Locator(".list-foot").GetByRole(AriaRole.Button, new() { Name = "Налаштування" }).ClickAsync();
+        await Page.Locator("#hourly-rate").FocusAsync();
+        await Page.Keyboard.PressAsync("Shift+Tab");
+        await Page.Keyboard.PressAsync("Tab");
+        Assert.Equal(root, await RenderedAsync("document.activeElement", "outlineColor"));
+    }
+
+    [Fact]
+    public async Task When_the_three_lines_are_open_Then_their_surfaces_differ_and_text_stays_readable_on_them()
+    {
+        var starts = new List<int[]>();
+        foreach (var line in Categories.Lines)
+        {
+            await OpenAsync($"/{line.Slug}");
+            var from = await ColorAsync(".screen", "--lift-from");
+            var to = await ColorAsync(".screen", "--lift-to");
+            starts.Add(from);
+            var text = await ColorAsync("body", "--color-text");
+            var muted = await ColorAsync("body", "--color-neutral-400");
+            foreach (var surface in new[] { from, to })
+            {
+                Assert.True(Contrast(text, surface) >= 4.5, $"{line.Slug}: text on the surface is {Contrast(text, surface):0.0}:1.");
+                Assert.True(Contrast(muted, surface) >= 4.5, $"{line.Slug}: neutral-400 on the surface is {Contrast(muted, surface):0.0}:1.");
+            }
+        }
+        Assert.Equal(starts.Count, starts.Select(c => string.Join(",", c)).Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData(390, CosmeticLine.Candle)]
+    [InlineData(390, CosmeticLine.Perfume)]
+    [InlineData(1280, CosmeticLine.Soap)]
+    [InlineData(1280, CosmeticLine.Candle)]
+    public async Task When_a_recipe_is_open_Then_the_metrics_are_at_least_48px_high_with_an_icon_in_the_line_colour(int width, CosmeticLine line)
+    {
+        await Page.SetViewportSizeAsync(width, 900);
+        await OpenPageAsync("recipe", line);
+
+        var metrics = Page.Locator(".metric");
+        await Expect(metrics).ToHaveCountAsync(2);
+        Assert.Equal(2, await metrics.CountAsync());
+        var lineColour = await ColorAsync(".screen", "--line-c");
+        for (var i = 0; i < 2; i++)
+        {
+            var box = (await metrics.Nth(i).BoundingBoxAsync())!;
+            Assert.True(box.Height >= 48, $"A metric is {box.Height}px high at {width}px.");
+            Assert.Equal(lineColour, await RenderedAsync($"document.querySelectorAll('.metric > i')[{i}]", "color"));
+        }
     }
 
     [Theory]
