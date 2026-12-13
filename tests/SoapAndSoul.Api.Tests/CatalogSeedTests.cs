@@ -20,7 +20,7 @@ public class CatalogSeedTests
         Assert.NotEmpty(CatalogSeed.Entries);
         Assert.All(CatalogSeed.Entries, e =>
         {
-            var dto = new IngredientDto(e.Id, e.Line, e.Category, e.Name, e.Unit, e.TypicalAmount,
+            var dto = new IngredientDto(e.Id, e.Category, e.Name, e.Unit, e.TypicalAmount,
                 [new PackDto(e.Id, e.PurchaseQuantity, e.PurchasePrice, true, new PackSourceDto(CatalogSeed.Site, e.Source, CatalogSeed.ScrapedAt))], e.Capacity, e.UsesPerItem, e.PhotoUrl, Color: e.Color);
             Assert.True(IngredientValidator.Validate(dto).IsValid, e.Name);
         });
@@ -66,7 +66,7 @@ public class CatalogSeedTests
         {
             Assert.True(Palette.IsValid(e.Color), e.Name);
             Assert.Contains(e.Color!, palette);
-            Assert.True(Palette.UsesColor(Categories.Get(e.Line, e.Category).Art), $"{e.Category}: {e.Name}");
+            Assert.True(Palette.UsesColor(Categories.Definition(e.Category)!.Art), $"{e.Category}: {e.Name}");
         });
         Assert.Contains(colored, e => e.Category == CategoryKey.Pigment);
         Assert.Contains(colored, e => e.Category == CategoryKey.SoapBase);

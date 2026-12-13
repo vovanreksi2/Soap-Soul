@@ -32,8 +32,8 @@ public class BrewArtTests
 
     private static (BrewPlan Plan, IngredientDto Bottle, IngredientDto Base) PerfumePlan()
     {
-        var bottle = Ing(CategoryKey.Bottle, MeasureUnit.Piece, capacity: 10, line: CosmeticLine.Perfume);
-        var perfumeBase = Ing(CategoryKey.PerfumeBase, MeasureUnit.Milliliter, line: CosmeticLine.Perfume);
+        var bottle = Ing(CategoryKey.Bottle, MeasureUnit.Piece, capacity: 10);
+        var perfumeBase = Ing(CategoryKey.PerfumeBase, MeasureUnit.Milliliter);
         var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Perfume, "Парфум", "", 10, 0, 6, null,
             [new(bottle.Id, 1), new(perfumeBase.Id, 10)]);
         return (BrewPlan.For(recipe, Lookup(bottle, perfumeBase)), bottle, perfumeBase);
@@ -253,13 +253,13 @@ public class CandleBrewArtTests
         const CosmeticLine line = CosmeticLine.Candle;
         IngredientDto[] all =
         [
-            Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170, line: line),
-            Ing(CategoryKey.Wick, MeasureUnit.Piece, line: line),
-            Ing(CategoryKey.Wax, MeasureUnit.Gram, line: line),
-            Ing(CategoryKey.Dye, MeasureUnit.Gram, line: line),
-            Ing(CategoryKey.Fragrance, MeasureUnit.Gram, line: line),
-            Ing(CategoryKey.Decor, MeasureUnit.Gram, line: line),
-            Ing(CategoryKey.Packaging, MeasureUnit.Piece, line: line),
+            Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170),
+            Ing(CategoryKey.Wick, MeasureUnit.Piece),
+            Ing(CategoryKey.Wax, MeasureUnit.Gram),
+            Ing(CategoryKey.Dye, MeasureUnit.Gram),
+            Ing(CategoryKey.CandleFragrance, MeasureUnit.Gram),
+            Ing(CategoryKey.Decor, MeasureUnit.Gram),
+            Ing(CategoryKey.Packaging, MeasureUnit.Piece),
         ];
         var recipe = new RecipeDto(Guid.NewGuid(), line, "Свічка", "", 170, 0, 4, null,
             [.. all.Select(i => new RecipeItemDto(i.Id, 1))]);

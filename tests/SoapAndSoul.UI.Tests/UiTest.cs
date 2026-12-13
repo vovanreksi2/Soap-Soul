@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using Microsoft.Playwright;
 using SoapAndSoul.Api.Tests;
+using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.UI.Tests;
@@ -81,5 +82,5 @@ public abstract class UiTestBase(AppFixture app) : IAsyncLifetime
     }
 
     protected async Task<IngredientDto> SavedIngredientAsync(IngredientDto ingredient) =>
-        (await Api.GetFromJsonAsync<List<IngredientDto>>($"/api/ingredients?line={ingredient.Line}"))!.Single(i => i.Id == ingredient.Id);
+        (await Api.GetFromJsonAsync<List<IngredientDto>>($"/api/ingredients?line={Categories.LinesOf(ingredient.Category)[0]}"))!.Single(i => i.Id == ingredient.Id);
 }

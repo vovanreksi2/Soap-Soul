@@ -28,7 +28,7 @@ public class PriceRefreshApiTests
         new(Guid.CreateVersion7(), quantity, price, chosen, new PackSourceDto(Site, url, Old, gone));
 
     private static IngredientDto Base(string name, params PackDto[] packs) =>
-        new(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.SoapBase, TestCatalog.Unique(name), MeasureUnit.Gram, 100, packs, null, 1, null, false);
+        new(Guid.CreateVersion7(), CategoryKey.SoapBase, TestCatalog.Unique(name), MeasureUnit.Gram, 100, packs, null, 1, null, false);
 
     private static async Task<PriceRefreshDto> RefreshAsync(HttpClient http, Guid? ingredient = null, Guid? id = null)
     {
@@ -224,11 +224,11 @@ public class PriceRefreshApiTests
         await using var factory = new ApiFactory();
         var http = factory.CreateClient();
         // A catalog entry the owner deleted (its id comes from the URL) and an own ingredient with the name of another product.
-        var deleted = new IngredientDto(CatalogSeed.IdFor(Lavender), CosmeticLine.Soap, CategoryKey.Fragrance, "Моя лаванда", MeasureUnit.Drop, 10,
+        var deleted = new IngredientDto(CatalogSeed.IdFor(Lavender), CategoryKey.Fragrance, "Моя лаванда", MeasureUnit.Drop, 10,
             [SitePack(10, 85, Lavender, chosen: true)], null, 1, null, false);
         await http.SaveAsync(deleted);
         (await http.DeleteAsync($"/api/ingredients/{deleted.Id}")).EnsureSuccessStatusCode();
-        var named = await http.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.Extract, "екстракт ЛАВАНДИ",
+        var named = await http.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.Extract, "екстракт ЛАВАНДИ",
             MeasureUnit.Milliliter, 3, TestCatalog.Packs(50, 100), null, 1, null));
 
         await RefreshAsync(http);
@@ -237,6 +237,25 @@ public class PriceRefreshApiTests
         Assert.DoesNotContain(soap, i => i.Id == deleted.Id);
         Assert.Single(soap, i => i.Category == CategoryKey.Extract && i.Name.Equals("Екстракт лаванди", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(named.Id, soap.Single(i => i.Category == CategoryKey.Extract && i.Name.Contains("лаванди", StringComparison.OrdinalIgnoreCase)).Id);
+    }
+
+    [Fact]
+    public async Task When_an_own_fragrance_has_the_name_of_a_new_product_Then_the_refresh_does_not_add_it_to_any_line()
+    {
+        await using var factory = new ApiFactory();
+        var http = factory.CreateClient();
+        // Fragrances are one category for soap and perfume: the name check is by category, whichever line the owner made it in.
+        var own = await http.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.Fragrance, "ЛАВАНДА",
+            MeasureUnit.Drop, 10, TestCatalog.Packs(10, 90), null, 1, null));
+
+        await RefreshAsync(http);
+
+        foreach (var line in new[] { "Soap", "Perfume" })
+        {
+            var fragrances = (await http.GetFromJsonAsync<List<IngredientDto>>($"/api/ingredients?line={line}"))!.Where(i => i.Category == CategoryKey.Fragrance).ToList();
+            Assert.Equal(own.Id, Assert.Single(fragrances, i => i.Name.Equals("Лаванда", StringComparison.OrdinalIgnoreCase)).Id);
+            Assert.DoesNotContain(fragrances, i => i.Id == CatalogSeed.IdFor(Lavender));
+        }
     }
 
     [Fact]
@@ -265,7 +284,7 @@ public class PriceRefreshApiTests
         // 12 products of the pigment line that the site does not list: more than max(10, half).
         var linked = new List<IngredientDto>();
         for (var i = 0; i < 12; i++)
-            linked.Add(await http.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.Pigment, TestCatalog.Unique("Барвник"),
+            linked.Add(await http.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.Pigment, TestCatalog.Unique("Барвник"),
                 MeasureUnit.Gram, 1, [SitePack(5, 40, $"https://www.aromasoap.com.ua/ua/krasiteli/old-{i}.html", chosen: true)], null, 1, null, false)));
         linked.Add(await http.SaveAsync(Base("Основа", SitePack(1000, 300, Crystal, chosen: true))));
         var before = await AllAsync(http);
@@ -284,7 +303,7 @@ public class PriceRefreshApiTests
         await using var factory = new ApiFactory();
         var http = factory.CreateClient();
         for (var i = 0; i < 12; i++)
-            await http.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CosmeticLine.Soap, CategoryKey.Pigment, TestCatalog.Unique("Барвник"),
+            await http.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.Pigment, TestCatalog.Unique("Барвник"),
                 MeasureUnit.Gram, 1, [SitePack(5, 40, $"https://www.aromasoap.com.ua/ua/krasiteli/old-{i}.html", chosen: true, gone: true)], null, 1, null, false));
         var saved = await http.SaveAsync(Base("Основа", SitePack(1000, 300, Crystal, chosen: true)));
 

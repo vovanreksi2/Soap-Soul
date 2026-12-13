@@ -103,7 +103,7 @@ public class AmountsTests
     }
 
     private static RecipeDto Recipe(IngredientDto ingredient, decimal amount) =>
-        new(Guid.NewGuid(), ingredient.Line, "R", "", 0, 0, 1, null, [new RecipeItemDto(ingredient.Id, amount)]);
+        new(Guid.NewGuid(), CosmeticLine.Soap, "R", "", 0, 0, 1, null, [new RecipeItemDto(ingredient.Id, amount)]);
 
     [Theory]
     [InlineData(0)]

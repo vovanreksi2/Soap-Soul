@@ -7,11 +7,15 @@ namespace SoapAndSoul.Domain.Tests;
 
 public class ShoppingListTests
 {
-    private static IngredientDto Out(CategoryKey cat, string name, CosmeticLine line = CosmeticLine.Soap) =>
-        Ing(cat, Categories.Get(line, cat).DefaultUnit, line: line) with { Name = name, InStock = false };
+    private static IngredientDto Out(CategoryKey cat, string name) =>
+        Ing(cat, Categories.Definition(cat)!.DefaultUnit) with { Name = name, InStock = false };
 
+    /// <summary>A recipe of the first line that uses the first item's category.</summary>
     private static RecipeDto Recipe(string name, bool draft, params IngredientDto[] items) =>
-        new(Guid.NewGuid(), items.Length > 0 ? items[0].Line : CosmeticLine.Soap, name, "", 0, 0, 1, null,
+        RecipeOf(Categories.LinesOf(items[0].Category)[0], name, draft, items);
+
+    private static RecipeDto RecipeOf(CosmeticLine line, string name, bool draft, params IngredientDto[] items) =>
+        new(Guid.NewGuid(), line, name, "", 0, 0, 1, null,
             [.. items.Select(i => new RecipeItemDto(i.Id, 1))], IsDraft: draft);
 
     [Fact]
@@ -40,11 +44,11 @@ public class ShoppingListTests
     [Fact]
     public void When_the_list_is_built_Then_it_is_sorted_by_line_then_category_order_then_name()
     {
-        var bottle = Out(CategoryKey.Bottle, "Флакон", CosmeticLine.Perfume);
+        var bottle = Out(CategoryKey.Bottle, "Флакон");
         var pigmentB = Out(CategoryKey.Pigment, "Барвник");
         var pigmentA = Out(CategoryKey.Pigment, "Азур");
         var mold = Out(CategoryKey.Mold, "Форма");
-        var wick = Out(CategoryKey.Wick, "Ґніт", CosmeticLine.Candle);
+        var wick = Out(CategoryKey.Wick, "Ґніт");
         var recipes = new[] { Recipe("Мило", false, pigmentB, pigmentA, mold), Recipe("Парфум", false, bottle), Recipe("Свічка", false, wick) };
 
         var list = ShoppingList.Build([bottle, pigmentB, pigmentA, mold, wick], recipes);
@@ -73,5 +77,29 @@ public class ShoppingListTests
         var missing = ShoppingList.OutOfStock(Recipe("Мило", false, box, owned, mica), Lookup(box, mica, owned));
 
         Assert.Equal([box, mica], missing);
+    }
+
+    [Fact]
+    public void When_a_shared_ingredient_is_used_by_recipes_of_two_lines_Then_it_is_one_row_naming_both_recipes()
+    {
+        var fragrance = Out(CategoryKey.Fragrance, "Лаванда");
+        var recipes = new[] { RecipeOf(CosmeticLine.Perfume, "Парфум", false, fragrance), RecipeOf(CosmeticLine.Soap, "Мило", false, fragrance) };
+
+        var list = ShoppingList.Build([fragrance], recipes);
+
+        var row = Assert.Single(list.ForRecipes);
+        Assert.Equal(["Мило", "Парфум"], row.UsedIn);
+    }
+
+    [Fact]
+    public void When_a_shared_ingredient_is_used_in_soap_and_perfume_Then_it_sorts_with_the_first_line_in_display_order()
+    {
+        var bottle = Out(CategoryKey.Bottle, "Флакон");
+        var fragrance = Out(CategoryKey.Fragrance, "Лаванда");
+        var recipes = new[] { RecipeOf(CosmeticLine.Perfume, "Парфум", false, bottle, fragrance), RecipeOf(CosmeticLine.Soap, "Мило", false, fragrance) };
+
+        var list = ShoppingList.Build([bottle, fragrance], recipes);
+
+        Assert.Equal(["Лаванда", "Флакон"], list.ForRecipes.Select(i => i.Ingredient.Name));
     }
 }

@@ -77,7 +77,6 @@ public class AromasoapReaderTests
                 Assert.Equal(e.GetProperty("purchaseQuantity").GetDecimal(), product.ChosenQuantity);
                 Assert.Equal(e.GetProperty("purchasePrice").GetDecimal(), product.Packs.Single(p => p.Quantity == product.ChosenQuantity).Price);
                 Assert.Equal(e.TryGetProperty("color", out var color) ? color.GetString() : null, NameColors.For(product.Category, product.Name));
-                Assert.Equal(CosmeticLine.Soap, product.Line);
                 checkedEntries++;
             }
         Assert.Equal(products.Count, checkedEntries);

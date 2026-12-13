@@ -75,12 +75,12 @@ public class PaletteTests
     [InlineData(CategoryKey.Fragrance, CosmeticLine.Perfume)]
     [InlineData(CategoryKey.Container, CosmeticLine.Candle)]
     [InlineData(CategoryKey.Wick, CosmeticLine.Candle)]
-    [InlineData(CategoryKey.Fragrance, CosmeticLine.Candle)]
+    [InlineData(CategoryKey.CandleFragrance, CosmeticLine.Candle)]
     [InlineData(CategoryKey.Packaging, CosmeticLine.Candle)]
     public void When_a_category_without_colour_has_one_Then_the_ingredient_is_invalid(CategoryKey category, CosmeticLine line)
     {
         var def = Categories.Get(line, category);
-        var ing = Ing(category, def.DefaultUnit, capacity: def.HasCapacity ? 100 : null, line: line) with { Color = "#AABBCC" };
+        var ing = Ing(category, def.DefaultUnit, capacity: def.HasCapacity ? 100 : null) with { Color = "#AABBCC" };
 
         Assert.Contains(nameof(IngredientDto.Color), IngredientValidator.Validate(ing).Keys);
         Assert.True(IngredientValidator.Validate(ing with { Color = null }).IsValid);
@@ -97,7 +97,7 @@ public class PaletteTests
     public void When_a_category_with_colour_has_one_Then_the_ingredient_is_valid(CategoryKey category, CosmeticLine line)
     {
         var def = Categories.Get(line, category);
-        var ing = Ing(category, def.DefaultUnit, line: line) with { Color = "#a1b2c3" };
+        var ing = Ing(category, def.DefaultUnit) with { Color = "#a1b2c3" };
 
         Assert.True(IngredientValidator.Validate(ing).IsValid);
     }

@@ -28,7 +28,7 @@ public class BrewPlanTests
     [Fact]
     public void When_perfume_is_planned_Then_bottles_stay_in_the_checklist_because_they_are_used_up()
     {
-        var bottle = Ing(CategoryKey.Bottle, MeasureUnit.Piece, capacity: 10, line: CosmeticLine.Perfume);
+        var bottle = Ing(CategoryKey.Bottle, MeasureUnit.Piece, capacity: 10);
         var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Perfume, "Парфум", "", 10, 0, 6, null, [new(bottle.Id, 1)]);
 
         var plan = BrewPlan.For(recipe, Lookup(bottle));

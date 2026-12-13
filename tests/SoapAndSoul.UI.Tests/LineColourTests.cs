@@ -53,7 +53,7 @@ public class LineColourTests(AppFixture app) : UiTest(app)
         var ingredient = await Api.SaveAsync(line switch
         {
             CosmeticLine.Candle => Wax(Unique("Віск")),
-            CosmeticLine.Perfume => Fragrance(CosmeticLine.Perfume, Unique("Запашка")),
+            CosmeticLine.Perfume => Fragrance(Unique("Запашка")),
             _ => Pigment(Unique("Охра")),
         });
         var recipe = await Api.SaveAsync(Recipe(line, Unique("Колір лінії"), new RecipeItemDto(ingredient.Id, 3)));

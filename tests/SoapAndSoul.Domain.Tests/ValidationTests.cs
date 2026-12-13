@@ -90,10 +90,40 @@ public class ValidationTests
     }
 
     [Fact]
-    public void When_the_category_belongs_to_another_line_Then_it_is_invalid()
+    public void When_the_category_is_not_defined_by_any_line_Then_it_is_invalid()
     {
-        var errors = IngredientValidator.Validate(Ing(CategoryKey.Bottle, MeasureUnit.Piece, capacity: 30));
-        Assert.Contains(nameof(IngredientDto.Category), errors.Keys);
+        // JSON accepts any integer for an enum, so an undefined key can reach the validator.
+        var errors = IngredientValidator.Validate(Ing((CategoryKey)999, MeasureUnit.Piece));
+        Assert.Equal("Невідома категорія.", Assert.Single(errors[nameof(IngredientDto.Category)]));
+    }
+
+    [Theory]
+    [InlineData(CategoryKey.Bottle, MeasureUnit.Piece)]
+    [InlineData(CategoryKey.CandleFragrance, MeasureUnit.Gram)]
+    [InlineData(CategoryKey.Fragrance, MeasureUnit.Drop)]
+    public void When_the_category_is_used_by_any_line_Then_the_ingredient_is_valid_without_a_line(CategoryKey category, MeasureUnit unit) =>
+        Assert.True(IngredientValidator.Validate(Ing(category, unit, capacity: category == CategoryKey.Bottle ? 30 : null)).IsValid);
+
+    [Fact]
+    public void When_a_soap_fragrance_is_in_a_perfume_recipe_Then_it_is_valid()
+    {
+        var fragrance = Ing(CategoryKey.Fragrance, MeasureUnit.Drop);
+        var perfume = Recipe(new RecipeItemDto(fragrance.Id, 10)) with { Line = CosmeticLine.Perfume };
+
+        Assert.True(RecipeValidator.Validate(perfume, Lookup(fragrance)).IsValid);
+    }
+
+    [Theory]
+    [InlineData(CategoryKey.CandleFragrance, MeasureUnit.Gram)]
+    [InlineData(CategoryKey.Bottle, MeasureUnit.Piece)]
+    [InlineData(CategoryKey.Container, MeasureUnit.Piece)]
+    public void When_an_ingredient_of_a_category_the_line_does_not_use_is_in_a_soap_recipe_Then_it_is_invalid(CategoryKey category, MeasureUnit unit)
+    {
+        var foreign = Ing(category, unit, capacity: category is CategoryKey.Bottle or CategoryKey.Container ? 30 : null);
+
+        var errors = RecipeValidator.Validate(Recipe(new RecipeItemDto(foreign.Id, 1)), Lookup(foreign));
+
+        Assert.Equal($"«{foreign.Name}» не підходить для цієї лінії.", Assert.Single(errors[nameof(RecipeDto.Items)]));
     }
 
     [Fact]
@@ -112,7 +142,7 @@ public class ValidationTests
     [Fact]
     public void When_a_recipe_has_unknown_or_foreign_ingredients_Then_it_is_invalid()
     {
-        var bottle = Ing(CategoryKey.Bottle, MeasureUnit.Piece, capacity: 30, line: CosmeticLine.Perfume);
+        var bottle = Ing(CategoryKey.Bottle, MeasureUnit.Piece, capacity: 30);
 
         var errors = RecipeValidator.Validate(Recipe(new(bottle.Id, 1), new(Guid.NewGuid(), 1)), Lookup(bottle));
 

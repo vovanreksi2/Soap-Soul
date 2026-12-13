@@ -161,13 +161,14 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task When_the_category_belongs_to_another_line_Then_the_ingredient_is_rejected()
+    public async Task When_the_category_is_not_defined_Then_the_ingredient_is_rejected()
     {
-        var bottleInSoap = Bottle() with { Line = CosmeticLine.Soap };
+        var unknown = Bottle() with { Category = (CategoryKey)999 };
 
-        var res = await _http.PutAsJsonAsync($"/api/ingredients/{bottleInSoap.Id}", bottleInSoap);
+        var res = await _http.PutAsJsonAsync($"/api/ingredients/{unknown.Id}", unknown);
 
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("Невідома категорія.", (await res.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors["Category"]);
     }
 
     [Fact]

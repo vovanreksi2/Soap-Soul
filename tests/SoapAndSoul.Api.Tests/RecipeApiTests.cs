@@ -99,14 +99,14 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task When_an_ingredient_belongs_to_another_line_Then_the_recipe_is_rejected()
+    public async Task When_an_ingredient_of_a_category_the_line_does_not_use_Then_the_recipe_is_rejected()
     {
         var bottle = await _http.SaveAsync(Bottle());
         var recipe = Recipe(Unique("Чуже"), new RecipeItemDto(bottle.Id, 1));
 
         var errors = await ItemErrorsAsync(await _http.PutAsJsonAsync($"/api/recipes/{recipe.Id}", recipe));
 
-        Assert.Contains(errors, e => e.Contains("з іншої лінії"));
+        Assert.Contains(errors, e => e.Contains("не підходить для цієї лінії"));
     }
 
     [Fact]

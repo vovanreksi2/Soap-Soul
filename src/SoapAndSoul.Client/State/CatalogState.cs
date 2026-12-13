@@ -65,7 +65,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         var s = settings.GetSettingsAsync();
         var old = data.Ingredients;
         data.Ingredients = [.. await i];
-        foreach (var ingredient in data.Ingredients) Put(ingredient, line);
+        foreach (var ingredient in data.Ingredients.ToList()) Put(ingredient, line); // a copy: Put replaces entries of the lists
         // Gone from this line; it stays while another loaded line still lists it.
         foreach (var gone in old.Where(o => data.Ingredients.All(n => n.Id != o.Id) && !_lines.Values.Any(l => l.Ingredients.Any(x => x.Id == o.Id))))
             _ingredientsById.Remove(gone.Id);

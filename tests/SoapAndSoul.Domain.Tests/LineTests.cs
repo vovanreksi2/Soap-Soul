@@ -37,8 +37,48 @@ public class LineTests
     {
         Assert.Equal([CosmeticLine.Candle, CosmeticLine.Soap, CosmeticLine.Perfume], Categories.Lines.Select(l => l.Line));
         Assert.Equal(
-            [CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Fragrance, CategoryKey.Decor, CategoryKey.Packaging],
+            [CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.CandleFragrance, CategoryKey.Decor, CategoryKey.Packaging],
             Categories.For(CosmeticLine.Candle).Select(c => c.Key));
+    }
+
+    [Theory]
+    [InlineData(CategoryKey.Fragrance, new[] { CosmeticLine.Soap, CosmeticLine.Perfume })]
+    [InlineData(CategoryKey.Packaging, new[] { CosmeticLine.Candle, CosmeticLine.Soap })]
+    [InlineData(CategoryKey.CandleFragrance, new[] { CosmeticLine.Candle })]
+    [InlineData(CategoryKey.Mold, new[] { CosmeticLine.Soap })]
+    [InlineData(CategoryKey.Bottle, new[] { CosmeticLine.Perfume })]
+    [InlineData(CategoryKey.Wax, new[] { CosmeticLine.Candle })]
+    public void When_the_lines_of_a_category_are_read_Then_they_follow_the_mapping_in_display_order(CategoryKey key, CosmeticLine[] lines) =>
+        Assert.Equal(lines, Categories.LinesOf(key));
+
+    [Fact]
+    public void When_every_category_is_looked_up_Then_each_is_used_by_a_line_and_an_undefined_key_by_none()
+    {
+        Assert.All(Enum.GetValues<CategoryKey>(), k => Assert.NotEmpty(Categories.LinesOf(k)));
+        Assert.Null(Categories.Definition((CategoryKey)999));
+        Assert.Empty(Categories.LinesOf((CategoryKey)999));
+    }
+
+    [Fact]
+    public void When_a_category_is_shared_by_lines_Then_it_means_the_same_thing_in_each()
+    {
+        var shared = Categories.Lines.SelectMany(l => l.Categories).GroupBy(c => c.Key).Where(g => g.Count() > 1).ToList();
+
+        Assert.NotEmpty(shared);
+        foreach (var group in shared)
+        {
+            var first = group.First();
+            Assert.All(group, c =>
+            {
+                Assert.Equal(first.Label, c.Label);
+                Assert.Equal(first.Icon, c.Icon);
+                Assert.Equal(first.Units, c.Units);
+                Assert.Equal(first.HasCapacity, c.HasCapacity);
+                Assert.Equal(first.Amortized, c.Amortized);
+                Assert.Equal(first.Single, c.Single);
+                Assert.Equal(Palette.UsesColor(first.Art), Palette.UsesColor(c.Art));
+            });
+        }
     }
 
     [Fact]
@@ -87,7 +127,7 @@ public class LineTests
     public void When_a_recipe_has_every_required_category_Then_nothing_is_missing(CosmeticLine line)
     {
         var items = Categories.For(line).Where(c => c.Required)
-            .Select(c => Ing(c.Key, c.DefaultUnit, line: line)).ToArray();
+            .Select(c => Ing(c.Key, c.DefaultUnit)).ToArray();
         var recipe = new RecipeDto(Guid.NewGuid(), line, "Рецепт", "", 30, 0, 1, null,
             [.. items.Select(i => new RecipeItemDto(i.Id, 1))]);
 
@@ -101,14 +141,14 @@ public class LineTests
 
         var missing = Categories.MissingRequired(recipe, Lookup());
 
-        Assert.Equal([CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Fragrance, CategoryKey.Packaging], missing.Select(c => c.Key));
+        Assert.Equal([CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging], missing.Select(c => c.Key));
     }
 
     [Fact]
     public void When_a_perfume_is_full_Then_nothing_is_missing()
     {
         var items = Categories.For(CosmeticLine.Perfume).Where(c => c.Required)
-            .Select(c => Ing(c.Key, c.DefaultUnit, line: CosmeticLine.Perfume)).ToArray();
+            .Select(c => Ing(c.Key, c.DefaultUnit)).ToArray();
         var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Perfume, "Парфум", "", 30, 0, 1, null,
             [.. items.Select(i => new RecipeItemDto(i.Id, 1))]);
 
@@ -125,11 +165,11 @@ public class LineTests
     [InlineData(CosmeticLine.Perfume, new[] { CategoryKey.Fragrance, CategoryKey.Bottle },
         new[] { CategoryKey.Bottle, CategoryKey.PerfumeBase, CategoryKey.Fragrance })]
     [InlineData(CosmeticLine.Candle, new[] { CategoryKey.Container, CategoryKey.Decor, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Decor },
-        new[] { CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Fragrance, CategoryKey.Packaging, CategoryKey.Decor, CategoryKey.Dye })]
+        new[] { CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Decor, CategoryKey.Dye })]
     public void When_slots_are_ordered_Then_required_come_first_and_optional_ones_follow_in_the_order_they_were_added(
         CosmeticLine line, CategoryKey[] added, CategoryKey[] expected)
     {
-        var items = added.Select(key => Ing(key, MeasureUnit.Piece, line: line)).ToArray();
+        var items = added.Select(key => Ing(key, MeasureUnit.Piece)).ToArray();
         var recipe = new RecipeDto(Guid.NewGuid(), line, "Рецепт", "", 100, 0, 1, null,
             [new(Guid.NewGuid(), 1), .. items.Select(i => new RecipeItemDto(i.Id, 1))]); // the first one is unknown
 

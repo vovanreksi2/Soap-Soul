@@ -93,7 +93,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         var decor = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Сухоцвіти"), MeasureUnit.Gram));
         var wick = await Api.SaveAsync(CandleItem(CategoryKey.Wick, Unique("Ґніт"), MeasureUnit.Piece));
         var wax = await Api.SaveAsync(Wax(Unique("Віск")));
-        var scent = await Api.SaveAsync(CandleItem(CategoryKey.Fragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
+        var scent = await Api.SaveAsync(CandleItem(CategoryKey.CandleFragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
         var label = await Api.SaveAsync(CandleItem(CategoryKey.Packaging, Unique("Етикетка"), MeasureUnit.Piece));
         var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Порядок"), new RecipeItemDto(jar.Id, 1), new RecipeItemDto(decor.Id, 1),
             new RecipeItemDto(wick.Id, 1), new RecipeItemDto(wax.Id, 170), new RecipeItemDto(scent.Id, 14), new RecipeItemDto(label.Id, 1)));
@@ -203,7 +203,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
     public async Task When_the_line_is_perfume_Then_the_bottle_shows_its_volume_and_only_fragrance_is_a_chip()
     {
         var bottle = await Api.SaveAsync(Bottle(Unique("Флакон"), volume: 30));
-        var perfumeBase = await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CosmeticLine.Perfume, CategoryKey.PerfumeBase,
+        var perfumeBase = await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.PerfumeBase,
             Unique("Спирт"), MeasureUnit.Milliliter, 10, Packs(100, 500), null, 1, null));
         var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Аромат"),
             new RecipeItemDto(bottle.Id, 1), new RecipeItemDto(perfumeBase.Id, 30)));
