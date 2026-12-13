@@ -36,7 +36,7 @@
 @if (_choosing)
 {
     <SectionContent SectionName="@OverlaySection">
-        <Sheet Variant="form" Class="confirm menu" Top="true" Label="@Label" OnClose="() => _choosing = false">
+        <Sheet Variant="form" Class="confirm menu" Line="Line" Top="true" Label="@Label" OnClose="() => _choosing = false">
             <div class="grabber"></div>
             <div class="dialog-title">@Label</div>
             <label class="menu-btn" for="@_cameraId" @onclick="CloseSoonAsync"><i class="ph ph-camera"></i><span>Зробити фото</span></label>
@@ -51,6 +51,8 @@
 
     /// <summary>Camera and gallery buttons on the photo instead of a single tap target with a chooser.</summary>
     [Parameter] public bool Inline { get; set; }
+    /// <summary>The line of the chooser sheet, which renders outside the screen (in the overlay outlet).</summary>
+    [Parameter] public CosmeticLine? Line { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public string Label { get; set; } = "Фото";
     [Parameter] public EventCallback<IBrowserFile> OnPicked { get; set; }

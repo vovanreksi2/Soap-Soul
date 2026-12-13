@@ -61,7 +61,7 @@
             <div class="recipe-layout">
                 <div class="recipe-info">
                     <div class="hero">
-                        <PhotoPicker Class="hero-photo" Label="Змінити фото" OnPicked="UploadPhotoAsync">
+                        <PhotoPicker Class="hero-photo" Line="line" Label="Змінити фото" OnPicked="UploadPhotoAsync">
                             @if (string.IsNullOrEmpty(r.PhotoUrl))
                             {
                                 <i class="ph @Categories.LineIcon(line)"></i>
@@ -289,7 +289,7 @@
 
 @if (_menu && _editor is not null)
 {
-    <Sheet Variant="form" Class="confirm menu" Top="true" Label="Дії з рецептом" OnClose="() => _menu = false">
+    <Sheet Variant="form" Class="confirm menu" Line="line" Top="true" Label="Дії з рецептом" OnClose="() => _menu = false">
         <div class="grabber"></div>
         <div class="dialog-title">@(string.IsNullOrWhiteSpace(_editor.Draft.Name) ? "Без назви" : _editor.Draft.Name)</div>
         <button type="button" class="menu-btn" @onclick="DuplicateAsync">

@@ -3,7 +3,7 @@
 @inject EscapeStack Escapes
 
 <div class="scrim @(Top ? "top" : "")" @onclick="OnClose">
-    <div class="sheet @Variant @Class" style="@Style" role="dialog" aria-modal="true" aria-label="@Label" data-layer="@_layer?.Id" @onclick:stopPropagation="true">
+    <div class="sheet @Variant @Class @(Line is null ? "" : "line-tone")" style="@(Line is { } line ? Lines.HueStyle(line) : null)" role="dialog" aria-modal="true" aria-label="@Label" data-layer="@_layer?.Id" @onclick:stopPropagation="true">
         @ChildContent
     </div>
 </div>
@@ -13,7 +13,8 @@
     [Parameter] public string Variant { get; set; } = "tall";
     [Parameter] public bool Top { get; set; }
     [Parameter] public string? Class { get; set; }
-    [Parameter] public string? Style { get; set; }
+    /// <summary>The line the sheet belongs to: it takes the line's colours (<c>line-tone</c>). A sheet rendered outside a line screen needs it; without one it stays lavender.</summary>
+    [Parameter] public CosmeticLine? Line { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
