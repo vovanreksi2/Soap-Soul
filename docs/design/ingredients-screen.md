@@ -36,13 +36,16 @@ The same parts in the same places as «Рецепти», so nothing new to learn
   «Спершу немає» (the default, chosen by the owner: what a recipe needs first, then other missing ones, then the rest by name),
   «За назвою», «Нещодавні». «Спершу немає» replaces E's «Немає» toggle. A tile ticked in place keeps its position until the
   sort, the line, the category or the search changes.
-- **Category chips**: icon + text (the owner's choice), no counts, one at a time, «Усі» first; the categories of the line
-  (with «Усі» lines, one chip per category name). Phone: one row that scrolls sideways and fades at the edge; from 720 px they wrap.
-  Their final look is still to be designed; with «Усі» lines there are 17 of them (two or three rows on a tablet).
-- **Tiles**, no groups: one grid like the recipe screen's tiles (photo 4:3, the category icon on the line's tint when there is no
+- **Category chips**: icon + text (the owner's choice), no counts, several at once (`aria-pressed`), «Усі» first and on while
+  none is chosen; the categories of the line (with «Усі» lines, one chip per category name). Quiet until chosen: no fill and no
+  edge, muted icon; a chosen one gets the soft gradient, the accent edge and a check in place of its icon (not colour alone).
+  Phone: one row that scrolls sideways and fades at the edge; from 720 px they wrap. With «Усі» lines there are 17 of them.
+- **Rows on the phone, tiles from 720 px** (the owner: tiles only where the width allows), no groups, CSS only on the same
+  markup. A phone row: a 48 px thumb, the name in one line, «Мило · 10 мл · 120 грн», «Немає · для 2 рецептів» in warn, and the
+  mark at the right end. Tiles: one grid like the recipe screen's tiles (photo 4:3, the category icon on the line's tint when there is no
   photo, the name in two lines, «Мило · 10 мл · 120 грн»; the line only while «Усі» lines). The whole tile opens the form
   («Редагувати: …»). Not in stock: the photo dims, the flag «Немає» (cart icon, `--color-warn`) sits on it, and «Для 2 рецептів»
-  follows in warn when recipes need it. Columns: 2 on the phone, 4 at 800 px, 5 at 1280 px.
+  follows in warn when recipes need it. Columns: 4 at 800 px, 5 at 1280 px.
 - **The stock mark on the tile** is undecided (the owner: later). The side panel switch «Позначка наявності на плитці» shows
   both: «Так» (a 48 px round toggle in the photo's corner, toasts «Куплено: …» / «Закінчилось: …» with «Повернути») and
   «Ні, лише «Немає»» (only the flag; stock changes in the form).
@@ -124,3 +127,11 @@ Muted text (#9397ab on the row #232532) is about 5:1, which passes.
 
 Still open from before: the model change for «Немає» on an ingredient no recipe uses (today `ranOut` exists only in the prototype and
 on the brewing screen).
+
+## Idea: «Комора → Рецепти → Вироби» (the owner's, to be discussed)
+
+The app could follow the making itself: ingredients are taken from «Комора», recipes are made of them, batches give finished
+pieces. Three top-level places with one line switch kept across them, and links along the chain (an ingredient shows the recipes
+that use it; a recipe shows what is missing and its batches; a batch shows its recipe and cost). Data for the first two exists;
+«Вироби» can start as the history of `RecipeBatch` (no model change); stock of finished pieces, gift sets and ingredient quantities
+used up by a batch are new models and separate issues. Open: what a «набір» is, and whether finished pieces are counted (sold, left).
