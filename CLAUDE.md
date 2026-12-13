@@ -147,7 +147,7 @@ Migrations are applied at API startup.
     `:root, .line-tone` block of `app.css`, because `var()` resolves where a property is declared) follow the line, plus
     `--line-c`, `--line-soft`, `--line-wash` for line marks (screen wash, cards, photo placeholders, the card's
     «Зварити», the chosen line button). Never following the line: the focus ring (`--focus`, root only),
-    `--color-warn`, and the brewing picture's default colours (`--app-*` root pins). Layers with no line (Shopping,
+    `--color-warn`, and the brewing picture's default colours (`--app-*` root pins; the picture's panel behind them is a surface and follows the line). Layers with no line (Shopping,
     Settings, toasts, the photo viewer, boot, not found) stay lavender. Use `--line-c` for text; `--line-mid` and
     `--line-deep` are not exact in sRGB for every hue.
   - Recipe list: «Рецепти» and the round «+» («Новий рецепт») in the title row with the line switch («Лінія», 48 px);

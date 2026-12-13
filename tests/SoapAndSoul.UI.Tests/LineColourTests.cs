@@ -116,6 +116,17 @@ public class LineColourTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_a_line_screen_is_open_on_a_wide_window_Then_no_lavender_glow_is_painted_behind_it()
+    {
+        await Page.SetViewportSizeAsync(640, 700);
+        await OpenAsync("/candle");
+        var backdrop = await Page.EvaluateAsync<string>("() => getComputedStyle(document.body).backgroundImage");
+        var app = await Page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('.app')).backgroundImage");
+        Assert.Equal("none", backdrop);
+        Assert.Equal("none", app);
+    }
+
+    [Fact]
     public async Task When_a_line_screen_is_open_Then_the_look_tokens_inside_it_differ_from_the_root_ones()
     {
         await OpenAsync("/soap");
