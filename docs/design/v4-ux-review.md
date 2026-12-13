@@ -14,7 +14,7 @@ work replaced some of it:
 - From 1024 px the recipe screen's ingredients are photo tiles ([`v4-recipe-landscape.md`](v4-recipe-landscape.md)).
 - The app has the lavender → rose look (`app.css`, last section; [`v4-renewal.md`](../changes/v4-renewal.md)).
 - The UI polish of Dec 2026 ([`v4-renewal.md`](../changes/v4-renewal.md), «UI polish (Dec 2026)») changed the recipe
-  list: «Рецепти» and a round «+» («Новий рецепт») share the title row, so there is no floating «Новий рецепт» and no
+  list: «Рецепти» and the labelled «+ Новий рецепт» button share the title row, so there is no floating «Новий рецепт» and no
   bottom CTA; the line switch is 48 px with each line's own colour; there is no ingredient filter; «Купити» and the gear
   sit in a bar at the bottom; the sort is one «Сортування: …» button; each card is one link, and «Зварити» is the only
   filled button on it (in the line's colour, label shown at every width). The copy is «Дублювати» / «… — копія» again

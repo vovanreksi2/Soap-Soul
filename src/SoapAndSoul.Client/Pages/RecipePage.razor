@@ -95,7 +95,7 @@
                                 <div class="recipe-status is-draft"><i class="ph ph-flask"></i><span>Чернетка до першої партії</span></div>
                             }
                             <div class="metrics">
-                                <div class="metric @(_editing == Field.Weight ? "on" : "")" @onclick="() => StartEdit(Field.Weight)">
+                                <div class="metric" @onclick="() => StartEdit(Field.Weight)">
                                     <i class="ph @lineDef.MeasureIcon"></i>
                                     <span class="metric-body">
                                         <small>@lineDef.Measure 1 шт</small>
@@ -111,7 +111,7 @@
                                         }
                                     </span>
                                 </div>
-                                <div class="metric @(_editing == Field.Time ? "on" : "")" @onclick="() => StartEdit(Field.Time)">
+                                <div class="metric" @onclick="() => StartEdit(Field.Time)">
                                     <i class="ph ph-timer"></i>
                                     <span class="metric-body">
                                         <small>Час партії</small>

@@ -18,7 +18,7 @@ This is the system's own guide as Claude Design handed it over; the sections aft
   `Line`). Inside `.line-tone` the accent ramp keeps the lavender ramp's lightness at the line's hue (chroma capped so
   every hue fits sRGB), the gradient's second stop is the same hue (`oklch(.74 .11 h)`), and the derived look tokens
   (`--grad`, `--grad-soft`, `--surface-lift`, `--edge`, `--lift`, `--glow`, `--rule-grad`, `--tint`) follow, so primary
-  actions, selected states, bars and sheets take the line's colour. The focus ring (`--focus`), `--color-warn` and the
+  actions, selected states, bars and sheets take the line's colour. `--focus` is the line's accent-300 and follows it; `--color-warn` and the
   brewing picture's default colours never follow the line. Layers with no line stay lavender.
 
 ## How to use this

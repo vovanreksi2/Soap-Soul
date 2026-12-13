@@ -76,7 +76,7 @@
                     <b>@QuantityText(pack)</b><span>@PriceText(pack)</span>
                 </button>
             }
-            <button type="button" class="pack add" aria-label="Додати фасовку" @onclick="AddPack"><i class="ph ph-plus"></i></button>
+            <button type="button" class="pack add" aria-label="Додати фасовку" @onclick="AddPack"><i class="ph ph-plus" aria-hidden="true"></i><span>Додати</span></button>
         </div>
         @if (_editing && Chosen is { } editing)
         {

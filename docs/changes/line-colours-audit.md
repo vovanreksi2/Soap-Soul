@@ -29,7 +29,7 @@ to borders and large icons; `--line-deep` only as a ground for light content.
 
 | Screen / window | Follows the line now | Still the global lavender → rose |
 |---|---|---|
-| List `/{line}` (`RecipeListPage`) | screen wash, line switch icons and ring, card tint and edge, card «Зварити», thumbs | round «+» (`btn-primary`), search focus/edge, count and sort chips, the «Купити» count badge (`.shop-btn .count`, gradient), `.list-head h3` gradient title, swipe actions' accents; `.list-foot` itself, «Купити» and the gear are not lavender (divider and ground, `btn-secondary`) |
+| List `/{line}` (`RecipeListPage`) | screen wash, line switch icons and ring, card tint and edge, card «Зварити», thumbs | «+ Новий рецепт» (`btn-primary`; before the follow-up, now it follows the line), search focus/edge, count and sort chips, the «Купити» count badge (`.shop-btn .count`, gradient), `.list-head h3` gradient title, swipe actions' accents; `.list-foot` itself, «Купити» and the gear are not lavender (divider and ground, `btn-secondary`) |
 | Recipe `/{line}/recipes/{id}` (`RecipePage`) | screen wash, thumbs/hero photo placeholder | cost bar (rule `--rule-grad`, `.cost b` gradient number), «Зварити» button in the cost bar (`.brew-cta`, `btn-primary`), metrics (time, weight; `.metric.on` ring), slot empty tiles (dashed accent border, `.slot-empty .icon`), «+ ще» extras (`.extra`), stepper `:active`, chips selected, save indicator, «⋯» menu sheet |
 | Brewing `/{line}/recipes/{id}/brew` (`BrewPage`) | screen wash | `.brew-foot` bar and its button «Партію …», progress/timer accents, ticked row (`.brew-row.done`, `.box` gradient), `.brew-count`, `.amt b` gradient numbers; the brewing picture has its own scoped colours (ingredient colours, intentionally not the line) |
 | Picker sheet (`PickerSheet`) | sheet carries `line-tone` but only the `.line-tone` rules above apply: thumbs | selected card (`.pick.on` grad-soft, `.check` gradient), «Новий інгредієнт» card, tabs «В наявності»/«Довідник» (`.seg-btn.on`), footer button, search |
@@ -41,7 +41,8 @@ to borders and large icons; `--line-deep` only as a ground for light content.
 | Settings sheet (`SettingsSheet`) | n/a: global, not tied to a line | primary, rows |
 | Toasts, update toast, photo viewer (`MainLayout` level) | n/a: app-wide, may outlive the line | `.toast i` accent, «Повернути» action |
 | Boot screen | n/a: before any line | `.boot-bar` gradient |
-| Focus ring, `--color-warn` | — | stay global by the existing rule (never a line colour) |
+| Focus ring | — | follows the line since the follow-up (`--focus` = the line's accent-300) |
+| `--color-warn` | — | stays global (never a line colour) |
 
 ## Gap summary
 
@@ -61,3 +62,16 @@ to borders and large icons; `--line-deep` only as a ground for light content.
   they must be pinned to the root lavender or the brewing picture would change colour with the line.
 - Confirm, menu and chooser sheets know their line but render outside `.screen` (overlay outlet), so each sheet needs
   its own `line-tone`.
+
+## Rule: no oklch mix of a line colour with an opaque neutral
+
+Never write `color-mix(in oklch, <line colour>, var(--color-surface | --color-neutral-* | --color-bg))`. oklch interpolates
+the hue, so a 16% line colour over the surface (hue 278) lands near the surface's hue and all three lines turn violet-grey
+(measured: candles #3f374b h302, soap #333b4e h265, perfume #3a394d h286). Declare an oklch value at the line's own hue
+instead (`--lift-from`, `--lift-to`, `--line-dim`), or mix with `transparent`. `CssGuardTests` fails on such a mix and on raw colour literals.
+
+## Why PR #69 missed these
+
+- (a) Card and photo tints were `color-mix(in oklch, line, opaque neutral)`, which drags the hue to the neutral's, so the lines looked alike (and candle thumbs went rose).
+- (b) The focus frame went through `--focus`, deliberately pinned to the lavender by the earlier decision; it was not a hard-coded colour.
+- (c) The `.metric` background already used `--surface-lift` and `.on` used `--color-accent`, so both followed the line; only the icon and the label were neutral, and the tests did not check rendered colours.

@@ -98,8 +98,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 4px 0 14px; }
 .list-head h3 { min-width: 0; margin: 0; font-size: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.new-btn { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
-.new-btn i { font-size: 22px; }
+.new-btn { flex: none; min-height: 44px; padding: 0 16px 0 12px; border-radius: var(--radius-md); font-size: 15px; white-space: nowrap; }
+.new-btn i { font-size: 20px; }
 .lines { display: flex; flex: 1 1 100%; min-width: 0; }
 .lines .seg-btn { flex: 1 1 0; min-width: 0; min-height: 48px; gap: 8px; padding: 0 14px; font-size: 15px; font-weight: 500; }
 .lines .seg-btn + .seg-btn { border-left: 1px solid var(--color-divider); }
@@ -217,11 +217,11 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .title-input { font-size: 22px !important; font-weight: 500; line-height: 1.15; min-height: 40px; padding: 2px 8px !important; }
 .metrics { display: flex; gap: 6px; }
 .metric { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--radius-md);
-  background: var(--color-surface); cursor: text; min-height: 36px; font-size: 14px; font-weight: 500; }
-.metric.on { box-shadow: inset 0 0 0 1px var(--color-accent); }
+  background: var(--color-surface); cursor: text; min-height: 48px; font-size: 14px; font-weight: 500; }
+.metric:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .metric > i { color: var(--color-neutral-400); font-weight: 400; }
 .metric-body { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-.metric-body small { font-size: 11px; font-weight: 400; color: var(--color-neutral-400); }
+.metric-body small { font-size: 12px; font-weight: 400; color: var(--color-neutral-400); }
 .metric input { width: 100%; min-width: 0; height: 1.2em; padding: 0; background: none; border: 0; outline: 0; color: var(--color-text); font: inherit; }
 .desc { margin-top: 12px; min-height: 56px !important; font-size: 14px !important; line-height: 1.5; color: var(--color-neutral-300) !important;
   background: transparent !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px var(--field-edge);
@@ -657,7 +657,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .hero-photo > i { font-size: 44px; }
   .title-btn span { font-size: 26px; }
   .metrics { max-width: 360px; }
-  .metric { min-height: 40px; }
   .desc { margin-top: 16px; }
   .slot-empty { min-height: 60px; }
   .item { display: flex; padding: 10px 12px 10px 14px; gap: 12px; }
@@ -740,8 +739,9 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   --color-bg: #1f2231;
   --color-rose: oklch(0.76 0.12 350);
   --color-rose-deep: oklch(0.40 0.10 350);
-  /* Pinned to the root lavender: what must never follow the line (the focus ring, the brewing picture's defaults). */
-  --focus: var(--color-accent-300);
+  --lift-from: color-mix(in srgb, var(--color-accent-400) 13%, var(--color-surface));
+  --lift-to: var(--color-surface);
+  /* Pinned to the root lavender: what must never follow the line (the brewing picture's defaults). */
   --app-accent-100: var(--color-accent-100);
   --app-accent-400: var(--color-accent-400);
   --app-accent-500: var(--color-accent-500);
@@ -754,7 +754,9 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   --tint: color-mix(in srgb, var(--color-accent) 14%, transparent);
   --grad: linear-gradient(135deg, var(--color-accent-400), var(--color-rose));
   --grad-soft: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 26%, transparent), color-mix(in srgb, var(--color-rose) 16%, transparent));
-  --surface-lift: linear-gradient(160deg, color-mix(in srgb, var(--color-accent-400) 13%, var(--color-surface)), var(--color-surface) 75%);
+  /* The focus ring is the accent's light step, so it follows the line. */
+  --focus: var(--color-accent-300);
+  --surface-lift: linear-gradient(160deg, var(--lift-from), var(--lift-to) 75%);
   --edge: color-mix(in srgb, var(--color-accent-300) 16%, transparent);
   /* Inset edges, so a parent's overflow never clips them. */
   --lift: inset 0 0 0 1px var(--edge), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent), 0 12px 26px -12px rgb(0 0 0 / .85);
@@ -771,7 +773,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   background: var(--surface-lift); box-shadow: var(--lift); }
 .swipe { box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--shade) 70%, transparent); }
 .swipe-main { box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent); }
-.metric.on { box-shadow: inset 0 0 0 1px var(--color-accent), var(--lift); }
 .brew-row.done { background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 14%, var(--color-bg)), color-mix(in srgb, var(--color-rose) 8%, var(--color-bg))); }
 .slot.empty { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
   background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 65%); }
@@ -838,7 +839,11 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   --color-rose: oklch(0.740 0.110 var(--line-hue)); --color-rose-deep: oklch(0.400 0.065 var(--line-hue));
   --line-c: oklch(0.80 0.09 var(--line-hue)); --line-wash: color-mix(in oklch, var(--line-c) 24%, transparent);
   --line-soft: color-mix(in oklch, var(--line-c) 20%, transparent); --line-deep: oklch(0.40 0.09 var(--line-hue));
-  --line-mid: oklch(0.58 0.11 var(--line-hue)); --line-light: oklch(0.92 0.04 var(--line-hue)); }
+  --line-mid: oklch(0.58 0.11 var(--line-hue)); --line-light: oklch(0.92 0.04 var(--line-hue));
+  /* Surfaces at the line's own hue (an oklch mix with the surface would pull the hue to the surface's). */
+  --lift-from: oklch(0.35 0.045 var(--line-hue)); --lift-to: oklch(0.29 0.025 var(--line-hue));
+  --thumb-from: oklch(0.33 0.05 var(--line-hue)); --photo-end: oklch(0.30 0.05 var(--line-hue));
+  --line-dim: oklch(0.27 0.02 var(--line-hue)); --line-edge: color-mix(in oklch, var(--line-c) 55%, transparent); }
 .screen.line-tone { background: linear-gradient(180deg, var(--line-wash), color-mix(in oklch, var(--line-c) 6%, transparent) 55%), var(--glow), var(--color-bg); }
 /* A line screen paints its own glow, so the lavender one behind it (the iOS status-bar strip, the backdrop of a wide window) is dropped. */
 .app:has(> .screen.line-tone) { background: var(--color-bg); }
@@ -846,18 +851,19 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .lines .seg-btn i { color: var(--line-c); }
 .lines .seg-btn.on { background: var(--line-soft); color: var(--color-text); box-shadow: inset 0 0 0 2px var(--line-c); }
 .line-tone .swipe-main {
-  background: linear-gradient(160deg, color-mix(in oklch, var(--line-c) 16%, var(--color-surface)), color-mix(in oklch, var(--line-c) 8%, var(--color-surface)));
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--line-c) 40%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); }
+  box-shadow: inset 0 0 0 1px var(--line-edge), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); }
 .line-tone .card-brew, .line-tone .card-brew:hover, .line-tone .card-brew:active { background: var(--line-c); color: var(--color-bg); }
 .line-tone .card-brew:active { filter: brightness(.94); }
 .line-tone .thumb:not(:has(> .lighten)) { color: var(--line-c);
-  background: linear-gradient(145deg, color-mix(in oklch, var(--line-deep) 60%, var(--color-neutral-900)), var(--color-neutral-900)); }
+  background: linear-gradient(145deg, var(--thumb-from), var(--line-dim)); }
 .line-tone .recipe-thumb:not(:has(> .lighten)) { color: var(--line-light); background: linear-gradient(145deg, var(--line-mid), var(--line-deep)); }
 .line-tone .hero-photo:not(:has(> .lighten)), .line-tone .form-photo:not(:has(> .lighten)) {
   background: radial-gradient(ellipse at 30% 25%, color-mix(in oklch, var(--line-mid) 70%, transparent), transparent 70%),
-    linear-gradient(145deg, var(--line-deep), color-mix(in oklch, var(--line-deep) 55%, var(--color-neutral-900))); }
+    linear-gradient(145deg, var(--line-deep), var(--photo-end)); }
 .line-tone .hero-photo > i, .line-tone .form-photo .label i { color: var(--line-light); }
 .line-tone .recipe-status.is-draft > i { color: var(--line-c); }
+.line-tone .metric { box-shadow: inset 0 0 0 1px var(--line-edge), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent), var(--lift); }
+.line-tone .metric > i { color: var(--line-c); }
 
 /* ── Tablet landscape / desktop (≥ 1024 px): photo tiles ───────────────
    The same markup as the phone; below 1024 px the tile parts are hidden. The left column stays in place and the page
@@ -930,6 +936,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .pack.on span { color: var(--color-accent-200); }
 .pack.add { box-shadow: none; border: 1px dashed var(--field-edge); color: var(--color-accent-400); }
 .pack.add i { font-size: 22px; }
+.pack.add span { color: var(--color-accent-300); }
 .pack:focus-visible, .pack-remove:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pack-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 12px; border-radius: var(--radius-md); background: var(--tint);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 25%, transparent); }
@@ -1131,3 +1138,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .sync-btn i { font-size: 18px; }
 .sync-btn[aria-busy="true"] i, .pack-refresh[aria-busy="true"] i { animation: spin .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .sync-btn[aria-busy="true"] i, .pack-refresh[aria-busy="true"] i { animation: none; } }
+
+/* Tablet landscape: .recipe-info scrolls on its own (overflow clips), so the frames of the weight/time panels and the notes sit inside their box. */
+@media (min-width: 1024px) {
+  .recipe-info .metric:has(input:focus-visible), .recipe-info .desc:focus-visible { outline-offset: -2px; }
+}
