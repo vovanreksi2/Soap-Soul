@@ -209,10 +209,13 @@ public class PantryTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".pf-item", new() { HasText = oil.Name }).Locator("..")).ToBeVisibleAsync();
 
         await OpenAsync("/pantry/perfume");
+        await Search.FillAsync(oil.Name);
         await Expect(Item(oil.Name)).ToHaveCountAsync(1);
         await OpenAsync("/pantry/soap");
+        await Search.FillAsync(oil.Name);
         await Expect(Item(oil.Name)).ToHaveCountAsync(1);
         await OpenAsync("/pantry/candle");
+        await Search.FillAsync(oil.Name);
         await Expect(Item(oil.Name)).ToHaveCountAsync(0);
     }
 
