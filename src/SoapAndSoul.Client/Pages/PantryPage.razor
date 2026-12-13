@@ -37,7 +37,7 @@
         <div class="list-tools">
             <div class="search">
                 <i class="ph ph-magnifying-glass"></i>
-                <input class="input" type="search" enterkeyhint="search" aria-label="Пошук" placeholder="Пошук за назвою" @ref="_search"
+                <input class="input" type="search" enterkeyhint="search" aria-label="Пошук" maxlength="@IngredientListing.MaxSearch" placeholder="Пошук за назвою" @ref="_search"
                        value="@_query" @oninput="e => SetQueryAsync(e.Value?.ToString() ?? string.Empty)" />
                 @if (Searching)
                 {
@@ -53,7 +53,7 @@
                     <i class="ph ph-arrows-down-up"></i><span class="sort-cap">Сортування:</span>
                     <span class="sort-size">
                         <span class="sort-cur">@SortLabel(ListState.PantrySort)</span>
-                        @foreach (var sort in Enum.GetValues<PantrySort>())
+                        @foreach (var sort in new[] { IngredientSort.Missing, IngredientSort.Name })
                         {
                             <span class="sort-ghost" aria-hidden="true" data-label="@SortLabel(sort)"></span>
                         }
@@ -97,9 +97,9 @@
                 {
                     @Item(ingredient)
                 }
-                @if (_pantry.More)
+                @if (_pantry.Paged.More)
                 {
-                    <button type="button" class="btn btn-secondary pf-more" disabled="@_pantry.Busy" @onclick="() => MoreAsync(_pantry)">Показати ще</button>
+                    <button type="button" class="btn btn-secondary pf-more" disabled="@_pantry.Busy" @onclick="MoreAsync">Показати ще</button>
                 }
                 @if (Shown(_reference).Count > 0)
                 {
@@ -107,10 +107,6 @@
                     @foreach (var ingredient in Shown(_reference))
                     {
                         @Item(ingredient)
-                    }
-                    @if (_reference.More)
-                    {
-                        <button type="button" class="btn btn-secondary pf-more" disabled="@_reference.Busy" @onclick="() => MoreAsync(_reference)">Показати ще</button>
                     }
                 }
             </div>
@@ -130,13 +126,11 @@
 }
 
 @code {
-    /// <summary>The ingredients of one query, page after page: their ids in the order the server sent them, and how many match in all.</summary>
+    /// <summary>The ingredients of one query, page after page (see <see cref="PagedIds"/>).</summary>
     private sealed class Section
     {
-        public List<Guid> Ids { get; } = [];
-        public int Total { get; set; }
+        public PagedIds Paged { get; } = new();
         public bool Busy { get; set; }
-        public bool More => Ids.Count < Total;
     }
 
     private const int PageSize = 60;
@@ -161,6 +155,7 @@
     private CancellationTokenSource? _fetch;
     private CancellationTokenSource? _pause;
     private int _generation;
+    private bool _disposed;
     private readonly HashSet<Guid> _saving = [];
     private (CategoryDefinition Category, IngredientDto? Existing)? _form;
     private bool _chooser;
@@ -169,9 +164,9 @@
 
     private bool Searching => _query.Trim().Length > 0;
 
-    private static string SortLabel(PantrySort sort) => sort switch
+    private static string SortLabel(IngredientSort sort) => sort switch
     {
-        PantrySort.Name => "За назвою",
+        IngredientSort.Name => "За назвою",
         _ => "Спершу немає",
     };
 
@@ -195,8 +190,8 @@
     private string CountText => _applied.Length == 0 ? Formatting.Ingredients(PantryTotal)
         : $"Знайдено {PantryTotal} з {_baseTotals.GetValueOrDefault(BaseKey, PantryTotal)}";
 
-    /// <summary>The pantry's total less the ingredients deleted since it was fetched.</summary>
-    private int PantryTotal => Math.Max(0, _pantry.Total - _pantry.Ids.Count(id => Catalog.Ingredient(id) is null));
+    /// <summary>The pantry's total, adjusted for what was deleted or moved out since it was fetched.</summary>
+    private int PantryTotal => _pantry.Paged.Total;
 
     private string EmptyText =>
         _applied.Length > 0 ? $"Нічого не знайдено за «{_applied}» ні в коморі, ні в довіднику."
@@ -205,11 +200,12 @@
         : "У коморі порожньо.";
 
     /// <summary>The ingredients of a section that still exist, as the one copy of each.</summary>
-    private List<IngredientDto> Shown(Section section) => [.. section.Ids.Select(Catalog.Ingredient).OfType<IngredientDto>()];
+    private List<IngredientDto> Shown(Section section) => [.. section.Paged.Ids.Select(Catalog.Ingredient).OfType<IngredientDto>()];
 
     protected override void OnInitialized()
     {
         Catalog.Changed += OnCatalogChanged;
+        Catalog.Reloading += RefetchShownAsync;
         _layer = Escapes.Push(EscapeAsync);
     }
 
@@ -229,12 +225,13 @@
         }
     }
 
-    private IngredientListQuery QueryFor(string scope, string? search, int skip) =>
-        new(_line, ChosenKeys, scope, search, ListState.PantrySort == PantrySort.NeedFirst ? "missing" : "name", skip, PageSize);
+    private IngredientListQuery QueryFor(PantryScope scope, string? search, int skip, int take) =>
+        new(_line, ChosenKeys, scope, search, ListState.PantrySort, skip, take);
 
     /// <summary>
     /// Fetches the first page of what the line, the categories, the search and the sort ask for; a newer request cancels this one.
-    /// What is on screen stays until the answer comes, so typing does not flash.
+    /// What is on screen stays until the answer comes, so typing does not flash. A failure keeps what is shown (a toast tells), or,
+    /// with nothing shown yet, offers to try again.
     /// </summary>
     private async Task ReloadAsync()
     {
@@ -243,30 +240,36 @@
         var generation = ++_generation;
         var search = _query.Trim();
         var baseKey = BaseKey;
+        var since = Catalog.Stamp;
         _loadError = false;
-        if (_pantry.Ids.Count == 0 && _reference.Ids.Count == 0) _loading = true;
+        var hadContent = _pantry.Paged.Ids.Count > 0 || _reference.Paged.Ids.Count > 0;
+        if (!hadContent) _loading = true;
         try
         {
-            var pantry = Store.QueryIngredientsAsync(QueryFor("pantry", search.Length > 0 ? search : null, 0), cts.Token);
-            var reference = search.Length > 0 ? Store.QueryIngredientsAsync(QueryFor("catalog", search, 0), cts.Token) : null;
+            var pantry = Store.QueryIngredientsAsync(QueryFor(PantryScope.Pantry, search.Length > 0 ? search : null, 0, PageSize), cts.Token);
+            var reference = search.Length > 0 ? Store.QueryIngredientsAsync(QueryFor(PantryScope.Catalog, search, 0, PageSize), cts.Token) : null;
             // «Знайдено X з N»: N is the pantry without the search (a page of one row is enough for its count).
             var total = search.Length > 0 && !_baseTotals.ContainsKey(baseKey)
-                ? Store.QueryIngredientsAsync(QueryFor("pantry", null, 0) with { Take = 1 }, cts.Token) : null;
+                ? Store.QueryIngredientsAsync(QueryFor(PantryScope.Pantry, null, 0, 1), cts.Token) : null;
             var pantryPage = await pantry;
             var referencePage = reference is null ? null : await reference;
             var totalPage = total is null ? null : await total;
             if (generation != _generation) return;
 
-            Fill(_pantry, pantryPage);
-            Fill(_reference, referencePage ?? new([], 0));
+            Fill(_pantry, pantryPage, since);
+            Fill(_reference, referencePage ?? new([], 0), since);
             if (search.Length == 0) _baseTotals[baseKey] = pantryPage.Total;
             else if (totalPage is not null) _baseTotals[baseKey] = totalPage.Total;
             _applied = search;
         }
-        catch (OperationCanceledException) { return; }
-        catch (HttpRequestException)
+        catch (OperationCanceledException) when (cts.IsCancellationRequested || _disposed) { return; } // superseded or left
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException) // an error, or a timeout of the client's own
         {
-            if (generation == _generation) _loadError = true;
+            if (generation == _generation)
+            {
+                if (hadContent) Toasts.Show("Не вдалося завантажити інгредієнти", ToastKind.Error);
+                else _loadError = true;
+            }
         }
         finally
         {
@@ -278,39 +281,60 @@
         }
     }
 
-    private void Fill(Section section, IngredientListPage page)
+    private void Fill(Section section, IngredientListPage page, long since)
     {
-        section.Ids.Clear();
-        section.Total = page.Total;
-        Append(section, page);
+        Catalog.Absorb(page.Items, since);
+        foreach (var ingredient in page.Items) _counts[ingredient.Id] = ingredient.RecipeCount ?? 0;
+        section.Paged.Replace(page.Items.Select(i => i.Id), page.Total);
     }
 
-    private void Append(Section section, IngredientListPage page)
+    /// <summary>«Показати ще»: the next page of the pantry (the reference shows its first page only).</summary>
+    private async Task MoreAsync()
     {
-        Catalog.Absorb(page.Items);
-        foreach (var ingredient in page.Items)
-        {
-            _counts[ingredient.Id] = ingredient.RecipeCount ?? 0;
-            if (!section.Ids.Contains(ingredient.Id)) section.Ids.Add(ingredient.Id);
-        }
-    }
-
-    /// <summary>«Показати ще»: the next page of a section.</summary>
-    private async Task MoreAsync(Section section)
-    {
+        var section = _pantry;
         if (section.Busy) return;
         section.Busy = true;
         var generation = _generation;
+        var since = Catalog.Stamp;
         try
         {
+            var (skip, take) = section.Paged.Next(PageSize, IngredientListing.MaxTake);
             var search = _applied;
-            var scope = section == _pantry ? "pantry" : "catalog";
-            var page = await Store.QueryIngredientsAsync(QueryFor(scope, search.Length > 0 ? search : null, section.Ids.Count), _fetch?.Token ?? default);
-            if (generation == _generation) Append(section, page);
+            var page = await Store.QueryIngredientsAsync(QueryFor(PantryScope.Pantry, search.Length > 0 ? search : null, skip, take), _fetch?.Token ?? default);
+            if (generation != _generation) return;
+            Catalog.Absorb(page.Items, since);
+            foreach (var ingredient in page.Items) _counts.TryAdd(ingredient.Id, ingredient.RecipeCount ?? 0);
+            section.Paged.Append(page.Items.Select(i => i.Id), page.Total);
         }
-        catch (OperationCanceledException) { }
-        catch (HttpRequestException) { Toasts.Show("Не вдалося завантажити інгредієнти.", ToastKind.Error); }
+        catch (OperationCanceledException) when (generation != _generation || _disposed) { }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException) { Toasts.Show("Не вдалося завантажити інгредієнти", ToastKind.Error); }
         finally { section.Busy = false; }
+    }
+
+    /// <summary>
+    /// A price refresh (or its undo) changed ingredients on the server, and when «Комора» is the first screen no line is loaded
+    /// for the refresh to reload: fetch the ingredients shown again, in the same query, and take their copies over without
+    /// touching the order. An open form follows through <see cref="CatalogState.Changed"/>.
+    /// </summary>
+    private async Task RefetchShownAsync()
+    {
+        var generation = _generation;
+        var since = Catalog.Stamp;
+        try
+        {
+            var search = _applied.Length > 0 ? _applied : null;
+            foreach (var (section, scope) in new[] { (_pantry, PantryScope.Pantry), (_reference, PantryScope.Catalog) })
+            {
+                for (var skip = 0; skip < section.Paged.Ids.Count; skip += IngredientListing.MaxTake)
+                {
+                    var page = await Store.QueryIngredientsAsync(QueryFor(scope, scope == PantryScope.Catalog ? _applied : search, skip, IngredientListing.MaxTake));
+                    if (generation != _generation) return;
+                    Catalog.Absorb(page.Items, since);
+                }
+            }
+            Catalog.Absorb([], since, notify: true);
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException) { } // the next visit loads it
     }
 
     private RenderFragment Item(IngredientDto ingredient) => __builder =>
@@ -339,7 +363,7 @@
                     <span class="pf-need pf-need-row"><i class="ph ph-warning-circle" aria-hidden="true"></i>@(recipes > 0 ? $"Немає · {Formatting.ForRecipes(recipes)}" : "Немає")</span>
                     @if (recipes > 0)
                     {
-                        <span class="pf-need pf-need-tile">@("Д" + Formatting.ForRecipes(recipes)[1..])</span>
+                        <span class="pf-need pf-need-tile">@Formatting.ForRecipesCapital(recipes)</span>
                     }
                 }
             </div>
@@ -366,7 +390,7 @@
         try
         {
             var current = Catalog.Ingredient(ingredient.Id) ?? ingredient;
-            await Actions.SetInStockAsync(current, !current.InStock);
+            if (await Actions.SetInStockAsync(current, !current.InStock)) _pantry.Paged.Moved();
         }
         finally
         {
@@ -407,7 +431,7 @@
 
     private async Task CycleSort()
     {
-        ListState.PantrySort = ListState.PantrySort == PantrySort.NeedFirst ? PantrySort.Name : PantrySort.NeedFirst;
+        ListState.PantrySort = ListState.PantrySort == IngredientSort.Missing ? IngredientSort.Name : IngredientSort.Missing;
         await ReloadAsync();
     }
 
@@ -452,17 +476,23 @@
             Toasts.Show($"Додано: {e.Ingredient.Name}");
             ShowCreated(e.Ingredient);
         }
-        else Actions.Saved(e.Ingredient, e.Previous);
+        else
+        {
+            Actions.Saved(e.Ingredient, e.Previous);
+            _pantry.Paged.Moved(); // a new name may order it elsewhere
+        }
     }
 
-    /// <summary>A new ingredient starts in stock, so it belongs to the pantry: it goes on top when the search lets it in.</summary>
+    /// <summary>
+    /// A new ingredient that is in stock belongs to the pantry and goes on top when the search lets it in; one that is not (it
+    /// is in no recipe yet) belongs to the reference and is found by searching. What the totals counted may have changed.
+    /// </summary>
     private void ShowCreated(IngredientDto ingredient)
     {
-        _baseTotals.Remove(BaseKey);
-        if (!FuzzyMatcher.Matches(_applied, ingredient.Name)) return;
+        _baseTotals.Clear();
+        if (!ingredient.InStock || !FuzzyMatcher.Matches(_applied, ingredient.Name)) return;
         _counts[ingredient.Id] = 0;
-        _pantry.Ids.Insert(0, ingredient.Id);
-        _pantry.Total++;
+        _pantry.Paged.Added(ingredient.Id);
     }
 
     private async Task DeleteAsync(IngredientDto ingredient)
@@ -470,11 +500,31 @@
         if (await Actions.DeleteAsync(ingredient)) _form = null;
     }
 
-    private void OnCatalogChanged() => InvokeAsync(StateHasChanged);
+    /// <summary>
+    /// A delete, a restore or a stock mark elsewhere (a toast's «Повернути» too): what no longer belongs to a section is told to
+    /// its pages, which keep the row in place, but count it out.
+    /// </summary>
+    private void OnCatalogChanged()
+    {
+        Sync(_pantry, member: (ingredient, recipes) => Pantry.Holds(ingredient.InStock, recipes));
+        Sync(_reference, member: (ingredient, recipes) => !Pantry.Holds(ingredient.InStock, recipes));
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void Sync(Section section, Func<IngredientDto, int, bool> member)
+    {
+        foreach (var id in section.Paged.Ids)
+        {
+            if (Catalog.Ingredient(id) is { } ingredient && member(ingredient, _counts.GetValueOrDefault(id))) section.Paged.Returned(id);
+            else section.Paged.Left(id);
+        }
+    }
 
     public void Dispose()
     {
+        _disposed = true;
         Catalog.Changed -= OnCatalogChanged;
+        Catalog.Reloading -= RefetchShownAsync;
         _layer?.Dispose();
         _fetch?.Cancel();
         _pause?.Cancel();

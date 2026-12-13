@@ -1,5 +1,6 @@
 using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
+using SoapAndSoul.Domain.Shopping;
 
 namespace SoapAndSoul.Client.Services;
 
@@ -13,18 +14,16 @@ public abstract record SaveResult<T>
     public sealed record Failed(string Message) : SaveResult<T>;
 }
 
-/// <summary>
-/// Where the app reads and writes data. Today it is the HTTP API (<see cref="HttpDataStore"/>);
-/// an offline store (IndexedDB + sync queue) can implement the same interfaces later.
-/// </summary>
 /// <summary>The parameters of <c>GET /api/ingredients</c> that «Комора» uses (see <c>IngredientQuery</c> on the server).</summary>
-/// <param name="Scope"><c>pantry</c> or <c>catalog</c>.</param>
-/// <param name="Sort"><c>missing</c> or <c>name</c>.</param>
-public sealed record IngredientListQuery(CosmeticLine? Line, IReadOnlyList<CategoryKey> Categories, string Scope, string? Search, string Sort, int Skip, int Take);
+public sealed record IngredientListQuery(CosmeticLine? Line, IReadOnlyList<CategoryKey> Categories, PantryScope Scope, string? Search, IngredientSort Sort, int Skip, int Take);
 
 /// <param name="Total">How many ingredients match the query, before it was paged.</param>
 public sealed record IngredientListPage(IReadOnlyList<IngredientDto> Items, int Total);
 
+/// <summary>
+/// Where the app reads and writes data. Today it is the HTTP API (<see cref="HttpDataStore"/>);
+/// an offline store (IndexedDB + sync queue) can implement the same interfaces later.
+/// </summary>
 public interface IIngredientStore
 {
     Task<IReadOnlyList<IngredientDto>> ListIngredientsAsync(CosmeticLine line, CancellationToken ct = default);

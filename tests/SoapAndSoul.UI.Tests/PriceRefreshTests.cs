@@ -118,6 +118,55 @@ public class PriceRefreshTests(AppFixture app) : RefreshUiTest(app)
     }
 
     [Fact]
+    public async Task When_the_pantry_is_the_first_screen_Then_refreshing_in_its_form_updates_the_row_and_saving_does_not_conflict()
+    {
+        var pigment = await GoldPigmentAsync("Золото комори");
+        await OpenAsync("/pantry");
+        await Page.GetByPlaceholder("Пошук за назвою").FillAsync(pigment.Name);
+        await Page.GetByRole(AriaRole.Button, new() { Name = pigment.Name, Exact = true }).ClickAsync();
+        var form = Dialog("· Барвник");
+
+        await RefreshButton(form).ClickAsync();
+
+        await Expect(Toast("Оновлено ціни: 1")).ToBeVisibleAsync();
+        await Expect(Tiles(form)).ToHaveCountAsync(2);
+        await Expect(Page.Locator(".pf-item", new() { HasText = pigment.Name }).Locator(".pf-meta")).ToContainTextAsync("5 г за 40 грн");
+        await form.GetByLabel("Назва").FillAsync(pigment.Name + " нова");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+
+        await Expect(form).ToHaveCountAsync(0);
+        await Expect(Toast("Інгредієнт змінили на іншому пристрої")).ToHaveCountAsync(0);
+        Assert.Equal(pigment.Name + " нова", (await FromApiAsync(pigment.Id)).Name);
+    }
+
+    [Fact]
+    public async Task When_the_pantry_was_visited_Then_refreshing_in_the_form_of_the_recipe_screen_still_saves_without_a_conflict()
+    {
+        var pigment = await GoldPigmentAsync("Золото після комори");
+        var recipe = await Api.SaveAsync(Recipe(Unique("Фарбування після комори"), [new(pigment.Id, 3)]) with { Weight = 0 });
+        await OpenAsync("/soap");
+        await Page.Locator(".list-foot").GetByRole(AriaRole.Link, new() { Name = "Комора" }).ClickAsync();
+        await Page.GetByPlaceholder("Пошук за назвою").FillAsync(pigment.Name);
+        await Expect(Page.Locator(".pf-item", new() { HasText = pigment.Name })).ToBeVisibleAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Рецепти" }).ClickAsync();
+        await Page.Locator(".card-main", new() { HasText = recipe.Name }).ClickAsync();
+        await Page.Locator(".slots .item", new() { HasText = pigment.Name }).Locator(".item-main").ClickAsync();
+        var search = Dialog("Барвник").GetByPlaceholder("Пошук");
+        if (await search.CountAsync() > 0) await search.FillAsync(pigment.Name);
+        await Dialog("Барвник").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        var form = Dialog("· Барвник");
+
+        await RefreshButton(form).ClickAsync();
+        await Expect(Tiles(form)).ToHaveCountAsync(2);
+        await form.GetByLabel("Назва").FillAsync(pigment.Name + " нова");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+
+        await Expect(form).ToHaveCountAsync(0);
+        await Expect(Toast("Інгредієнт змінили на іншому пристрої")).ToHaveCountAsync(0);
+        Assert.Equal(pigment.Name + " нова", (await FromApiAsync(pigment.Id)).Name);
+    }
+
+    [Fact]
     public async Task When_a_refresh_is_undone_with_the_form_open_Then_the_tiles_go_back_and_saving_does_not_conflict()
     {
         var pigment = await GoldPigmentAsync("Повернення");

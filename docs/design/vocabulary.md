@@ -39,7 +39,9 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | How many ingredients the pantry holds | «1 інгредієнт», «3 інгредієнти», «5 інгредієнтів»; while searching «Знайдено 2 з 5» (the pantry only: catalog matches are not counted) | — |
 | Who needs an ingredient that is not in stock | «Немає · для 1 рецепта» (row, warn), «Для 2 рецептів» (tile), «для 5 рецептів» | «у 2 рец.», «Потрібно для рецептів» |
 | Ingredients outside the pantry found by a search | «З довідника» (at most 60) | — |
-| The pantry shows nothing | search found nothing: «Нічого не знайдено за «лаван» ні в коморі, ні в довіднику.»; a category with nothing: «У цій категорії порожньо.»; not loaded: «Не вдалося завантажити інгредієнти.» | «нічого немає» |
+| The pantry shows nothing | search found nothing: «Нічого не знайдено за «лаван» ні в коморі, ні в довіднику.»; one category chosen with nothing: «У цій категорії порожньо.»; several: «У цих категоріях порожньо.»; the pantry itself empty: «У коморі порожньо.»; not loaded: «Не вдалося завантажити інгредієнти.» on the screen, the toast of a page or a filter that failed: «Не вдалося завантажити інгредієнти» (no full stop, as every toast) | «нічого немає» |
+| Choosing the category of a new ingredient (when the chips leave more than one) | sheet «Оберіть категорію.», the categories (a shared one names its lines), «Скасувати» | — |
+| A missing ingredient in the picker | «Немає в наявності: A, B. Що купити, покаже «Комора».» (the screen's name in guillemets, as everywhere in a sentence) | «Комора покаже, що купити.» |
 | The order of the pantry | one button «Сортування: Спершу немає» → «Сортування: За назвою» | «Нещодавні» (that is the recipe list's) |
 | Searching the recipe list | placeholder «Пошук за назвою чи описом», `aria-label` «Пошук», «✕» `aria-label` «Очистити пошук» | — |
 | How many recipes the list holds | «1 рецепт», «3 рецепти», «5 рецептів»; while searching «Знайдено 2 з 5» | — |
@@ -109,7 +111,7 @@ Exceptions that explain a rule or need no name: «Запашки прибран�
 «Створено копію», «Додано з голосу», «Ціни без змін». Errors: «Не вдалося …» («Не вдалося зберегти», «Не вдалося видалити», «Не вдалося створити копію»,
 «Не вдалося оновити: aromasoap.com.ua» when a site fails, «Не вдалося оновити ціни» when our own server cannot be reached or ingredients kept changing under the refresh;
 a failed undo of a refresh, or one that restored nothing because everything was saved or used since, says
-«Не вдалося повернути ціни», as «Не вдалося повернути рецепт»).
+«Не вдалося повернути ціни», as «Не вдалося повернути рецепт» and «Не вдалося повернути інгредієнт»).
 Every toast of an action that removes, replaces or overwrites offers «Повернути».
 
 ## Numbers and units

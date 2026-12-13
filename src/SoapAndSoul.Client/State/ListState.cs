@@ -1,14 +1,12 @@
 using System.Text.Json;
 using SoapAndSoul.Client.Services;
 using SoapAndSoul.Domain.Catalog;
+using SoapAndSoul.Domain.Shopping;
 
 namespace SoapAndSoul.Client.State;
 
 /// <summary>«Нещодавні» → «За назвою» → «Дешевші спершу».</summary>
 public enum RecipeSort { Recent, Name, Cheapest }
-
-/// <summary>«Спершу немає» → «За назвою».</summary>
-public enum PantrySort { NeedFirst, Name }
 
 /// <summary>
 /// Search and sort of the recipe list, kept per line while the app is open. The last line, the sort of each line and the
@@ -42,7 +40,7 @@ public sealed class ListState
     private readonly DeviceStorage _storage;
     private readonly Dictionary<CosmeticLine, Filters> _filters;
     private CosmeticLine _lastLine = CosmeticLine.Soap;
-    private PantrySort _pantrySort = PantrySort.NeedFirst;
+    private IngredientSort _pantrySort = IngredientSort.Missing;
 
     public ListState(DeviceStorage storage)
     {
@@ -64,8 +62,8 @@ public sealed class ListState
         }
     }
 
-    /// <summary>The order of the pantry, one for every line.</summary>
-    public PantrySort PantrySort
+    /// <summary>The order of the pantry, one for every line: «Спершу немає» (<see cref="IngredientSort.Missing"/>) or «За назвою».</summary>
+    public IngredientSort PantrySort
     {
         get => _pantrySort;
         set
@@ -83,7 +81,8 @@ public sealed class ListState
         {
             if (JsonSerializer.Deserialize<Stored>(json) is not { } stored) return;
             if (Enum.TryParse<CosmeticLine>(stored.Line, out var line) && Enum.IsDefined(line)) _lastLine = line;
-            if (Enum.TryParse<PantrySort>(stored.PantrySort, out var pantry) && Enum.IsDefined(pantry)) _pantrySort = pantry;
+            if (stored.PantrySort == "NeedFirst") _pantrySort = IngredientSort.Missing; // the name this order was first stored under
+            else if (Enum.TryParse<IngredientSort>(stored.PantrySort, out var pantry) && Enum.IsDefined(pantry)) _pantrySort = pantry;
             foreach (var (name, sort) in stored.Sorts ?? [])
             {
                 if (Enum.TryParse<CosmeticLine>(name, out var l) && Enum.IsDefined(l)

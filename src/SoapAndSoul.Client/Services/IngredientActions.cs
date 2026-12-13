@@ -70,7 +70,7 @@ public sealed class IngredientActions(CatalogState catalog, ToastService toasts)
         }
         toasts.Show($"{(inStock ? "Куплено" : "Закінчилось")}: {ingredient.Name}", ToastKind.Ok, new ToastAction("Повернути", async () =>
         {
-            if (!await SaveStockAsync(ingredient, !inStock)) toasts.Show("Не вдалося повернути", ToastKind.Error);
+            if (!await SaveStockAsync(ingredient, !inStock)) toasts.Show("Не вдалося повернути інгредієнт", ToastKind.Error);
         }));
         return true;
     }
