@@ -206,6 +206,54 @@ claude mcp add --transport http soap-and-soul https://<app>.azurewebsites.net/mc
       --query "[?subjectName=='$DOMAIN'].thumbprint | [0]" -o tsv)
   ```
 
+## Staging
+
+Pushes to `dev` deploy the same template into a separate resource group (job `deploy-staging`, environment `staging`,
+parameters in [`infra/staging.bicepparam`](../../infra/staging.bicepparam)); `main` stays on production. Staging has its
+own identity, SQL server and free database, storage account, Key Vault and Web App (names end in `-stg`). The only
+difference is the App Service plan: **B1** (about 13 USD a month), because the subscription allows one free Linux plan
+and production holds it. Database and storage stay free or near free: the free SQL offer allows 10 databases per
+subscription, and the storage account holds a few photos.
+
+```bash
+RG_STG=rg-soapandsoul-staging
+LOCATION=westeurope            # the same region as the production free database (the offer pins one region per subscription)
+REPO=vovanreksi2/Soap-Soul
+
+az group create -n $RG_STG -l $LOCATION
+RG_ID=$(az group show -n $RG_STG --query id -o tsv)
+
+CLIENT_ID=$(az ad app create --display-name "soapandsoul-github-deploy-staging" --query appId -o tsv)
+az ad sp create --id $CLIENT_ID
+OWNER_ID=$(gh api repos/$REPO --jq .owner.id)
+REPO_ID=$(gh api repos/$REPO --jq .id)
+az ad app federated-credential create --id $CLIENT_ID --parameters "{\"name\":\"github-staging\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"repo:$REPO:environment:staging\",\"audiences\":[\"api://AzureADTokenExchange\"]}"
+az ad app federated-credential create --id $CLIENT_ID --parameters "{\"name\":\"github-staging-ids\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"repo:${REPO%%/*}@$OWNER_ID/${REPO#*/}@$REPO_ID:environment:staging\",\"audiences\":[\"api://AzureADTokenExchange\"]}"
+
+az role assignment create --assignee $CLIENT_ID --role Contributor --scope $RG_ID
+BLOB_ROLE=ba92f5b4-2d11-453d-a403-e96b0029c9fe
+KV_ROLE=4633458b-17de-408a-b874-0445c86b69e6
+az role assignment create --assignee $CLIENT_ID --role "Role Based Access Control Administrator" --scope $RG_ID \
+  --condition-version 2.0 --condition "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$BLOB_ROLE, $KV_ROLE})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$BLOB_ROLE, $KV_ROLE}))"
+
+# Create the `staging` environment and its variables (they override the repository ones in staging jobs).
+gh api -X PUT repos/$REPO/environments/staging >/dev/null
+gh variable set AZURE_CLIENT_ID       --env staging --repo $REPO --body "$CLIENT_ID"
+gh variable set AZURE_TENANT_ID       --env staging --repo $REPO --body "$(az account show --query tenantId -o tsv)"
+gh variable set AZURE_SUBSCRIPTION_ID --env staging --repo $REPO --body "$(az account show --query id -o tsv)"
+gh variable set AZURE_RESOURCE_GROUP  --env staging --repo $REPO --body "$RG_STG"
+```
+
+Then fast-forward `dev` to `main`, push it (the first run creates everything), and set the keys once the vault exists.
+Use a separate Anthropic key or a low-limit one for staging:
+
+```bash
+git fetch origin && git push origin origin/main:dev
+bash infra/set-secrets.sh $RG_STG
+```
+
+Staging starts with an empty database (the app migrates and seeds the catalog at startup).
+
 ## Operations
 
 - **Logs**: `az webapp log tail -g $RG -n $APP` (enable with `az webapp log config -g $RG -n $APP --docker-container-logging filesystem`).

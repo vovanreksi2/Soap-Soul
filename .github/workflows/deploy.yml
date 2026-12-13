@@ -1,5 +1,5 @@
 # Builds and tests every push and pull request. On `main`: deploys the infrastructure (infra/main.bicep),
-# then the app onto it. One-time Azure setup and the repository variables it needs: docs/deploy/azure.md
+# then the app onto it (production). On `dev`: the same into the staging resource group (infra/staging.bicepparam). One-time Azure setup and the repository variables it needs: docs/deploy/azure.md
 name: Build and deploy
 
 on:
@@ -43,7 +43,10 @@ jobs:
         run: dotnet test -c Release --no-build
 
       - name: Validate infrastructure
-        run: az bicep build --file infra/main.bicep --stdout > /dev/null
+        run: |
+          az bicep build --file infra/main.bicep --stdout > /dev/null
+          az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
+          az bicep build-params --file infra/staging.bicepparam --stdout > /dev/null
 
       - name: Publish
         run: dotnet publish src/SoapAndSoul.Api -c Release --no-build -o publish
@@ -93,6 +96,68 @@ jobs:
             --name "soapandsoul-${{ github.run_number }}" \
             --template-file infra/main.bicep \
             --parameters infra/main.bicepparam \
+            --query properties.outputs --output json)
+          echo "webAppName=$(jq -r .webAppName.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy app
+        id: deploy
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ steps.infra.outputs.webAppName }}
+          package: app
+
+      - name: Smoke test
+        env:
+          APP_URL: ${{ steps.deploy.outputs.webapp-url }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$APP_URL/healthz"; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$APP_URL/healthz did not respond after deploy"
+          exit 1
+
+  # Same steps as production, into the staging resource group. The `staging` environment holds its own
+  # AZURE_* variables (they override the repository ones), so the two never share a resource group or identity.
+  deploy-staging:
+    needs: build
+    if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ steps.deploy.outputs.webapp-url }}
+    permissions:
+      contents: read
+      id-token: write # OIDC login to Azure
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: infra
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: app
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy infrastructure
+        id: infra
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          outputs=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "soapandsoul-staging-${{ github.run_number }}" \
+            --template-file infra/main.bicep \
+            --parameters infra/staging.bicepparam \
             --query properties.outputs --output json)
           echo "webAppName=$(jq -r .webAppName.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
 
