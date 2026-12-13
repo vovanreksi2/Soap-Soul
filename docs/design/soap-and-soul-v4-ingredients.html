@@ -933,6 +933,44 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .pe-list .pe-group-head { margin-top: 0; padding-top: 14px; }
   .pe-cats { grid-column: 1 / -1; flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
 }
+/* F: «Комора» built like the recipe list: title + lines, search + count + sort, category chips, square tiles. */
+.pf-title .new-btn .new-label { display: inline; }
+.pf-title .new-btn { height: 40px; padding: 0 14px; width: auto; border-radius: var(--radius-md); }
+.pf-cats { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 0 16px; padding-right: 24px; scroll-snap-type: x proximity;
+  -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+.pf-cats::-webkit-scrollbar { display: none; }
+.pf-chip { flex: none; min-height: 44px; white-space: nowrap; scroll-snap-align: start; font-size: 14px; padding: 0 14px; }
+.pf-chip i { font-size: 18px; color: var(--color-accent-300); }
+.pf-chip.on i { color: var(--color-accent-200); }
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding-bottom: 96px; }
+.pf-sep { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 14px; color: var(--color-neutral-300); }
+.pf-sep i { color: var(--color-accent); }
+.pf-sep::after { content: ''; flex: 1; height: 1px; background: var(--color-divider); }
+.pf-tile { position: relative; isolation: isolate; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-lg);
+  background: var(--v-surface, var(--color-surface)); box-shadow: var(--v-lift, var(--shadow-sm)); }
+.pf-open { position: absolute; inset: 0; z-index: 1; border: 0; background: none; cursor: pointer; border-radius: inherit; }
+.pf-open:focus-visible { outline: 2px solid var(--color-accent-300); outline-offset: -2px; }
+.pf-photo { position: relative; aspect-ratio: 4 / 3; background: var(--line-soft); display: grid; place-items: center; }
+.pf-photo > .thumb { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; background: none; }
+.pf-photo > .thumb i { font-size: 44px; color: var(--line-c); }
+.pf-tile.out .pf-photo > .thumb { opacity: .45; filter: saturate(.3); }
+.pf-flag { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; color: var(--color-warn); background: color-mix(in srgb, var(--color-bg) 85%, transparent); }
+.pf-mark { position: absolute; top: 0; right: 0; z-index: 2; width: 48px; height: 48px; border: 0; padding: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.pf-mark span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; color: transparent;
+  background: color-mix(in srgb, var(--color-bg) 70%, transparent); box-shadow: inset 0 0 0 2px var(--color-neutral-500); }
+.pf-mark.on span { background: var(--grad, var(--color-accent)); box-shadow: none; color: var(--color-bg); }
+.pf-mark.need span { box-shadow: inset 0 0 0 2px var(--color-warn); }
+.pf-mark:focus-visible span { outline: 2px solid var(--color-accent-300); outline-offset: 2px; }
+.pf-text { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
+.pf-name { font-size: 14px; font-weight: 500; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+.pf-meta { font-size: 12px; color: var(--color-neutral-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-meta.warn { color: var(--color-warn); }
+@container app (min-width: 720px) {
+  .pf-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+  .pf-cats { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+}
+@container app (min-width: 1024px) { .pf-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
 </style>
 </helmet>
 <div style="min-height:100vh;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;justify-content:center;padding:40px 24px;background:radial-gradient(ellipse at 20% 10%, var(--color-accent-900), var(--color-bg) 55%);font-family:var(--font-body);color:var(--color-text)">
@@ -967,6 +1005,12 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
         </sc-for>
       </div>
       <div style="font-size:12px;color:var(--color-neutral-500)">{{ pantryVarNote }}</div>
+      <sc-if value="{{ pantryF }}"><div style="font-size:12px;color:var(--color-neutral-500);margin-top:6px">Позначка наявності на плитці (вирішимо пізніше)</div>
+      <div class="seg" style="display:flex">
+        <sc-for list="{{ pfMarkVars }}" as="k" hint-placeholder-count="2">
+          <button type="button" class="seg-btn {{ k.cls }}" aria-pressed="{{ k.pressed }}" onClick="{{ k.pick }}" style="flex:1"><i class="ph {{ k.icon }}"></i>{{ k.label }}</button>
+        </sc-for>
+      </div></sc-if>
       <div style="font-size:12px;color:var(--color-neutral-500);margin-top:6px">Фон</div>
       <div class="seg" style="display:flex">
         <sc-for list="{{ grounds }}" as="g" hint-placeholder-count="2">
@@ -1112,9 +1156,9 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
           <button type="button" class="btn btn-ghost back" onClick="{{ ingBack }}"><i class="ph ph-caret-left"></i>{{ ingBackLabel }}</button>
         </div>
         <div class="scroll list-scroll noscroll">
-          <div class="list-head">
+          <sc-if value="{{ pantryNotF }}"><div class="list-head">
             <div class="title-row"><h3>{{ ingTitle }}</h3></div>
-          </div>
+          </div></sc-if>
           <sc-if value="{{ pantryD }}">
           <div class="list-tools ing-tools">
             <div class="seg pick-tabs pantry-tabs" role="tablist" aria-label="Комора">
@@ -1190,10 +1234,60 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
             </sc-for>
           </div>
           </sc-if>
+          <sc-if value="{{ pantryF }}">
+          <div class="list-head">
+            <div class="title-row pf-title nb-{{ newVar }}">
+              <h3>Комора</h3>
+              <button type="button" class="new-btn" aria-label="Новий інгредієнт" title="Новий інгредієнт" onClick="{{ newIng }}"><i class="ph ph-plus"></i><span class="new-label">Новий</span></button>
+            </div>
+            <div class="seg lines pe-lines" role="group" aria-label="Лінія">
+              <sc-for list="{{ peLines }}" as="l" hint-placeholder-count="4">
+                <button type="button" class="seg-btn line-btn {{ l.cls }}" style="--line-hue:{{ l.hue }}" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}"><i class="ph {{ l.icon }}"></i>{{ l.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div class="list-tools">
+            <div class="search">
+              <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+              <input class="input" type="search" aria-label="Пошук у коморі й довіднику" placeholder="Пошук за назвою" value="{{ ingQuery }}" onChange="{{ onIngQuery }}">
+              <sc-if value="{{ pfHasQuery }}" hint-placeholder-val="{{ false }}">
+                <button type="button" class="search-clear" aria-label="Очистити пошук" onClick="{{ pfClearQuery }}"><i class="ph ph-x"></i></button>
+              </sc-if>
+            </div>
+            <span class="list-count">{{ pfCountText }}</span><div class="list-bar">
+              <button type="button" class="sort-btn" aria-label="Сортування: {{ pfSortLabel }}" onClick="{{ pfCycleSort }}"><i class="ph ph-arrows-down-up"></i><span class="sort-cap">Сортування:</span><span class="sort-size"><span class="sort-cur">{{ pfSortLabel }}</span><span class="sort-ghost" aria-hidden="true">Спершу немає</span><span class="sort-ghost" aria-hidden="true">За назвою</span><span class="sort-ghost" aria-hidden="true">Нещодавні</span></span></button>
+            </div>
+          </div>
+          <div class="pf-cats" role="group" aria-label="Категорія">
+            <sc-for list="{{ pfCats }}" as="c" hint-placeholder-count="5">
+              <button type="button" class="chip pf-chip {{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}"><i class="ph {{ c.icon }}"></i>{{ c.label }}</button>
+            </sc-for>
+          </div>
+          <sc-if value="{{ pfEmpty }}"><div class="empty-note">{{ pfEmptyText }}</div></sc-if>
+          <div class="pf-grid">
+            <sc-for list="{{ pfTiles }}" as="t" hint-placeholder-count="6">
+              <sc-if value="{{ t.sep }}"><div class="pf-sep"><i class="ph ph-books"></i>З довідника</div></sc-if>
+              <sc-if value="{{ t.tile }}"><div class="pf-tile line-btn {{ t.cls }}" style="--line-hue:{{ t.hue }}">
+                <button type="button" class="pf-open" aria-label="Редагувати: {{ t.name }}" onClick="{{ t.edit }}"></button>
+                <div class="pf-photo">
+                  <sc-if value="{{ t.hasPhoto }}"><div class="thumb"><div class="lighten"><div class="photo" style="background-image:url({{ t.photo }})"></div></div></div></sc-if>
+                  <sc-if value="{{ t.noPhoto }}"><div class="thumb"><i class="ph {{ t.icon }}"></i></div></sc-if>
+                  <sc-if value="{{ t.out }}"><span class="pf-flag"><i class="ph ph-shopping-cart-simple"></i>Немає</span></sc-if>
+                  <sc-if value="{{ pfMarkOn }}"><button type="button" class="pf-mark {{ t.markCls }}" aria-pressed="{{ t.markOn }}" aria-label="В наявності: {{ t.name }}" onClick="{{ t.toggle }}"><span><i class="ph ph-check"></i></span></button></sc-if>
+                </div>
+                <div class="pf-text">
+                  <div class="pf-name">{{ t.name }}</div>
+                  <div class="pf-meta">{{ t.meta }}</div>
+                  <sc-if value="{{ t.need }}"><div class="pf-meta warn">{{ t.needText }}</div></sc-if>
+                </div>
+              </div></sc-if>
+            </sc-for>
+          </div>
+          </sc-if>
         </div>
-        <div class="bottom-cta">
+        <sc-if value="{{ pantryNotF }}"><div class="bottom-cta">
           <button type="button" class="btn btn-primary" onClick="{{ newIng }}"><i class="ph ph-plus"></i>Новий інгредієнт</button>
-        </div>
+        </div></sc-if>
       </div>
     </sc-if>
 
@@ -1652,7 +1746,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;phone&quot;,&quot;tablet-portrait&quot;,&quot;tablet-landscape&quot;],&quot;default&quot;:&quot;tablet-landscape&quot;,&quot;tsType&quot;:&quot;'phone'|'tablet-portrait'|'tablet-landscape'&quot;},&quot;startScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;list&quot;,&quot;recipe&quot;,&quot;brew&quot;,&quot;ingredients&quot;],&quot;default&quot;:&quot;list&quot;,&quot;tsType&quot;:&quot;'list'|'recipe'|'brew'|'ingredients'&quot;},&quot;pantryVariant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;E&quot;,&quot;D&quot;],&quot;default&quot;:&quot;E&quot;,&quot;tsType&quot;:&quot;'E'|'D'&quot;},&quot;look&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;vivid&quot;,&quot;calm&quot;],&quot;default&quot;:&quot;vivid&quot;,&quot;tsType&quot;:&quot;'vivid'|'calm'&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;phone&quot;,&quot;tablet-portrait&quot;,&quot;tablet-landscape&quot;],&quot;default&quot;:&quot;tablet-landscape&quot;,&quot;tsType&quot;:&quot;'phone'|'tablet-portrait'|'tablet-landscape'&quot;},&quot;startScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;list&quot;,&quot;recipe&quot;,&quot;brew&quot;,&quot;ingredients&quot;],&quot;default&quot;:&quot;list&quot;,&quot;tsType&quot;:&quot;'list'|'recipe'|'brew'|'ingredients'&quot;},&quot;pantryVariant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;F&quot;,&quot;E&quot;,&quot;D&quot;],&quot;default&quot;:&quot;F&quot;,&quot;tsType&quot;:&quot;'F'|'E'|'D'&quot;},&quot;look&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;vivid&quot;,&quot;calm&quot;],&quot;default&quot;:&quot;vivid&quot;,&quot;tsType&quot;:&quot;'vivid'|'calm'&quot;}}">
 class Component extends DCLogic {
   CATS = {
     soap: [
@@ -1767,7 +1861,7 @@ class Component extends DCLogic {
       editing: null, dirty: false, slot: null, pickAll: false, pickQuery: '', sheet: null,
       confirm: null, viewer: null, voice: null, toasts: [],
       menu: null, start: false, shop: false, brew: null, ask: false,
-      ingTab: 'buy', ingQuery: '', catChoose: false, pvar: null, peLine: 'all', peCat: 'all', peMiss: false, peKeep: [],
+      ingTab: 'buy', ingQuery: '', catChoose: false, pvar: null, peLine: 'all', peCat: 'all', peMiss: false, peKeep: [], pfSort: 'missing', pfFrozen: null, pfMark: true,
     };
   }
 
@@ -1947,11 +2041,12 @@ class Component extends DCLogic {
     this.setState({ slot: key, editing: null, pickAll: !anyInStock, pickQuery: '' });
   }
 
-  pantryE() { return (this.state.pvar || this.props.pantryVariant || 'E') === 'E'; }
+  pvarNow() { return this.state.pvar || this.props.pantryVariant || 'F'; }
+  pantryE() { return this.pvarNow() !== 'D'; }
   // E: one tap flips «В наявності»; the row stays in place (and in the «Немає» filter until the filter changes).
   flipStock(ing) {
     const was = { inStock: ing.inStock, ranOut: ing.ranOut }, nowIn = !ing.inStock;
-    this.setState(s => ({ peKeep: s.peKeep.includes(ing.id) ? s.peKeep : [...s.peKeep, ing.id],
+    this.setState(s => ({ peKeep: s.peKeep.includes(ing.id) ? s.peKeep : [...s.peKeep, ing.id], pfFrozen: s.pfFrozen || this.pfOrder || null,
       ingredients: s.ingredients.map(i => i.id === ing.id ? { ...i, inStock: nowIn, ranOut: !nowIn } : i) }));
     this.toast((nowIn ? 'Куплено: ' : 'Закінчилось: ') + ing.name, nowIn ? 'ok' : 'info',
       () => this.setState(s => ({ ingredients: s.ingredients.map(i => i.id === ing.id ? { ...i, ...was } : i) })));
@@ -2356,7 +2451,7 @@ class Component extends DCLogic {
     const pChoices = []; LINES.forEach(([lk]) => this.CATS[lk].forEach(c => { if (!pChoices.some(x => x.label === c.label)) pChoices.push({ label: c.label, icon: c.icon, line: lk, key: c.key }); }));
 
     // E, «Комора» without tabs: the pantry (in stock, out of stock, needed) in one list; the catalog only while searching.
-    const pE = (st.pvar || this.props.pantryVariant || 'E') === 'E';
+    const pvarNow = this.pvarNow(), pE = pvarNow !== 'D';
     const peLineDef = LINES.find(l => l[0] === st.peLine);
     const lineName = k => LINES.find(l => l[0] === k)[1];
     const inPantry = i => i.inStock || i.ranOut || usedIn(i.id).length > 0 || peKeepIds.has(i.id);
@@ -2394,7 +2489,7 @@ class Component extends DCLogic {
     const peVals = pE ? {
       pantryD: false, pantryE: true,
       peLines: [['all', 'Усі', 'ph-circles-four', 289], ...LINES].map(([k, label, icon, hue]) => ({ label, icon, hue, cls: on(st.peLine === k), on: st.peLine === k ? 'true' : 'false',
-        pick: () => this.setState({ peLine: k, peCat: 'all', peKeep: [] }) })),
+        pick: () => this.setState({ peLine: k, peCat: 'all', peKeep: [], pfFrozen: null }) })),
       peCats: [{ label: 'Усі', count: pePool.filter(i => peMissOk(i) && this.fuzzy(q, i.name)).length }, ...peCounted].map(c => {
         const k = c.label === 'Усі' ? 'all' : c.label;
         return { label: c.label, count: c.count, cls: on(peCat === k), on: peCat === k ? 'true' : 'false', pick: () => this.setState({ peCat: k }) }; }),
@@ -2411,11 +2506,50 @@ class Component extends DCLogic {
         pick: () => { this.setState({ catChoose: false }); this.openSheetFor(c.line, c.key, null); } })),
       openPantry: () => this.setState({ screen: 'ingredients', ingQuery: '', peKeep: [] }),
     } : { pantryD: true, pantryE: false };
+
+    // F: the recipe list's shape. No groups: one grid of square tiles; «Спершу немає» puts what to buy first.
+    const pF = pvarNow === 'F';
+    const plural = (n, one, few, many) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? one : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many); };
+    const ingWord = n => n + ' ' + plural(n, 'інгредієнт', 'інгредієнти', 'інгредієнтів');
+    const PFS = { missing: ['Спершу немає', 'name'], name: ['За назвою', 'recent'], recent: ['Нещодавні', 'missing'] };
+    const pfSort = PFS[st.pfSort] ? st.pfSort : 'missing';
+    const idx = new Map(st.ingredients.map((i, n) => [i.id, n]));
+    const rank = i => (i.inStock ? 2 : usedIn(i.id).length ? 0 : 1);
+    const cmp = { missing: (a, b) => rank(a) - rank(b) || sortUk(a, b), name: sortUk, recent: (a, b) => idx.get(b.id) - idx.get(a.id) }[pfSort];
+    const pfInCat = i => peCat === 'all' || catOf(i).label === peCat;
+    const pfTotal = pePool.filter(pfInCat).length;
+    let pfList = pePool.filter(i => pfInCat(i) && this.fuzzy(q, i.name)).sort(cmp);
+    if (st.pfFrozen) { const fz = new Map(st.pfFrozen.map((id, n) => [id, n])); pfList = pfList.sort((a, b) => (fz.has(a.id) ? fz.get(a.id) : 1e9) - (fz.has(b.id) ? fz.get(b.id) : 1e9)); }
+    this.pfOrder = pfList.map(i => i.id);
+    const pfCatalog = q ? st.ingredients.filter(i => byLine(i) && !inPantry(i) && pfInCat(i) && this.fuzzy(q, i.name)).sort(sortUk).slice(0, 60) : [];
+    const pfTile = i => {
+      const c = catOf(i), n = usedIn(i.id).length, bu = this.buyUnitOf(i.unit), hue = LINES.find(l => l[0] === i.line)[3];
+      return { sep: false, tile: true, name: i.name, ...thumb(i.photo), icon: c.icon, hue, cls: i.inStock ? '' : 'out', out: !i.inStock,
+        meta: (peLineDef ? '' : lineName(i.line) + ' · ') + `${this.fmt(i.buyQty)} ${bu} · ${this.money(i.buyPrice)}`,
+        need: !i.inStock && n > 0, needText: 'Для ' + n + ' ' + plural(n, 'рецепта', 'рецептів', 'рецептів'),
+        markOn: i.inStock ? 'true' : 'false', markCls: i.inStock ? 'on' : (n ? 'need' : ''),
+        toggle: () => this.flipStock(i), edit: () => this.openSheetFor(i.line, i.cat, i) };
+    };
+    const pfTiles = [...pfList.map(pfTile), ...(pfCatalog.length ? [{ sep: true, tile: false }, ...pfCatalog.map(pfTile)] : [])];
+    const pfCatSet = (peLineDef ? [peLineDef] : LINES).flatMap(([lk]) => this.CATS[lk]).filter((c, n, all) => all.findIndex(x => x.label === c.label) === n);
+    const pfVals = pF ? {
+      pantryE: false, pantryF: true, pantryNotF: false,
+      pfHasQuery: !!q, pfClearQuery: () => this.setState({ ingQuery: '', pfFrozen: null }),
+      pfCountText: q ? 'Знайдено ' + pfList.length + ' з ' + pfTotal : ingWord(pfTotal),
+      pfSortLabel: PFS[pfSort][0], pfCycleSort: () => this.setState({ pfSort: PFS[pfSort][1], pfFrozen: null, peKeep: [] }),
+      pfCats: [{ label: 'Усі', icon: 'ph-squares-four' }, ...pfCatSet].map(c => {
+        const k = c.label === 'Усі' ? 'all' : c.label;
+        return { label: c.label, icon: c.icon, cls: on(peCat === k), on: peCat === k ? 'true' : 'false', pick: () => this.setState({ peCat: k, pfFrozen: null }) }; }),
+      pfTiles, pfEmpty: pfTiles.length === 0, pfMarkOn: st.pfMark,
+      pfEmptyText: q ? 'Нічого не знайдено за «' + q + '» ні в коморі, ні в довіднику.' : (peCat === 'all' ? 'Тут порожньо. Знайдіть інгредієнт у довіднику пошуком або додайте новий.' : 'У цій категорії нічого немає. Знайдіть у довіднику пошуком або додайте новий.'),
+      pfMarkVars: [[true, 'Так', 'ph-check-circle'], [false, 'Ні, лише «Немає»', 'ph-tag']].map(([k, label, icon]) => ({ label, icon,
+        cls: on(st.pfMark === k), pressed: st.pfMark === k ? 'true' : 'false', pick: () => this.setState({ pfMark: k }) })),
+    } : { pantryF: false, pantryNotF: true, pfMarkVars: [] };
     const pantryVarsVals = {
-      pantryVars: [['E', 'E · без вкладок', 'ph-list-checks'], ['D', 'D · вкладки', 'ph-tabs']].map(([k, label, icon]) => ({ label, icon,
-        cls: on((st.pvar || this.props.pantryVariant || 'E') === k), pressed: (st.pvar || this.props.pantryVariant || 'E') === k ? 'true' : 'false',
-        pick: () => this.setState({ pvar: k, peKeep: [] }) })),
-      pantryVarNote: pE ? 'E. Один список комори: позначка праворуч — «В наявності» (тап перемикає, «Повернути» у сповіщенні). Фільтри: лінія, потім категорія; «Немає» — що купити. Довідник з’являється лише в пошуку. Рядок відкриває форму.'
+      pantryVars: [['F', 'F · як рецепти', 'ph-squares-four'], ['E', 'E · список', 'ph-list-checks'], ['D', 'D · вкладки', 'ph-tabs']].map(([k, label, icon]) => ({ label, icon,
+        cls: on(pvarNow === k), pressed: pvarNow === k ? 'true' : 'false',
+        pick: () => this.setState({ pvar: k, peKeep: [], pfFrozen: null }) })),
+      pantryVarNote: pF ? 'F. Як список рецептів: «Комора» і лінії (з «Усі») в одному рядку, пошук із кількістю й сортуванням («Спершу немає» типово), категорії кнопками «іконка + текст» без цифр, далі квадратні плитки без поділу на категорії. Плитка відкриває форму; «Немає» — мітка на фото.' : pE ? 'E. Один список комори: позначка праворуч — «В наявності» (тап перемикає, «Повернути» у сповіщенні). Фільтри: лінія, потім категорія; «Немає» — що купити. Довідник з’являється лише в пошуку. Рядок відкриває форму.'
         : 'D. Вкладки «Купити», «В наявності», «Довідник»; «Куплено» і «Закінчилось» одним дотиком.',
     };
     const pantryVals = {
@@ -2430,7 +2564,7 @@ class Component extends DCLogic {
       catChoices: pChoices.map(c => ({ label: c.label, sub: '', icon: c.icon, pick: () => { this.setState({ catChoose: false }); this.openSheetFor(c.line, c.key, null); } })),
       openPantry: () => this.setState({ screen: 'ingredients', ingQuery: '', ingTab: needed.length ? 'buy' : 'stock' }),
       isIngredients: st.screen === 'ingredients',
-      ingQuery: st.ingQuery, onIngQuery: e => this.setState({ ingQuery: e.target.value }),
+      ingQuery: st.ingQuery, onIngQuery: e => this.setState({ ingQuery: e.target.value, pfFrozen: null }),
       catChooseOpen: st.catChoose, closeCatChoose: () => this.setState({ catChoose: false }),
     };
     return {
@@ -2440,7 +2574,7 @@ class Component extends DCLogic {
       devW: dev.w, devH: dev.h, devRadius: isPhone ? 48 : 28, isPhone,
       devZoom: Math.round(Math.min(1, Math.max(0.25, ((st.vw || window.innerWidth) - 48) / dev.w)) * 1000) / 1000,
       safeBottom: isPhone ? 20 : 8, statusH: isPhone ? 48 : 28, statusPad: isPhone ? '0 28px 0 34px' : '0 20px', statusFont: isPhone ? 15 : 12,
-      ...pantryVals, ...peVals, ...pantryVarsVals, isList: st.screen === 'list', isRecipe: st.screen === 'recipe',
+      ...pantryVals, ...peVals, ...pfVals, ...pantryVarsVals, isList: st.screen === 'list', isRecipe: st.screen === 'recipe',
       lines, lineIcon, lineHue: curLine[3], lineLabel: curLine[1], dragSheet: e => this.dragSheet(e), query: st.query, onQuery: e => this.setState({ query: e.target.value }), hasQuery, clearQuery: () => this.setState({ query: '' }),
       cardVars, cardVarNote: CARDV[cardVar][1], cardText: cardVar === 'text', cardIcons: cardVar === 'icons' || cardVar === 'accent', cardMixed: cardVar === 'mixed', iconsCls: cardVar === 'accent' ? 'strong' : '',
       recipeRows, noResults: shown.length === 0, emptyText: all.length === 0 ? 'Рецептів ще немає. Створіть перший!' : (hasQuery ? 'Нічого не знайдено за «' + st.query.trim() + '». Спробуйте коротше слово.' : 'Нічого не знайдено.'),

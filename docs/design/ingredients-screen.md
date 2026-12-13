@@ -1,8 +1,8 @@
 # Ingredients without a recipe: «Комора» (issue #30)
 
 Status: the owner chose D, «Комора», as the base; variants A, B and C were removed from the prototype. Then the owner asked
-for a leaner take without tabs: E (below), now the prototype's default; the side panel switch «Комора (#30)» (prop
-`pantryVariant`, E or D) shows either. The page
+for a leaner take without tabs: E (below); then for one shaped like the recipe list: F (below), now the prototype's default.
+The side panel switch «Комора (#30)» (prop `pantryVariant`: F, E or D) shows each. The page
 «Soap and Soul v4 Ingredients Screen» of the Claude Design canvas is exported byte for byte as
 `soap-and-soul-v4-ingredients.html` (a copy of «Soap and Soul v4» with the new screen; start screen `ingredients`).
 Wording follows [`vocabulary.md`](vocabulary.md); the prototype keeps some older words elsewhere (see `v4-ux-review.md`).
@@ -24,6 +24,30 @@ C (categories first). All three were per line; the owner rejected them and answe
   «Новий інгредієнт» from the «Купити» tab lands in «Купити».
 - Entry: «Комора» replaces «Купити» in the bottom bar of the recipe list (the badge is the number to buy). The shopping sheet is not
   needed, and issue #31 (adding to «Купити» by hand) is covered by «Закінчилось» and by creating from the «Купити» tab.
+
+## F. «Комора» shaped like the recipe list (the owner's idea, now the default)
+
+The same parts in the same places as «Рецепти», so nothing new to learn.
+
+- **Title row**: «Комора», «+ Новий» (a new ingredient, as «+ Новий рецепт»; no bottom button) and the line switch with «Усі»
+  first («Усі | Свічки | Мило | Парфуми», 48 px, line hues). The owner chose to keep «Усі»: one look at what to buy for every line.
+- **Tools row**: «Пошук за назвою» with «Очистити пошук», the count («29 інгредієнтів», «Знайдено 3 з 12»; the plural of
+  «інгредієнт» needs a `Formatting` helper like `Formatting.Recipes`) and one «Сортування: …» button of fixed width:
+  «Спершу немає» (the default, chosen by the owner: what a recipe needs first, then other missing ones, then the rest by name),
+  «За назвою», «Нещодавні». «Спершу немає» replaces E's «Немає» toggle. A tile ticked in place keeps its position until the
+  sort, the line, the category or the search changes.
+- **Category chips**: icon + text (the owner's choice), no counts, one at a time, «Усі» first; the categories of the line
+  (with «Усі» lines, one chip per category name). Phone: one row that scrolls sideways and fades at the edge; from 720 px they wrap.
+  Their final look is still to be designed; with «Усі» lines there are 17 of them (two or three rows on a tablet).
+- **Tiles**, no groups: one grid like the recipe screen's tiles (photo 4:3, the category icon on the line's tint when there is no
+  photo, the name in two lines, «Мило · 10 мл · 120 грн»; the line only while «Усі» lines). The whole tile opens the form
+  («Редагувати: …»). Not in stock: the photo dims, the flag «Немає» (cart icon, `--color-warn`) sits on it, and «Для 2 рецептів»
+  follows in warn when recipes need it. Columns: 2 on the phone, 4 at 800 px, 5 at 1280 px.
+- **The stock mark on the tile** is undecided (the owner: later). The side panel switch «Позначка наявності на плитці» shows
+  both: «Так» (a 48 px round toggle in the photo's corner, toasts «Куплено: …» / «Закінчилось: …» with «Повернути») and
+  «Ні, лише «Немає»» (only the flag; stock changes in the form).
+- Search also lists catalog matches after the pantry under «З довідника» (60 at most); nothing found: «Нічого не знайдено за «…»
+  ні в коморі, ні в довіднику.»
 
 ## E. «Комора» without tabs (the owner's idea)
 
