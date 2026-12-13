@@ -324,7 +324,7 @@
         var uses = Category.Amortized ? (int)(Parse.Decimal(_uses) ?? Categories.DefaultMoldUses) : 1;
         var (rows, chosenId) = Settled();
         var dto = new IngredientDto(
-            Existing?.Id ?? _newId, Line, Category.Key, _name.Trim(), _unit,
+            Existing?.Id ?? _newId, Category.Key, _name.Trim(), _unit,
             TypicalAmount: Category.HasCapacity ? 1 : portion,
             Packs: [.. rows.Select(p => new PackDto(p.Id, Parse.Decimal(p.Quantity) ?? 0, Parse.Decimal(p.Price) ?? 0, p.Id == chosenId, p.Source))],
             Capacity: Category.HasCapacity ? portion : null,

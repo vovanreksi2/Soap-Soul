@@ -94,7 +94,7 @@
         {
             var ingredient = item.Ingredient;
             var bought = Catalog.Ingredient(ingredient.Id)?.InStock == true;
-            var category = Categories.Get(ingredient.Line, ingredient.Category);
+            var category = Categories.Definition(ingredient.Category)!;
             <button type="button" role="checkbox" aria-checked="@(bought ? "true" : "false")" class="shop-row @(bought ? "on" : "")"
                     disabled="@_saving.Contains(ingredient.Id)" @key="ingredient.Id" @onclick="() => ToggleAsync(ingredient, !bought)">
                 <i class="ph @category.Icon"></i>

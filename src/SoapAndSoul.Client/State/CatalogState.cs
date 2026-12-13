@@ -6,7 +6,11 @@ using SoapAndSoul.Domain.Shopping;
 
 namespace SoapAndSoul.Client.State;
 
-/// <summary>In-memory copy of ingredients and recipes per line, shared by all screens.</summary>
+/// <summary>
+/// In-memory copy of ingredients and recipes, shared by all screens. A line lists the ingredients of its categories, so one
+/// ingredient can be in several lines' lists (the fragrance of soap is also perfume's): there is one object per id, and a
+/// save, delete or reload of it reaches every loaded line that holds it.
+/// </summary>
 public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore recipes, ISettingsStore settings)
 {
     private sealed class LineData
@@ -18,7 +22,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
 
     private readonly Dictionary<CosmeticLine, LineData> _lines = Lines.All.ToDictionary(l => l, _ => new LineData());
 
-    /// <summary>Ingredients of every loaded line by id: costs and stock are looked up per row on every render.</summary>
+    /// <summary>The one copy of every ingredient of the loaded lines, by id: costs and stock are looked up per row on every render.</summary>
     private readonly Dictionary<Guid, IngredientDto> _ingredientsById = [];
 
     public event Action? Changed;
@@ -59,9 +63,12 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         var i = ingredients.ListIngredientsAsync(line);
         var r = recipes.ListRecipesAsync(line);
         var s = settings.GetSettingsAsync();
-        foreach (var old in data.Ingredients) _ingredientsById.Remove(old.Id);
+        var old = data.Ingredients;
         data.Ingredients = [.. await i];
-        foreach (var ingredient in data.Ingredients) _ingredientsById[ingredient.Id] = ingredient;
+        foreach (var ingredient in data.Ingredients) Put(ingredient, line);
+        // Gone from this line; it stays while another loaded line still lists it.
+        foreach (var gone in old.Where(o => data.Ingredients.All(n => n.Id != o.Id) && !_lines.Values.Any(l => l.Ingredients.Any(x => x.Id == o.Id))))
+            _ingredientsById.Remove(gone.Id);
         data.Recipes = [.. await r];
         Settings = await s;
         Changed?.Invoke();
@@ -87,8 +94,8 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         var result = await ingredients.SaveIngredientAsync(dto);
         if (Returned(result) is { } saved)
         {
-            _ingredientsById[saved.Id] = saved;
-            Replace(_lines[dto.Line].Ingredients, saved, i => i.Id);
+            Put(saved);
+            Changed?.Invoke();
         }
         return result;
     }
@@ -97,10 +104,9 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     public async Task DeleteIngredientAsync(IngredientDto dto)
     {
         await ingredients.DeleteIngredientAsync(dto.Id);
-        var data = _lines[dto.Line];
-        data.Ingredients.RemoveAll(i => i.Id == dto.Id);
+        foreach (var data in _lines.Values) data.Ingredients.RemoveAll(i => i.Id == dto.Id);
         _ingredientsById.Remove(dto.Id);
-        data.Recipes = [.. await recipes.ListRecipesAsync(dto.Line)];
+        await ReloadRecipesAsync(dto.Category);
         Changed?.Invoke();
     }
 
@@ -109,12 +115,34 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     public async Task<bool> RestoreIngredientAsync(IngredientDto dto)
     {
         if (await ingredients.RestoreIngredientAsync(dto.Id) is not { } restored) return false;
-        var data = _lines[restored.Line];
-        _ingredientsById[restored.Id] = restored;
-        Replace(data.Ingredients, restored, i => i.Id);
-        data.Recipes = [.. await recipes.ListRecipesAsync(restored.Line)];
+        Put(restored);
+        await ReloadRecipesAsync(restored.Category);
         Changed?.Invoke();
         return true;
+    }
+
+    /// <summary>Stores the one copy of an ingredient: replaced in every list that holds it and added to the loaded lines that use its category.</summary>
+    /// <param name="loading">The line being loaded, which adds the ingredient itself.</param>
+    private void Put(IngredientDto ingredient, CosmeticLine? loading = null)
+    {
+        _ingredientsById[ingredient.Id] = ingredient;
+        var users = Categories.LinesOf(ingredient.Category);
+        foreach (var (line, data) in _lines)
+        {
+            var index = data.Ingredients.FindIndex(i => i.Id == ingredient.Id);
+            if (index >= 0) data.Ingredients[index] = ingredient;
+            else if (line != loading && users.Contains(line) && data.Loading is { IsFaulted: false }) data.Ingredients.Add(ingredient);
+        }
+    }
+
+    /// <summary>The recipes of every loaded line that uses the category (a deleted or restored ingredient hides or shows its items).</summary>
+    private async Task ReloadRecipesAsync(CategoryKey category)
+    {
+        foreach (var line in Categories.LinesOf(category))
+        {
+            var data = _lines[line];
+            if (data.Loading is { IsFaulted: false }) data.Recipes = [.. await recipes.ListRecipesAsync(line)];
+        }
     }
 
     /// <summary>
