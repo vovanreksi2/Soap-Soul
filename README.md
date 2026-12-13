@@ -128,7 +128,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 ## Domain rules
 
 - **Packs («Фасовка»)**: an ingredient is sold in one or more sizes, each a quantity and a price; the chosen one is what you buy
-  («Купити» names it) and what the cost uses. A pack read from a supplier site keeps its source (shown as a grey line);
+  («Комора» names it) and what the cost uses. A pack read from a supplier site keeps its source (shown as a grey line);
   editing its quantity or price makes it your own ([`packs.md`](docs/design/packs.md)).
 - **Unit cost**: the chosen pack's price ÷ its quantity. Drops are bought in ml: 1 ml = 20 drops.
   A **mold** is reusable: its price is additionally divided by "uses per mold" (100 by default).
@@ -145,13 +145,16 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   categories, a colour hue (candles yellow, soap blue, perfume pink; it tints the list, recipe and brewing screens and the
   card's «Зварити») and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували», candles «Виготовити / Виготовляли»). A candle's container sets the weight
   of the candle and the amount of wax; unlike the soap mold it is used up, so it is ticked off while making a batch.
-- **Stock**: one flag per ingredient, set in the ingredient form («Наявність: В наявності | Немає») and by «Купити».
-  «Купити» lists out-of-stock ingredients that recipes use, across all lines; what only drafts use is listed
-  separately and does not count in the badge. Ticking «Куплено» puts it back in stock. On the recipe screen such an
-  item says «Немає в наявності».
+- **Stock**: one flag per ingredient, set in the ingredient form («Наявність: В наявності | Немає») and by the round mark of a
+  row or tile in «Комора» («Куплено: …» / «Закінчилось: …», each with «Повернути»). The number on the «Комора» button of the
+  recipe list is the out-of-stock ingredients that made recipes use, across all lines (what only drafts use does not count).
+  On the recipe screen such an item says «Немає в наявності».
+- **«Комора»** (`/pantry`, one line `/pantry/soap`): the ingredients that are in stock or used by any recipe, of every line,
+  as rows on a phone and tiles on a tablet, with the line switch («Усі | Свічки | Мило | Парфуми»), search, category chips,
+  «Спершу немає» / «За назвою», «+ Новий»; the rest of the Довідник shows only in search results under «З довідника».
 - **Recipe list**: «Рецепти» with a round «+» («Новий рецепт») and the line switch on top; search with a clear button and
   a count («5 рецептів», «Знайдено 2 з 5»); one «Сортування: …» button cycling «Нещодавні» (the newer of the last batch
-  and the creation time) → «За назвою» → «Дешевші спершу»; «Купити» and «Налаштування» in a bar at the bottom. A tap
+  and the creation time) → «За назвою» → «Дешевші спершу»; «Комора» and «Налаштування» in a bar at the bottom. A tap
   anywhere on a card opens the recipe. Swipe a card for «Дублювати» (a draft copy «… — копія» without the photo and
   batches) and «Видалити» (undo from the toast).
 - **Keyboard and gestures**: Escape closes the top sheet or panel, one per press, and with none open goes back (clears
@@ -176,7 +179,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 - **Labour cost**: one hourly rate (the «Налаштування» sheet, gear in the list header, stored on the server) turns the recipe's
   time into labour per piece (rate × time ÷ pieces of the last batch; a batch's labour scales with the count, an estimate the measured time corrects). The cost bar shows «Матеріали … · Робота …» when the rate is set.
 - **Undo** («Повернути», 8 s) for removing or replacing an ingredient, the automatic removal of aromas, a voice draft, a new
-  recipe photo, saving or deleting an ingredient (packs included), «Купити» (ticked «Куплено») and a price refresh from the sites.
+  recipe photo, saving or deleting an ingredient (packs included), the stock mark in «Комора» and a price refresh from the sites.
 
 ## Architecture decisions
 
