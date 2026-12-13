@@ -155,4 +155,5 @@ Never shown in the app. Each «…» below is checked as a substring of `src/` c
 - «Лише в довіднику» → «Немає»
 - «Новий: », «Редагувати: » → «Новий інгредієнт», the ingredient's name
 - «з іншої лінії», «не належить до цієї лінії» → «не підходить для цієї лінії» (an ingredient whose category the recipe's line does not use)
+- «Спершу немає», «З довідника», «ні в коморі», «Що купити, покаже» → the three groups «Треба замовити», «В наявності», «Можна замовити» (no sort button, no «З довідника»)
 <!-- retired:end -->

@@ -87,7 +87,7 @@
     </div>
 
     <div class="list-foot">
-        @{ var toBuy = Catalog.Shopping().Count; }
+        @{ var toBuy = Catalog.ToOrderCount(); }
         <a class="btn btn-secondary pantry-btn" href="@Lines.PantryUrl()" aria-label="@(toBuy > 0 ? $"Комора: {toBuy}" : "Комора")">
             <i class="ph ph-package"></i><span class="pantry-label">Комора</span>
             @if (toBuy > 0)

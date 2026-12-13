@@ -245,13 +245,13 @@
         InvokeAsync(StateHasChanged);
     }
 
-    /// <summary>«Закінчилось» marks the ingredient out of stock («Комора» then lists it to buy); pressed again, it is back.</summary>
+    /// <summary>«Закінчилось» moves the ingredient to «Треба замовити» in «Комора»; pressed again, it is back in stock.</summary>
     private async Task ToggleStockAsync(IngredientDto ingredient)
     {
         if (!_stockSaving.Add(ingredient.Id)) return;
         try
         {
-            if (!await Catalog.SetInStockAsync(ingredient, !ingredient.InStock))
+            if (!await Catalog.SetStockAsync(ingredient, Stock.Toggled(ingredient)))
                 Toasts.Show("Не вдалося зберегти", ToastKind.Error);
         }
         catch (Exception) { Toasts.Show("Не вдалося зберегти", ToastKind.Error); }

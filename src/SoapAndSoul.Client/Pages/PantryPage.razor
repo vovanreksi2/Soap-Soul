@@ -48,18 +48,6 @@
             {
                 <span class="list-count">@CountText</span>
             }
-            <div class="list-bar">
-                <button type="button" class="sort-btn" aria-label="@($"Сортування: {SortLabel(ListState.PantrySort)}")" @onclick="CycleSort">
-                    <i class="ph ph-arrows-down-up"></i><span class="sort-cap">Сортування:</span>
-                    <span class="sort-size">
-                        <span class="sort-cur">@SortLabel(ListState.PantrySort)</span>
-                        @foreach (var sort in new[] { IngredientSort.Missing, IngredientSort.Name })
-                        {
-                            <span class="sort-ghost" aria-hidden="true" data-label="@SortLabel(sort)"></span>
-                        }
-                    </span>
-                </button>
-            </div>
         </div>
 
         <div class="pf-chips" role="group" aria-label="Категорії">
@@ -86,27 +74,23 @@
         {
             <div class="center-state"><div class="spinner"></div></div>
         }
-        else if (Shown(_pantry).Count == 0 && Shown(_reference).Count == 0)
+        else if (_sections.All(Hidden))
         {
             <div class="empty-note">@EmptyText</div>
         }
         else
         {
             <div class="pf-list">
-                @foreach (var ingredient in Shown(_pantry))
+                @foreach (var section in _sections.Where(x => !Hidden(x)))
                 {
-                    @Item(ingredient)
-                }
-                @if (_pantry.Paged.More)
-                {
-                    <button type="button" class="btn btn-secondary pf-more" disabled="@_pantry.Busy" @onclick="MoreAsync">Показати ще</button>
-                }
-                @if (Shown(_reference).Count > 0)
-                {
-                    <h4 class="pf-group">З довідника</h4>
-                    @foreach (var ingredient in Shown(_reference))
+                    <h4 class="pf-group" data-group="@section.Slug">@section.Title · @Formatting.Number(section.Paged.Total)</h4>
+                    @foreach (var ingredient in Shown(section))
                     {
                         @Item(ingredient)
+                    }
+                    @if (section.Paged.More)
+                    {
+                        <button type="button" class="btn btn-secondary pf-more" disabled="@section.Busy" @onclick="() => MoreAsync(section)">Показати ще</button>
                     }
                 }
             </div>
@@ -126,14 +110,16 @@
 }
 
 @code {
-    /// <summary>The ingredients of one query, page after page (see <see cref="PagedIds"/>).</summary>
-    private sealed class Section
+    /// <summary>One group of the list: the ingredients of one stock state, page after page (see <see cref="PagedIds"/>).</summary>
+    private sealed class Section(StockState state, string title, string slug, int pageSize)
     {
+        public StockState State { get; } = state;
+        public string Title { get; } = title;
+        public string Slug { get; } = slug;
+        public int PageSize { get; } = pageSize;
         public PagedIds Paged { get; } = new();
         public bool Busy { get; set; }
     }
-
-    private const int PageSize = 60;
 
     [Parameter] public string? LineSlug { get; set; }
 
@@ -146,11 +132,14 @@
     private string _applied = "";
     /// <summary>The chosen category names (a name shared by lines is one chip).</summary>
     private readonly HashSet<string> _chips = [];
-    private readonly Section _pantry = new();
-    private readonly Section _reference = new();
-    /// <summary>How many recipes use each ingredient shown (the server's count, kept beside the one copy in <see cref="CatalogState"/>).</summary>
-    private readonly Dictionary<Guid, int> _counts = [];
-    /// <summary>How many ingredients the pantry holds for a line and categories without a search, for «Знайдено X з N».</summary>
+    /// <summary>The three groups, in the order of <see cref="StockState"/>; «Можна замовити» is the whole rest of the reference, so it pages by 60.</summary>
+    private readonly Section[] _sections =
+    [
+        new(StockState.ToOrder, "Треба замовити", "toorder", IngredientListing.MaxTake),
+        new(StockState.InStock, "В наявності", "instock", IngredientListing.MaxTake),
+        new(StockState.Orderable, "Можна замовити", "orderable", 60),
+    ];
+    /// <summary>How many ingredients the line and categories hold without a search, for «Знайдено X з N».</summary>
     private readonly Dictionary<string, int> _baseTotals = [];
     private CancellationTokenSource? _fetch;
     private CancellationTokenSource? _pause;
@@ -163,12 +152,6 @@
     private ElementReference _search;
 
     private bool Searching => _query.Trim().Length > 0;
-
-    private static string SortLabel(IngredientSort sort) => sort switch
-    {
-        IngredientSort.Name => "За назвою",
-        _ => "Спершу немає",
-    };
 
     /// <summary>The categories of the chosen line, or of every line.</summary>
     private IEnumerable<CategoryDefinition> Scope =>
@@ -187,14 +170,17 @@
     /// <summary>The categories sent to the server: only what the chips narrow to.</summary>
     private List<CategoryKey> ChosenKeys => _chips.Count == 0 ? [] : [.. Chosen.Select(c => c.Key)];
 
-    private string CountText => _applied.Length == 0 ? Formatting.Ingredients(PantryTotal)
-        : $"Знайдено {PantryTotal} з {_baseTotals.GetValueOrDefault(BaseKey, PantryTotal)}";
+    private string CountText => _applied.Length == 0 ? Formatting.Ingredients(Total)
+        : $"Знайдено {Formatting.Number(Total)} з {Formatting.Number(_baseTotals.GetValueOrDefault(BaseKey, Total))}";
 
-    /// <summary>The pantry's total, adjusted for what was deleted or moved out since it was fetched.</summary>
-    private int PantryTotal => _pantry.Paged.Total;
+    /// <summary>Every group together, adjusted for what was deleted or moved since it was fetched.</summary>
+    private int Total => _sections.Sum(x => x.Paged.Total);
+
+    /// <summary>A group with nothing to show and nothing counted is not drawn.</summary>
+    private bool Hidden(Section section) => section.Paged.Total == 0 && Shown(section).Count == 0;
 
     private string EmptyText =>
-        _applied.Length > 0 ? $"Нічого не знайдено за «{_applied}» ні в коморі, ні в довіднику."
+        _applied.Length > 0 ? $"Нічого не знайдено за «{_applied}»."
         : _chips.Count == 1 ? "У цій категорії порожньо."
         : _chips.Count > 1 ? "У цих категоріях порожньо."
         : "У коморі порожньо.";
@@ -225,13 +211,13 @@
         }
     }
 
-    private IngredientListQuery QueryFor(PantryScope scope, string? search, int skip, int take) =>
-        new(_line, ChosenKeys, scope, search, ListState.PantrySort, skip, take);
+    private IngredientListQuery QueryFor(StockState? state, string? search, int skip, int take) =>
+        new(_line, ChosenKeys, state, search, skip, take);
 
     /// <summary>
-    /// Fetches the first page of what the line, the categories, the search and the sort ask for; a newer request cancels this one.
-    /// What is on screen stays until the answer comes, so typing does not flash. A failure keeps what is shown (a toast tells), or,
-    /// with nothing shown yet, offers to try again.
+    /// Fetches the first page of each group for the line, the categories and the search, in parallel; a newer request cancels
+    /// these. What is on screen stays until the answer comes, so typing does not flash. A failure keeps what is shown (a toast tells),
+    /// or, with nothing shown yet, offers to try again.
     /// </summary>
     private async Task ReloadAsync()
     {
@@ -239,26 +225,24 @@
         var cts = _fetch = new CancellationTokenSource();
         var generation = ++_generation;
         var search = _query.Trim();
+        var forSearch = search.Length > 0 ? search : null;
         var baseKey = BaseKey;
         var since = Catalog.Stamp;
         _loadError = false;
-        var hadContent = _pantry.Paged.Ids.Count > 0 || _reference.Paged.Ids.Count > 0;
+        var hadContent = _sections.Any(x => x.Paged.Ids.Count > 0);
         if (!hadContent) _loading = true;
         try
         {
-            var pantry = Store.QueryIngredientsAsync(QueryFor(PantryScope.Pantry, search.Length > 0 ? search : null, 0, PageSize), cts.Token);
-            var reference = search.Length > 0 ? Store.QueryIngredientsAsync(QueryFor(PantryScope.Catalog, search, 0, PageSize), cts.Token) : null;
-            // «Знайдено X з N»: N is the pantry without the search (a page of one row is enough for its count).
+            var groups = _sections.Select(x => Store.QueryIngredientsAsync(QueryFor(x.State, forSearch, 0, x.PageSize), cts.Token)).ToList();
+            // «Знайдено X з N»: N is the whole list without the search (a page of one row is enough for its count).
             var total = search.Length > 0 && !_baseTotals.ContainsKey(baseKey)
-                ? Store.QueryIngredientsAsync(QueryFor(PantryScope.Pantry, null, 0, 1), cts.Token) : null;
-            var pantryPage = await pantry;
-            var referencePage = reference is null ? null : await reference;
+                ? Store.QueryIngredientsAsync(QueryFor(null, null, 0, 1), cts.Token) : null;
+            var pages = await Task.WhenAll(groups);
             var totalPage = total is null ? null : await total;
             if (generation != _generation) return;
 
-            Fill(_pantry, pantryPage, since);
-            Fill(_reference, referencePage ?? new([], 0), since);
-            if (search.Length == 0) _baseTotals[baseKey] = pantryPage.Total;
+            for (var k = 0; k < _sections.Length; k++) Fill(_sections[k], pages[k], since);
+            if (search.Length == 0) _baseTotals[baseKey] = pages.Sum(p => p.Total);
             else if (totalPage is not null) _baseTotals[baseKey] = totalPage.Total;
             _applied = search;
         }
@@ -284,26 +268,23 @@
     private void Fill(Section section, IngredientListPage page, long since)
     {
         Catalog.Absorb(page.Items, since);
-        foreach (var ingredient in page.Items) _counts[ingredient.Id] = ingredient.RecipeCount ?? 0;
         section.Paged.Replace(page.Items.Select(i => i.Id), page.Total);
     }
 
-    /// <summary>«Показати ще»: the next page of the pantry (the reference shows its first page only).</summary>
-    private async Task MoreAsync()
+    /// <summary>«Показати ще»: the next page of a group.</summary>
+    private async Task MoreAsync(Section section)
     {
-        var section = _pantry;
         if (section.Busy) return;
         section.Busy = true;
         var generation = _generation;
         var since = Catalog.Stamp;
         try
         {
-            var (skip, take) = section.Paged.Next(PageSize, IngredientListing.MaxTake);
+            var (skip, take) = section.Paged.Next(section.PageSize, IngredientListing.MaxTake);
             var search = _applied;
-            var page = await Store.QueryIngredientsAsync(QueryFor(PantryScope.Pantry, search.Length > 0 ? search : null, skip, take), _fetch?.Token ?? default);
+            var page = await Store.QueryIngredientsAsync(QueryFor(section.State, search.Length > 0 ? search : null, skip, take), _fetch?.Token ?? default);
             if (generation != _generation) return;
             Catalog.Absorb(page.Items, since);
-            foreach (var ingredient in page.Items) _counts.TryAdd(ingredient.Id, ingredient.RecipeCount ?? 0);
             section.Paged.Append(page.Items.Select(i => i.Id), page.Total);
         }
         catch (OperationCanceledException) when (generation != _generation || _disposed) { }
@@ -323,11 +304,11 @@
         try
         {
             var search = _applied.Length > 0 ? _applied : null;
-            foreach (var (section, scope) in new[] { (_pantry, PantryScope.Pantry), (_reference, PantryScope.Catalog) })
+            foreach (var section in _sections)
             {
                 for (var skip = 0; skip < section.Paged.Ids.Count; skip += IngredientListing.MaxTake)
                 {
-                    var page = await Store.QueryIngredientsAsync(QueryFor(scope, scope == PantryScope.Catalog ? _applied : search, skip, IngredientListing.MaxTake));
+                    var page = await Store.QueryIngredientsAsync(QueryFor(section.State, search, skip, IngredientListing.MaxTake));
                     if (generation != _generation) return;
                     Catalog.Absorb(page.Items, since);
                 }
@@ -339,40 +320,46 @@
 
     private RenderFragment Item(IngredientDto ingredient) => __builder =>
     {
-        var recipes = _counts.GetValueOrDefault(ingredient.Id);
         var category = Categories.Definition(ingredient.Category)!;
         var lines = Categories.LinesOf(ingredient.Category);
         // Under «Усі» a category of one line takes that line's colours; a shared one stays lavender.
         var tone = _line is null && lines is [var only] ? only : (CosmeticLine?)null;
-        var missing = !ingredient.InStock;
-        <div class="pf-item @(tone is null ? "" : "line-tone") @(missing ? "out" : "")" style="@(tone is { } t ? Lines.HueStyle(t) : null)"
-             role="group" aria-label="@ingredient.Name" @key="ingredient.Id">
+        // The mark follows the ingredient's state now, which can differ from the group it was shown in (rows stay in place).
+        var state = Stock.Of(ingredient);
+        var (action, icon) = state switch
+        {
+            StockState.InStock => ("Закінчилось", "ph-check"),
+            StockState.ToOrder => ("Куплено", "ph-shopping-cart"),
+            _ => ("Треба замовити", "ph-plus"),
+        };
+        <div class="pf-item @(tone is null ? "" : "line-tone")" style="@(tone is { } t ? Lines.HueStyle(t) : null)"
+             role="group" aria-label="@ingredient.Name" data-state="@state.ToString().ToLowerInvariant()" @key="ingredient.Id">
             <div class="pf-media">
                 <Thumb Photo="@ingredient.PhotoUrl" Icon="@category.Icon" />
-                @if (missing)
-                {
-                    <span class="pf-flag"><i class="ph ph-shopping-cart" aria-hidden="true"></i>Немає</span>
-                }
             </div>
             <div class="pf-text">
-                @* The whole item is this button's hit area (::after); its name is the ingredient's name. The stock mark sits above it. *@
+                @* The whole item is this button's hit area (::after); its name is the ingredient's name. The marks sit above it. *@
                 <button type="button" class="pf-main" @onclick="() => OpenForm(category, ingredient)"><span class="pf-name">@ingredient.Name</span></button>
                 <span class="pf-meta">@Meta(ingredient, lines)</span>
-                @if (missing)
-                {
-                    <span class="pf-need pf-need-row"><i class="ph ph-warning-circle" aria-hidden="true"></i>@(recipes > 0 ? $"Немає · {Formatting.ForRecipes(recipes)}" : "Немає")</span>
-                    @if (recipes > 0)
-                    {
-                        <span class="pf-need pf-need-tile">@Formatting.ForRecipesCapital(recipes)</span>
-                    }
-                }
             </div>
-            <button type="button" class="pf-mark @(missing ? "" : "on")" aria-pressed="@(missing ? "false" : "true")" aria-label="В наявності"
-                    disabled="@_saving.Contains(ingredient.Id)" @onclick="() => FlipAsync(ingredient)">
-                <i class="ph @(missing ? "ph-package" : "ph-check")" aria-hidden="true"></i>
-            </button>
+            <div class="pf-actions">
+                @if (state == StockState.ToOrder)
+                {
+                    <button type="button" class="pf-remove" aria-label="Прибрати" title="Прибрати"
+                            disabled="@_saving.Contains(ingredient.Id)" @onclick="() => SetAsync(ingredient, StockState.Orderable)">
+                        <i class="ph ph-x" aria-hidden="true"></i>
+                    </button>
+                }
+                <button type="button" class="pf-mark @(state == StockState.InStock ? "on" : state == StockState.ToOrder ? "order" : "")" aria-label="@action" title="@action"
+                        disabled="@_saving.Contains(ingredient.Id)" @onclick="() => SetAsync(ingredient, Next(state))">
+                    <i class="ph @icon" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
     };
+
+    /// <summary>The state the mark leads to: out of stock and the reference both mean «Треба замовити», a bought one is in stock.</summary>
+    private static StockState Next(StockState state) => state == StockState.ToOrder ? StockState.InStock : StockState.ToOrder;
 
     /// <summary>«Мило · 10 мл за 120 грн»: the lines only while «Усі» are shown, then the chosen pack as it is bought.</summary>
     private string Meta(IngredientDto ingredient, IReadOnlyList<CosmeticLine> lines)
@@ -383,14 +370,16 @@
         return string.Join(" · ", parts);
     }
 
-    /// <summary>The stock mark. The list is not fetched again, so the row keeps its place until the order or the filter changes.</summary>
-    private async Task FlipAsync(IngredientDto ingredient)
+    /// <summary>
+    /// A mark or «Прибрати». The list is not fetched again: the row keeps its place and the headers follow (<see cref="OnCatalogChanged"/>)
+    /// until the line, the categories or the search change.
+    /// </summary>
+    private async Task SetAsync(IngredientDto ingredient, StockState state)
     {
         if (!_saving.Add(ingredient.Id)) return;
         try
         {
-            var current = Catalog.Ingredient(ingredient.Id) ?? ingredient;
-            if (await Actions.SetInStockAsync(current, !current.InStock)) _pantry.Paged.Moved();
+            await Actions.SetStockAsync(Catalog.Ingredient(ingredient.Id) ?? ingredient, state);
         }
         finally
         {
@@ -426,12 +415,6 @@
     private async Task ClearChips()
     {
         _chips.Clear();
-        await ReloadAsync();
-    }
-
-    private async Task CycleSort()
-    {
-        ListState.PantrySort = ListState.PantrySort == IngredientSort.Missing ? IngredientSort.Name : IngredientSort.Missing;
         await ReloadAsync();
     }
 
@@ -479,20 +462,18 @@
         else
         {
             Actions.Saved(e.Ingredient, e.Previous);
-            _pantry.Paged.Moved(); // a new name may order it elsewhere
+            foreach (var section in _sections.Where(x => x.Paged.Has(e.Ingredient.Id))) section.Paged.Moved(); // a new name may order it elsewhere
         }
     }
 
     /// <summary>
-    /// A new ingredient that is in stock belongs to the pantry and goes on top when the search lets it in; one that is not (it
-    /// is in no recipe yet) belongs to the reference and is found by searching. What the totals counted may have changed.
+    /// A new ingredient goes to the top of its group when the search lets it in. What the totals counted may have changed.
     /// </summary>
     private void ShowCreated(IngredientDto ingredient)
     {
         _baseTotals.Clear();
-        if (!ingredient.InStock || !FuzzyMatcher.Matches(_applied, ingredient.Name)) return;
-        _counts[ingredient.Id] = 0;
-        _pantry.Paged.Added(ingredient.Id);
+        if (!FuzzyMatcher.Matches(_applied, ingredient.Name)) return;
+        _sections.First(x => x.State == Stock.Of(ingredient)).Paged.Added(ingredient.Id);
     }
 
     private async Task DeleteAsync(IngredientDto ingredient)
@@ -501,23 +482,18 @@
     }
 
     /// <summary>
-    /// A delete, a restore or a stock mark elsewhere (a toast's «Повернути» too): what no longer belongs to a section is told to
-    /// its pages, which keep the row in place, but count it out.
+    /// A delete, a restore or a stock change anywhere (a toast's «Повернути» too): for every ingredient shown, each group is told
+    /// whether the ingredient belongs to it now. A group keeps a row in place but counts it out, and counts in a row that comes
+    /// from another group (see <see cref="PagedIds.Track"/>).
     /// </summary>
     private void OnCatalogChanged()
     {
-        Sync(_pantry, member: (ingredient, recipes) => Pantry.Holds(ingredient.InStock, recipes));
-        Sync(_reference, member: (ingredient, recipes) => !Pantry.Holds(ingredient.InStock, recipes));
-        InvokeAsync(StateHasChanged);
-    }
-
-    private void Sync(Section section, Func<IngredientDto, int, bool> member)
-    {
-        foreach (var id in section.Paged.Ids)
+        foreach (var id in _sections.SelectMany(x => x.Paged.Ids).Distinct().ToList())
         {
-            if (Catalog.Ingredient(id) is { } ingredient && member(ingredient, _counts.GetValueOrDefault(id))) section.Paged.Returned(id);
-            else section.Paged.Left(id);
+            var current = Catalog.Ingredient(id);
+            foreach (var section in _sections) section.Paged.Track(id, current is not null && Stock.Of(current) == section.State);
         }
+        InvokeAsync(StateHasChanged);
     }
 
     public void Dispose()
