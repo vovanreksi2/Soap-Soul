@@ -145,13 +145,15 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   categories, a colour hue (candles yellow, soap blue, perfume pink; it tints the list, recipe and brewing screens and the
   card's «Зварити») and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували», candles «Виготовити / Виготовляли»). A candle's container sets the weight
   of the candle and the amount of wax; unlike the soap mold it is used up, so it is ticked off while making a batch.
-- **Stock**: one flag per ingredient, set in the ingredient form («Наявність: В наявності | Немає») and by the round mark of a
-  row or tile in «Комора» («Куплено: …» / «Закінчилось: …», each with «Повернути»). The number on the «Комора» button of the
-  recipe list is the out-of-stock ingredients that made recipes use, across all lines (what only drafts use does not count).
-  On the recipe screen such an item says «Немає в наявності».
-- **«Комора»** (`/pantry`, one line `/pantry/soap`): the ingredients that are in stock or used by any recipe, of every line,
-  as rows on a phone and tiles on a tablet, with the line switch («Усі | Свічки | Мило | Парфуми»), search, category chips,
-  «Спершу немає» / «За назвою», «+ Новий»; the rest of the Довідник shows only in search results under «З довідника».
+- **Stock**: three states per ingredient, set in the ingredient form («Наявність: Треба замовити | В наявності | Можна замовити»)
+  and by the round mark of a row or tile in «Комора»: «Закінчилось: …» (to «Треба замовити»), «Куплено: …» (to «В наявності»),
+  «Треба замовити: …» (from «Можна замовити»), «Прибрано: …» (the cross on a «Треба замовити» row, back to «Можна замовити»), each
+  with «Повернути». The number on the «Комора» button of the recipe list is the ingredients in «Треба замовити», across all lines.
+  On the recipe screen an item that is not in stock says «Немає в наявності».
+- **«Комора»** (`/pantry`, one line `/pantry/soap`): the whole list of ingredients of every line (it is the Довідник too) in three
+  groups, each by name, with the count in its header: «Треба замовити», «В наявності», «Можна замовити» (the rest, 60 at a time
+  with «Показати ще»); as rows on a phone and tiles on a tablet, with the line switch («Усі | Свічки | Мило | Парфуми»), search,
+  category chips and «+ Новий»; search, chips and the line narrow every group.
 - **Recipe list**: «Рецепти» with a round «+» («Новий рецепт») and the line switch on top; search with a clear button and
   a count («5 рецептів», «Знайдено 2 з 5»); one «Сортування: …» button cycling «Нещодавні» (the newer of the last batch
   and the creation time) → «За назвою» → «Дешевші спершу»; «Комора» and «Налаштування» in a bar at the bottom. A tap
