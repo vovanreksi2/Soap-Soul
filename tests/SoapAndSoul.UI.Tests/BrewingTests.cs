@@ -150,7 +150,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_an_ingredient_runs_out_Then_it_is_marked_for_buying_and_the_mold_is_not_on_the_checklist()
+    public async Task When_an_ingredient_runs_out_Then_it_is_put_to_order_and_the_mold_is_not_on_the_checklist()
     {
         var mold = await Api.SaveAsync(Mold(Unique("Квадрат"), capacity: 100));
         var pigment = await Api.SaveAsync(Pigment(Unique("Індиго")));
@@ -670,7 +670,9 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".brew-title small")).ToHaveTextAsync("Варіння · 7 хв");
     }
 
+    /// <summary>Waits for the saved state: in stock, or to order (running out means «Треба замовити»).</summary>
     private async Task WaitForStockAsync(Guid id, bool inStock) =>
         await WaitAsync(async () => (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Soap"))!
-            .Single(i => i.Id == id).InStock == inStock, $"The ingredient's stock did not become {inStock}.");
+            .Single(i => i.Id == id) is var saved && saved.InStock == inStock && saved.ToOrder == !inStock,
+            $"The ingredient did not become {(inStock ? "in stock" : "to order")}.");
 }

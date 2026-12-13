@@ -15,13 +15,31 @@ public class PantryTests(AppFixture app) : UiTest(app)
 
     private ILocator Search => Page.GetByPlaceholder("Пошук за назвою");
 
-    private ILocator Sort => Page.Locator(".sort-btn .sort-cur");
-
     private ILocator Count => Page.Locator(".list-count");
 
     private ILocator Chip(string label) => Page.Locator(".pf-chips").GetByRole(AriaRole.Button, new() { Name = label, Exact = true });
 
-    private ILocator Mark(string name) => Item(name).GetByRole(AriaRole.Button, new() { Name = "В наявності", Exact = true });
+    /// <summary>The mark of a row; its name is the action: «Закінчилось», «Куплено» or «Треба замовити».</summary>
+    private ILocator Mark(string name, string action) => Item(name).GetByRole(AriaRole.Button, new() { Name = action, Exact = true });
+
+    private ILocator Remove(string name) => Item(name).GetByRole(AriaRole.Button, new() { Name = "Прибрати", Exact = true });
+
+    /// <summary>Types a search and waits until the list for it has arrived, so a mark pressed next is not overtaken by an older answer.</summary>
+    private async Task SearchForAsync(string text)
+    {
+        var arrived = Page.WaitForResponseAsync(r => r.Url.Contains("/api/ingredients?") && r.Url.Contains("stock=orderable") && r.Url.Contains("q=" + Uri.EscapeDataString(text.Trim())));
+        await Search.FillAsync(text);
+        await arrived;
+        await Expect(Count).ToContainTextAsync("Знайдено");
+    }
+
+    private ILocator Headers => Page.Locator(".pf-group");
+
+    /// <summary>The group a row sits in now (the nearest header before it): toorder, instock or orderable.</summary>
+    private async Task<string> GroupOfAsync(string name) => await Item(name).EvaluateAsync<string>(
+        "e => { let n = e.previousElementSibling; while (n && !n.classList.contains('pf-group')) n = n.previousElementSibling; return n?.dataset.group ?? ''; }");
+
+    private async Task<bool> ToOrderAsync(IngredientDto ingredient) => (await SavedIngredientAsync(ingredient)).ToOrder;
 
     private ILocator Main(string name) => Page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
 
@@ -53,7 +71,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
         await OpenAsync("/perfume");
 
         await Page.Locator(".list-foot").GetByRole(AriaRole.Link, new() { Name = "Комора" }).ClickAsync();
-        await Search.FillAsync("комори");
+        await SearchForAsync("комори");
 
         await Expect(Page).ToHaveURLAsync(new Regex("/pantry$"));
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Комора" })).ToBeVisibleAsync();
@@ -100,47 +118,33 @@ public class PantryTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_the_sort_is_changed_Then_missing_ingredients_come_first_by_default_and_the_choice_is_remembered()
+    public async Task When_the_list_is_shown_Then_it_has_three_groups_in_order_each_sorted_by_name_with_its_count_and_no_sort_button()
     {
-        var mark = Unique("Порядок");
-        var owned = await Api.SaveAsync(Pigment("А " + mark));
-        var missingDraft = await Api.SaveAsync(Pigment("Б чернетка " + mark) with { InStock = false });
-        var missingMade = await Api.SaveAsync(Pigment("В рецепт " + mark) with { InStock = false });
-        await Api.SaveAsync(Recipe(Unique("Чернетка"), new RecipeItemDto(missingDraft.Id, 1)));
-        var made = await Api.SaveAsync(Recipe(Unique("Зварене"), new RecipeItemDto(missingMade.Id, 1)));
-        await RecordBatchAsync(made.Id);
+        var mark = Unique("Групи");
+        var orderable = await Api.SaveAsync(Pigment("А " + mark) with { InStock = false });
+        var ownedB = await Api.SaveAsync(Pigment("Б " + mark));
+        var ownedA = await Api.SaveAsync(Pigment("А2 " + mark));
+        var toOrderB = await Api.SaveAsync(Pigment("Г " + mark) with { InStock = false, ToOrder = true });
+        var toOrderA = await Api.SaveAsync(Pigment("В " + mark) with { InStock = false, ToOrder = true });
         await OpenAsync("/pantry");
-        await Search.FillAsync(mark);
+        await SearchForAsync(mark);
 
-        await Expect(Sort).ToHaveTextAsync("Спершу немає");
-        await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([missingMade.Name, missingDraft.Name, owned.Name]);
-
-        await Sort.ClickAsync();
-        await Expect(Sort).ToHaveTextAsync("За назвою");
-        await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([owned.Name, missingDraft.Name, missingMade.Name]);
-
-        await Page.ReloadAsync();
-        await Expect(Sort).ToHaveTextAsync("За назвою");
-        await Sort.ClickAsync();
-        await Expect(Sort).ToHaveTextAsync("Спершу немає");
+        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 2", "В наявності · 2", "Можна замовити · 1"]);
+        await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([toOrderA.Name, toOrderB.Name, ownedA.Name, ownedB.Name, orderable.Name]);
+        await Expect(Page.Locator(".sort-btn")).ToHaveCountAsync(0);
+        await Expect(Count).ToContainTextAsync("Знайдено 5 з ");
     }
 
     [Fact]
-    public async Task When_a_recipe_needs_a_missing_ingredient_Then_the_row_says_for_how_many_recipes()
+    public async Task When_a_group_has_nothing_to_show_Then_its_header_is_not_drawn()
     {
-        var oil = await Api.SaveAsync(Fragrance(Unique("Нестача")) with { InStock = false });
-        var first = await Api.SaveAsync(Recipe(Unique("Перший"), new RecipeItemDto(oil.Id, 5)));
-        await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Другий"), new RecipeItemDto(oil.Id, 5)));
-        await RecordBatchAsync(first.Id);
+        var mark = Unique("Порожня група");
+        await Api.SaveAsync(Pigment("А " + mark) with { InStock = false });
         await OpenAsync("/pantry");
 
-        var item = Item(oil.Name);
-        await Expect(item.Locator(".pf-need-row")).ToHaveTextAsync("Немає · для 2 рецептів");
-        await Expect(item.Locator(".pf-meta")).ToHaveTextAsync("Мило, Парфуми · 10 мл за 150 грн");
-        await Page.SetViewportSizeAsync(800, 900);
-        await Expect(item.Locator(".pf-flag")).ToHaveTextAsync("Немає");
-        await Expect(item.Locator(".pf-need-tile")).ToHaveTextAsync("Для 2 рецептів");
-        await Expect(item.Locator(".pf-need-row")).ToBeHiddenAsync();
+        await SearchForAsync(mark);
+
+        await Expect(Headers).ToHaveTextAsync(["Можна замовити · 1"]);
     }
 
     [Fact]
@@ -148,11 +152,11 @@ public class PantryTests(AppFixture app) : UiTest(app)
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Мета")) with { Packs = Packs(10, 120) });
         await OpenAsync("/pantry");
-        await Search.FillAsync(pigment.Name);
+        await SearchForAsync(pigment.Name);
         await Expect(Item(pigment.Name).Locator(".pf-meta")).ToHaveTextAsync("Мило · 10 мл за 120 грн");
 
         await OpenAsync("/pantry/soap");
-        await Search.FillAsync(pigment.Name);
+        await SearchForAsync(pigment.Name);
 
         await Expect(Item(pigment.Name).Locator(".pf-meta")).ToHaveTextAsync("10 мл за 120 грн");
     }
@@ -164,7 +168,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
         var mold = await Api.SaveAsync(Mold(Unique("Форма чипа")));
         var oil = await Api.SaveAsync(EssentialOil(Unique("Олія чипа")));
         await OpenAsync("/pantry/soap");
-        await Search.FillAsync("чипа");
+        await SearchForAsync("чипа");
         await Expect(Chip("Усі")).ToHaveAttributeAsync("aria-pressed", "true");
 
         await Chip("Барвник").ClickAsync();
@@ -202,64 +206,87 @@ public class PantryTests(AppFixture app) : UiTest(app)
     {
         var oil = await Api.SaveAsync(Fragrance(Unique("Спільна комори")));
         await OpenAsync("/pantry");
-        await Search.FillAsync(oil.Name);
+        await SearchForAsync(oil.Name);
 
         await Expect(Item(oil.Name)).ToHaveCountAsync(1);
         await Expect(Item(oil.Name).Locator(".pf-meta")).ToContainTextAsync("Мило, Парфуми");
         await Expect(Page.Locator(".pf-item", new() { HasText = oil.Name }).Locator("..")).ToBeVisibleAsync();
 
         await OpenAsync("/pantry/perfume");
-        await Search.FillAsync(oil.Name);
+        await SearchForAsync(oil.Name);
         await Expect(Item(oil.Name)).ToHaveCountAsync(1);
         await OpenAsync("/pantry/soap");
-        await Search.FillAsync(oil.Name);
+        await SearchForAsync(oil.Name);
         await Expect(Item(oil.Name)).ToHaveCountAsync(1);
         await OpenAsync("/pantry/candle");
-        await Search.FillAsync(oil.Name);
+        await SearchForAsync(oil.Name);
         await Expect(Item(oil.Name)).ToHaveCountAsync(0);
     }
 
     [Fact]
-    public async Task When_an_ingredient_is_neither_in_stock_nor_used_Then_it_shows_only_in_a_search_under_the_reference()
+    public async Task When_a_search_is_typed_Then_every_group_narrows_to_it_and_the_count_says_found_of_all()
     {
         var mark = Unique("Довідкова");
-        var reference = await Api.SaveAsync(Pigment("Лише довідник " + mark) with { InStock = false });
+        var orderable = await Api.SaveAsync(Pigment("Лише довідник " + mark) with { InStock = false });
         var owned = await Api.SaveAsync(Pigment("У наявності " + mark));
+        var ordered = await Api.SaveAsync(Pigment("Замовити " + mark) with { InStock = false, ToOrder = true });
         await OpenAsync("/pantry");
         await Search.FillAsync("нема такого");
-        await Expect(Page.Locator(".empty-note")).ToHaveTextAsync("Нічого не знайдено за «нема такого» ні в коморі, ні в довіднику.");
+        await Expect(Page.Locator(".empty-note")).ToHaveTextAsync("Нічого не знайдено за «нема такого».");
         await Expect(Count).ToContainTextAsync("Знайдено 0 з ");
 
-        await Search.FillAsync(mark);
+        await SearchForAsync(mark);
 
-        await Expect(Item(owned.Name)).ToBeVisibleAsync();
-        await Expect(Item(reference.Name)).ToBeVisibleAsync();
-        await Expect(Page.Locator(".pf-group")).ToHaveTextAsync("З довідника");
-        await Expect(Count).ToContainTextAsync("Знайдено 1 з "); // the pantry only: the reference match is not counted
-        var names = await NamesWithAsync(mark);
-        Assert.Equal([owned.Name, reference.Name], names);
+        await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([ordered.Name, owned.Name, orderable.Name]);
+        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 1", "В наявності · 1", "Можна замовити · 1"]);
+        await Expect(Count).ToContainTextAsync("Знайдено 3 з ");
 
         await Page.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" }).ClickAsync();
-        await Expect(Item(reference.Name)).ToHaveCountAsync(0);
-        await Expect(Count).ToHaveTextAsync(new Regex(@"^\d+ інгредієнт"));
+        await Expect(Count).ToHaveTextAsync(new Regex(@"^[\d\s\u00A0]+ інгредієнт"));
+        await Expect(Headers).ToHaveCountAsync(3);
     }
 
     [Fact]
-    public async Task When_the_pantry_holds_more_than_a_page_Then_show_more_adds_the_next_page_and_a_search_starts_again()
+    public async Task When_a_line_or_a_category_is_chosen_Then_every_group_narrows_to_it()
+    {
+        var mark = Unique("Вузькі групи");
+        foreach (var (inStock, toOrder) in new[] { (false, true), (true, false), (false, false) })
+        {
+            await Api.SaveAsync(Pigment($"Барвник {inStock}{toOrder} {mark}") with { InStock = inStock, ToOrder = toOrder });
+            await Api.SaveAsync(Mold($"Форма {inStock}{toOrder} {mark}") with { InStock = inStock, ToOrder = toOrder });
+        }
+        await OpenAsync("/pantry/soap");
+        await SearchForAsync(mark);
+        await Expect(Page.Locator(".pf-item")).ToHaveCountAsync(6);
+
+        await Chip("Барвник").ClickAsync();
+
+        await Expect(Page.Locator(".pf-item")).ToHaveCountAsync(3);
+        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 1", "В наявності · 1", "Можна замовити · 1"]);
+
+        await Page.Locator(".lines").GetByRole(AriaRole.Button, new() { Name = "Свічки" }).ClickAsync();
+        await SearchForAsync(mark);
+        await Expect(Page.Locator(".pf-item")).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".empty-note")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task When_the_orderable_group_holds_more_than_a_page_Then_show_more_adds_the_next_page_and_a_search_starts_again()
     {
         var mark = "п" + Guid.NewGuid().ToString("N")[..12];
-        for (var i = 0; i < 62; i++) await Api.SaveAsync(Pigment($"{mark} {i:00}"));
+        for (var i = 0; i < 62; i++) await Api.SaveAsync(Pigment($"{mark} {i:00}") with { InStock = false });
         await OpenAsync("/pantry");
 
-        await Search.FillAsync(mark);
+        await SearchForAsync(mark);
 
         await Expect(Page.Locator(".pf-item")).ToHaveCountAsync(60);
+        await Expect(Headers).ToHaveTextAsync(["Можна замовити · 62"]);
         await Expect(Count).ToContainTextAsync("Знайдено 62 з ");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Показати ще" }).ClickAsync();
         await Expect(Page.Locator(".pf-item")).ToHaveCountAsync(62);
         await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Показати ще" })).ToHaveCountAsync(0);
 
-        await Search.FillAsync(mark + " 61");
+        await SearchForAsync(mark + " 61");
         await Expect(Page.Locator(".pf-item")).ToHaveCountAsync(1);
     }
 
@@ -267,12 +294,13 @@ public class PantryTests(AppFixture app) : UiTest(app)
     public async Task When_the_row_at_the_edge_of_a_page_is_marked_Then_show_more_still_shows_every_ingredient_exactly_once()
     {
         var mark = "к" + Guid.NewGuid().ToString("N")[..12];
-        for (var i = 0; i < 70; i++) await Api.SaveAsync(Pigment($"{mark} {i:00}"));
+        for (var i = 0; i < 70; i++) await Api.SaveAsync(Pigment($"{mark} {i:00}") with { InStock = false });
         await OpenAsync("/pantry");
-        await Search.FillAsync(mark);
+        await SearchForAsync(mark);
         await Expect(Page.Locator(".pf-item")).ToHaveCountAsync(60);
-        await Mark($"{mark} 59").ClickAsync(); // in no recipe: it leaves the pantry on the server and the rows after it move up
-        await Expect(Toast($"Закінчилось: {mark} 59")).ToBeVisibleAsync();
+        await Mark($"{mark} 59", "Треба замовити").ClickAsync(); // it leaves «Можна замовити» on the server and the rows after it move up
+        await Expect(Toast($"Треба замовити: {mark} 59")).ToBeVisibleAsync();
+        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 1", "Можна замовити · 69"]);
 
         await Page.GetByRole(AriaRole.Button, new() { Name = "Показати ще" }).ClickAsync();
 
@@ -286,9 +314,9 @@ public class PantryTests(AppFixture app) : UiTest(app)
     public async Task When_a_shown_ingredient_is_deleted_Then_show_more_ends_without_losing_or_repeating_a_row()
     {
         var mark = "в" + Guid.NewGuid().ToString("N")[..12];
-        for (var i = 0; i < 64; i++) await Api.SaveAsync(Pigment($"{mark} {i:00}"));
+        for (var i = 0; i < 64; i++) await Api.SaveAsync(Pigment($"{mark} {i:00}") with { InStock = false });
         await OpenAsync("/pantry");
-        await Search.FillAsync(mark);
+        await SearchForAsync(mark);
         await Expect(Page.Locator(".pf-item")).ToHaveCountAsync(60);
         await Main($"{mark} 20").ClickAsync();
         await Dialog($"{mark} 20 · Барвник").GetByRole(AriaRole.Button, new() { Name = "Видалити інгредієнт" }).ClickAsync();
@@ -310,7 +338,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
         var mark = "с" + Guid.NewGuid().ToString("N")[..12];
         var oil = await Api.SaveAsync(Pigment($"{mark} 1"));
         await OpenAsync("/pantry");
-        await Search.FillAsync(mark);
+        await SearchForAsync(mark);
         await Expect(Item(oil.Name)).ToBeVisibleAsync();
         var gate = new TaskCompletionSource();
         var hold = false;
@@ -322,16 +350,18 @@ public class PantryTests(AppFixture app) : UiTest(app)
         });
         hold = true;
 
-        await Page.Locator(".sort-btn").ClickAsync(); // asks for the list again; the answer is held
-        await Mark(oil.Name).ClickAsync();
-        await Expect(Mark(oil.Name)).ToHaveAttributeAsync("aria-pressed", "false");
-        var arrived = Page.WaitForResponseAsync(r => r.Url.Contains("/api/ingredients?") && r.Url.Contains("sort=name"));
+        await Search.FillAsync(mark + " "); // asks for the list again; the answers are held
+        await Page.WaitForTimeoutAsync(500);
+        await Mark(oil.Name, "Закінчилось").ClickAsync();
+        await Expect(Mark(oil.Name, "Куплено")).ToBeVisibleAsync();
+        var arrived = Page.WaitForResponseAsync(r => r.Url.Contains("/api/ingredients?") && r.Url.Contains("stock=instock"));
         gate.SetResult();
         await arrived;
         await Page.WaitForTimeoutAsync(400);
 
-        await Expect(Mark(oil.Name)).ToHaveAttributeAsync("aria-pressed", "false");
-        Assert.False((await SavedIngredientAsync(oil)).InStock);
+        await Expect(Mark(oil.Name, "Куплено")).ToBeVisibleAsync();
+        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 1", "В наявності · 0"]); // the row sits where the late page put it
+        Assert.True((await SavedIngredientAsync(oil)).ToOrder);
     }
 
     [Fact]
@@ -340,72 +370,177 @@ public class PantryTests(AppFixture app) : UiTest(app)
         var mark = Unique("Пауза");
         await Api.SaveAsync(Pigment(mark));
         var requests = new List<string>();
-        Page.Request += (_, r) => { if (r.Url.Contains("/api/ingredients?") && r.Url.Contains("scope=pantry") && r.Url.Contains("q=")) requests.Add(r.Url); };
+        Page.Request += (_, r) => { if (r.Url.Contains("/api/ingredients?") && r.Url.Contains("stock=instock") && r.Url.Contains("q=")) requests.Add(r.Url); };
         await OpenAsync("/pantry");
 
         await Search.PressSequentiallyAsync(mark[..6], new() { Delay = 20 });
-        await Search.FillAsync(mark);
+        await SearchForAsync(mark);
 
         await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([mark]);
         Assert.True(requests.Count <= 3, $"The search sent {requests.Count} requests.");
     }
 
     [Fact]
-    public async Task When_the_stock_mark_is_pressed_Then_the_stock_flips_with_a_toast_that_can_be_undone_and_the_row_keeps_its_place()
+    public async Task When_an_ingredient_in_stock_runs_out_Then_it_moves_to_order_with_a_toast_that_can_be_undone_and_the_row_keeps_its_place()
     {
         var mark = Unique("Позначка");
-        var first = await Api.SaveAsync(Pigment("А " + mark) with { InStock = false });
-        var second = await Api.SaveAsync(Pigment("Б " + mark) with { InStock = false });
-        var third = await Api.SaveAsync(Pigment("В " + mark) with { InStock = false });
-        foreach (var i in new[] { first, second, third })
-        {
-            var recipe = await Api.SaveAsync(Recipe(Unique("Для позначки"), new RecipeItemDto(i.Id, 1)));
-            await RecordBatchAsync(recipe.Id);
-        }
+        var first = await Api.SaveAsync(Pigment("А " + mark));
+        var second = await Api.SaveAsync(Pigment("Б " + mark));
+        var third = await Api.SaveAsync(Pigment("В " + mark));
         await OpenAsync("/pantry");
-        await Search.FillAsync(mark);
+        await SearchForAsync(mark);
         await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([first.Name, second.Name, third.Name]);
-        await Expect(Mark(first.Name)).ToHaveAttributeAsync("aria-pressed", "false");
+        await Expect(Headers).ToHaveTextAsync(["В наявності · 3"]);
 
-        await Mark(first.Name).ClickAsync();
+        await Mark(first.Name, "Закінчилось").ClickAsync();
 
-        await Expect(Toast($"Куплено: {first.Name}")).ToBeVisibleAsync();
-        await Expect(Mark(first.Name)).ToHaveAttributeAsync("aria-pressed", "true");
-        Assert.True((await SavedIngredientAsync(first)).InStock);
-        // «Спершу немає» would send it to the end; it stays where it was until the order changes.
+        await Expect(Toast($"Закінчилось: {first.Name}")).ToBeVisibleAsync();
+        await Expect(Mark(first.Name, "Куплено")).ToBeVisibleAsync();
+        Assert.True(await ToOrderAsync(first));
+        // The row keeps its place; the headers follow.
         await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([first.Name, second.Name, third.Name]);
+        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 1", "В наявності · 2"]);
 
-        await Toast($"Куплено: {first.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
-        await Expect(Mark(first.Name)).ToHaveAttributeAsync("aria-pressed", "false");
-        await WaitAsync(async () => !(await SavedIngredientAsync(first)).InStock, "The stock was not given back.");
+        await Toast($"Закінчилось: {first.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Expect(Mark(first.Name, "Закінчилось")).ToBeVisibleAsync();
+        await WaitAsync(async () => (await SavedIngredientAsync(first)).InStock, "The stock was not given back.");
+        await Expect(Headers).ToHaveTextAsync(["В наявності · 3"]);
 
-        await Mark(second.Name).ClickAsync();
-        await Expect(Mark(second.Name)).ToHaveAttributeAsync("aria-pressed", "true");
-        await Mark(second.Name).ClickAsync();
-        await Expect(Toast($"Закінчилось: {second.Name}")).ToBeVisibleAsync();
-        await Expect(Mark(second.Name)).ToHaveAttributeAsync("aria-pressed", "false");
-
-        await Sort.ClickAsync(); // changing the order lets rows settle
+        await Search.FillAsync(mark + " "); // a new request puts rows in their groups
         await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([first.Name, second.Name, third.Name]);
     }
 
     [Fact]
-    public async Task When_a_row_is_flipped_in_place_and_the_search_changes_Then_the_order_is_computed_again()
+    public async Task When_an_ingredient_is_bought_ordered_or_taken_off_Then_each_action_has_its_toast_and_undo_restores_the_exact_state()
+    {
+        var mark = Unique("Три дії");
+        var item = await Api.SaveAsync(Pigment("А " + mark) with { InStock = false });
+        var other = await Api.SaveAsync(Pigment("Б " + mark) with { InStock = false, ToOrder = true });
+        await OpenAsync("/pantry");
+        await SearchForAsync(mark);
+        await Expect(Remove(item.Name)).ToHaveCountAsync(0);
+
+        await Mark(item.Name, "Треба замовити").ClickAsync(); // from «Можна замовити»
+        await Expect(Toast($"Треба замовити: {item.Name}")).ToBeVisibleAsync();
+        await WaitAsync(async () => (await SavedIngredientAsync(item)).ToOrder, "Not to order.");
+        await Expect(Remove(item.Name)).ToBeVisibleAsync();
+        await Toast($"Треба замовити: {item.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await WaitAsync(async () => Stock(await SavedIngredientAsync(item)) == "orderable", "Not back to «Можна замовити».");
+        await Expect(Mark(item.Name, "Треба замовити")).ToBeVisibleAsync();
+
+        await Mark(item.Name, "Треба замовити").ClickAsync();
+        await Expect(Remove(item.Name)).ToBeVisibleAsync();
+        await Remove(item.Name).ClickAsync(); // «Прибрати»: to «Можна замовити»
+        await Expect(Toast($"Прибрано: {item.Name}")).ToBeVisibleAsync();
+        await WaitAsync(async () => Stock(await SavedIngredientAsync(item)) == "orderable", "Not taken off.");
+        await Toast($"Прибрано: {item.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await WaitAsync(async () => Stock(await SavedIngredientAsync(item)) == "toorder", "Taking off was not undone.");
+
+        await Mark(item.Name, "Куплено").ClickAsync();
+        await Expect(Toast($"Куплено: {item.Name}")).ToBeVisibleAsync();
+        await WaitAsync(async () => (await SavedIngredientAsync(item)).InStock, "Not bought.");
+        await Expect(Remove(item.Name)).ToHaveCountAsync(0);
+        await Toast($"Куплено: {item.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await WaitAsync(async () => Stock(await SavedIngredientAsync(item)) == "toorder", "Buying was not undone.");
+
+        // «Куплено» on a row that was in «Треба замовити» goes back there.
+        await Mark(other.Name, "Куплено").ClickAsync();
+        await Toast($"Куплено: {other.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await WaitAsync(async () => Stock(await SavedIngredientAsync(other)) == "toorder", "Buying was not undone.");
+    }
+
+    private static string Stock(IngredientDto i) => i.InStock ? "instock" : i.ToOrder ? "toorder" : "orderable";
+
+    [Fact]
+    public async Task When_a_row_is_marked_Then_a_new_request_puts_it_in_its_new_group()
     {
         var mark = Unique("Сталість");
-        var first = await Api.SaveAsync(Pigment("А " + mark) with { InStock = false });
+        var first = await Api.SaveAsync(Pigment("А " + mark));
         var second = await Api.SaveAsync(Pigment("Б " + mark));
-        var recipe = await Api.SaveAsync(Recipe(Unique("Для сталості"), new RecipeItemDto(first.Id, 1)));
-        await RecordBatchAsync(recipe.Id);
         await OpenAsync("/pantry");
-        await Search.FillAsync(mark);
-        await Mark(first.Name).ClickAsync();
-        await Expect(Mark(first.Name)).ToHaveAttributeAsync("aria-pressed", "true");
+        await SearchForAsync(mark);
+        await Mark(first.Name, "Закінчилось").ClickAsync();
+        await Expect(Mark(first.Name, "Куплено")).ToBeVisibleAsync();
+        Assert.Equal("instock", await GroupOfAsync(first.Name));
 
         await Search.FillAsync(mark + " ");
-        await Search.FillAsync(mark);
+        await SearchForAsync(mark);
 
-        await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([first.Name, second.Name]); // both in stock now: by name
+        await Expect(Page.Locator(".pf-item .pf-name")).ToHaveTextAsync([first.Name, second.Name]);
+        await Expect(Headers).ToHaveTextAsync(["Треба замовити · 1", "В наявності · 1"]);
+        Assert.Equal("toorder", await GroupOfAsync(first.Name));
+        Assert.Equal("instock", await GroupOfAsync(second.Name));
+    }
+
+    [Fact]
+    public async Task When_the_form_is_saved_with_a_state_Then_the_ingredient_takes_it()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Стани форми")) with { InStock = false });
+        await OpenAsync("/pantry");
+        await SearchForAsync(pigment.Name);
+        await Main(pigment.Name).ClickAsync();
+        var form = Dialog($"{pigment.Name} · Барвник");
+        var states = form.Locator(".stock-seg .seg-btn");
+        await Expect(states).ToHaveTextAsync(["Треба замовити", "В наявності", "Можна замовити"]);
+        await Expect(states.Nth(2)).ToHaveAttributeAsync("aria-pressed", "true");
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(form).ToHaveCountAsync(0);
+
+        foreach (var (index, expected) in new[] { (0, "toorder"), (1, "instock"), (2, "orderable") })
+        {
+            await Main(pigment.Name).ClickAsync();
+            await states.Nth(index).ClickAsync();
+            await Expect(states.Nth(index)).ToHaveAttributeAsync("aria-pressed", "true");
+            await form.GetByRole(AriaRole.Button, new() { Name = "Зберегти" }).ClickAsync();
+            await Expect(form).ToHaveCountAsync(0);
+            await WaitAsync(async () => Stock(await SavedIngredientAsync(pigment)) == expected, $"The form did not set {expected}.");
+        }
+    }
+
+    [Fact]
+    public async Task When_marks_are_drawn_Then_each_state_has_its_own_action_icon_and_only_to_order_can_be_taken_off()
+    {
+        var mark = Unique("Позначки станів");
+        var owned = await Api.SaveAsync(Pigment("А " + mark));
+        var ordered = await Api.SaveAsync(Pigment("Б " + mark) with { InStock = false, ToOrder = true });
+        var orderable = await Api.SaveAsync(Pigment("В " + mark) with { InStock = false });
+        await OpenAsync("/pantry");
+        await SearchForAsync(mark);
+
+        await Expect(Mark(owned.Name, "Закінчилось").Locator("i")).ToHaveClassAsync(new Regex("ph-check"));
+        await Expect(Mark(ordered.Name, "Куплено").Locator("i")).ToHaveClassAsync(new Regex("ph-shopping-cart"));
+        await Expect(Mark(orderable.Name, "Треба замовити").Locator("i")).ToHaveClassAsync(new Regex("ph-plus"));
+        await Expect(Page.Locator(".pf-mark[aria-pressed]")).ToHaveCountAsync(0);
+        await Expect(Remove(ordered.Name)).ToBeVisibleAsync();
+        await Expect(Remove(owned.Name)).ToHaveCountAsync(0);
+        await Expect(Remove(orderable.Name)).ToHaveCountAsync(0);
+        await Expect(Item(orderable.Name).Locator(".pf-flag, .pf-need")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData(320)]
+    [InlineData(390)]
+    public async Task When_a_row_is_to_order_Then_both_its_buttons_fit_beside_the_name_on_a_phone(int width)
+    {
+        var item = await Api.SaveAsync(Pigment(Unique("Дуже довга назва інгредієнта для вузького екрана")) with { InStock = false, ToOrder = true });
+        await Page.SetViewportSizeAsync(width, 780);
+        await OpenAsync("/pantry");
+        await SearchForAsync(item.Name);
+        var row = Item(item.Name);
+        await Expect(row).ToBeVisibleAsync();
+
+        var box = (await row.BoundingBoxAsync())!;
+        var remove = (await Remove(item.Name).BoundingBoxAsync())!;
+        var buy = (await Mark(item.Name, "Куплено").BoundingBoxAsync())!;
+        var name = (await row.Locator(".pf-text").BoundingBoxAsync())!;
+
+        Assert.True(remove.Width >= 44 && remove.Height >= 44, $"«Прибрати» is {remove.Width}×{remove.Height}.");
+        Assert.True(buy.Width >= 48 && buy.Height >= 48, $"«Куплено» is {buy.Width}×{buy.Height}.");
+        Assert.True(remove.X >= box.X && buy.X + buy.Width <= box.X + box.Width + 1, "The buttons leave the row.");
+        Assert.True(remove.X + remove.Width <= buy.X + 1, "The buttons overlap.");
+        Assert.True(name.X + name.Width <= remove.X + 1 && name.Width >= 60, $"The name has {name.Width}px.");
+        var page = await Page.EvaluateAsync<int[]>("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]");
+        Assert.True(page[0] <= page[1], $"The page scrolls sideways at {width}px.");
     }
 
     [Fact]
@@ -413,7 +548,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Форма відкрита")));
         await OpenAsync("/pantry");
-        await Search.FillAsync(pigment.Name);
+        await SearchForAsync(pigment.Name);
 
         await Main(pigment.Name).ClickAsync();
 
@@ -435,7 +570,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Видалення комори")));
         await OpenAsync("/pantry");
-        await Search.FillAsync(pigment.Name);
+        await SearchForAsync(pigment.Name);
         await Main(pigment.Name).ClickAsync();
 
         await Dialog($"{pigment.Name} · Барвник").GetByRole(AriaRole.Button, new() { Name = "Видалити інгредієнт" }).ClickAsync();
@@ -467,30 +602,31 @@ public class PantryTests(AppFixture app) : UiTest(app)
         await Expect(form).ToHaveCountAsync(0);
         await Expect(Toast($"Додано: {name}")).ToBeVisibleAsync();
         await Expect(Item(name)).ToBeVisibleAsync();
-        await Expect(Mark(name)).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(Mark(name, "Закінчилось")).ToBeVisibleAsync();
+        Assert.Equal("instock", await GroupOfAsync(name));
     }
 
-    [Fact]
-    public async Task When_a_new_ingredient_is_created_out_of_stock_Then_it_is_not_added_to_the_pantry_but_is_found_by_search()
+    [Theory]
+    [InlineData("Треба замовити", "toorder")]
+    [InlineData("Можна замовити", "orderable")]
+    public async Task When_a_new_ingredient_is_created_in_another_state_Then_it_is_on_top_of_that_group(string state, string group)
     {
         await OpenAsync("/pantry/soap");
         await Chip("Барвник").ClickAsync();
         await Page.GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
         var form = Dialog("Новий інгредієнт · Барвник");
-        var name = Unique("Довідкова");
+        var name = "Я " + Unique("Створена");
         await form.GetByLabel("Назва").FillAsync(name);
         await form.GetByLabel("Порція на 1 шт").FillAsync("3");
         await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("10");
         await form.GetByLabel("Ціна").FillAsync("100");
-        await form.Locator(".seg-btn", new() { HasText = "Немає" }).ClickAsync();
+        await form.Locator(".stock-seg .seg-btn", new() { HasText = state }).ClickAsync();
         await form.GetByRole(AriaRole.Button, new() { Name = "Додати", Exact = true }).ClickAsync();
 
         await Expect(Toast($"Додано: {name}")).ToBeVisibleAsync();
-        await Expect(Item(name)).ToHaveCountAsync(0);
-
-        await Search.FillAsync(name);
-        await Expect(Page.Locator(".pf-group")).ToHaveTextAsync("З довідника");
         await Expect(Item(name)).ToHaveCountAsync(1);
+        Assert.Equal(group, await GroupOfAsync(name));
+        Assert.Equal(name, (await Page.Locator($".pf-group[data-group={group}] ~ .pf-item .pf-name").First.InnerTextAsync()));
     }
 
     [Fact]
@@ -509,11 +645,11 @@ public class PantryTests(AppFixture app) : UiTest(app)
     {
         var kept = await Api.SaveAsync(Pigment(Unique("Лишається")));
         await OpenAsync("/pantry");
-        await Search.FillAsync(kept.Name);
+        await SearchForAsync(kept.Name);
         await Expect(Item(kept.Name)).ToBeVisibleAsync();
         await Page.RouteAsync(new Regex(@"/api/ingredients\?"), route => route.FulfillAsync(new() { Status = 400, Body = "{}" }));
 
-        await Page.Locator(".sort-btn").ClickAsync();
+        await Search.FillAsync(kept.Name + " ");
 
         await Expect(Toast("Не вдалося завантажити інгредієнти")).ToBeVisibleAsync();
         await Expect(Item(kept.Name)).ToBeVisibleAsync();
@@ -571,7 +707,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Над коморою")));
         await OpenAsync("/pantry");
-        await Search.FillAsync(pigment.Name);
+        await SearchForAsync(pigment.Name);
         await Main(pigment.Name).ClickAsync();
         await Expect(Dialog($"{pigment.Name} · Барвник")).ToBeVisibleAsync();
 
@@ -581,22 +717,30 @@ public class PantryTests(AppFixture app) : UiTest(app)
         await Expect(Page).ToHaveURLAsync(new Regex("/pantry$"));
     }
 
+    private async Task<int> ToOrderTotalAsync() =>
+        int.Parse((await Api.GetAsync("/api/ingredients?stock=toorder&take=1")).Headers.GetValues("X-Total-Count").Single());
+
     [Fact]
-    public async Task When_the_recipe_list_has_missing_ingredients_Then_the_pantry_button_carries_their_number_and_opens_the_pantry()
+    public async Task When_ingredients_are_to_order_Then_the_pantry_button_carries_their_number_and_opens_the_pantry()
     {
-        var box = await Api.SaveAsync(Pigment(Unique("Для значка")) with { InStock = false });
-        var recipe = await Api.SaveAsync(Recipe(Unique("Зі значком"), new RecipeItemDto(box.Id, 1)));
-        await RecordBatchAsync(recipe.Id);
+        // An ingredient that is only missing from a recipe does not count; one to order does, whatever its line.
+        var missing = await Api.SaveAsync(Pigment(Unique("Для значка")) with { InStock = false });
+        await Api.SaveAsync(Recipe(Unique("Зі значком"), new RecipeItemDto(missing.Id, 1)));
+        var ordered = await Api.SaveAsync(Bottle(Unique("Замовити для значка")) with { InStock = false, ToOrder = true });
+        var total = await ToOrderTotalAsync();
+        Assert.True(total >= 1);
+
         await OpenAsync("/soap");
 
-        var button = Page.Locator(".list-foot").GetByRole(AriaRole.Link, new() { NameRegex = new Regex(@"^Комора: \d+$") });
-        await Expect(button).ToBeVisibleAsync();
-        await Expect(button.Locator(".count")).ToHaveTextAsync(new Regex(@"^\d+$"));
+        var badge = Page.Locator(".list-foot .pantry-btn");
+        await Expect(badge).ToHaveAttributeAsync("aria-label", $"Комора: {total}"); // every line is loaded in the background
+        await Expect(badge.Locator(".count")).ToHaveTextAsync(total.ToString());
 
-        await button.ClickAsync();
+        await badge.ClickAsync();
 
         await Expect(Page).ToHaveURLAsync(new Regex("/pantry$"));
-        await Expect(Item(box.Name)).ToBeVisibleAsync();
+        await SearchForAsync(ordered.Name);
+        await Expect(Item(ordered.Name)).ToBeVisibleAsync();
     }
 
     [Theory]
@@ -606,15 +750,15 @@ public class PantryTests(AppFixture app) : UiTest(app)
     public async Task When_the_screen_is_a_phone_or_a_tablet_Then_the_list_is_rows_or_tiles(int width, bool tiles)
     {
         var pigment = await Api.SaveAsync(Pigment(Unique("Розкладка")) with { InStock = false });
-        await Api.SaveAsync(Recipe(Unique("Для розкладки"), new RecipeItemDto(pigment.Id, 1)));
         await Page.SetViewportSizeAsync(width, 900);
         await OpenAsync("/pantry");
+        await SearchForAsync(pigment.Name);
         var item = Item(pigment.Name);
         await Expect(item).ToBeVisibleAsync();
 
         var box = (await item.BoundingBoxAsync())!;
         var thumb = (await item.Locator(".thumb").BoundingBoxAsync())!;
-        var mark = (await item.GetByRole(AriaRole.Button, new() { Name = "В наявності" }).BoundingBoxAsync())!;
+        var mark = (await item.GetByRole(AriaRole.Button, new() { Name = "Треба замовити" }).BoundingBoxAsync())!;
 
         Assert.True(mark.Width >= 48 && mark.Height >= 48, $"The stock mark is {mark.Width}×{mark.Height} at {width}px.");
         if (tiles)
@@ -733,6 +877,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
         var wax = await Api.SaveAsync(Wax(Unique("Віск тону")));
         var oil = await Api.SaveAsync(Fragrance(Unique("Запашка тону")));
         await OpenAsync("/pantry");
+        await SearchForAsync("тону");
 
         await Expect(Item(wax.Name)).ToHaveClassAsync(new Regex("line-tone"));
         await Expect(Item(wax.Name)).ToHaveAttributeAsync("style", new Regex($"--line-hue:{Categories.Line(CosmeticLine.Candle).Hue}"));
@@ -746,19 +891,4 @@ public class PantryTests(AppFixture app) : UiTest(app)
         await Expect(Dialog($"{oil.Name} · Запашка")).Not.ToHaveClassAsync(new Regex("line-tone"));
     }
 
-    [Fact]
-    public async Task When_an_ingredient_is_out_of_stock_Then_its_mark_is_a_ring_and_when_it_is_at_home_a_check()
-    {
-        var owned = await Api.SaveAsync(Pigment(Unique("Є вдома")));
-        var gone = await Api.SaveAsync(Pigment(Unique("Немає вдома")) with { InStock = false });
-        var recipe = await Api.SaveAsync(Recipe(Unique("Рецепт"), new RecipeItemDto(gone.Id, 1)));
-        await OpenAsync("/pantry");
-
-        await Expect(Mark(owned.Name)).ToHaveAttributeAsync("aria-pressed", "true");
-        await Expect(Mark(owned.Name).Locator("i")).ToHaveClassAsync(new Regex("ph-check"));
-        await Expect(Mark(gone.Name)).ToHaveAttributeAsync("aria-pressed", "false");
-        await Expect(Item(gone.Name).Locator(".pf-need-row")).ToContainTextAsync("Немає");
-        await Expect(Item(owned.Name).Locator(".pf-need-row")).ToHaveCountAsync(0);
-        _ = recipe;
-    }
 }

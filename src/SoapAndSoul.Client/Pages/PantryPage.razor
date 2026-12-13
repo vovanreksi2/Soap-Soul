@@ -242,6 +242,7 @@
             if (generation != _generation) return;
 
             for (var k = 0; k < _sections.Length; k++) Fill(_sections[k], pages[k], since);
+            Reconcile(); // a copy written locally after the request started is newer than the page
             if (search.Length == 0) _baseTotals[baseKey] = pages.Sum(p => p.Total);
             else if (totalPage is not null) _baseTotals[baseKey] = totalPage.Total;
             _applied = search;
@@ -286,6 +287,7 @@
             if (generation != _generation) return;
             Catalog.Absorb(page.Items, since);
             section.Paged.Append(page.Items.Select(i => i.Id), page.Total);
+            Reconcile();
         }
         catch (OperationCanceledException) when (generation != _generation || _disposed) { }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException) { Toasts.Show("Не вдалося завантажити інгредієнти", ToastKind.Error); }
@@ -488,12 +490,17 @@
     /// </summary>
     private void OnCatalogChanged()
     {
+        Reconcile();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void Reconcile()
+    {
         foreach (var id in _sections.SelectMany(x => x.Paged.Ids).Distinct().ToList())
         {
             var current = Catalog.Ingredient(id);
             foreach (var section in _sections) section.Paged.Track(id, current is not null && Stock.Of(current) == section.State);
         }
-        InvokeAsync(StateHasChanged);
     }
 
     public void Dispose()
