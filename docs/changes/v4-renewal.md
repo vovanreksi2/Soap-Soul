@@ -1050,3 +1050,16 @@ The owner's decisions (`docs/design/v4-picker.md`, `docs/design/ingredients-scre
 - **The stock control is a labelled pill** in both («Закінчилось», «Куплено», «Треба замовити», «Прибрати»), 48 px high, no `aria-pressed`; the picker's pill goes through
   `IngredientActions.SetStockAsync`, so it shows the toast with «Повернути» (it showed none before).
 - `Stock.Title` and `Stock.After` in `Domain/Shopping` hold the group names and the state a pill leads to.
+
+## Tag filters in the picker (19 Dec 2026, #42)
+
+The owner's decisions (`docs/design/v4-picker.md` «Tag filters»): filters are derived, with no model change and no migration; the theme of a mold is later.
+
+- **Domain**: `Domain/Catalog/IngredientTags.cs` (`TagFilter` Color, Material, Size) derives the tags: colour from the stored `Color` (palette name, «Свій колір», «Без кольору»; only after `Palette.IsValid`),
+  material of a mold from its name (regexes with a match timeout), size of a mold from its capacity (bands 50/100/150, a bound belongs to the band above).
+  `CategoryDefinition.TagFilters` is the data that says which filters a category has (colour from its art role, `Extra` for the mold); the page never branches on a line or a category.
+- **Picker**: chip rows under the search (`pf-chips`, no visible row label; one row per filter); any chip of a row matches, rows combine, the search combines, the paging starts again, a picked ingredient stays listed.
+  Only tags some ingredient has are drawn; a row with one tag is not. A category without filters has no chips.
+- **Vocabulary**: the tags and the row names («Відтінок», «Матеріал», «Розмір», assistive technology only) are in `docs/design/vocabulary.md`; «Колір» stays the picture colour.
+- **Tests**: `IngredientTagsTests` (names, band edges, custom and no colour, which categories have filters) and five in `PickerTests` (chips only for dye and mold categories, OR within a row, AND across rows, with the search, paging reset, a picked item stays).
+

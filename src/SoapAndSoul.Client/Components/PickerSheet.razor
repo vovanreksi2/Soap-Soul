@@ -17,6 +17,22 @@
         <div class="sheet-hint"><i class="ph ph-info"></i><span>@Category.Hint</span></div>
         <div class="pick-controls">
             <SearchField Value="@_query" ValueChanged="SetQuery" MaxLength="IngredientListing.MaxSearch" Placeholder="Пошук за назвою" />
+            @foreach (var row in TagRows)
+            {
+                <div class="pf-chips pick-tags" role="group" aria-label="@IngredientTags.GroupLabel(row.Filter)" data-filter="@row.Filter.ToString().ToLowerInvariant()">
+                    @foreach (var tag in row.Tags)
+                    {
+                        var on = IsTagOn(row.Filter, tag);
+                        <button type="button" class="pf-chip @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @key="tag" @onclick="() => ToggleTag(row.Filter, tag)">
+                            @if (row.Filter == TagFilter.Color && Palette.Colors.FirstOrDefault(c => c.Name == tag) is { } color)
+                            {
+                                <span class="pf-dot" style="background: @color.Hex" aria-hidden="true"></span>
+                            }
+                            @tag
+                        </button>
+                    }
+                </div>
+            }
         </div>
     </div>
     <div class="sheet-body noscroll">
@@ -40,7 +56,7 @@
         </div>
         @if (matches.Count == 0)
         {
-            <div class="empty-note">@(_query.Trim().Length > 0 ? IngredientListing.NothingFound(_query) : IngredientListing.EmptyCategory)</div>
+            <div class="empty-note">@EmptyText</div>
         }
     </div>
     <div class="pick-foot">
@@ -82,6 +98,8 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private string _query = "";
+    /// <summary>The chips chosen per filter row: any chip of a row matches, the rows combine.</summary>
+    private readonly Dictionary<TagFilter, HashSet<string>> _tags = [];
     private int _limit = IngredientListing.RestPage;
     /// <summary>The group each ingredient was drawn in: a mark does not move a row until the query changes (as in «Комора»); the headers count the new states.</summary>
     private Dictionary<Guid, StockState> _placed = [];
@@ -112,6 +130,35 @@
         Place();
     }
 
+    /// <summary>The search and the chips; an ingredient picked for the recipe stays in the list under the chips (not under the search), so the list and the footer agree.</summary>
+    private List<IngredientDto> Matches => Options
+        .Where(i => FuzzyMatcher.Matches(_query, i.Name) && (Selected.Contains(i.Id) || _pinned.Contains(i.Id) || MatchesTags(i))).ToList();
+
+    private bool MatchesTags(IngredientDto ingredient) =>
+        _tags.All(row => row.Value.Count == 0 || (IngredientTags.Of(row.Key, Category, ingredient) is { } tag && row.Value.Contains(tag)));
+
+    private bool IsTagOn(TagFilter filter, string tag) => _tags.TryGetValue(filter, out var on) && on.Contains(tag);
+
+    /// <summary>The chip rows of the category (none for a category without tag filters): only the tags some ingredient has, in the fixed order, and a row of one tag is not drawn unless it is chosen.</summary>
+    private List<(TagFilter Filter, List<string> Tags)> TagRows => [.. Category.TagFilters
+        .Select(f =>
+        {
+            var present = Options.Select(i => IngredientTags.Of(f, Category, i)).OfType<string>().ToHashSet();
+            return (Filter: f, Tags: IngredientTags.Tags(f, Category).Where(t => present.Contains(t) || IsTagOn(f, t)).ToList());
+        })
+        .Where(r => r.Tags.Count > 1 || r.Tags.Any(t => IsTagOn(r.Filter, t)))];
+
+    private void ToggleTag(TagFilter filter, string tag)
+    {
+        if (!_tags.TryGetValue(filter, out var on)) _tags[filter] = on = [];
+        if (!on.Remove(tag)) on.Add(tag);
+        _limit = IngredientListing.RestPage;
+        Place();
+    }
+
+    private string EmptyText => _query.Trim().Length > 0 ? IngredientListing.NothingFound(_query)
+        : _tags.Values.Any(t => t.Count > 0) ? "Нічого не знайдено." : IngredientListing.EmptyCategory;
+
     /// <summary>Escape clears the search first (as in «Комора»), and then closes the sheet.</summary>
     private Task EscapeAsync(bool leftField)
     {
@@ -119,8 +166,6 @@
         SetQuery(string.Empty);
         return InvokeAsync(StateHasChanged);
     }
-
-    private List<IngredientDto> Matches => Options.Where(i => FuzzyMatcher.Matches(_query, i.Name)).ToList();
 
     private string PriceText(IngredientDto i)
     {
