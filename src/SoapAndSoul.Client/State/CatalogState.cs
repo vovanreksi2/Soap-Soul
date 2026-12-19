@@ -18,6 +18,14 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         public List<IngredientDto> Ingredients { get; set; } = [];
         public List<RecipeDto> Recipes { get; set; } = [];
         public Task? Loading { get; set; }
+
+        /// <summary>
+        /// Recipes written locally (the copy, or null for a removal) while a list of this line is on its way: the list was
+        /// read before the write, so it must not undo it.
+        /// </summary>
+        public Dictionary<Guid, RecipeDto?>? Written { get; set; }
+
+        public int Pending { get; set; }
     }
 
     private readonly Dictionary<CosmeticLine, LineData> _lines = Lines.All.ToDictionary(l => l, _ => new LineData());
@@ -78,7 +86,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     private async Task LoadAsync(CosmeticLine line, LineData data)
     {
         var i = ingredients.ListIngredientsAsync(line);
-        var r = recipes.ListRecipesAsync(line);
+        var r = BeginRecipes(line, data);
         var s = settings.GetSettingsAsync();
         var old = data.Ingredients;
         data.Ingredients = [.. await i];
@@ -88,10 +96,41 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         var elsewhere = _lines.Values.SelectMany(l => l.Ingredients).Select(x => x.Id).ToHashSet();
         foreach (var gone in old.Where(o => !listed.Contains(o.Id) && !elsewhere.Contains(o.Id)))
             _ingredientsById.Remove(gone.Id);
-        data.Recipes = [.. await r];
+        data.Recipes = await r();
         Settings = await s;
         Changed?.Invoke();
     }
+
+    /// <summary>
+    /// Starts reading a line's recipes. Recipes written locally until the list arrives are put back over it: the server
+    /// may have answered before the save, and a recipe created right after the page opened would vanish from the screen.
+    /// </summary>
+    private Func<Task<List<RecipeDto>>> BeginRecipes(CosmeticLine line, LineData data)
+    {
+        data.Pending++;
+        data.Written ??= [];
+        var request = recipes.ListRecipesAsync(line);
+        return async () =>
+        {
+            try
+            {
+                var list = new List<RecipeDto>(await request);
+                foreach (var (id, dto) in data.Written!)
+                {
+                    var at = list.FindIndex(x => x.Id == id);
+                    if (dto is null) { if (at >= 0) list.RemoveAt(at); }
+                    else if (at >= 0) list[at] = dto;
+                    else list.Add(dto);
+                }
+                return list;
+            }
+            finally { if (--data.Pending == 0) data.Written = null; }
+        };
+    }
+
+    private void Wrote(RecipeDto dto) => _lines[dto.Line].Written?[dto.Id] = dto;
+
+    private void Removed(RecipeDto dto) => _lines[dto.Line].Written?[dto.Id] = null;
 
     public IReadOnlyList<IngredientDto> Ingredients(CosmeticLine line) => _lines[line].Ingredients;
     public IReadOnlyList<RecipeDto> Recipes(CosmeticLine line) => _lines[line].Recipes;
@@ -185,7 +224,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
         foreach (var line in Categories.LinesOf(category))
         {
             var data = _lines[line];
-            if (data.Loading is { IsFaulted: false }) data.Recipes = [.. await recipes.ListRecipesAsync(line)];
+            if (data.Loading is { IsFaulted: false }) data.Recipes = await BeginRecipes(line, data)();
         }
     }
 
@@ -216,9 +255,14 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     public async Task<SaveResult<RecipeDto>> SaveRecipeAsync(RecipeDto dto)
     {
         var result = await recipes.SaveRecipeAsync(dto);
-        if (Returned(result) is { } saved) Replace(_lines[dto.Line].Recipes, saved, r => r.Id);
+        if (Returned(result) is { } saved)
+        {
+            Wrote(saved);
+            Replace(_lines[dto.Line].Recipes, saved, r => r.Id);
+        }
         else if (result is SaveResult<RecipeDto>.Missing)
         {
+            Removed(dto);
             _lines[dto.Line].Recipes.RemoveAll(r => r.Id == dto.Id);
             Changed?.Invoke();
         }
@@ -228,6 +272,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     public async Task DeleteRecipeAsync(RecipeDto dto)
     {
         await recipes.DeleteRecipeAsync(dto.Id);
+        Removed(dto);
         _lines[dto.Line].Recipes.RemoveAll(r => r.Id == dto.Id);
         Changed?.Invoke();
     }
@@ -237,7 +282,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     public async Task<RecipeDto?> RestoreRecipeAsync(RecipeDto dto)
     {
         var restored = await recipes.RestoreRecipeAsync(dto.Id);
-        if (restored is not null) Replace(_lines[dto.Line].Recipes, restored, r => r.Id);
+        if (restored is not null) { Wrote(restored); Replace(_lines[dto.Line].Recipes, restored, r => r.Id); }
         return restored;
     }
 
@@ -254,6 +299,7 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     private RecipeDto? Take(RecipeDto recipe, RecipeDto? current)
     {
         var list = _lines[recipe.Line].Recipes;
+        if (current is not null) Wrote(current); else Removed(recipe);
         if (current is not null && list.FirstOrDefault(r => r.Id == recipe.Id) is { } known
             && known.Version != current.Version && known.UpdatedAt > current.UpdatedAt)
         {

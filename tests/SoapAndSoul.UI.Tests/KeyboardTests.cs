@@ -127,6 +127,32 @@ public class KeyboardTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_a_recipe_is_created_before_the_slow_list_arrives_Then_the_new_recipe_opens_and_stays_in_the_list()
+    {
+        // The list is read before the recipe exists but arrives after it was saved (a slow network, a busy machine).
+        var saved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await Page.RouteAsync(new Regex(@"/api/recipes\?line=Soap$"), async route =>
+        {
+            var stale = await route.FetchAsync();
+            await saved.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            await route.FulfillAsync(new() { Response = stale });
+        });
+        // The client saved the recipe and moved to its screen; only now does the list that was read before it arrive.
+        Page.FrameNavigated += (_, frame) =>
+        {
+            if (frame.Url.Contains("/recipes/")) saved.TrySetResult();
+        };
+        await Page.GotoAsync("/soap");
+        await Expect(Page.Locator(".screen")).ToBeVisibleAsync();
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Новий рецепт" }).ClickAsync();
+
+        await Expect(Page.GetByLabel("Назва рецепта")).ToBeFocusedAsync();
+        await Expect(Page.GetByText("Рецепт не знайдено")).ToHaveCountAsync(0);
+        await Page.Keyboard.PressAsync("Escape");
+    }
+
+    [Fact]
     public async Task When_Escape_is_pressed_while_brewing_Then_the_screen_is_left_and_the_count_and_ticks_are_kept()
     {
         var (pigment, recipe) = await RecipeWithPigmentAsync("Тиша");
