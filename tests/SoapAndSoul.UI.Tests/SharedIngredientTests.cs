@@ -74,4 +74,30 @@ public class SharedIngredientTests(AppFixture app) : UiTest(app)
         await WaitAsync(async () => (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Perfume"))!
             .Any(i => i.Name == renamed && !i.InStock), "The fragrance was not saved with the new name and out of stock.");
     }
+
+    [Fact]
+    public async Task When_gloves_are_made_for_soap_Then_the_perfume_and_candle_consumables_slot_offers_them_in_pairs()
+    {
+        var name = Unique("Рукавички");
+        await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), SoapAndSoul.Domain.Catalog.CategoryKey.Tools, name,
+            SoapAndSoul.Domain.Catalog.MeasureUnit.Pair, 2, Packs(100, 250), null, 1, null));
+        await Page.SetViewportSizeAsync(390, 844);
+
+        foreach (var line in new[] { SoapAndSoul.Domain.Catalog.CosmeticLine.Perfume, SoapAndSoul.Domain.Catalog.CosmeticLine.Candle })
+        {
+            var recipe = await Api.SaveAsync(Recipe(line, Unique("Рецепт")) with { Weight = 0 });
+            await OpenAsync($"/{(line == SoapAndSoul.Domain.Catalog.CosmeticLine.Perfume ? "perfume" : "candle")}/recipes/{recipe.Id}");
+            await Page.Locator(".extra:not(.chip-add)", new() { HasText = "Витратні матеріали" }).ClickAsync();
+            var picker = Dialog("Витратні матеріали");
+            var search = picker.GetByPlaceholder("Пошук");
+            if (await search.CountAsync() > 0) await search.FillAsync(name);
+            var card = picker.Locator(".pick", new() { HasText = name });
+            await Expect(card).ToBeVisibleAsync();
+            await card.ClickAsync();
+            await picker.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+            await Expect(Page.Locator(".item", new() { HasText = name })).ToBeVisibleAsync();
+            await Expect(Page.GetByLabel($"Кількість: {name}").First).ToBeVisibleAsync();
+        }
+    }
 }

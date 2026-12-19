@@ -37,6 +37,31 @@ public class BrewPlanTests
         Assert.Empty(plan.Reusable);
     }
 
+    [Fact]
+    public void When_a_consumable_is_planned_Then_it_is_ticked_once_with_its_batch_amount_in_every_line()
+    {
+        foreach (var line in Categories.Lines)
+        {
+            var gloves = Ing(CategoryKey.Tools, MeasureUnit.Pair, typical: 2);
+            var recipe = new RecipeDto(Guid.NewGuid(), line.Line, "R", "", 10, 0, 6, null, [new(gloves.Id, 2)]);
+
+            var item = Assert.Single(BrewPlan.For(recipe, Lookup(gloves)).Checklist);
+
+            Assert.Equal(gloves.Id, item.Ingredient.Id);
+            Assert.True(item.Category.PerBatch);
+            Assert.Equal(2m, item.PerPiece);
+        }
+    }
+
+    [Fact]
+    public void When_a_batch_amount_is_per_batch_Then_it_is_not_multiplied_by_the_pieces()
+    {
+        var amount = Formatting.BatchAmount(2m, MeasureUnit.Pair);
+
+        Assert.Equal("2 пар", amount.Total);
+        Assert.Equal("на партію", amount.Working);
+    }
+
     [Theory]
     [InlineData(200, MeasureUnit.Gram, 6, "1,2 кг", "200 г × 6")]
     [InlineData(84, MeasureUnit.Gram, 6, "504 г", "84 г × 6")]

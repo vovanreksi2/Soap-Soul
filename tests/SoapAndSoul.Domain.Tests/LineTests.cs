@@ -44,7 +44,7 @@ public class LineTests
     {
         Assert.Equal([CosmeticLine.Candle, CosmeticLine.Soap, CosmeticLine.Perfume], Categories.Lines.Select(l => l.Line));
         Assert.Equal(
-            [CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.CandleFragrance, CategoryKey.Decor, CategoryKey.Packaging],
+            [CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.CandleFragrance, CategoryKey.Decor, CategoryKey.Packaging, CategoryKey.Tools],
             Categories.For(CosmeticLine.Candle).Select(c => c.Key));
     }
 
@@ -55,6 +55,7 @@ public class LineTests
     [InlineData(CategoryKey.Mold, new[] { CosmeticLine.Soap })]
     [InlineData(CategoryKey.Bottle, new[] { CosmeticLine.Perfume })]
     [InlineData(CategoryKey.Wax, new[] { CosmeticLine.Candle })]
+    [InlineData(CategoryKey.Tools, new[] { CosmeticLine.Candle, CosmeticLine.Soap, CosmeticLine.Perfume })]
     public void When_the_lines_of_a_category_are_read_Then_they_follow_the_mapping_in_display_order(CategoryKey key, CosmeticLine[] lines) =>
         Assert.Equal(lines, Categories.LinesOf(key));
 
@@ -82,6 +83,7 @@ public class LineTests
                 Assert.Equal(first.Units, c.Units);
                 Assert.Equal(first.HasCapacity, c.HasCapacity);
                 Assert.Equal(first.Amortized, c.Amortized);
+                Assert.Equal(first.PerBatch, c.PerBatch);
                 Assert.Equal(first.Single, c.Single);
                 Assert.Equal(Palette.UsesColor(first.Art), Palette.UsesColor(c.Art));
             });
@@ -177,9 +179,9 @@ public class LineTests
     [InlineData(CosmeticLine.Soap, new[] { CategoryKey.Tools, CategoryKey.Pigment, CategoryKey.EssentialOil, CategoryKey.Tools },
         new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.Packaging, CategoryKey.Tools, CategoryKey.EssentialOil, CategoryKey.Fragrance })]
     [InlineData(CosmeticLine.Perfume, new[] { CategoryKey.Fragrance, CategoryKey.Bottle },
-        new[] { CategoryKey.Bottle, CategoryKey.PerfumeBase, CategoryKey.Fragrance })]
+        new[] { CategoryKey.Bottle, CategoryKey.PerfumeBase, CategoryKey.Fragrance, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Candle, new[] { CategoryKey.Container, CategoryKey.Decor, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Decor },
-        new[] { CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Decor, CategoryKey.Dye })]
+        new[] { CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Decor, CategoryKey.Dye, CategoryKey.Tools })]
     public void When_slots_are_ordered_Then_required_come_first_and_optional_ones_follow_in_the_order_they_were_added(
         CosmeticLine line, CategoryKey[] added, CategoryKey[] expected)
     {
@@ -188,5 +190,21 @@ public class LineTests
             [new(Guid.NewGuid(), 1), .. items.Select(i => new RecipeItemDto(i.Id, 1))]); // the first one is unknown
 
         Assert.Equal(expected, Categories.SlotOrder(recipe, Lookup(items)).Select(c => c.Key));
+    }
+
+    [Fact]
+    public void When_consumables_are_looked_up_Then_every_line_lists_them_last_as_one_optional_per_batch_category_in_pieces_or_pairs()
+    {
+        Assert.All(Categories.Lines, l =>
+        {
+            var tools = Assert.Single(l.Categories, c => c.Key == CategoryKey.Tools);
+            Assert.Same(tools, l.Categories[^1]);
+            Assert.Equal("Витратні матеріали", tools.Label);
+            Assert.False(tools.Required);
+            Assert.True(tools.PerBatch);
+            Assert.Equal([MeasureUnit.Piece, MeasureUnit.Pair], tools.Units);
+            Assert.Contains("на партію", tools.Hint);
+        });
+        Assert.Equal(Categories.Lines.Count, Categories.Lines.SelectMany(l => l.Categories).Count(c => c.PerBatch));
     }
 }

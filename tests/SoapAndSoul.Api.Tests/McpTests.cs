@@ -65,13 +65,43 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Candle" })).EnumerateArray().ToList();
 
-        Assert.Equal(["Container", "Wick", "Wax", "Dye", "CandleFragrance", "Decor", "Packaging"],
+        Assert.Equal(["Container", "Wick", "Wax", "Dye", "CandleFragrance", "Decor", "Packaging", "Tools"],
             categories.Select(c => c.GetProperty("key").GetString()));
         var container = categories[0];
         Assert.True(container.GetProperty("hasCapacity").GetBoolean());
         Assert.True(container.GetProperty("single").GetBoolean());
         Assert.False(container.GetProperty("amortized").GetBoolean());
         Assert.Equal(["Gram"], categories[2].GetProperty("units").EnumerateArray().Select(u => u.GetString()).Take(1));
+    }
+
+    [Fact]
+    public async Task When_consumables_are_created_through_mcp_Then_their_cost_is_per_batch_in_every_line()
+    {
+        await using var mcp = await ConnectAsync();
+
+        foreach (var line in new[] { "Soap", "Perfume", "Candle" })
+        {
+            var categories = (await Call(mcp, "list_categories", new() { ["line"] = line })).EnumerateArray().ToList();
+            var tools = categories.Single(c => c.GetProperty("key").GetString() == "Tools");
+            Assert.Equal("Витратні матеріали", tools.GetProperty("label").GetString());
+            Assert.True(tools.GetProperty("perBatch").GetBoolean());
+            Assert.False(tools.GetProperty("required").GetBoolean());
+            Assert.Equal(["Piece", "Pair"], tools.GetProperty("units").EnumerateArray().Select(u => u.GetString()));
+
+            var gloves = await Call(mcp, "create_ingredient", new()
+            {
+                ["line"] = line, ["category"] = "Tools", ["name"] = "Рукавички MCP " + line, ["unit"] = "Pair", ["typicalAmount"] = 2, ["purchasePrice"] = 250, ["purchaseQuantity"] = 100,
+            });
+            Assert.Equal("Pair", gloves.GetProperty("unit").GetString());
+            var recipe = await Call(mcp, "create_recipe", new() { ["line"] = line, ["name"] = "Витратні " + line, ["batchSize"] = 5 });
+            var view = await Call(mcp, "add_recipe_ingredient", new()
+            {
+                ["recipeId"] = recipe.GetProperty("id").GetString(), ["ingredientId"] = gloves.GetProperty("id").GetString(), ["amount"] = 2,
+            });
+
+            Assert.Equal(1, view.GetProperty("costPerPiece").GetDecimal()); // 2 пар × 2,50 грн / 5 шт
+            Assert.Equal(1, view.GetProperty("items")[0].GetProperty("cost").GetDecimal());
+        }
     }
 
     [Fact]
