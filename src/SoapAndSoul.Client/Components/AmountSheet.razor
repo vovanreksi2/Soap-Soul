@@ -14,7 +14,7 @@
         <label class="amount-num">
             <input @key="_typed" type="number" inputmode="decimal" aria-label="Кількість" value="@Formatting.Input(Value)"
                    @onchange="OnTyped" />
-            <small>@Ingredient.Unit.Label()</small>
+            <small>@Ingredient.Unit.Label()@(Category.PerBatch ? " на партію" : "")</small>
         </label>
         <button type="button" class="amount-step" @onclick="() => Set(Amounts.Up(Ingredient.Unit, Value))">+@(Formatting.Plain(Fine))</button>
         <button type="button" class="amount-step" @onclick="() => Set(Amounts.Up(Ingredient.Unit, Value, Amounts.CoarseFactor))">+@(Formatting.Plain(Coarse))</button>

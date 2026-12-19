@@ -46,6 +46,9 @@ public sealed class CatalogState(IIngredientStore ingredients, IRecipeStore reci
     public decimal HourlyRate => Settings.HourlyRate;
 
     /// <summary>The cost of one piece, materials and labour.</summary>
+    /// <summary>The cost of a batch of <paramref name="pieces"/>; consumables count once.</summary>
+    public decimal BatchCost(RecipeDto recipe, int pieces) => CostCalculator.BatchCost(recipe, Lookup, HourlyRate, pieces);
+
     public PieceCost Cost(RecipeDto recipe) => CostCalculator.PieceCost(recipe, Lookup, HourlyRate);
 
     /// <summary>Saves the hourly rate; on a conflict the server's copy is taken.</summary>

@@ -26,6 +26,8 @@ public class AmountsTests
     [InlineData(MeasureUnit.Drop, 3)]
     [InlineData(MeasureUnit.Drop, 300)]
     [InlineData(MeasureUnit.Piece, 2)]
+    [InlineData(MeasureUnit.Pair, 2)]
+    [InlineData(MeasureUnit.Pair, 150)]
     public void When_drops_or_pieces_are_stepped_Then_the_step_is_always_one(MeasureUnit unit, double value)
     {
         Assert.Equal(1, Amounts.Fine(unit, (decimal)value));
@@ -69,6 +71,8 @@ public class AmountsTests
         Assert.Equal(0.1m, Amounts.Down(MeasureUnit.Gram, 0.1m));
         Assert.Equal(0.1m, Amounts.Down(MeasureUnit.Milliliter, 0.5m, Amounts.CoarseFactor));
         Assert.Equal(1, Amounts.Down(MeasureUnit.Drop, 1));
+        Assert.Equal(1, Amounts.Down(MeasureUnit.Pair, 1));
+        Assert.Equal(1, Amounts.Min(MeasureUnit.Pair));
         Assert.Equal(1, Amounts.Down(MeasureUnit.Piece, 3, Amounts.CoarseFactor));
     }
 

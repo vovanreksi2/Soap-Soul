@@ -71,6 +71,8 @@ public class PaletteTests
     [InlineData(CategoryKey.EssentialOil, CosmeticLine.Soap)]
     [InlineData(CategoryKey.Packaging, CosmeticLine.Soap)]
     [InlineData(CategoryKey.Tools, CosmeticLine.Soap)]
+    [InlineData(CategoryKey.Tools, CosmeticLine.Perfume)]
+    [InlineData(CategoryKey.Tools, CosmeticLine.Candle)]
     [InlineData(CategoryKey.Bottle, CosmeticLine.Perfume)]
     [InlineData(CategoryKey.Fragrance, CosmeticLine.Perfume)]
     [InlineData(CategoryKey.Container, CosmeticLine.Candle)]

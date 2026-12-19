@@ -26,6 +26,8 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | A new blank recipe | «Новий рецепт» (the label of the list's «+ Новий рецепт» button, the blank recipe's name) | — |
 | One piece | «1 шт»: «Собівартість 1 шт», «Вага 1 шт», «Порція на 1 шт», «84 г на 1 шт» | «на штуку», «на рецепт», «· 1 шт» |
 | A batch | «партія»: «Час партії», «Собівартість партії», «Партію записано» | — |
+| What is used up in a batch whatever the count: gloves, a mask, a syringe (one category in every line, optional) | «Витратні матеріали»; the amount is «на партію» («2 пар» over «на партію» on the brewing checklist, «Порція на партію» in the form); its cost is shared by the pieces of the batch | «Інструменти», «Розхідні матеріали», «на одну штуку» |
+| A pair (gloves) | «пар» is the unit label after any number and everywhere, like «шт» (it is never declined: «2 пар», «Ціна за пар»); the brewing picture's caption is «Витратні матеріали напоготові» | «пари», «пара» |
 | Colour ingredients (every line) | «Барвник» | «Колір» (that word is only the picture colour: «Колір на картинці») |
 | Essential oils | «Ефірна олія», «Ефірні олії» | «Ефірне масло» |
 | Fragrance oils | «Запашка», «Запашки» | «аромат» |
@@ -64,7 +66,7 @@ Never hard-code them: they come from `Categories.Lines` (`LineWords`, `Measure`)
 | Recipe measure | «Вага 1 шт» (г) | «Вага 1 шт» (г) | «Об’єм 1 шт» (мл) |
 
 Lines, in display order: Свічки, Мило, Парфуми. Categories, in order: candles — Ємність, Ґніт, Віск, Барвник, Запашка, Декор,
-Пакування; soap — Форма, Основа, Барвник, Екстракт, Запашка, Ефірна олія, Пакування, Інструменти; perfume — Флакон, Основа, Запашка.
+Пакування, Витратні матеріали; soap — Форма, Основа, Барвник, Екстракт, Запашка, Ефірна олія, Пакування, Витратні матеріали; perfume — Флакон, Основа, Запашка, Витратні матеріали.
 Inside a sentence the label is lower case («Ще барвник», «Не обрано: екстракт»).
 
 ## Actions
@@ -118,7 +120,7 @@ Every toast of an action that removes, replaces or overwrites offers «Пове�
 
 ## Numbers and units
 
-- Units: «г», «мл», «крап», «шт», «грн», «хв», «кг», «л»; drops are «крап» (1 мл = 20 крап).
+- Units: «г», «мл», «крап», «шт», «пар» (gloves; the label is «пар» after any number, never «пари»), «грн», «хв», «кг», «л»; drops are «крап» (1 мл = 20 крап).
 - Decimal comma, thin grouping: always through `Domain/Text/Formatting` («5,5», «1,2 кг»).
 - Prices: unit price «4,80 грн / г», piece price «37 грн / шт», purchase «5 г за 24 грн». A pack tile shows «50 мл» over «1 290 грн»; a pantry row's meta is «Мило · 10 мл за 120 грн» (the line only while «Усі» are shown; a category shared by lines lists them «Свічки, Мило»).
 - Batch amounts: «200 г × 6», approximate values with «≈».
@@ -156,4 +158,6 @@ Never shown in the app. Each «…» below is checked as a substring of `src/` c
 - «Новий: », «Редагувати: » → «Новий інгредієнт», the ingredient's name
 - «з іншої лінії», «не належить до цієї лінії» → «не підходить для цієї лінії» (an ingredient whose category the recipe's line does not use)
 - «Спершу немає», «З довідника», «ні в коморі», «Що купити, покаже» → the three groups «Треба замовити», «В наявності», «Можна замовити» (no sort button, no «З довідника»)
+- «Інструмент», «інструмент», «Розхідні матеріали» → «Витратні матеріали»
+- «пари» → «пар» (the unit label; it is never declined)
 <!-- retired:end -->

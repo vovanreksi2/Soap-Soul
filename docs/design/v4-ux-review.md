@@ -164,7 +164,7 @@ Soap strings are shown. For perfume, see decision 1.
 | «Разом 504 г» · «Собівартість партії 204 грн» | Brewing totals | — |
 | «Додано 2 з 5» / «Усе додано» | Brewing progress | — |
 | «Ще нічого не додано» | Brewing picture title before the first tick (the same for every line) | — |
-| «Основу залито» · «Додано барвник» · «Додано екстракт» · «Додано запашку» · «Додано ефірну олію» · «Пакування готове» · «Інструменти напоготові» · «Основу налито» · «Флакон на місці» · «Форма на місці» | Brewing picture title after a tick, by category of the last ticked ingredient (soap base, pigment, extract, fragrance and essential oil, packaging, tools; perfume base, bottle; mold). If that ingredient is unticked again, the title falls back to «Додано 2 з 5» | — |
+| «Основу залито» · «Додано барвник» · «Додано екстракт» · «Додано запашку» · «Додано ефірну олію» · «Пакування готове» · «Витратні матеріали напоготові» · «Основу налито» · «Флакон на місці» · «Форма на місці» | Brewing picture title after a tick, by category of the last ticked ingredient (soap base, pigment, extract, fragrance and essential oil, packaging, tools; perfume base, bottle; mold). If that ingredient is unticked again, the title falls back to «Додано 2 з 5» | — |
 | «Усе додано. Залишилось натиснути «Партію зварено»» | Brewing picture note when everything is ticked (the finish word of the line) | — |
 | «Мило готове» / «Парфуми готові» · «Усе додано. Залишилось натиснути …» | Brewing picture title once everything is ticked (the finished piece shows at once) | — |
 | _(removed)_ | The finished brewing screen with «Готово» / «Повернути» no longer exists: recording closes the screen and the toast offers «Повернути» | — |

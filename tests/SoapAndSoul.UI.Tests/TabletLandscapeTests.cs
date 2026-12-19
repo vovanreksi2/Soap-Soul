@@ -200,7 +200,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_the_line_is_perfume_Then_the_bottle_shows_its_volume_and_only_fragrance_is_a_chip()
+    public async Task When_the_line_is_perfume_Then_the_bottle_shows_its_volume_and_the_chips_are_fragrance_and_consumables()
     {
         var bottle = await Api.SaveAsync(Bottle(Unique("Флакон"), volume: 30));
         var perfumeBase = await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.PerfumeBase,
@@ -213,8 +213,9 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         var pill = Page.Locator(".item", new() { HasText = bottle.Name }).Locator(".item-fixed");
         await Expect(pill).ToBeVisibleAsync();
         await Expect(pill).ToContainTextAsync("30 мл");
-        await Expect(Page.Locator(".chips-add .chip-add")).ToHaveCountAsync(1);
-        await Expect(Page.Locator(".chips-add .chip-add")).ToContainTextAsync("Запашка");
+        await Expect(Page.Locator(".chips-add .chip-add")).ToHaveCountAsync(2);
+        await Expect(Page.Locator(".chips-add .chip-add").First).ToContainTextAsync("Запашка");
+        await Expect(Page.Locator(".chips-add .chip-add").Last).ToContainTextAsync("Витратні матеріали");
     }
 
     [Fact]

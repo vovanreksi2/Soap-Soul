@@ -12,7 +12,7 @@ namespace SoapAndSoul.Api.Mcp;
 
 public sealed record CategoryView(
     CategoryKey Key, IReadOnlyList<CosmeticLine> Lines, string Label, string Hint, IReadOnlyList<MeasureUnit> Units,
-    bool Required, bool Single, bool HasCapacity, bool Amortized, bool HasColor);
+    bool Required, bool Single, bool HasCapacity, bool Amortized, bool PerBatch, bool HasColor);
 
 /// <param name="Lines">The lines it can be used in: those that use its category.</param>
 /// <param name="Packs">The sizes it is sold in; the chosen one is what is bought and what <paramref name="UnitPrice"/> uses.</param>
@@ -36,6 +36,7 @@ public sealed record RecipeSummary(
     Guid Id, string Name, decimal Weight, int TimeMinutes, int BatchSize, int ItemCount, decimal CostPerPiece, decimal MaterialsPerPiece,
     decimal LabourPerPiece, DateTimeOffset? UpdatedAt, bool IsDraft, DateTimeOffset? LastBrewedAt, int? LastBatchPieces);
 
+/// <param name="Cost">The item's share of one piece's cost (an item of a per-batch category is divided by the batch size).</param>
 public sealed record RecipeItemView(Guid IngredientId, string Name, CategoryKey Category, decimal Amount, MeasureUnit Unit, decimal Cost);
 
 /// <param name="Weight">Weight of one piece, in <see cref="WeightUnit"/>.</param>
@@ -54,7 +55,7 @@ public sealed record RecipeView(
 internal static class McpViews
 {
     public static CategoryView ToView(this CategoryDefinition c) =>
-        new(c.Key, Categories.LinesOf(c.Key), c.Label, c.Hint, c.Units, c.Required, c.Single, c.HasCapacity, c.Amortized, Palette.UsesColor(c.Art));
+        new(c.Key, Categories.LinesOf(c.Key), c.Label, c.Hint, c.Units, c.Required, c.Single, c.HasCapacity, c.Amortized, c.PerBatch, Palette.UsesColor(c.Art));
 
     public static IngredientView ToView(this IngredientDto i) =>
         new(i.Id, Categories.LinesOf(i.Category), i.Category, i.Name, i.Unit, i.TypicalAmount,
@@ -74,7 +75,7 @@ internal static class McpViews
             .Select(item => (item, ing: lookup(item.IngredientId)))
             .Where(x => x.ing is not null)
             .Select(x => new RecipeItemView(x.ing!.Id, x.ing.Name, x.ing.Category, x.item.Amount, x.ing.Unit,
-                Money(CostCalculator.ItemCost(x.ing, x.item.Amount))))
+                Money(CostCalculator.ItemCost(r, x.ing, x.item.Amount))))
             .ToList();
         var missing = Categories.For(r.Line)
             .Where(c => c.Required && items.All(i => i.Category != c.Key))

@@ -56,7 +56,7 @@ public static class SeedData
         I("e1", EssentialOil, "Лаванда французька", Drop, 12, 10, 210);
         I("e2", EssentialOil, "Апельсин солодкий", Drop, 14, 10, 120);
         I("e3", EssentialOil, "Евкаліпт", Drop, 10, 10, 140);
-        I("t1", Tools, "Рукавички", Piece, 1, 100, 250);
+        I("t1", Tools, "Рукавички", Pair, 1, 100, 250);
         I("o1", Packaging, "Крафт-коробка", Piece, 1, 50, 400, inStock: false);
         I("o2", Packaging, "Етикетка", Piece, 1, 100, 250);
         I("v1", Bottle, "Флакон-спрей 30 мл", Piece, 1, 1, 45, 30);

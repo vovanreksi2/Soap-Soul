@@ -58,6 +58,26 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_a_consumable_is_in_the_batch_Then_it_is_one_row_per_batch_and_its_cost_does_not_grow_with_the_count()
+    {
+        var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа")));
+        var gloves = await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.Tools, Unique("Рукавички"), MeasureUnit.Pair, 2, Packs(100, 250), null, 1, null));
+        var recipe = await Api.SaveAsync(Recipe(Unique("З рукавичками"), new RecipeItemDto(soapBase.Id, 100), new RecipeItemDto(gloves.Id, 2)) with { BatchSize = 4 });
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+
+        var row = Page.Locator(".brew-row", new() { HasText = gloves.Name });
+        await Expect(row).ToContainTextAsync("2 пар");
+        await Expect(row).ToContainTextAsync("на партію");
+        await Expect(row).Not.ToContainTextAsync("× 4");
+        await Expect(Page.GetByText("Собівартість партії 165 грн").First).ToBeVisibleAsync(); // 4 × 40 + 2 пар × 2,50
+
+        await Count.FillAsync("10");
+        await Count.PressAsync("Tab");
+        await Expect(row).ToContainTextAsync("2 пар");
+        await Expect(Page.GetByText("Собівартість партії 405 грн").First).ToBeVisibleAsync(); // 10 × 40 + 5, not 10 × 41,25
+    }
+
+    [Fact]
     public async Task When_the_first_dye_has_no_colour_Then_the_jar_takes_the_first_dye_that_has_one()
     {
         var jar = await Api.SaveAsync(Container(Unique("Склянка"), grams: 170));
