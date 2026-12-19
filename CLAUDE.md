@@ -26,7 +26,7 @@ dotnet ef migrations add <Name> --project src/SoapAndSoul.Data.SqlServer   # Azu
 
 Model changes need a migration in both projects; `MigrationTests` fails otherwise.
 
-Tests: `ApiFactory` hosts the app on a named in-memory SQLite database (`InMemoryDatabase`, real migrations);
+Tests: `ApiFactory` hosts the app on a throwaway SQLite file in WAL mode (`InMemoryDatabase`, real migrations; not shared-cache memory, where a read that meets a write fails at once with «database table is locked»);
 tests share a database per class, so use `TestCatalog.Unique` names. Tests never reach the network: `ApiFactory` replaces the supplier reader's handler with `FakeSite`; the UI tests of a full price refresh (`PriceRefreshTests`, `RefreshUiTest`) run in their own collection and app, because a refresh adds products and marks packs all over the line. Test methods are named `When_<condition>_Then_<outcome>`. `SoapAndSoul.UI.Tests` reuses that factory
 on a Kestrel port and drives Chromium via Playwright (`HEADED=1` to watch); it links the shared files from the API tests.
 
