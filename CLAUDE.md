@@ -177,8 +177,8 @@ set by hand with `infra/set-secrets.sh`, never by the template or pipeline. Setu
 Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) and `docs/design/soap-and-soul-v4-brewing.html` (the page «Soap and Soul v4 Brewing»,
 exported the same way; notes and what is not ported in `docs/design/v4-brewing-art.md`) with the agreed changes in `docs/design/v4-ux-review.md`;
 the app is moving from v2/v3 to it in stages (`docs/changes/v4-renewal.md`, plan in `docs/changes/v4-technical-plan.md`).
-The prototype is an export of the page «Soap and Soul v4» of the Claude Design canvas: copy that page over it after changing it
-there, byte for byte, and keep `support.js` and `_ds/` beside it (it loads React and Babel from unpkg). It shows the gradient look,
+The prototypes are exports of pages of the Claude Design canvas: a link to it means its current version, so read it again and
+compare before working from a page (`docs/design/README.md`: how, the page list, what is exported). The prototype shows the gradient look,
 the landscape tiles and the phone/tablet scheme, but keeps some of v4's wording («Перевірений», «Бракує: …»): `docs/design/vocabulary.md` wins over it.
 Built from them: the picker (the look of «Комора»; footer, 60 + «Показати ще», no `Virtualize`, «Новий інгредієнт» as the first entry) and the photo-first ingredient form
 (`PhotoPicker Inline`) at every width (`docs/design/v4-picker.md`); from 1024 px the recipe screen shows photo tiles with the left
