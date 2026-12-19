@@ -21,7 +21,7 @@ public class BrewPlanTests
         var plan = BrewPlan.For(recipe, Lookup(mold, soapBase, pigment, box));
 
         Assert.Equal([soapBase.Id, pigment.Id, box.Id], plan.Checklist.Select(i => i.Ingredient.Id));
-        Assert.Equal([84m, 3m, 1m], plan.Checklist.Select(i => i.PerPiece));
+        Assert.Equal([84m, 3m, 1m], plan.Checklist.Select(i => i.Amount));
         Assert.Equal(mold.Id, Assert.Single(plan.Reusable).Ingredient.Id);
     }
 
@@ -35,6 +35,36 @@ public class BrewPlanTests
 
         Assert.Single(plan.Checklist);
         Assert.Empty(plan.Reusable);
+    }
+
+    [Fact]
+    public void When_a_consumable_is_planned_Then_it_is_one_checklist_row_whose_total_ignores_the_count_in_every_line()
+    {
+        foreach (var line in Categories.Lines)
+        {
+            var gloves = Ing(CategoryKey.Tools, MeasureUnit.Pair, typical: 2);
+            var soapBase = Ing(line.Base, line.CapacityUnit);
+            var recipe = new RecipeDto(Guid.NewGuid(), line.Line, "R", "", 10, 0, 6, null, [new(gloves.Id, 2), new(soapBase.Id, 10)]);
+
+            var plan = BrewPlan.For(recipe, Lookup(gloves, soapBase));
+
+            var row = Assert.Single(plan.Checklist, i => i.Ingredient.Id == gloves.Id);
+            Assert.True(row.Category.PerBatch);
+            Assert.Empty(plan.Reusable);
+            Assert.Equal(2m, row.TotalFor(1));
+            Assert.Equal(2m, row.TotalFor(12)); // the same whatever the count
+            var perPiece = Assert.Single(plan.Checklist, i => i.Ingredient.Id == soapBase.Id);
+            Assert.Equal(120m, perPiece.TotalFor(12));
+        }
+    }
+
+    [Fact]
+    public void When_a_batch_amount_is_per_batch_Then_it_is_not_multiplied_by_the_pieces()
+    {
+        var amount = Formatting.BatchAmount(2m, MeasureUnit.Pair, 6, perBatch: true);
+
+        Assert.Equal("2 пар", amount.Total);
+        Assert.Equal("на партію", amount.Working);
     }
 
     [Theory]

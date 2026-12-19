@@ -50,7 +50,7 @@ One markup, CSS only: the same DOM serves every width, so focus, typed values an
   This is the only place where a category name appears in the grid.
 - Below the grid, «Додати»: always one «+ <Категорія>» chip per non-`Single` category of the line, even when that
   category also shows a dashed tile, so the row does not jump (soap: colour, extract, fragrance, essential oil,
-  packaging, tools; perfume: only «+ Запашка»). A chip that would replace something (essential oil ↔ fragrance)
+  packaging, consumables; perfume: «+ Запашка» and «+ Витратні матеріали»). A chip that would replace something (essential oil ↔ fragrance)
   no longer carries a swap mark (⇄ means «Замінити» on `Single` slots only; the «Запашки прибрано» toast explains the replacement). The v4 «Додати за бажанням» row is the same below 1024 px. These
   replace the «Ще …» buttons of the v4 slots.
 

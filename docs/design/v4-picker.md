@@ -58,8 +58,8 @@ markup and CSS); they differ only in content. See [`ingredients-screen.md`](ingr
   camera/gallery chooser.
 - The empty state says «Сфотографуйте інгредієнт», with «Фото стане обкладинкою у виборі» on a smaller second line.
 - The fields are the same as today (name, unit, typical portion, «Використань однієї форми», packs («Фасовка», see `packs.md`), availability,
-  price hint, actions). For molds and bottles the capacity replaces the typical portion. The availability offers
-  «Треба замовити | В наявності | Можна замовити».
+  price hint, actions). For molds and bottles the capacity replaces the typical portion. The availability wording
+  has three states: «Треба замовити» | «В наявності» | «Можна замовити» («Немає» is no longer a form option; it stays only for the recipe's stock line, see `vocabulary.md`).
 - Cost on a phone: the form is about 150 px longer, so «Додати» needs a scroll.
 
 ## Tag filters (decided 19 Dec 2026, issue #42)

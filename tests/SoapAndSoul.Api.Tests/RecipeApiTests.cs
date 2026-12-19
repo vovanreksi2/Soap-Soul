@@ -21,6 +21,36 @@ public class RecipeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_a_recipe_is_read_while_it_is_being_saved_Then_no_request_fails()
+    {
+        // The browser auto-saves a recipe while the same recipe is read (by the screen, or by a test): both must be served.
+        var pigment = await _http.SaveAsync(Pigment());
+        var recipe = await _http.SaveAsync(Recipe(Unique("Читання"), new RecipeItemDto(pigment.Id, 1)));
+        var failures = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var writers = Enumerable.Range(0, 3).Select(w => Task.Run(async () =>
+        {
+            for (var n = 0; n < 40; n++)
+            {
+                var current = await GetAsync(recipe.Id);
+                var res = await _http.PutAsJsonAsync($"/api/recipes/{recipe.Id}", current with { Items = [new RecipeItemDto(pigment.Id, n + 1)] });
+                if (res.StatusCode >= HttpStatusCode.InternalServerError) failures.Add($"PUT {(int)res.StatusCode}");
+            }
+        }));
+        var readers = Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
+        {
+            for (var n = 0; n < 120; n++)
+            {
+                var res = await _http.GetAsync($"/api/recipes/{recipe.Id}");
+                if (!res.IsSuccessStatusCode) failures.Add($"GET {(int)res.StatusCode}");
+            }
+        }));
+
+        await Task.WhenAll(writers.Concat(readers));
+
+        Assert.Empty(failures);
+    }
+
+    [Fact]
     public async Task When_a_recipe_is_saved_Then_its_whole_composition_is_replaced()
     {
         var mold = await _http.SaveAsync(Mold());

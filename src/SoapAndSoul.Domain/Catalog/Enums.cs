@@ -17,6 +17,9 @@ public enum MeasureUnit
     Gram,
     Milliliter,
     Drop,
+
+    /// <summary>A pair (gloves); the label is «пар» after any number.</summary>
+    Pair,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<CategoryKey>))]
