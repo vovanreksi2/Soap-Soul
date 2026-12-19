@@ -208,9 +208,8 @@ public class LineColourTests(AppFixture app) : UiTest(app)
         var category = Categories.Get(line, ingredient.Category).Label;
         await Page.Locator(".slots .item", new() { HasText = ingredient.Name }).Locator(".item-main").ClickAsync();
         var picker = Dialog(category);
-        var pickerSearch = picker.GetByPlaceholder("Пошук");
-        if (await pickerSearch.CountAsync() > 0) await pickerSearch.FillAsync(ingredient.Name);
-        await picker.Locator(".pick", new() { HasText = ingredient.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync(ingredient.Name);
+        await picker.Locator(".pf-item", new() { HasText = ingredient.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         await Page.Locator("#ing-name").FocusAsync();
         await Page.Keyboard.PressAsync("Shift+Tab");
         await Page.Keyboard.PressAsync("Tab");
@@ -331,9 +330,8 @@ public class LineColourTests(AppFixture app) : UiTest(app)
         await item.Locator(".item-main").ClickAsync();
         var picker = Dialog(category);
         await AssertCarriesAsync(picker);
-        var search = picker.GetByPlaceholder("Пошук");
-        if (await search.CountAsync() > 0) await search.FillAsync(ingredient.Name); // the search field appears only in a long list
-        await picker.Locator(".pick", new() { HasText = ingredient.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync(ingredient.Name);
+        await picker.Locator(".pf-item", new() { HasText = ingredient.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         var form = Dialog($"{ingredient.Name} · {category}");
         await AssertCarriesAsync(form);
 
@@ -341,6 +339,8 @@ public class LineColourTests(AppFixture app) : UiTest(app)
         await Page.Keyboard.PressAsync("Escape");
         await AssertCarriesAsync(Dialog("Зберегти зміни?"));
         await Dialog("Зберегти зміни?").GetByRole(AriaRole.Button, new() { Name = "Не зберігати" }).ClickAsync();
+        await Page.Keyboard.PressAsync("Escape"); // clears the picker's search first
+        await Expect(picker.GetByPlaceholder("Пошук за назвою")).ToHaveValueAsync("");
         await Page.Keyboard.PressAsync("Escape");
         await Expect(picker).ToHaveCountAsync(0);
 

@@ -17,11 +17,13 @@
     [Parameter] public CosmeticLine? Line { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>What Escape does when it is not just «close» (the picker clears its search first); gets <c>leftField</c> as the escape layers do.</summary>
+    [Parameter] public EventCallback<bool> OnEscape { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private EscapeStack.Layer? _layer;
 
-    protected override void OnInitialized() => _layer = Escapes.Push(_ => OnClose.InvokeAsync());
+    protected override void OnInitialized() => _layer = Escapes.Push(left => OnEscape.HasDelegate ? OnEscape.InvokeAsync(left) : OnClose.InvokeAsync());
 
     public void Dispose() => _layer?.Dispose();
 }

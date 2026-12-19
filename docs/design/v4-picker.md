@@ -1,6 +1,6 @@
 # Ingredient picker and form: photo cards
 
-Status: direction approved by the owner (2026-12-07), implemented. The recipe screen keeps v4 on the phone and in tablet portrait;
+Status: direction approved by the owner (2026-12-07), implemented; the picker took the look of «Комора» on 2026-12-19 (below). The recipe screen keeps v4 on the phone and in tablet portrait;
 tablet landscape gets photo tiles: see [`v4-recipe-landscape.md`](v4-recipe-landscape.md). The picker and the form
 change at every width.
 
@@ -13,37 +13,41 @@ in v4 and chose «A+» for tablet landscape).
 
 Only two places change:
 
-- the ingredient picker sheet (tabs «В наявності» / «Довідник», search);
+- the ingredient picker sheet (groups, search);
 - the new/edit ingredient form.
 
 Below 1024 px the recipe screen and its slot rows, including the ± steppers, stay as in v4.
 
-## Picker: one card, three widths
+## Picker: the look of «Комора» (19 Dec 2026)
 
-One markup at every width; CSS changes the arrangement (breakpoints 720 px and 1024 px, viewport width).
+The owner's decision (it replaces the 2026-12-07 sizes, the 64 px photo and the square tiles, the tabs «В наявності» / «Довідник»
+and the round stock icon). The picker and «Комора» are **one set of components** (`IngredientGroup`, `IngredientRow`, `StockPills`, the `pf-*`
+markup and CSS); they differ only in content. See [`ingredients-screen.md`](ingredients-screen.md) «H».
 
-- Card: photo, name (at most 2 lines), meta «5,80 грн / г · типово 1 г», a check badge on the photo, and two icon
-  buttons: the pencil «Редагувати» (opens the ingredient form) and the «В наявності» toggle (package / package-fill).
-  Molds and bottles keep their capacity-based meta («84 г · … за використання»).
-- The card holds a native `<button role="checkbox">` (`aria-checked` as a string) over its name and meta, stretched
-  over the whole card, photo included; Space and Enter toggle it. A tap anywhere on the card, the photo too, toggles
-  selection: the picker has no zoom and no magnifier (owner's decision, UI polish, Dec 2026; it used to open the photo
-  viewer). The pencil and the stock toggle sit above the stretched button as its siblings and do not select. Never
-  nest buttons. The recipe screen's slots keep their zoom (see [`v4-recipe-landscape.md`](v4-recipe-landscape.md)).
-- Phone (< 720 px): bottom sheet with rows. Photo 64 px (was 48 px), pencil 44 px.
-- From 720 px: dialog with its own sheet class, up to 1180 px wide and full height (the 760 px cap of other sheets is
-  lifted). A grid of cards (`repeat(auto-fill, minmax(156px, 1fr))`) with a square photo on top: 4 per row at 800 px,
-  5 at 1024 px, 6 at 1280 px.
-- Tabs (at least 44 px high) and search sit in one row on a tablet and stack on a phone.
-- Long lists: no virtualization. The list shows the first 60 matches and a «Показати ще» button adds the next 60.
-  Search narrows the list; the limit resets when the tab or the query changes. Nobody scrolls thousands of items: they
-  search or, later, filter (see open questions). Photos use `loading="lazy"`.
-- Footer, outside the scroll area, at every width: thumbnails of the items selected in this category, «Обрано: N»
-  (this category only) with their names (truncated), and the primary «Готово» (moved from the header). If a selected
-  item is not in stock, the footer says so in `--color-warn`: «Немає в наявності: <назви>.»
-- In «Довідник», the few items in stock are marked «В наявності». There is no «Немає в наявності» line (review §5.3).
-- «Новий інгредієнт» is the first entry of the list, on every tab and at every width: a dashed card the size of a photo card
-  in the grid from 720 px, a dashed first row on a phone (owner's decision, 2026-12-12; v4 had it at the end of the list).
+- **Groups**, with the count in the header, as in «Комора» but in the picker's order: «В наявності», «Треба замовити», «Можна замовити»
+  (`Stock.Of`; the order is the one array `PickerSheet.GroupOrder`). A group with no row is not drawn. «Можна замовити» shows 60 and «Показати ще»
+  adds 60 more; the other groups show everything. A selected ingredient is always shown, even beyond the page, and one that was selected when the list was drawn stays when it is unticked (until the query changes).
+  An ingredient created while the picker is open is placed in the group it is in, once.
+- **Rows below 720 px, tiles from 720 px**, the same markup: a 48 px thumb (tiles: photo 4:3), the name (at most 2 lines on a tile), the meta
+  «5,80 грн / г · порція 1 г» (molds and bottles keep their capacity-based meta), the pencil «Редагувати», the stock pill. The dialog from
+  720 px is up to 1180 px wide and full height: 4 columns at 820 px, 5 from 1100 px.
+- **Selection**: the row's stretched `<button role="checkbox">` (`aria-checked` as a string) covers the whole row, photo included; Space and Enter
+  toggle it. A selected row has the soft gradient and an accent edge, and a check badge on the photo (not colour alone). The pencil and the
+  pill sit above it as siblings and do not select. Never nest buttons. No zoom in the picker; the recipe screen's slots keep theirs.
+- **The stock pill** is the one of «Комора» («Закінчилось», «Куплено», «Треба замовити», «Прибрати» on a «Треба замовити» row) and goes through
+  `IngredientActions.SetStockAsync`: a toast («Куплено: Лаванда») with «Повернути». Marking never changes the selection. A row stays in the group
+  it was shown in until the search changes or the picker is opened again; the headers count the new states.
+- **Search** is «Комора»'s (the shared `SearchField`; Escape clears it first, then closes the sheet; placeholder «Пошук за назвою», «Очистити пошук», fuzzy like `FuzzyMatcher`); the limit resets when the query changes.
+  Nothing found: «Нічого не знайдено за «…».»; an empty category: «У цій категорії порожньо.»
+- **Data**: the picker keeps working on the whole category already loaded in `CatalogState` (the recipe screen needs it for selection and cost,
+  and a mark, a save or a delete reach the row through that one copy). The groups and the 60 are cut in memory. «Комора»'s server paging is bound
+  to its page state (`PagedIds` and the reconcile), so it is not reused: sharing it would mean a second fetch of what is in memory.
+- **«Новий інгредієнт»** is the first entry of the list, above the groups: a dashed full-width row at every width (a group's grid cell would
+  have put it in a group; the card-sized dashed tile of 2026-12-12 is gone).
+- Footer, outside the scroll area, at every width: thumbnails of the items selected in this category, «Обрано: N» (this category only) with
+  their names (truncated), and the primary «Готово». If a selected item is not in stock, the footer says so in `--color-warn`:
+  «Немає в наявності: <назви>.»
+- Long lists: no virtualization; photos use `loading="lazy"`.
 
 ## Form: the photo first
 

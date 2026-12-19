@@ -43,7 +43,7 @@ public class PriceRefreshTests(AppFixture app) : RefreshUiTest(app)
         await Page.Locator(".slots .item", new() { HasText = pigment.Name }).Locator(".item-main").ClickAsync();
         var search = Dialog("Барвник").GetByPlaceholder("Пошук");
         if (await search.CountAsync() > 0) await search.FillAsync(pigment.Name);
-        await Dialog("Барвник").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        await Dialog("Барвник").Locator(".pf-item", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         return Dialog("· Барвник");
     }
 
@@ -179,7 +179,7 @@ public class PriceRefreshTests(AppFixture app) : RefreshUiTest(app)
         await Page.Locator(".slots .item", new() { HasText = pigment.Name }).Locator(".item-main").ClickAsync();
         var search = Dialog("Барвник").GetByPlaceholder("Пошук");
         if (await search.CountAsync() > 0) await search.FillAsync(pigment.Name);
-        await Dialog("Барвник").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        await Dialog("Барвник").Locator(".pf-item", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         var form = Dialog("· Барвник");
 
         await RefreshButton(form).ClickAsync();

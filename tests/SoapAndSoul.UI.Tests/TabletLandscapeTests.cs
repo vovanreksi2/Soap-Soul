@@ -154,7 +154,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         await OpenLandscapeAsync(recipe);
 
         await Item(soapBase.Name).Locator(".tile-swap").ClickAsync();
-        await Dialog("Основа").Locator(".pick", new() { HasText = other.Name }).ClickAsync();
+        await Dialog("Основа").Locator(".pf-item", new() { HasText = other.Name }).ClickAsync();
 
         await Expect(Dialog("Основа")).ToHaveCountAsync(0);
         await Expect(Item(other.Name)).ToBeVisibleAsync();
@@ -222,6 +222,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
     public async Task When_the_tablet_is_rotated_Then_an_open_picker_and_a_typed_amount_survive()
     {
         var (_, _, pigments, recipe) = await RecipeAsync(pigments: 1);
+        var word = Unique("Пошук");
         await OpenLandscapeAsync(recipe, 800, 1280);
 
         var amount = Item(pigments[0].Name).GetByLabel($"Кількість: {pigments[0].Name}");
@@ -230,12 +231,12 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         await Dialog($"Кількість: {pigments[0].Name}").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
         await Item(pigments[0].Name).Locator(".item-main").ClickAsync();
         var picker = Dialog("Барвник");
-        await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
+        await picker.GetByPlaceholder("Пошук").FillAsync(word);
 
         await Page.SetViewportSizeAsync(1280, 800);
 
         await Expect(picker).ToBeVisibleAsync();
-        await Expect(picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" })).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(picker.GetByPlaceholder("Пошук")).ToHaveValueAsync(word);
         await picker.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
         await Expect(amount).ToContainTextAsync("7");
         await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == pigments[0].Id && i.Amount == 7));

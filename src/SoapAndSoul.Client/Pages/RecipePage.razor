@@ -259,7 +259,7 @@
     <PickerSheet Category="pickerCat"
                  Options="Catalog.Ingredients(line).Where(i => i.Category == pickerCat.Key).ToList()"
                  Selected="_editor.Draft.Items.Select(i => i.IngredientId).ToHashSet()"
-                 Toggle="ToggleAsync" ToggleStock="ToggleStockAsync" Edit="ing => _form = (pickerCat, ing)" Add="() => _form = (pickerCat, null)"
+                 Toggle="ToggleAsync" Edit="ing => _form = (pickerCat, ing)" Add="() => _form = (pickerCat, null)"
                  OnClose="() => _picker = null" />
 }
 
@@ -339,7 +339,13 @@
     private IDisposable? _layer;
     private readonly List<Toast> _undoToasts = [];
 
-    protected override void OnInitialized() => _layer = Escapes.Push(EscapeAsync);
+    protected override void OnInitialized()
+    {
+        _layer = Escapes.Push(EscapeAsync);
+        Catalog.Changed += OnCatalogChanged; // a pill of the picker saves an ingredient without this page
+    }
+
+    private void OnCatalogChanged() => InvokeAsync(StateHasChanged);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -438,11 +444,6 @@
             return;
         }
         await BackAsync();
-    }
-
-    private async Task ToggleStockAsync(IngredientDto ingredient)
-    {
-        if (!await Catalog.SetStockAsync(ingredient, Stock.Toggled(ingredient))) Toasts.Show("Не вдалося зберегти", ToastKind.Error);
     }
 
     private void OpenPicker(CategoryDefinition category)
@@ -632,6 +633,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        Catalog.Changed -= OnCatalogChanged;
         _layer?.Dispose();
         _beforeReload?.Dispose();
         if (_hiddenHook is not null)

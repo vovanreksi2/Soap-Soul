@@ -1039,3 +1039,14 @@ The owner's decision (`docs/design/ingredients-screen.md` «G»): «Комора
 - **API and MCP**: `GET /api/ingredients?stock=toorder|instock|orderable` replaces `scope` and `sort` (a page is ordered by name); `RecipeCount` is gone; MCP `stock` replaces `inStock`.
 - **Removed**: `Pantry` (`Holds`, `RankOf`), `PantryScope`, `IngredientSort`, the pantry sort in `ListState`, `ShoppingList.Build`/`Count`, «для N рецептів».
 
+
+## The picker takes the look of «Комора», the stock pill (19 Dec 2026)
+
+The owner's decisions (`docs/design/v4-picker.md`, `docs/design/ingredients-screen.md` «H»):
+
+- **One set of components** for «Комора» and the picker: `IngredientGroup` (header with count, «Показати ще»), `IngredientRow` (the `pf-*` row or tile; the picker adds
+  the selection state, the check badge and the pencil) and `StockPills`. The old picker CSS (`.pick*`, the tabs, the round stock icon) is removed.
+- **Picker groups** «В наявності», «Треба замовити», «Можна замовити» with counts replace the tabs «В наявності» / «Довідник»; search as in «Комора»; 60 and «Показати ще» in the last group.
+- **The stock control is a labelled pill** in both («Закінчилось», «Куплено», «Треба замовити», «Прибрати»), 48 px high, no `aria-pressed`; the picker's pill goes through
+  `IngredientActions.SetStockAsync`, so it shows the toast with «Повернути» (it showed none before).
+- `Stock.Title` and `Stock.After` in `Domain/Shopping` hold the group names and the state a pill leads to.

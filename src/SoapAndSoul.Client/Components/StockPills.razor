@@ -1,0 +1,34 @@
+@* The stock control of a row or tile: a pill whose text is the action (no icon, no aria-pressed), and «Прибрати» next to it on a
+   «Треба замовити» row. Shared by «Комора» and the picker. The state is the ingredient's own, so a row that stayed in its group shows the new action.
+   While a save runs the pills are aria-disabled, not disabled (a disabled button drops the focus, and the next Enter would reach «Готово»), and a repeat press is ignored. *@
+@{
+    var state = Stock.Of(Ingredient);
+    var (label, css) = state switch
+    {
+        StockState.InStock => ("Закінчилось", "out"),
+        StockState.ToOrder => ("Куплено", "buy"),
+        _ => ("Треба замовити", "order"),
+    };
+    var busy = _busy ? "true" : null;
+}
+@if (state == StockState.ToOrder)
+{
+    <button type="button" class="pf-pill remove" aria-disabled="@busy" @onclick="() => PressAsync(StockState.Orderable)"><span>Прибрати</span></button>
+}
+<button type="button" class="pf-pill @css" aria-disabled="@busy" @onclick="() => PressAsync(Stock.After(state))"><span>@label</span></button>
+
+@code {
+    [Parameter, EditorRequired] public IngredientDto Ingredient { get; set; } = null!;
+    /// <summary>Moves the ingredient to the state; the pills wait for it.</summary>
+    [Parameter] public EventCallback<StockState> Set { get; set; }
+
+    private bool _busy;
+
+    private async Task PressAsync(StockState state)
+    {
+        if (_busy) return;
+        _busy = true;
+        try { await Set.InvokeAsync(state); }
+        finally { _busy = false; }
+    }
+}
