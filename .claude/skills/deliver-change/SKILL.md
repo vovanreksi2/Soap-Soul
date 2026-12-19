@@ -118,7 +118,8 @@ If anything is red, report it with the output. Do not hide it.
 
 ## 5. Pull request
 
-Push the branch from the session's Git instructions with `git push -u origin <branch>`. Then create the PR with
+Push the branch with `git push -u origin <branch>`. A branch you create is named `claude/<task number>-<short description>`
+(e.g. `claude/42-picker-tag-filters`); a branch the session's Git instructions name is used as given. Then create the PR with
 `gh api` (REST only):
 
 ```bash

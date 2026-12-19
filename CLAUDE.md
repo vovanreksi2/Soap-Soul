@@ -11,6 +11,7 @@ fails above that). Anything more goes into a doc under `docs/`, listed in `docs/
   Small fixes (typos, broken links in docs) go through the reviewer only. Any other skip only when the owner waives it for that task.
 - UI: the `ui-ux-pro-max` skill is used only at the plan stage, and only when a change builds a new design (a new screen, component or visual pattern). Only the owner's decisions (in docs, in `docs/design/vocabulary.md`, or given for the task) outrank it; anything else may be departed from on its advice if the plan states the reason and the owner is told.
 - At the plan stage check the docs the change touches (`docs/README.md`) and update them if needed; a new doc gets a line there.
+- Branch name: `claude/<task number>-<short description>`, e.g. `claude/42-picker-tag-filters`.
 - Never skip or weaken a test.
 
 ## UI wording
