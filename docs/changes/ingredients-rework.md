@@ -2,7 +2,7 @@
 
 The owner's specification of ingredients per line (soap, perfume, candles), compared with the code as of
 `cd618ed` (main after #74 and #75). Every item below is marked **Done**, **Open** (with its issue), **Later** or
-**Not doing** (the owner's decision); the items without an issue are under [Proposed issues](#proposed-issues), N1–N9. It also gathers the items still open in the
+**Not doing** (the owner's decision); the items without an issue are under [Proposed issues](#proposed-issues), #77–#86. It also gathers the items still open in the
 earlier documents ([carried over](#to-do--carried-over-from-earlier-documents)). UI words follow
 [`docs/design/vocabulary.md`](../design/vocabulary.md); new words get rows there in the change that adds them.
 
@@ -15,7 +15,7 @@ earlier documents ([carried over](#to-do--carried-over-from-earlier-documents)).
   `GET /api/ingredients` (parameters in `CLAUDE.md`); the shopping sheet is gone.
 - **#75**: follow-up to #74 (paging fixes: one row in one group, windows that follow rows that left, refresh).
 - Still open: units and «one of» groups, vessel sizes in the recipe item, new categories, blocking brewing, the
-  picker redesign (N10 below), consumables (#35), merging duplicates (N9).
+  picker redesign (N10 below), consumables (#35), merging duplicates (#86).
 
 ## Issue #32: status
 
@@ -25,7 +25,7 @@ category is offered in the recipes of all of them. Adjusted while building, by t
 - **D1**: `Ingredient.Line` (the column and the DTO field) is dropped; an ingredient belongs to its category only.
 - **D2**: a PWA that is not reloaded after the deploy breaks (like #50); devices are reloaded after the deploy.
 - **D3/D5**: the catalog's perfume fragrances (about 312) appear in perfume as they are: duplicates between soap and
-  perfume are not merged (a merge tool is N9, not #30: #30 was the management screen, now done), and the units are unchanged (perfume fragrances stay in drops).
+  perfume are not merged (a merge tool is #86, not #30: #30 was the management screen, now done), and the units are unchanged (perfume fragrances stay in drops).
 - **D4**: no consumables category here. The spec contradicts itself (decision 1 says masks and gloves are shared
   by all lines, the candle table says candles have their own), so consumables are deferred to #35.
 - The candle «Запашка» is its own category (`CandleFragrance`, label «Запашка», grams, candles only), as the candle table says; existing
@@ -36,7 +36,7 @@ category is offered in the recipes of all of them. Adjusted while building, by t
   «Видалено: …» toast are to say which lines use it. **Open**: #73 (the wording and the display).
 
 Not done in #32 (stay open below): vessel sizes as packs (decision 2, 10), units, «one of» groups, the brewing block
-(decision 4), new categories, removing `Decor`, the stock counts, percentages, the merge tool (N9). The management screen was built later, in #74/#75 (`PantryPage.razor`).
+(decision 4), new categories, removing `Decor`, the stock counts, percentages, the merge tool (#86). The management screen was built later, in #74/#75 (`PantryPage.razor`).
 
 ## Owner decisions
 
@@ -122,25 +122,25 @@ a material lands in its category and is offered in the recipes of that category'
   providers; existing duplicates are not merged automatically.~~ **Done** in #32 (`Categories.LinesOf`, `Line` dropped).
 - A vessel has one `Capacity`; packs count pieces → packs of a vessel become sizes, and a recipe item keeps the
   size it uses (decision 10; today `RecipeItemDto` is only ingredient + amount, costing uses the
-  ingredient's chosen pack). **Open**: #33 (candles: sizes as packs, volume in мл), N4 (the recipe item, soap mold and
+  ingredient's chosen pack). **Open**: #33 (candles: sizes as packs, volume in мл), #81 (the recipe item, soap mold and
   perfume bottle). #37 (sizes in cm) is **not doing** (owner, decision 12).
 - No «пар» unit. **Open**: #35. No container diameter: not asked (decision 12).
 - Required is a per-category flag; «one of» groups (fragrance / essential oil, container / candle mold) are not
-  expressible. **Open**: N2.
+  expressible. **Open**: #78.
 
 ### Soap
 
-- `Extract` is required and measured in мл/краплі → optional, мл/г. **Open**: N1.
+- `Extract` is required and measured in мл/краплі → optional, мл/г. **Open**: #77.
 - `Fragrance`, `EssentialOil` are drops only → drops or мл (as «Unit choice», decision 3); neither is required → one of
-  the two is. **Open**: units N1, «one of» N2.
-- No «Додаткові матеріали». **Open**: N5.
+  the two is. **Open**: units #77, «one of» #78.
+- No «Додаткові матеріали». **Open**: #82.
 - «Інструменти» → «Витратні матеріали». **Open**: #35 (owner's decision, in its own PR: the name «Витратні
   матеріали», unit «пар», cost per batch, one shared optional category in all lines; the earlier «Розхідні
   матеріали» / «пари» are superseded). «Інструменти» becomes a retired word in `vocabulary.md` only when #35 lands.
 
 ### Perfume
 
-- Fragrance is in drops → мл. **Open**: N1.
+- Fragrance is in drops → мл. **Open**: #77.
 - The base takes the whole bottle volume (`CapacityRule`), so base + fragrance exceeds the bottle; there is no
   check that the total fits the bottle. **Open**: #43, #41.
 - No consumables category. **Open**: #35.
@@ -148,12 +148,12 @@ a material lands in its category and is offered in the recipes of that category'
 ### Candles
 
 - Container capacity is in г (the line's capacity unit) → мл. **Open**: #33.
-- No candle mold as an alternative to the container. **Open**: N3a (after N2).
-- Wax is `Single` → several kinds; the amounts are typed by hand (decision 8). **Open**: N3b.
-- Dye is г/краплі → г/мл. **Open**: N1.
-- `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture). **Open**: N3b.
+- No candle mold as an alternative to the container. **Open**: #79 (after #78).
+- Wax is `Single` → several kinds; the amounts are typed by hand (decision 8). **Open**: #80.
+- Dye is г/краплі → г/мл. **Open**: #77.
+- `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture). **Open**: #80.
 - No consumables category. **Open**: #35.
-- The recipe always has «Вага 1 шт» → not needed for a jar. **Open**: N3b.
+- The recipe always has «Вага 1 шт» → not needed for a jar. **Open**: #80.
 
 ### Management
 
@@ -190,9 +190,9 @@ Items still open in `docs/` (checked against the code as of this change); the so
 - **Picker filters**: decided (decision 13): chips derived automatically, colour (from `Color`), material (from the
   names) and size (capacity bands); theme later. **Open**: #42 (to build; the design belongs to N10).
   ([`v4-picker.md`](../design/v4-picker.md) «Open questions»)
-- **One product in мл and in г**: packs of an ingredient share one unit, so such a product is two ingredients today. **Open**: no issue yet, see N6 below.
+- **One product in мл and in г**: packs of an ingredient share one unit, so such a product is two ingredients today. **Open**: no issue yet, see #83 below.
   ([`packs.md`](../design/packs.md), rule 6)
-- **Supplier catalog for candles**: the site catalog seeds only soap materials. **Open**: no issue yet, see N7 below.
+- **Supplier catalog for candles**: the site catalog seeds only soap materials. **Open**: no issue yet, see #84 below.
   ([`v4-brewing-art.md`](../design/v4-brewing-art.md), out of scope of stage 2)
 
 ### Known issues
@@ -210,7 +210,7 @@ Items still open in `docs/` (checked against the code as of this change); the so
 ### Not verified
 
 - The wake lock and page visibility (screen off, another app) on a real Android device. **Open**: #52.
-- The undo of a voice draft has no UI test (voice is off in tests). **Open**: no issue yet, see N8 below. ([`v4-renewal.md`](v4-renewal.md) «UX fixes»)
+- The undo of a voice draft has no UI test (voice is off in tests). **Open**: no issue yet, see #85 below. ([`v4-renewal.md`](v4-renewal.md) «UX fixes»)
 
 ## Later
 
@@ -246,31 +246,31 @@ Items still open in `docs/` (checked against the code as of this change); the so
 
 Approved by the owner to be created (titles and numbering stay stable); each is one paragraph.
 
-- **N1: category units per specification, with a data step.** Align the units of the categories with the tables above:
+- **#77: category units per specification, with a data step.** Align the units of the categories with the tables above:
   soap `Extract` optional in мл or г; soap `Fragrance` and `EssentialOil` in краплі or мл; perfume `Fragrance` in мл;
   candle dye in г or мл. A shared category keeps one definition across lines (`LineTests`): a fragrance kept in краплі
   is shown in мл in perfume by conversion (decision 7), not given different units per line. Existing rows and recipe
   amounts need a data step in both providers, and a PWA that was not reloaded breaks, as in #32.
-- **N2: «one of» required groups.** `Required` is a per-category flag, so «fragrance or essential oil» (soap) and
+- **#78: «one of» required groups.** `Required` is a per-category flag, so «fragrance or essential oil» (soap) and
   «container or mold» (candles) cannot be expressed. Add a group concept to `Categories` that
   `Categories.MissingRequired` and `Categories.SlotOrder` read (so the «Не обрано: …» warning and the slot order
   follow it) and that the brewing block (#44, decision 4: it blocks brewing, not saving) uses, without branching on a
   line. `RecipeValidator` is not the place: it does not require categories.
-- **N3a: candle mold.** A candle mold («Форма (свічки)», мл) as an alternative to the container; depends on N2.
-- **N3b: candles, the rest.** Several waxes in one container (amounts typed by hand, decision 8; wax is `Single`
+- **#79: candle mold.** A candle mold («Форма (свічки)», мл) as an alternative to the container; depends on #78.
+- **#80: candles, the rest.** Several waxes in one container (amounts typed by hand, decision 8; wax is `Single`
   today), remove `Decor` (art role and colour tokens included, with a data step for existing items), and no «Вага 1
-  шт» for a jar. Independent of N3a.
-- **N4: the recipe item keeps the vessel size (soap mold, perfume bottle).** Decision 10: `RecipeItemDto` is only
+  шт» for a jar. Independent of #79.
+- **#81: the recipe item keeps the vessel size (soap mold, perfume bottle).** Decision 10: `RecipeItemDto` is only
   ingredient and amount, so the pack used cannot be remembered per recipe. Costing and the base amount read the size
   from the item. Candles are covered by #33 (volume in мл); the size is only the capacity (decision 12), no diameter.
-- **N5: «Додаткові матеріали» for soap.** A new optional category (шт), e.g. luffa (decision 11), soap only.
-- **N6: one product in мл and in г.** Packs share one unit, so such a product is two ingredients (`packs.md`, rule 6).
+- **#82: «Додаткові матеріали» for soap.** A new optional category (шт), e.g. luffa (decision 11), soap only.
+- **#83: one product in мл and in г.** Packs share one unit, so such a product is two ingredients (`packs.md`, rule 6).
   Decide whether to allow packs in two units or keep two ingredients.
-- **N7: supplier catalog for candles.** `AromasoapReader` seeds and refreshes only soap materials; decide whether a
+- **#84: supplier catalog for candles.** `AromasoapReader` seeds and refreshes only soap materials; decide whether a
   candle catalog is wanted and from which site.
-- **N8: UI test for the undo of a voice draft.** Voice is off in tests, so the undo has no UI test; add one with a
+- **#85: UI test for the undo of a voice draft.** Voice is off in tests, so the undo has no UI test; add one with a
   fake recognizer or draft service. (N8b, if wanted: long ingredient names wrapping on a 320 px phone.)
-- **N9: merge tool for duplicate ingredients.** The soap and perfume duplicates of the same fragrance (D3/D5) are not
+- **#86: merge tool for duplicate ingredients.** The soap and perfume duplicates of the same fragrance (D3/D5) are not
   merged; add a tool that merges two ingredients (recipe items, packs, stock state). Not covered by the closed #30.
 - **N10: picker redesign.** One shared list component for «Комора» and the picker: the same groups («Треба замовити»
   as its own group after «В наявності», decision 14), a labelled pill stock button, the derived filter chips
