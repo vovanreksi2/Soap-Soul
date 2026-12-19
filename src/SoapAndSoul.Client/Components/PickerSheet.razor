@@ -19,14 +19,18 @@
             <SearchField Value="@_query" ValueChanged="SetQuery" MaxLength="IngredientListing.MaxSearch" Placeholder="Пошук за назвою" />
             @foreach (var row in TagRows)
             {
-                <div class="pf-chips pick-tags" role="group" aria-label="@IngredientTags.GroupLabel(row.Filter)" data-filter="@row.Filter.ToString().ToLowerInvariant()">
+                <div class="pf-chips pick-tags" role="group" aria-label="@IngredientTags.GroupLabel(row.Filter)">
                     @foreach (var tag in row.Tags)
                     {
                         var on = IsTagOn(row.Filter, tag);
                         <button type="button" class="pf-chip @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @key="tag" @onclick="() => ToggleTag(row.Filter, tag)">
-                            @if (row.Filter == TagFilter.Color && Palette.Colors.FirstOrDefault(c => c.Name == tag) is { } color)
+                            @if (on)
                             {
-                                <span class="pf-dot" style="background: @color.Hex" aria-hidden="true"></span>
+                                <i class="ph ph-check" aria-hidden="true"></i>
+                            }
+                            else if (row.Filter == TagFilter.Color && DotStyle(tag) is { } dot)
+                            {
+                                <span class="pf-dot" style="@dot" aria-hidden="true"></span>
                             }
                             @tag
                         </button>
@@ -109,13 +113,41 @@
     /// </summary>
     private HashSet<Guid> _pinned = [];
 
+    /// <summary>
+    /// The tags of each ingredient, kept while the catalog's object for it is the same one (it keeps one object per id), and the tags each filter
+    /// has in this category. Computed when the options change, not on every render or keystroke.
+    /// </summary>
+    private readonly Dictionary<Guid, (IngredientDto Dto, string?[] Tags)> _tagCache = [];
+    private HashSet<string>[] _present = [];
+
     protected override void OnInitialized() => Place();
 
     /// <summary>An ingredient that appears while the sheet is open (one just created) is placed where it is now, once.</summary>
     protected override void OnParametersSet()
     {
         foreach (var option in Options) _placed.TryAdd(option.Id, Stock.Of(option));
+        RefreshTags();
     }
+
+    private void RefreshTags()
+    {
+        var filters = Category.TagFilters;
+        var changed = _present.Length != filters.Count || _tagCache.Count != Options.Count;
+        foreach (var option in Options)
+        {
+            if (_tagCache.TryGetValue(option.Id, out var cached) && ReferenceEquals(cached.Dto, option)) continue;
+            _tagCache[option.Id] = (option, [.. filters.Select(f => IngredientTags.Of(f, Category, option))]);
+            changed = true;
+        }
+        if (!changed) return;
+        var ids = Options.Select(o => o.Id).ToHashSet();
+        foreach (var gone in _tagCache.Keys.Where(k => !ids.Contains(k)).ToList()) _tagCache.Remove(gone);
+        _present = [.. filters.Select((_, k) => _tagCache.Values.Select(v => v.Tags[k]).OfType<string>().ToHashSet())];
+    }
+
+    /// <summary>The dot of a palette colour: the palette's own hex, used in a style only after <see cref="Palette.IsValid"/>.</summary>
+    private static string? DotStyle(string name) =>
+        Palette.Colors.FirstOrDefault(c => c.Name == name) is { } c && Palette.IsValid(c.Hex) ? $"background:{c.Hex}" : null;
 
     private void Place()
     {
@@ -134,30 +166,39 @@
     private List<IngredientDto> Matches => Options
         .Where(i => FuzzyMatcher.Matches(_query, i.Name) && (Selected.Contains(i.Id) || _pinned.Contains(i.Id) || MatchesTags(i))).ToList();
 
-    private bool MatchesTags(IngredientDto ingredient) =>
-        _tags.All(row => row.Value.Count == 0 || (IngredientTags.Of(row.Key, Category, ingredient) is { } tag && row.Value.Contains(tag)));
+    private bool MatchesTags(IngredientDto ingredient)
+    {
+        var filters = Category.TagFilters;
+        var tags = _tagCache.TryGetValue(ingredient.Id, out var cached) ? cached.Tags : [];
+        foreach (var (filter, on) in _tags)
+        {
+            if (on.Count == 0) continue;
+            var k = 0;
+            while (k < filters.Count && filters[k] != filter) k++;
+            if (k >= filters.Count || k >= tags.Length || tags[k] is not { } tag || !on.Contains(tag)) return false;
+        }
+        return true;
+    }
 
     private bool IsTagOn(TagFilter filter, string tag) => _tags.TryGetValue(filter, out var on) && on.Contains(tag);
 
     /// <summary>The chip rows of the category (none for a category without tag filters): only the tags some ingredient has, in the fixed order, and a row of one tag is not drawn unless it is chosen.</summary>
     private List<(TagFilter Filter, List<string> Tags)> TagRows => [.. Category.TagFilters
-        .Select(f =>
-        {
-            var present = Options.Select(i => IngredientTags.Of(f, Category, i)).OfType<string>().ToHashSet();
-            return (Filter: f, Tags: IngredientTags.Tags(f, Category).Where(t => present.Contains(t) || IsTagOn(f, t)).ToList());
-        })
+        .Select((f, k) => (Filter: f, Tags: IngredientTags.Tags(f, Category).Where(t => _present[k].Contains(t) || IsTagOn(f, t)).ToList()))
         .Where(r => r.Tags.Count > 1 || r.Tags.Any(t => IsTagOn(r.Filter, t)))];
 
     private void ToggleTag(TagFilter filter, string tag)
     {
         if (!_tags.TryGetValue(filter, out var on)) _tags[filter] = on = [];
         if (!on.Remove(tag)) on.Add(tag);
-        _limit = IngredientListing.RestPage;
-        Place();
+        _limit = IngredientListing.RestPage; // the rows keep their group, as for a mark: only a new search places them again
     }
 
-    private string EmptyText => _query.Trim().Length > 0 ? IngredientListing.NothingFound(_query)
-        : _tags.Values.Any(t => t.Count > 0) ? "Нічого не знайдено." : IngredientListing.EmptyCategory;
+    /// <summary>The search is blamed only when it alone finds nothing; when the chips leave nothing the note does not mention it.</summary>
+    private string EmptyText =>
+        _query.Trim().Length > 0 && !Options.Any(i => FuzzyMatcher.Matches(_query, i.Name)) ? IngredientListing.NothingFound(_query)
+        : _tags.Values.Any(t => t.Count > 0) ? IngredientListing.NothingFoundByTags
+        : IngredientListing.EmptyCategory;
 
     /// <summary>Escape clears the search first (as in «Комора»), and then closes the sheet.</summary>
     private Task EscapeAsync(bool leftField)

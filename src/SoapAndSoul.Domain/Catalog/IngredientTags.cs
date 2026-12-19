@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
+using SoapAndSoul.Domain.Text;
 using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Domain.Catalog;
@@ -24,23 +26,25 @@ public static class IngredientTags
     public const string NoColor = "Без кольору";
     public const string OtherMaterial = "Інший";
 
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
-
     private sealed record MaterialRule(Regex Stems, string Tag);
 
-    private static MaterialRule Rule(string stems, string tag) =>
-        new(new Regex(@"(?<!\w)(?:" + stems + ")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, Timeout), tag);
+    private static MaterialRule Rule(string stems, string tag) => new(WordStems.Create(stems), tag);
 
-    /// <summary>Stems at the start of a word; the first rule that matches wins.</summary>
+    /// <summary>
+    /// Stems at the start of a word; the first rule that matches wins, so «Силіконова пластина» is silicone (a plate is a shape, not a material,
+    /// and there is no rule for it).
+    /// </summary>
     private static readonly MaterialRule[] Materials =
     [
-        Rule("пластик|пластин", "Пластик"),
         Rule("силікон|еліт", "Силікон"),
+        Rule("пластик", "Пластик"),
         Rule("дерев", "Дерево"),
     ];
 
     /// <summary>The upper bounds of the capacity bands (a value on a bound belongs to the band above it), in the unit of the line's capacity.</summary>
     private static readonly decimal[] SizeBounds = [50m, 100m, 150m];
+
+    private static readonly ConcurrentDictionary<string, string[]> SizeLabels = new();
 
     /// <summary>The chips of a filter in display order: the palette then «Свій колір», «Без кольору»; the materials then «Інший»; the bands.</summary>
     public static IReadOnlyList<string> Tags(TagFilter filter, CategoryDefinition category) => filter switch
@@ -77,15 +81,33 @@ public static class IngredientTags
         return named?.Name ?? CustomColor;
     }
 
+    /// <summary>The material from the name; a name that makes a rule time out is «Інший».</summary>
     public static string MaterialOf(string name)
     {
-        foreach (var rule in Materials)
-            if (rule.Stems.IsMatch(name)) return rule.Tag;
+        try
+        {
+            foreach (var rule in Materials)
+                if (rule.Stems.IsMatch(name)) return rule.Tag;
+        }
+        catch (RegexMatchTimeoutException)
+        {
+        }
         return OtherMaterial;
     }
 
-    public static string SizeOf(decimal capacity, string unit) => SizeTags(unit)[SizeBounds.Count(b => capacity >= b)];
+    /// <summary>The band of a capacity, or null for zero or less (no capacity, no size).</summary>
+    public static string? SizeOf(decimal capacity, string unit) =>
+        capacity > 0 ? SizeTags(unit)[SizeBounds.Count(b => capacity >= b)] : null;
 
-    private static string[] SizeTags(string unit) =>
-        [$"до 50 {unit}", $"50–100 {unit}", $"100–150 {unit}", $"від 150 {unit}"];
+    /// <summary>«До 50 г», «50–100 г», «100–150 г», «Від 150 г», built from <see cref="SizeBounds"/>.</summary>
+    private static string[] SizeTags(string unit) => SizeLabels.GetOrAdd(unit, u =>
+    {
+        var bounds = SizeBounds.Select(Formatting.Number).ToArray();
+        return
+        [
+            $"До {bounds[0]} {u}",
+            .. bounds.Zip(bounds.Skip(1), (low, high) => $"{low}–{high} {u}"),
+            $"Від {bounds[^1]} {u}",
+        ];
+    });
 }

@@ -68,14 +68,15 @@ The owner's decision: the picker can be narrowed by tags that are **derived** fr
 
 - **Colour** for the categories drawn with a colour (art role Fill, Tint, Inclusion or Decor: the dyes of every line, the bases, extracts and decor), from the stored
   `Color`: the palette names, «Свій колір» (a valid `#RRGGBB` outside the palette) and «Без кольору» (none, or not passing `Palette.IsValid`).
-- **Material** for molds, from the name (`пластик|пластин` → «Пластик», `силікон|еліт` → «Силікон», `дерев` → «Дерево», the rest «Інший»; stems at the start of a word, first rule wins;
-  the 1 897 seeded molds resolve all but 62). **Size** for molds, from the capacity: «до 50 г», «50–100 г», «100–150 г», «від 150 г» (a value on a bound belongs to the band above;
-  a mold without a capacity has no size).
+- **Material** for molds, from the name (`силікон|еліт` → «Силікон», `пластик` → «Пластик», `дерев` → «Дерево», the rest «Інший»; silicone is first, so «Силіконова пластина» is silicone, and «пластин» is no rule: a plate is a shape, not a material; stems at the start of a word, first rule wins;
+  the 1 897 seeded molds give 1 143 silicone, 643 plastic, 3 wood and 108 other). **Size** for molds, from the capacity: «До 50 г», «50–100 г», «100–150 г», «Від 150 г» (built from one list of bounds; a value on a bound belongs to the band above;
+  a mold with no capacity, or a zero one, has no size).
 - **Which filters a category has is its data** (`CategoryDefinition.TagFilters`: colour comes from the art role, `Extra` lists the others); the page never names a category or a line.
   The rules are `Domain/Catalog/IngredientTags.cs` (regexes with a match timeout, as `NameColors`).
 - **Chips** sit under the search, in the `.pf-chips` look of «Комора», one row per filter; a row shows only the tags some ingredient of the category has (and a chosen one), and
   not at all when there is only one. No row labels: «Колір» is reserved for the picture colour, so a row is named only for assistive technology («Відтінок», «Матеріал», «Розмір»).
-  Any chosen chip of a row matches (OR), the rows combine (AND), no chip chosen in a row means no filter. The chips combine with the search and send the paging back to the first page.
+  A chosen chip shows the check, as in «Комора». Any chosen chip of a row matches (OR), the rows combine (AND), no chip chosen in a row means no filter. The chips combine with the search and send the paging back to the first page; a chip does not move the rows between groups (only a new search does, as for a mark).
+  The tags are computed once per ingredient object (and the present tags once per change of the list), not on every key.
   An ingredient picked for the recipe stays in the list under the chips (not under the search), so the list agrees with the footer.
-  A category with no filters has no chips. Names are rendered as text; a colour is used only after `Palette.IsValid` (the chip dot is the palette's own constant).
+  A category with no filters has no chips. Names are rendered as text; a colour is used only after `Palette.IsValid` (the chip dot is the palette's own constant, checked with `Palette.IsValid` before it goes into `style`).
 - **Later**: the theme of a mold («Новий рік», «Тварини») is not derived yet; it needs a stored tag or a larger rule set, and is a separate decision.

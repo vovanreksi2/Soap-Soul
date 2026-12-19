@@ -1061,5 +1061,5 @@ The owner's decisions (`docs/design/v4-picker.md` «Tag filters»): filters are 
 - **Picker**: chip rows under the search (`pf-chips`, no visible row label; one row per filter); any chip of a row matches, rows combine, the search combines, the paging starts again, a picked ingredient stays listed.
   Only tags some ingredient has are drawn; a row with one tag is not. A category without filters has no chips.
 - **Vocabulary**: the tags and the row names («Відтінок», «Матеріал», «Розмір», assistive technology only) are in `docs/design/vocabulary.md`; «Колір» stays the picture colour.
-- **Tests**: `IngredientTagsTests` (names, band edges, custom and no colour, which categories have filters) and five in `PickerTests` (chips only for dye and mold categories, OR within a row, AND across rows, with the search, paging reset, a picked item stays).
+- **Tests**: `IngredientTagsTests` (names, band edges, custom and no colour, which categories have filters) and five in `PickerTests` (chips only for dye and mold categories, OR within a row, AND across rows, with the search, paging reset, a picked item stays, a marked row keeps its group).
 

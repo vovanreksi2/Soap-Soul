@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using SoapAndSoul.Domain.Catalog;
+using SoapAndSoul.Domain.Text;
 
 namespace SoapAndSoul.Api.Sites;
 
@@ -11,8 +12,6 @@ namespace SoapAndSoul.Api.Sites;
 public static class NameColors
 {
     private sealed record Rule(Regex Stems, string? Color);
-
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
 
     private static readonly IReadOnlyDictionary<CategoryKey, Rule[]> Rules = new Dictionary<CategoryKey, Rule[]>
     {
@@ -54,5 +53,5 @@ public static class NameColors
 
     private static Rule[] Build(params (string Stems, string? Color)[] rules) =>
         [.. rules.Select(r => new Rule(
-            new Regex(@"(?<!\w)(?:" + r.Stems + ")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, Timeout), r.Color))];
+            WordStems.Create(r.Stems), r.Color))];
 }

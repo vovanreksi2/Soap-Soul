@@ -15,6 +15,9 @@ public static class IngredientListing
     /// <summary>«Нічого не знайдено за «лаван».»: the search of «Комора» or the picker found nothing.</summary>
     public static string NothingFound(string search) => $"Нічого не знайдено за «{search.Trim()}».";
 
+    /// <summary>The chips of the picker (not the search) leave nothing.</summary>
+    public const string NothingFoundByTags = "Нічого не знайдено.";
+
     /// <summary>One category (the picker's, or the only chip of «Комора») holds nothing.</summary>
     public const string EmptyCategory = "У цій категорії порожньо.";
 }
