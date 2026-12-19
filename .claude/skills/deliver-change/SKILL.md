@@ -79,7 +79,7 @@ Launch it in the background. Its prompt carries:
     there, a replaced word goes to «Retired words»;
   - the docs check above: stale or missing documentation the change needs fixed or added;
   - tests affected;
-  - security surface;
+  - security surface (the `Security` rules in `CLAUDE.md`: keys, colours and photo URLs reaching markup, `PackSource.IsUrl`);
   - new design only (a new screen, component or visual pattern): check the plan with the `ui-ux-pro-max` skill
     (`.claude/skills/ui-ux-pro-max/SKILL.md`): `--domain ux` searches, `references/quick-reference.md` and
     `references/pro-rules.md`; the skill has no Blazor stack; never run its `--persist`, `--preview` or `--page`, which
@@ -92,6 +92,8 @@ Launch it in the background. Its prompt carries:
   - «Decisions for the owner», each with a recommendation;
   - «Departures on ui-ux-pro-max advice», each with its reason (only when the skill was used; «none» otherwise);
   - «Implementation guidance»;
+  - «Security»: what the change exposes, the `CLAUDE.md` security rules that apply, and what the implementer must
+    guard and test ("none" only after the check above);
   - «Tests to add/change»;
   - «Notes».
 
@@ -111,6 +113,7 @@ Launch the implementer in the background with a self-contained brief:
 
 - `CLAUDE.md` rules to follow;
 - the design docs, the path to the architect report and the departures the owner was told about;
+- the architect's «Security» section, as requirements the implementer must meet and test;
 - **the owner decisions, which override both**;
 - visible text uses `docs/design/vocabulary.md` (words, per-line words, toast pattern); new concepts are added there;
 - the work as separate commits: docs fixes → each part → tests → docs (the feature's own doc and a new section in
