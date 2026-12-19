@@ -62,9 +62,22 @@ markup and CSS); they differ only in content. See [`ingredients-screen.md`](ingr
   has three states: «Треба замовити» | «В наявності» | «Можна замовити» («Немає» is no longer a form option; it stays only for the recipe's stock line, see `vocabulary.md`).
 - Cost on a phone: the form is about 150 px longer, so «Додати» needs a scroll.
 
-## Open questions
+## Tag filters (decided 19 Dec 2026, issue #42)
 
-- Filters (decided by the owner, #42): chips derived automatically, colour (from `Color`), material (from the names) and
-  size (capacity bands); theme later. In the picker «Треба замовити» is its own group after «В наявності». The
-  redesign (one list component shared with «Комора») is in
-  [`ingredients-rework.md`](../changes/ingredients-rework.md), N10.
+The owner's decision: the picker can be narrowed by tags that are **derived** from what an ingredient already stores. No model field, no migration.
+
+- **Colour** for the dyes only («Барвник» in every line that has one), from the stored
+  `Color`: the palette names, «Свій колір» (a valid `#RRGGBB` outside the palette) and «Без кольору» (none, or not passing `Palette.IsValid`).
+  Bases, wax, extracts and decor are drawn with a colour but get no colour chips (owner's decision on PR #89).
+- **Material** for molds, from the name (`силікон|еліт` → «Силікон», `пластик` → «Пластик», `дерев` → «Дерево», the rest «Інший»; silicone is first, so «Силіконова пластина» is silicone, and «пластин» is no rule: a plate is a shape, not a material; stems at the start of a word, first rule wins;
+  the 1 897 seeded molds give 1 143 silicone, 643 plastic, 3 wood and 108 other). **Size** for molds, from the capacity: «До 50 г», «50–100 г», «100–150 г», «Від 150 г» (built from one list of bounds; a value on a bound belongs to the band above;
+  a mold with no capacity, or a zero one, has no size).
+- **Which filters a category has is its data** (`CategoryDefinition.TagFilters`, set only on the dyes and the mold); the page never names a category or a line.
+  The rules are `Domain/Catalog/IngredientTags.cs` (regexes with a match timeout, as `NameColors`).
+- **Chips** sit under the search, in the `.pf-chips` look of «Комора», one row per filter; a row shows only the tags some ingredient of the category has (and a chosen one), and
+  not at all when there is only one. No row labels: «Колір» is reserved for the picture colour, so a row is named only for assistive technology («Відтінок», «Матеріал», «Розмір»).
+  A chosen chip shows the check, as in «Комора». Any chosen chip of a row matches (OR), the rows combine (AND), no chip chosen in a row means no filter. The chips combine with the search and send the paging back to the first page; a chip does not move the rows between groups (only a new search does, as for a mark).
+  The tags are computed once per ingredient object (and the present tags once per change of the list), not on every key.
+  An ingredient picked for the recipe stays in the list under the chips (not under the search), so the list agrees with the footer.
+  A category with no filters has no chips. Names are rendered as text; a colour is used only after `Palette.IsValid` (the chip dot is the palette's own constant, checked with `Palette.IsValid` before it goes into `style`).
+- **Later**: the theme of a mold («Новий рік», «Тварини») is not derived yet; it needs a stored tag or a larger rule set, and is a separate decision.

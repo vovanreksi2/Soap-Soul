@@ -11,11 +11,17 @@ public static class Categories
     private static readonly IReadOnlyList<CategoryDefinition> Soap =
     [
         new(CategoryKey.Mold, CosmeticLine.Soap, "Форма", "ph-shapes", [Piece], Required: true,
-            "Одна форма. Основа й вага рецепта підлаштуються під її об’єм.", ArtRole.Vessel, "Форма на місці", Single: true, HasCapacity: true, Amortized: true),
+            "Одна форма. Основа й вага рецепта підлаштуються під її об’єм.", ArtRole.Vessel, "Форма на місці", Single: true, HasCapacity: true, Amortized: true)
+        {
+            TagFilters = [TagFilter.Material, TagFilter.Size],
+        },
         new(CategoryKey.SoapBase, CosmeticLine.Soap, "Основа", "ph-cube", [Gram], Required: true,
             "Кількість = об’єм обраної форми.", ArtRole.Fill, "Основу залито", Single: true),
         new(CategoryKey.Pigment, CosmeticLine.Soap, "Барвник", "ph-palette", [Drop, Gram], Required: true,
-            "Можна кілька відтінків.", ArtRole.Tint, "Додано барвник"),
+            "Можна кілька відтінків.", ArtRole.Tint, "Додано барвник")
+        {
+            TagFilters = [TagFilter.Color],
+        },
         new(CategoryKey.Extract, CosmeticLine.Soap, "Екстракт", "ph-test-tube", [Milliliter, Drop], Required: true,
             "Можна кілька.", ArtRole.Inclusion, "Додано екстракт"),
         new(CategoryKey.Fragrance, CosmeticLine.Soap, "Запашка", "ph-drop", [Drop], Required: false,
@@ -47,7 +53,10 @@ public static class Categories
         new(CategoryKey.Wax, CosmeticLine.Candle, "Віск", "ph-drop-half-bottom", [Gram], Required: true,
             "Кількість = об’єм обраної ємності.", ArtRole.Fill, "Віск залито", Single: true),
         new(CategoryKey.Dye, CosmeticLine.Candle, "Барвник", "ph-palette", [Gram, Drop], Required: false,
-            "Можна кілька відтінків.", ArtRole.Tint, "Віск забарвлено"),
+            "Можна кілька відтінків.", ArtRole.Tint, "Віск забарвлено")
+        {
+            TagFilters = [TagFilter.Color],
+        },
         new(CategoryKey.CandleFragrance, CosmeticLine.Candle, "Запашка", "ph-drop", [Gram], Required: true,
             "Зазвичай 6–10 % від ваги воску.", ArtRole.Scent, "Додано запашку"),
         new(CategoryKey.Decor, CosmeticLine.Candle, "Декор", "ph-flower-lotus", [Gram, Piece], Required: false,

@@ -21,5 +21,11 @@ public sealed record CategoryDefinition(
     bool Amortized = false,
     bool PerBatch = false)
 {
+    /// <summary>
+    /// The tag filters the picker offers, one chip row each, in this order (see <see cref="IngredientTags"/>). Plain data of the category:
+    /// colour only for the dyes, material and size for the mold; none by default.
+    /// </summary>
+    public IReadOnlyList<TagFilter> TagFilters { get; init; } = [];
+
     public MeasureUnit DefaultUnit => Units[0];
 }

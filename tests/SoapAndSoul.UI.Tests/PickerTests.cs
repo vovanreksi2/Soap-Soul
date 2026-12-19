@@ -408,4 +408,182 @@ public class PickerTests(AppFixture app) : UiTest(app)
 
         await Expect(picker.GetByRole(AriaRole.Checkbox, new() { Name = $"{pigment.Name}, " })).ToHaveCountAsync(1);
     }
+
+    // Tag filters (issue #42): derived from colour, name and capacity, one chip row per filter.
+
+    private static ILocator Chip(ILocator picker, string name) => picker.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+
+    [Fact]
+    public async Task When_a_category_has_no_tag_filters_Then_there_are_no_chips_and_dye_and_mold_have_their_rows()
+    {
+        await Api.SaveAsync(Pigment(Unique("Рожа")) with { Color = "#E39BC4" });
+        await Api.SaveAsync(Pigment(Unique("Без")));
+        await Api.SaveAsync(Mold(Unique("Форма пластикова"), 40));
+        await Api.SaveAsync(Mold(Unique("Форма силіконова"), 120));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Теги")) with { Weight = 0 });
+
+        var dye = await OpenPickerAsync(recipe, "Барвник");
+        await Expect(dye.Locator(".pick-tags")).ToHaveCountAsync(1);
+        await Expect(dye.GetByRole(AriaRole.Group, new() { Name = "Відтінок", Exact = true })).ToHaveCountAsync(1);
+        await Expect(Chip(dye, "Рожевий")).ToHaveCountAsync(1);
+        await Expect(Chip(dye, "Без кольору")).ToHaveCountAsync(1);
+        await Expect(Chip(dye, "Коричневий")).ToHaveCountAsync(0); // only tags some ingredient has: no test saves a brown one
+        await dye.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+        var mold = await OpenPickerAsync(recipe, "Форма");
+        await Expect(mold.GetByRole(AriaRole.Group, new() { Name = "Матеріал", Exact = true })).ToHaveCountAsync(1);
+        await Expect(mold.GetByRole(AriaRole.Group, new() { Name = "Розмір", Exact = true })).ToHaveCountAsync(1);
+        await Expect(Chip(mold, "Пластик")).ToHaveCountAsync(1);
+        await Expect(Chip(mold, "Силікон")).ToHaveCountAsync(1);
+        await Expect(Chip(mold, "До 50 г")).ToHaveCountAsync(1);
+        // Rows have no visible label («Колір» is the picture colour): a row holds only its chips and is named for assistive technology.
+        await Expect(mold.Locator(".pick-tags > :not(button)")).ToHaveCountAsync(0);
+        await mold.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+        var packaging = await OpenPickerAsync(recipe, "Пакування");
+        await Expect(packaging.Locator(".pf-chips")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_colour_chips_are_chosen_Then_any_chip_of_the_row_matches_and_the_search_narrows_further()
+    {
+        var mark = Unique("Відтінки");
+        var pink = await Api.SaveAsync(Pigment("А рожевий " + mark) with { Color = "#E39BC4" });
+        var blue = await Api.SaveAsync(Pigment("Б синій " + mark) with { Color = "#5B78D8" });
+        var custom = await Api.SaveAsync(Pigment("В свій " + mark) with { Color = "#123456" });
+        var none = await Api.SaveAsync(Pigment("Г безбарвний " + mark));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Відтінки")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник");
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync(mark);
+        var rows = picker.Locator(".pf-item .pf-name");
+
+        await Expect(rows).ToHaveTextAsync([pink.Name, blue.Name, custom.Name, none.Name]);
+        await Chip(picker, "Рожевий").ClickAsync();
+        await Expect(Chip(picker, "Рожевий")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(Chip(picker, "Рожевий").Locator(".ph-check")).ToHaveCountAsync(1); // a chosen chip shows the check, as in «Комора»
+        await Expect(Chip(picker, "Синій").Locator(".pf-dot")).ToHaveCountAsync(1);
+        await Expect(rows).ToHaveTextAsync([pink.Name]);
+        await Chip(picker, "Синій").ClickAsync();
+        await Expect(rows).ToHaveTextAsync([pink.Name, blue.Name]);
+        await Chip(picker, "Свій колір").ClickAsync();
+        await Expect(rows).ToHaveTextAsync([pink.Name, blue.Name, custom.Name]);
+        await Chip(picker, "Без кольору").ClickAsync();
+        await Expect(rows).ToHaveCountAsync(4);
+
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync(blue.Name);
+        await Expect(rows).ToHaveTextAsync([blue.Name]);
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync(mark);
+        await Chip(picker, "Без кольору").ClickAsync();
+        await Chip(picker, "Свій колір").ClickAsync();
+        await Chip(picker, "Синій").ClickAsync();
+        await Chip(picker, "Рожевий").ClickAsync();
+        await Expect(rows).ToHaveCountAsync(4); // no chip chosen: no filter
+    }
+
+    [Fact]
+    public async Task When_two_rows_are_chosen_Then_they_combine_with_and_and_the_edges_of_the_bands_hold()
+    {
+        var mark = Unique("Форми");
+        var plasticSmall = await Api.SaveAsync(Mold("А пластикова мала " + mark, 49));
+        var plasticEdge = await Api.SaveAsync(Mold("Б пластикова межа " + mark, 50));
+        var siliconeSmall = await Api.SaveAsync(Mold("В силіконова мала " + mark, 40));
+        var siliconeBig = await Api.SaveAsync(Mold("Г силіконова велика " + mark, 150));
+        var other = await Api.SaveAsync(Mold("Д дивна " + mark, 120));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Форми")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Форма");
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync(mark);
+        var rows = picker.Locator(".pf-item .pf-name");
+
+        await Chip(picker, "Пластик").ClickAsync();
+        await Expect(rows).ToHaveTextAsync([plasticSmall.Name, plasticEdge.Name]);
+        await Chip(picker, "До 50 г").ClickAsync();
+        await Expect(rows).ToHaveTextAsync([plasticSmall.Name]);
+        await Chip(picker, "50–100 г").ClickAsync(); // a second chip of the size row: any of them
+        await Expect(rows).ToHaveTextAsync([plasticSmall.Name, plasticEdge.Name]);
+        await Chip(picker, "Силікон").ClickAsync(); // a second chip of the material row
+        await Expect(rows).ToHaveTextAsync([plasticSmall.Name, plasticEdge.Name, siliconeSmall.Name]);
+        await Chip(picker, "Пластик").ClickAsync();
+        await Chip(picker, "Силікон").ClickAsync();
+        await Chip(picker, "50–100 г").ClickAsync();
+        await Chip(picker, "До 50 г").ClickAsync();
+        await Chip(picker, "Інший").ClickAsync();
+        await Expect(rows).ToHaveTextAsync([other.Name]);
+        await Chip(picker, "Від 150 г").ClickAsync();
+        await Expect(picker.Locator(".empty-note")).ToHaveTextAsync("Нічого не знайдено."); // the chips, not the search, left nothing
+        await Chip(picker, "Інший").ClickAsync();
+        await Expect(rows).ToHaveTextAsync([siliconeBig.Name]);
+    }
+
+    [Fact]
+    public async Task When_a_chip_changes_Then_the_paging_starts_again_and_a_picked_item_stays_visible()
+    {
+        var prefix = Unique("Сторінки");
+        var pigments = new List<IngredientDto>();
+        for (var i = 0; i < 70; i++)
+            pigments.Add(await Api.SaveAsync(Pigment($"{prefix} {i:000}") with { InStock = false, Color = i < 65 ? "#E39BC4" : "#5B78D8" }));
+        var picked = pigments[^1]; // blue
+        var recipe = await Api.SaveAsync(Recipe(Unique("Сторінки"), new RecipeItemDto(picked.Id, 3)) with { Weight = 0 });
+        await Page.SetViewportSizeAsync(1280, 800);
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Page.Locator(".slots .item", new() { HasText = picked.Name }).Locator(".item-main").ClickAsync();
+        var picker = Dialog("Барвник");
+        var rows = picker.Locator(".pf-item");
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync(prefix);
+
+        await Chip(picker, "Рожевий").ClickAsync();
+        await Expect(rows).ToHaveCountAsync(61); // a page of 60 and the picked blue one, which the chip does not hide
+        await Expect(rows.Filter(new() { HasText = picked.Name })).ToHaveClassAsync(new Regex(@"\bon\b"));
+        await picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" }).ClickAsync();
+        await Expect(rows).ToHaveCountAsync(66);
+        await Chip(picker, "Синій").ClickAsync();
+        await Expect(rows).ToHaveCountAsync(61); // 70 match now, but the page started again: 60 and the picked one beyond it
+        await Expect(picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" })).ToHaveCountAsync(1);
+    }
+
+    [Fact]
+    public async Task When_a_chip_changes_Then_a_marked_row_keeps_its_group_and_a_search_with_no_match_still_blames_the_search()
+    {
+        var mark = Unique("Група");
+        var pink = await Api.SaveAsync(Pigment("А рожевий " + mark) with { Color = "#E39BC4" });
+        await Api.SaveAsync(Pigment("Б синій " + mark) with { Color = "#5B78D8" });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Група")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник");
+        var search = picker.GetByPlaceholder("Пошук за назвою");
+        await search.FillAsync(mark);
+        var row = picker.Locator(".pf-item", new() { HasText = pink.Name });
+
+        await Chip(picker, "Рожевий").ClickAsync();
+        await row.GetByRole(AriaRole.Button, new() { Name = "Закінчилось", Exact = true }).ClickAsync();
+        await Expect(row.GetByRole(AriaRole.Button, new() { Name = "Куплено", Exact = true })).ToHaveCountAsync(1);
+        await Chip(picker, "Синій").ClickAsync();
+        await Expect(picker.Locator(".pf-item")).ToHaveCountAsync(2);
+        await Expect(picker.Locator(".pf-group")).ToHaveTextAsync(["В наявності · 1"]); // the marked row was not moved to another group by the chip
+
+        await search.FillAsync("ящкпдлжєфв");
+        await Expect(picker.Locator(".empty-note")).ToHaveTextAsync("Нічого не знайдено за «ящкпдлжєфв».");
+    }
+
+    [Fact]
+    public async Task When_the_category_is_wax_or_a_perfume_base_Then_there_are_no_colour_chips_only_dyes_have_them()
+    {
+        await Api.SaveAsync(Wax(Unique("Віск рожевий")) with { Color = "#E39BC4" });
+        await Api.SaveAsync(Wax(Unique("Віск синій")) with { Color = "#5B78D8" });
+        await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.PerfumeBase, Unique("Основа рожева"), MeasureUnit.Milliliter, 1, Packs(100, 200), null, 1, null) with { Color = "#E39BC4" });
+        await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.PerfumeBase, Unique("Основа синя"), MeasureUnit.Milliliter, 1, Packs(100, 200), null, 1, null) with { Color = "#5B78D8" });
+        var candle = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Свічка без чипів")) with { Weight = 0 });
+        var perfume = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Парфум без чипів")) with { Weight = 0 });
+
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsync($"/candle/recipes/{candle.Id}");
+        await Page.Locator(".slot-empty", new() { HasText = "Віск" }).ClickAsync();
+        var wax = Dialog("Віск");
+        await Expect(wax.Locator(".pf-item").First).ToBeVisibleAsync();
+        await Expect(wax.Locator(".pf-chips")).ToHaveCountAsync(0);
+
+        await OpenAsync($"/perfume/recipes/{perfume.Id}");
+        await Page.Locator(".slot-empty", new() { HasText = "Основа" }).ClickAsync();
+        var perfumeBase = Dialog("Основа");
+        await Expect(perfumeBase.Locator(".pf-item").First).ToBeVisibleAsync();
+        await Expect(perfumeBase.Locator(".pf-chips")).ToHaveCountAsync(0);
+    }
 }

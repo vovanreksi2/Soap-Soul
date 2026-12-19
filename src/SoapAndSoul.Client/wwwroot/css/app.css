@@ -427,6 +427,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .thumb img, .hero-photo img, .form-photo img, .tile-photo img { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
 /* The picker sheet: the list is the pantry's (`pf-*`); only the controls, the footer and the empty note are its own. */
 .pick-controls { display: flex; flex-direction: column; gap: 10px; }
+.pick-controls .pick-tags { margin-bottom: 0; }
+.pf-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--color-neutral-500); }
 .pick-sheet .sheet-body { padding-bottom: 12px; }
 .pick-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + max(var(--safe-bottom), 12px));
   border-top: 1px solid var(--color-neutral-800); }
@@ -628,7 +630,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .form-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
   .form-photo { aspect-ratio: 1; }
   .sheet.pick-sheet { width: min(1180px, 100%); height: 100%; }
-  .pick-controls { flex-direction: row; align-items: center; }
+  .pick-controls { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .pick-controls .pick-tags { flex: 1 1 100%; }
   .pick-controls .search { flex: 1; max-width: 520px; }
   .sheet.form { max-height: 100%; padding-bottom: 20px; }
   .sheet-body { padding-bottom: 20px; }
