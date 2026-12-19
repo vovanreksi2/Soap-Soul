@@ -38,6 +38,18 @@ category is offered in the recipes of all of them. Adjusted while building, by t
 Not done in #32 (stay open below): vessel sizes as packs (decision 2, 10), units, «one of» groups, the brewing block
 (decision 4), new categories, removing `Decor`, the stock counts, percentages, the merge tool (#86). The management screen was built later, in #74/#75 (`PantryPage.razor`).
 
+## Issue #35: status
+
+Done: «Інструменти» is now «Витратні матеріали» (owner's wording; `CategoryKey.Tools` stays, no data migration), one
+optional category in soap, perfume and candles, with the new unit `MeasureUnit.Pair` («пар», for gloves; a category may
+allow «шт» and «пар»). The amount is per batch (flag `PerBatch`): its cost per piece is shared by the pieces of the batch
+(like labour) and the brewing checklist shows it once, «на партію». The old word is retired in `vocabulary.md`. Stale PWAs
+fail on the new unit value: devices are reloaded after the deploy (as D2).
+
+Existing soap «Інструменти» rows were counted per piece and are now per batch (the owner chose no data migration): a
+soap recipe that holds gloves or other consumables keeps its amount, which now means the amount for the whole batch, so
+its cost per piece drops by the batch size. Re-check such recipes.
+
 ## Owner decisions
 
 | # | Topic | Decision |
@@ -72,7 +84,7 @@ Not done in #32 (stay open below): vessel sizes as packs (decision 2, 10), units
 | Екстракт | мл or г | no | |
 | Додаткові матеріали | шт | no | new category, e.g. luffa |
 | Пакування | шт | yes | shared with candles |
-| Витратні матеріали | пар | no | renamed from «Інструменти» (#35, in progress); one shared optional category in all lines; cost per batch |
+| Витратні матеріали | пар | no | renamed from «Інструменти» (#35, done); one shared optional category in all lines; cost per batch |
 
 ### Perfume
 
@@ -124,7 +136,7 @@ a material lands in its category and is offered in the recipes of that category'
   size it uses (decision 10; today `RecipeItemDto` is only ingredient + amount, costing uses the
   ingredient's chosen pack). **Open**: #33 (candles: sizes as packs, volume in мл), #81 (the recipe item, soap mold and
   perfume bottle). #37 (sizes in cm) is **not doing** (owner, decision 12).
-- No «пар» unit. **Open**: #35. No container diameter: not asked (decision 12).
+- No «пар» unit. **Done** in #35. No container diameter: not asked (decision 12).
 - Required is a per-category flag; «one of» groups (fragrance / essential oil, container / candle mold) are not
   expressible. **Open**: #78.
 
@@ -134,16 +146,16 @@ a material lands in its category and is offered in the recipes of that category'
 - `Fragrance`, `EssentialOil` are drops only → drops or мл (as «Unit choice», decision 3); neither is required → one of
   the two is. **Open**: units #77, «one of» #78.
 - No «Додаткові матеріали». **Open**: #82.
-- «Інструменти» → «Витратні матеріали». **Open**: #35 (owner's decision, in its own PR: the name «Витратні
+- «Інструменти» → «Витратні матеріали». **Done** in #35 (owner's decision: the name «Витратні
   матеріали», unit «пар», cost per batch, one shared optional category in all lines; the earlier «Розхідні
-  матеріали» / «пари» are superseded). «Інструменти» becomes a retired word in `vocabulary.md` only when #35 lands.
+  матеріали» / «пари» are superseded). «Інструменти» is a retired word in `vocabulary.md` since #35.
 
 ### Perfume
 
 - Fragrance is in drops → мл. **Open**: #77.
 - The base takes the whole bottle volume (`CapacityRule`), so base + fragrance exceeds the bottle; there is no
   check that the total fits the bottle. **Open**: #43, #41.
-- No consumables category. **Open**: #35.
+- No consumables category. **Done** in #35.
 
 ### Candles
 
@@ -152,7 +164,7 @@ a material lands in its category and is offered in the recipes of that category'
 - Wax is `Single` → several kinds; the amounts are typed by hand (decision 8). **Open**: #80.
 - Dye is г/краплі → г/мл. **Open**: #77.
 - `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture). **Open**: #80.
-- No consumables category. **Open**: #35.
+- No consumables category. **Done** in #35.
 - The recipe always has «Вага 1 шт» → not needed for a jar. **Open**: #80.
 
 ### Management
