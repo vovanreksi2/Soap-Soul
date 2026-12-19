@@ -91,7 +91,7 @@ public class SharedIngredientTests(AppFixture app) : UiTest(app)
             var picker = Dialog("Витратні матеріали");
             var search = picker.GetByPlaceholder("Пошук");
             if (await search.CountAsync() > 0) await search.FillAsync(name);
-            var card = picker.Locator(".pick", new() { HasText = name });
+            var card = picker.Locator(".pf-item", new() { HasText = name });
             await Expect(card).ToBeVisibleAsync();
             await card.ClickAsync();
             await picker.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
