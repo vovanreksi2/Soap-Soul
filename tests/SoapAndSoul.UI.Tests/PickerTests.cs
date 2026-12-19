@@ -277,8 +277,8 @@ public class PickerTests(AppFixture app) : UiTest(app)
         Assert.True(pencil.Height >= 44 && pill.Height >= 48, $"The pencil is {pencil.Height} and the pill {pill.Height} px high.");
         Assert.True(pencil.X >= box.X && pill.X + pill.Width <= box.X + box.Width + 1, "The buttons leave the row.");
         Assert.True(pencil.X + pencil.Width <= pill.X + 1, "The pencil and the pill overlap.");
-        Assert.True(name.Width >= 100, $"The name has {name.Width}px.");
-        Assert.True(name.X + name.Width <= pencil.X + 1 || name.Y + name.Height <= pencil.Y + 1, "The buttons sit on the name.");
+        Assert.True(name.Width >= box.Width - 48 - 12 - 16, $"The name has {name.Width}px of a {box.Width}px row.");
+        Assert.True(name.Y + name.Height <= pencil.Y + 1 && name.Y + name.Height <= pill.Y + 1, "Below 420 px the pencil and the pill are on their own line under the name.");
         var page = await Page.EvaluateAsync<int[]>("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]");
         Assert.True(page[0] <= page[1], $"The page scrolls sideways at {width}px.");
     }

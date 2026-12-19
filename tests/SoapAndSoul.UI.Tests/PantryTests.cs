@@ -563,8 +563,8 @@ public class PantryTests(AppFixture app) : UiTest(app)
         Assert.True(remove.X >= box.X && buy.X + buy.Width <= box.X + box.Width + 1, "The pills leave the row.");
         Assert.True(remove.X + remove.Width <= buy.X + 1, "The pills overlap.");
         // The name has the rest of the line, or, when the pills do not fit beside it, the whole line above them.
-        Assert.True(name.Width >= 100, $"The name has {name.Width}px.");
-        Assert.True(name.X + name.Width <= remove.X + 1 || name.Y + name.Height <= remove.Y + 1, "The pills sit on the name.");
+        Assert.True(name.Width >= box.Width - 48 - 12 - 16, $"The name has {name.Width}px of a {box.Width}px row.");
+        Assert.True(name.Y + name.Height <= remove.Y + 1, "Below 420 px the pills are on their own line under the name.");
         var page = await Page.EvaluateAsync<int[]>("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]");
         Assert.True(page[0] <= page[1], $"The page scrolls sideways at {width}px.");
     }
@@ -798,7 +798,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
         {
             Assert.Equal(48, Math.Round(thumb.Width));
             Assert.True(mark.X + mark.Width <= box.X + box.Width + 1 && mark.X > box.X + box.Width / 2, "The pill is not at the right end of the row.");
-            Assert.True(box.Height < 100, $"The row is {box.Height}px high.");
+            Assert.True(box.Height < 130, $"The row is {box.Height}px high.");
         }
         // The stretched button covers the whole item.
         var hit = await item.Locator(".pf-main").EvaluateAsync<double[]>(
