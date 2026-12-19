@@ -14,7 +14,7 @@ category is offered in the recipes of all of them. Adjusted while building, by t
 - **D2**: a PWA that is not reloaded after the deploy breaks (like #50); devices are reloaded after the deploy.
 - **D3/D5**: the catalog's perfume fragrances (about 312) appear in perfume as they are: duplicates between soap and
   perfume are not merged (that is #30), and the units are unchanged (perfume fragrances stay in drops).
-- **D4**: no «Розхідні матеріали» category here. The spec contradicts itself (decision 1 says masks and gloves are shared
+- **D4**: no «Витратні матеріали» category here. The spec contradicts itself (decision 1 says masks and gloves are shared
   by all lines, the candle table says candles have their own), so consumables are deferred to #35.
 - The candle «Запашка» is its own category (`CandleFragrance`, label «Запашка», grams, candles only), as the candle table says; existing
   candle `Fragrance` rows are re-keyed by the migration.
@@ -53,7 +53,7 @@ Not done in #32 (stay open below): vessel sizes as packs (decision 2, 10), units
 | Екстракт | мл or г | no | |
 | Додаткові матеріали | шт | no | new category, e.g. luffa |
 | Пакування | шт | yes | shared with candles |
-| Розхідні матеріали | шт / пари | no | renamed from «Інструменти»; masks and gloves shared with all lines |
+| Витратні матеріали | шт / пар | no | renamed from «Інструменти»; masks and gloves shared with all lines |
 
 ### Perfume
 
@@ -62,7 +62,7 @@ Not done in #32 (stay open below): vessel sizes as packs (decision 2, 10), units
 | Флакон | мл (size), шт | yes | one; its volume ≥ the total of the recipe |
 | Основа | мл | yes | one |
 | Запашка | мл | yes | several; shared with soap |
-| Розхідні матеріали | шт / пари | no | syringes (base, fragrances), pipettes, masks, gloves |
+| Витратні матеріали | шт / пар | no | syringes (base, fragrances), pipettes, masks, gloves |
 
 No dyes in perfume.
 
@@ -76,7 +76,7 @@ No dyes in perfume.
 | Віск | г | yes | **several** kinds |
 | Запашка | г | yes | candle fragrances are their own category, not shared with soap/perfume |
 | Барвник | тверді г, рідкі мл | no | own category, not shared with soap |
-| Розхідні матеріали | шт / пари | no | own items plus the shared masks and gloves |
+| Витратні матеріали | шт / пар | no | own items plus the shared masks and gloves |
 | Пакування | шт | yes | shared with soap |
 | ~~Декор~~ | | | removed |
 
@@ -86,7 +86,7 @@ A candle in a jar needs no finished weight.
 
 г — wax, soap base, solid dyes, candle fragrances, soap mold size · мл — perfume base and fragrances, liquid dyes,
 container/mold volume · краплі — soap dyes, fragrances, essential oils · шт — bottles, containers, molds, wicks,
-syringes, pipettes, packaging · **пари** — gloves (new unit).
+syringes, pipettes, packaging · **пар** — gloves (new unit).
 
 ### Ingredient management
 
@@ -103,7 +103,7 @@ a material lands in its category and is offered in the recipes of that category'
 - A vessel has one `Capacity`; packs count pieces → packs of a vessel become sizes, and a recipe item keeps the
   size it uses (decision 10; today `RecipeItemDto` is only ingredient + amount, costing and «Купити» use the
   ingredient's chosen pack).
-- No «пари» unit; no container diameter.
+- No «пар» unit; no container diameter.
 - Required is a per-category flag; «one of» groups (fragrance / essential oil, container / candle mold) are not
   expressible.
 
@@ -112,7 +112,7 @@ a material lands in its category and is offered in the recipes of that category'
 - `Extract` is required and measured in мл/краплі → optional, мл/г.
 - `Fragrance`, `EssentialOil` are drops only → drops or мл; neither is required → one of the two is.
 - No «Додаткові матеріали».
-- «Інструменти» → «Розхідні матеріали» (retired word in `vocabulary.md`).
+- «Інструменти» → «Витратні матеріали» (retired word in `vocabulary.md`).
 
 ### Perfume
 
