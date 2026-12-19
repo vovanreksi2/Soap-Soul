@@ -425,15 +425,15 @@ public class PickerTests(AppFixture app) : UiTest(app)
 
         var dye = await OpenPickerAsync(recipe, "Барвник");
         await Expect(dye.Locator(".pick-tags")).ToHaveCountAsync(1);
-        await Expect(dye.GetByRole(AriaRole.Group, new() { Name = "Відтінок" })).ToHaveCountAsync(1);
+        await Expect(dye.GetByRole(AriaRole.Group, new() { Name = "Відтінок", Exact = true })).ToHaveCountAsync(1);
         await Expect(Chip(dye, "Рожевий")).ToHaveCountAsync(1);
         await Expect(Chip(dye, "Без кольору")).ToHaveCountAsync(1);
         await Expect(Chip(dye, "Білий")).ToHaveCountAsync(0); // only tags some ingredient has
         await dye.GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
 
         var mold = await OpenPickerAsync(recipe, "Форма");
-        await Expect(mold.GetByRole(AriaRole.Group, new() { Name = "Матеріал" })).ToHaveCountAsync(1);
-        await Expect(mold.GetByRole(AriaRole.Group, new() { Name = "Розмір" })).ToHaveCountAsync(1);
+        await Expect(mold.GetByRole(AriaRole.Group, new() { Name = "Матеріал", Exact = true })).ToHaveCountAsync(1);
+        await Expect(mold.GetByRole(AriaRole.Group, new() { Name = "Розмір", Exact = true })).ToHaveCountAsync(1);
         await Expect(Chip(mold, "Пластик")).ToHaveCountAsync(1);
         await Expect(Chip(mold, "Силікон")).ToHaveCountAsync(1);
         await Expect(Chip(mold, "до 50 г")).ToHaveCountAsync(1);
