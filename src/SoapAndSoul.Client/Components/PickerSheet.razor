@@ -1,14 +1,13 @@
 @* Full-height sheet with the ingredients of one category, in the groups and the look of «Комора» (the same IngredientGroup, IngredientRow and StockPills).
    Tap toggles; single-choice categories close after a pick. Stock is set by the pill on each row (with a toast and «Повернути»), in the ingredient form and in «Комора». *@
-@implements IDisposable
 @inject IngredientActions Actions
-@inject CatalogState Catalog
 @{
     var matches = Matches;
-    var chosen = Options.Where(i => Selected.Contains(i.Id)).Select(Current).ToList();
+    var counts = matches.GroupBy(Stock.Of).ToDictionary(g => g.Key, g => g.Count());
+    var chosen = Options.Where(i => Selected.Contains(i.Id)).ToList();
     var missing = chosen.Where(i => !i.InStock).ToList();
 }
-<Sheet Variant="full" Class="pick-sheet" Line="Category.Line" Label="@Category.Label" OnClose="OnClose">
+<Sheet Variant="full" Class="pick-sheet" Line="Category.Line" Label="@Category.Label" OnClose="OnClose" OnEscape="EscapeAsync">
     <div class="sheet-head">
         <div class="grabber"></div>
         <div class="sheet-title-row">
@@ -17,15 +16,7 @@
         </div>
         <div class="sheet-hint"><i class="ph ph-info"></i><span>@Category.Hint</span></div>
         <div class="pick-controls">
-            <div class="search">
-                <i class="ph ph-magnifying-glass"></i>
-                <input class="input" type="search" enterkeyhint="search" aria-label="Пошук" maxlength="@IngredientListing.MaxSearch" placeholder="Пошук за назвою"
-                       value="@_query" @oninput="e => SetQuery(e.Value?.ToString() ?? string.Empty)" />
-                @if (_query.Length > 0)
-                {
-                    <button type="button" class="search-clear" aria-label="Очистити пошук" @onclick="() => SetQuery(string.Empty)"><i class="ph ph-x"></i></button>
-                }
-            </div>
+            <SearchField Value="@_query" ValueChanged="SetQuery" MaxLength="IngredientListing.MaxSearch" Placeholder="Пошук за назвою" />
         </div>
     </div>
     <div class="sheet-body noscroll">
@@ -37,19 +28,19 @@
                 if (group.Count == 0) continue;
                 // «Можна замовити» is the rest of the reference: a page of 60 and «Показати ще»; a selected ingredient beyond it is shown anyway.
                 var paged = state == PagedState;
-                var shown = paged ? group.Where((i, k) => k < _limit || Selected.Contains(i.Id)).ToList() : group;
-                <IngredientGroup State="state" Count="@Counts.GetValueOrDefault(state)" More="@(shown.Count < group.Count)" OnMore="() => _limit += PageSize">
+                var shown = paged ? group.Where((i, k) => k < _limit || Selected.Contains(i.Id) || _pinned.Contains(i.Id)).ToList() : group;
+                <IngredientGroup @key="state" State="state" Count="@counts.GetValueOrDefault(state)" More="@(shown.Count < group.Count)" OnMore="() => _limit += IngredientListing.RestPage">
                     @foreach (var ing in shown)
                     {
-                        <IngredientRow @key="ing.Id" Ingredient="ing" Meta="@PriceText(ing)" Selected="Selected.Contains(ing.Id)" Busy="_saving.Contains(ing.Id)"
-                                       Open="() => Toggle.InvokeAsync(ing)" Edit="() => Edit.InvokeAsync(ing)" SetStock="s => SetStockAsync(ing, s)" />
+                        <IngredientRow @key="ing.Id" Ingredient="ing" Meta="@PriceText(ing)" Selected="Selected.Contains(ing.Id)"
+                                       Open="() => Toggle.InvokeAsync(ing)" Edit="() => Edit.InvokeAsync(ing)" SetStock="s => Actions.SetStockAsync(ing, s)" />
                     }
                 </IngredientGroup>
             }
         </div>
         @if (matches.Count == 0)
         {
-            <div class="empty-note">@(_query.Trim().Length > 0 ? $"Нічого не знайдено за «{_query.Trim()}»." : "У цій категорії порожньо.")</div>
+            <div class="empty-note">@(_query.Trim().Length > 0 ? IngredientListing.NothingFound(_query) : IngredientListing.EmptyCategory)</div>
         }
     </div>
     <div class="pick-foot">
@@ -81,7 +72,6 @@
     private static readonly StockState[] GroupOrder = [StockState.InStock, StockState.ToOrder, StockState.Orderable];
     /// <summary>The group that is the rest of the reference and so is paged.</summary>
     private const StockState PagedState = StockState.Orderable;
-    private const int PageSize = 60;
 
     [Parameter, EditorRequired] public CategoryDefinition Category { get; set; } = null!;
     [Parameter, EditorRequired] public IReadOnlyList<IngredientDto> Options { get; set; } = [];
@@ -92,46 +82,45 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private string _query = "";
-    private int _limit = PageSize;
-    private readonly HashSet<Guid> _saving = [];
+    private int _limit = IngredientListing.RestPage;
     /// <summary>The group each ingredient was drawn in: a mark does not move a row until the query changes (as in «Комора»); the headers count the new states.</summary>
     private Dictionary<Guid, StockState> _placed = [];
+    /// <summary>
+    /// What was selected when the list was drawn (opening, a new query). Such a row is shown even beyond the page, so unticking it
+    /// does not make it vanish under the finger; a row ticked later is shown by <see cref="Selected"/>.
+    /// </summary>
+    private HashSet<Guid> _pinned = [];
 
-    protected override void OnInitialized()
+    protected override void OnInitialized() => Place();
+
+    /// <summary>An ingredient that appears while the sheet is open (one just created) is placed where it is now, once.</summary>
+    protected override void OnParametersSet()
     {
-        Place();
-        Catalog.Changed += OnCatalogChanged;
+        foreach (var option in Options) _placed.TryAdd(option.Id, Stock.Of(option));
     }
 
-    /// <summary>A pill saves here, not through the parent, so the sheet follows the catalog's one copy of each ingredient itself.</summary>
-    private void OnCatalogChanged() => InvokeAsync(StateHasChanged);
-
-    public void Dispose() => Catalog.Changed -= OnCatalogChanged;
-
-    /// <summary>What the catalog holds now for an ingredient the recipe screen passed (that list is only as fresh as its last render).</summary>
-    private IngredientDto Current(IngredientDto ingredient) => Catalog.Ingredient(ingredient.Id) ?? ingredient;
-
-    private void Place() => _placed = Options.ToDictionary(i => i.Id, i => Stock.Of(Current(i)));
+    private void Place()
+    {
+        _placed = Options.ToDictionary(i => i.Id, Stock.Of);
+        _pinned = [.. Selected];
+    }
 
     private void SetQuery(string query)
     {
         _query = query;
-        _limit = PageSize;
+        _limit = IngredientListing.RestPage;
         Place();
     }
 
-    private List<IngredientDto> Matches => Options.Select(Current).Where(i => FuzzyMatcher.Matches(_query, i.Name)).ToList();
-
-    /// <summary>What each header counts: the matches in each state now.</summary>
-    private Dictionary<StockState, int> Counts => Matches.GroupBy(Stock.Of).ToDictionary(g => g.Key, g => g.Count());
-
-    /// <summary>A pill: the row keeps its place, the toast offers «Повернути», and the selection is not touched.</summary>
-    private async Task SetStockAsync(IngredientDto ingredient, StockState state)
+    /// <summary>Escape clears the search first (as in «Комора»), and then closes the sheet.</summary>
+    private Task EscapeAsync(bool leftField)
     {
-        if (!_saving.Add(ingredient.Id)) return;
-        try { await Actions.SetStockAsync(ingredient, state); }
-        finally { _saving.Remove(ingredient.Id); }
+        if (_query.Trim().Length == 0) return OnClose.InvokeAsync();
+        SetQuery(string.Empty);
+        return InvokeAsync(StateHasChanged);
     }
+
+    private List<IngredientDto> Matches => Options.Where(i => FuzzyMatcher.Matches(_query, i.Name)).ToList();
 
     private string PriceText(IngredientDto i)
     {

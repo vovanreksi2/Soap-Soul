@@ -16,7 +16,7 @@
         }
     </div>
     <div class="pf-text">
-        <button type="button" class="pf-main" role="@(Selected is null ? null : "checkbox")" aria-checked="@(Selected is { } on ? (on ? "true" : "false") : null)"
+        <button type="button" class="pf-main" role="@(Selected is null ? null : "checkbox")" aria-checked="@(Selected is { } on ? (on ? "true" : "false") : null)" aria-label="@(Selected is null || string.IsNullOrEmpty(Meta) ? null : $"{Ingredient.Name}, {Meta}")"
                 @onclick="Open"><span class="pf-name">@Ingredient.Name</span></button>
         <span class="pf-meta">@Meta</span>
     </div>
@@ -25,7 +25,7 @@
         {
             <button type="button" class="icon-btn pf-edit" aria-label="Редагувати" @onclick="Edit"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
         }
-        <StockPills Ingredient="Ingredient" Busy="Busy" Set="SetStock" />
+        <StockPills Ingredient="Ingredient" Set="SetStock" />
     </div>
 </div>
 
@@ -36,7 +36,6 @@
     [Parameter] public CosmeticLine? Tone { get; set; }
     /// <summary>Null: not selectable. Otherwise whether the ingredient is selected.</summary>
     [Parameter] public bool? Selected { get; set; }
-    [Parameter] public bool Busy { get; set; }
     /// <summary>A tap on the row: open the ingredient (null <see cref="Selected"/>) or toggle it.</summary>
     [Parameter] public EventCallback Open { get; set; }
     /// <summary>The pencil; without a handler there is none.</summary>

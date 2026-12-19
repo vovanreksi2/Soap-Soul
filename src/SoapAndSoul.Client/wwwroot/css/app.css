@@ -1131,19 +1131,17 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .pf-actions { margin-left: auto; display: flex; align-items: center; gap: 2px; }
 .pf-edit { position: relative; z-index: 1; width: 44px; height: 48px; font-size: 16px; }
 .pf-edit:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-/* The stock pill: its text is the action. The button is 48 px high to hit, the drawn pill 36 px (::before). «Закінчилось»: a neutral ring; «Куплено»: the
-   gradient; «Треба замовити»: a warn ring and text; «Прибрати»: quiet text. */
+/* The stock pill: its text is the action. The button is 48 px high to hit, the drawn pill 36 px (::before). «Закінчилось» and «Треба замовити»: a neutral ring;
+   «Куплено» (the row is in the «Треба замовити» state, so the warn colour is the state's): a warn ring and text; «Прибрати»: quiet text. */
 .pf-pill { position: relative; z-index: 1; min-height: 48px; padding: 0 10px; border: 0; background: none; color: var(--color-neutral-200); cursor: pointer;
   font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; }
 .pf-pill::before { content: ""; position: absolute; inset: 6px 0; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--color-neutral-500); }
 .pf-pill span { position: relative; }
-.pf-pill.buy { color: var(--color-bg); font-weight: 600; }
-.pf-pill.buy::before { background: var(--grad); box-shadow: none; }
-.pf-pill.order { color: var(--color-warn); }
-.pf-pill.order::before { box-shadow: inset 0 0 0 1.5px var(--color-warn); }
+.pf-pill.buy { color: var(--color-warn); }
+.pf-pill.buy::before { box-shadow: inset 0 0 0 1.5px var(--color-warn); }
 .pf-pill.remove { color: var(--color-neutral-400); }
 .pf-pill.remove::before { box-shadow: none; }
-.pf-pill:disabled { opacity: .5; cursor: progress; }
+.pf-pill[aria-disabled="true"] { opacity: .5; cursor: progress; }
 .pf-pill:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 999px; }
 /* «Новий інгредієнт», the picker's first entry: a dashed full-width row at every width. */
 .pf-add { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 8px 12px; border-radius: var(--radius-lg);
@@ -1162,12 +1160,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .chooser-foot { flex: none; display: flex; padding: 10px 16px calc(10px + max(var(--safe-bottom), 12px)); border-top: 1px solid var(--color-neutral-800); }
 .chooser-foot .btn { flex: 1; min-height: 48px; }
 .sheet-body:has(+ .chooser-foot) { padding-bottom: 12px; }
-
-/* Below 420 px the pills always take their own line under the name, so the name has the whole width (two lines at most). */
-@media (max-width: 419.98px) {
-  .pf-actions { flex: 0 0 100%; justify-content: flex-end; }
-  .pf-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-}
 
 /* From 720 px: tiles. The photo 4:3 on top, the name and meta, the pills at the bottom (they wrap). The pencil and the check are in the photo's corners. */
 @media (min-width: 720px) {

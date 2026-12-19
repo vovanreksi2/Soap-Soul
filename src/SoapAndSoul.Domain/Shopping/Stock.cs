@@ -39,7 +39,8 @@ public static class Stock
 
     /// <summary>
     /// The state after the stock button of a recipe or brewing is pressed: leaving «В наявності» always means «Треба замовити»,
-    /// anything else becomes «В наявності».
+    /// anything else becomes «В наявності». (A row's pill in «Комора» and the picker is <see cref="After(StockState)"/>: from «Можна замовити» it
+    /// leads to «Треба замовити», not to «В наявності».)
     /// </summary>
     public static StockState Toggled(IngredientDto ingredient) =>
         ingredient.InStock ? StockState.ToOrder : StockState.InStock;

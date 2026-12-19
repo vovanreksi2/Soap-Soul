@@ -43,6 +43,7 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | The stock button of a pantry or picker row: a pill with its text as the name (no icon-only button, no `aria-pressed`) | «Закінчилось» (in stock), «Куплено» (to order), «Треба замовити» (orderable); «Прибрати» next to «Куплено» | — |
 | The form's «Наявність» options (in this order) | «Треба замовити», «В наявності», «Можна замовити» | — |
 | Choosing the category of a new ingredient (when the chips leave more than one) | sheet «Оберіть категорію.», the categories (a shared one names its lines), «Скасувати» | — |
+| The picker finds nothing / holds nothing | «Нічого не знайдено за «лаван».» (the same as «Комора»), «У цій категорії порожньо.» | «Шукати в довіднику» |
 | A missing ingredient in the picker | «Немає в наявності: A, B.» (the footer; the rows are in «В наявності» / «Треба замовити» / «Можна замовити» groups) | «Що купити, покаже «Комора».» |
 | Searching the recipe list | placeholder «Пошук за назвою чи описом», `aria-label` «Пошук», «✕» `aria-label` «Очистити пошук» | — |
 | How many recipes the list holds | «1 рецепт», «3 рецепти», «5 рецептів»; while searching «Знайдено 2 з 5» | — |
@@ -73,11 +74,11 @@ Inside a sentence the label is lower case («Ще барвник», «Не об�
 |---|---|---|
 | «Обрати» | open the picker for an empty slot | empty slot |
 | «Дублювати» | copy a recipe as a draft («… — копія», without photo and history) | recipe «⋯» menu, the card's swipe action |
-| «Редагувати» | open the ingredient form; never «Редагувати: …» | the pencil on a picker card |
+| «Редагувати» | open the ingredient form; never «Редагувати: …» | the pencil on a picker row or tile |
 | «Збільшити фото» | open the photo viewer | the photo of a filled slot on the recipe screen (not the picker: there a tap on the card, photo included, picks it) |
 | «Сортування: …» | switch to the next order of the list | the sort button of the recipe list |
 | «Замінити» (⇄) | swap the single item of a category | mold, base, bottle, container, wax |
-| «Прибрати» (×) | take out of a set; the ingredient stays | recipe items, a photo in the form, «Прибрати фасовку» (a form edit saved with «Зберегти»; `ph-x`, not the trash), the «Треба замовити» row's button (to «Можна замовити», toast «Прибрано: Лаванда») |
+| «Прибрати» (×) | take out of a set; the ingredient stays | recipe items, a photo in the form, «Прибрати фасовку» (a form edit saved with «Зберегти»; `ph-x`, not the trash), the «Треба замовити» row's text pill «Прибрати» (to «Можна замовити», toast «Прибрано: Лаванда») |
 | «Видалити» | remove everywhere, with «Повернути» | recipe, ingredient |
 | «Додати» | put something new in | ingredient form (new), voice draft, «Додати фасовку» |
 | «Зберегти» | write changes that are not auto-saved | ingredient form (existing), «Налаштування» |

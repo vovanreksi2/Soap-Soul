@@ -35,15 +35,7 @@
         </div>
 
         <div class="list-tools">
-            <div class="search">
-                <i class="ph ph-magnifying-glass"></i>
-                <input class="input" type="search" enterkeyhint="search" aria-label="Пошук" maxlength="@IngredientListing.MaxSearch" placeholder="Пошук за назвою" @ref="_search"
-                       value="@_query" @oninput="e => SetQueryAsync(e.Value?.ToString() ?? string.Empty)" />
-                @if (Searching)
-                {
-                    <button type="button" class="search-clear" aria-label="Очистити пошук" @onclick="() => ClearSearchAsync(focus: true)"><i class="ph ph-x"></i></button>
-                }
-            </div>
+            <SearchField Value="@_query" ValueChanged="SetQueryAsync" OnClear="ClearSearchAsync" MaxLength="IngredientListing.MaxSearch" Placeholder="Пошук за назвою" />
             @if (!_loading && !_loadError)
             {
                 <span class="list-count">@CountText</span>
@@ -83,11 +75,11 @@
             <div class="pf-list">
                 @foreach (var section in _sections.Where(x => !Hidden(x)))
                 {
-                    <IngredientGroup State="section.State" Count="section.Paged.Total" More="section.Paged.More" Busy="section.Busy" OnMore="() => MoreAsync(section)">
+                    <IngredientGroup @key="section.State" State="section.State" Count="section.Paged.Total" More="section.Paged.More" Busy="section.Busy" OnMore="() => MoreAsync(section)">
                         @foreach (var ingredient in Shown(section))
                         {
                             <IngredientRow @key="ingredient.Id" Ingredient="ingredient" Meta="@Meta(ingredient)" Tone="ToneOf(ingredient)"
-                                           Busy="_saving.Contains(ingredient.Id)" Open="() => OpenForm(Categories.Definition(ingredient.Category)!, ingredient)"
+                                           Open="() => OpenForm(Categories.Definition(ingredient.Category)!, ingredient)"
                                            SetStock="state => SetAsync(ingredient, state)" />
                         }
                     </IngredientGroup>
@@ -134,7 +126,7 @@
     [
         new(StockState.ToOrder, IngredientListing.MaxTake),
         new(StockState.InStock, IngredientListing.MaxTake),
-        new(StockState.Orderable, 60),
+        new(StockState.Orderable, IngredientListing.RestPage),
     ];
     /// <summary>How many ingredients the line and categories hold without a search, for «Знайдено X з N».</summary>
     private readonly Dictionary<string, int> _baseTotals = [];
@@ -142,11 +134,9 @@
     private CancellationTokenSource? _pause;
     private int _generation;
     private bool _disposed;
-    private readonly HashSet<Guid> _saving = [];
     private (CategoryDefinition Category, IngredientDto? Existing)? _form;
     private bool _chooser;
     private IDisposable? _layer;
-    private ElementReference _search;
 
     private bool Searching => _query.Trim().Length > 0;
 
@@ -177,8 +167,8 @@
     private bool Hidden(Section section) => Shown(section).Count == 0;
 
     private string EmptyText =>
-        _applied.Length > 0 ? $"Нічого не знайдено за «{_applied}»."
-        : _chips.Count == 1 ? "У цій категорії порожньо."
+        _applied.Length > 0 ? IngredientListing.NothingFound(_applied)
+        : _chips.Count == 1 ? IngredientListing.EmptyCategory
         : _chips.Count > 1 ? "У цих категоріях порожньо."
         : "У коморі порожньо.";
 
@@ -350,18 +340,8 @@
     /// A stock pill («Закінчилось», «Куплено», «Треба замовити» or «Прибрати»). The list is not fetched again: the row keeps its place and the headers follow (<see cref="OnCatalogChanged"/>)
     /// until the line, the categories or the search change.
     /// </summary>
-    private async Task SetAsync(IngredientDto ingredient, StockState state)
-    {
-        if (!_saving.Add(ingredient.Id)) return;
-        try
-        {
-            await Actions.SetStockAsync(Catalog.Ingredient(ingredient.Id) ?? ingredient, state);
-        }
-        finally
-        {
-            _saving.Remove(ingredient.Id);
-        }
-    }
+    private Task SetAsync(IngredientDto ingredient, StockState state) =>
+        Actions.SetStockAsync(Catalog.Ingredient(ingredient.Id) ?? ingredient, state);
 
     private async Task SetQueryAsync(string query)
     {
@@ -373,13 +353,12 @@
         await ReloadAsync();
     }
 
-    private async Task ClearSearchAsync(bool focus)
+    private async Task ClearSearchAsync()
     {
         if (_query.Length == 0) return;
         _pause?.Cancel();
         _query = string.Empty;
         await ReloadAsync();
-        if (focus) await _search.FocusAsync();
     }
 
     private async Task ToggleChip(string label)

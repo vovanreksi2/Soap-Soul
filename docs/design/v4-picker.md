@@ -26,7 +26,8 @@ markup and CSS); they differ only in content. See [`ingredients-screen.md`](ingr
 
 - **Groups**, with the count in the header, as in «Комора» but in the picker's order: «В наявності», «Треба замовити», «Можна замовити»
   (`Stock.Of`; the order is the one array `PickerSheet.GroupOrder`). A group with no row is not drawn. «Можна замовити» shows 60 and «Показати ще»
-  adds 60 more; the other groups show everything. A selected ingredient is always shown, even beyond the page.
+  adds 60 more; the other groups show everything. A selected ingredient is always shown, even beyond the page, and one that was selected when the list was drawn stays when it is unticked (until the query changes).
+  An ingredient created while the picker is open is placed in the group it is in, once.
 - **Rows below 720 px, tiles from 720 px**, the same markup: a 48 px thumb (tiles: photo 4:3), the name (at most 2 lines on a tile), the meta
   «5,80 грн / г · порція 1 г» (molds and bottles keep their capacity-based meta), the pencil «Редагувати», the stock pill. The dialog from
   720 px is up to 1180 px wide and full height: 4 columns at 820 px, 5 from 1100 px.
@@ -36,7 +37,7 @@ markup and CSS); they differ only in content. See [`ingredients-screen.md`](ingr
 - **The stock pill** is the one of «Комора» («Закінчилось», «Куплено», «Треба замовити», «Прибрати» on a «Треба замовити» row) and goes through
   `IngredientActions.SetStockAsync`: a toast («Куплено: Лаванда») with «Повернути». Marking never changes the selection. A row stays in the group
   it was shown in until the search changes or the picker is opened again; the headers count the new states.
-- **Search** is «Комора»'s (placeholder «Пошук за назвою», «Очистити пошук», fuzzy like `FuzzyMatcher`); the limit resets when the query changes.
+- **Search** is «Комора»'s (the shared `SearchField`; Escape clears it first, then closes the sheet; placeholder «Пошук за назвою», «Очистити пошук», fuzzy like `FuzzyMatcher`); the limit resets when the query changes.
   Nothing found: «Нічого не знайдено за «…».»; an empty category: «У цій категорії порожньо.»
 - **Data**: the picker keeps working on the whole category already loaded in `CatalogState` (the recipe screen needs it for selection and cost,
   and a mark, a save or a delete reach the row through that one copy). The groups and the 60 are cut in memory. «Комора»'s server paging is bound

@@ -208,6 +208,12 @@ public class PickerTests(AppFixture app) : UiTest(app)
         await Expect(picker.Locator(".pf-group[data-group=orderable]")).ToContainTextAsync("Можна замовити · 125");
         await Expect(rows).ToHaveCountAsync(61);
         await Expect(rows.Filter(new() { HasText = last.Name })).ToHaveClassAsync(new Regex(@"\bon\b"));
+        // Unticking the selected one beyond the page does not make it vanish under the finger.
+        var lastRow = rows.Filter(new() { HasText = last.Name });
+        await lastRow.GetByRole(AriaRole.Checkbox).ClickAsync();
+        await Expect(lastRow).Not.ToHaveClassAsync(new Regex(@"\bon\b"));
+        await Expect(lastRow).ToHaveCountAsync(1);
+        await Expect(rows).ToHaveCountAsync(61);
         await picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" }).ClickAsync();
         await Expect(rows).ToHaveCountAsync(121);
         await Expect(picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" })).ToHaveCountAsync(1);
@@ -215,7 +221,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
         // A new query starts again from the first page; a narrow query needs no «Показати ще».
         await search.FillAsync(prefix + " ");
         await search.FillAsync(prefix);
-        await Expect(rows).ToHaveCountAsync(61);
+        await Expect(rows).ToHaveCountAsync(60); // the new query forgets the unticked row's pin
         await search.FillAsync($"{prefix} 003");
         await Expect(picker.Locator(".pf-item", new() { HasText = $"{prefix} 003" })).ToHaveCountAsync(1);
         await Expect(picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" })).ToHaveCountAsync(0);
@@ -277,8 +283,9 @@ public class PickerTests(AppFixture app) : UiTest(app)
         Assert.True(pencil.Height >= 44 && pill.Height >= 48, $"The pencil is {pencil.Height} and the pill {pill.Height} px high.");
         Assert.True(pencil.X >= box.X && pill.X + pill.Width <= box.X + box.Width + 1, "The buttons leave the row.");
         Assert.True(pencil.X + pencil.Width <= pill.X + 1, "The pencil and the pill overlap.");
-        Assert.True(name.Width >= box.Width - 48 - 12 - 16, $"The name has {name.Width}px of a {box.Width}px row.");
-        Assert.True(name.Y + name.Height <= pencil.Y + 1 && name.Y + name.Height <= pill.Y + 1, "Below 420 px the pencil and the pill are on their own line under the name.");
+        // The name has the rest of the line (truncated with an ellipsis), or, when the buttons do not fit beside it, the whole line above them.
+        Assert.True(name.Width >= 95, $"The name has {name.Width}px.");
+        Assert.True(name.X + name.Width <= pencil.X + 1 || name.Y + name.Height <= pencil.Y + 1, "The buttons sit on the name.");
         var page = await Page.EvaluateAsync<int[]>("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]");
         Assert.True(page[0] <= page[1], $"The page scrolls sideways at {width}px.");
     }
@@ -307,5 +314,98 @@ public class PickerTests(AppFixture app) : UiTest(app)
             return [s(e), s(e.querySelector('.pf-media .thumb')), s(e.querySelector('.pf-name')), s(pill), pill.getBoundingClientRect().height].join('|')
                 .replace(/ line-tone| on/g, '');
         }");
+    }
+
+    private static async Task<string> GroupOfAsync(ILocator row) => await row.EvaluateAsync<string>(
+        "e => { let n = e.previousElementSibling; while (n && !n.classList.contains('pf-group')) n = n.previousElementSibling; return n?.dataset.group ?? ''; }");
+
+    [Fact]
+    public async Task When_a_pill_is_tapped_Then_the_headers_count_the_new_state_while_the_row_stays_in_its_group()
+    {
+        var mark = Unique("Лічильник");
+        var first = await Api.SaveAsync(Pigment("А " + mark) with { InStock = false });
+        await Api.SaveAsync(Pigment("Б " + mark) with { InStock = false });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Лічильник")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник");
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync(mark);
+        await Expect(picker.Locator(".pf-group")).ToHaveTextAsync(["Можна замовити · 2"]);
+
+        var row = picker.Locator(".pf-item", new() { HasText = first.Name });
+        await row.GetByRole(AriaRole.Button, new() { Name = "Треба замовити", Exact = true }).ClickAsync();
+
+        await Expect(row).ToHaveAttributeAsync("data-state", "toorder");
+        Assert.Equal("orderable", await GroupOfAsync(row)); // it stays where it was drawn
+        await Expect(picker.Locator(".pf-group")).ToHaveTextAsync(["Можна замовити · 1"]); // the header counts the state it has now
+        await Expect(picker.Locator(".pf-item")).ToHaveCountAsync(2);
+    }
+
+    [Fact]
+    public async Task When_an_ingredient_is_created_in_the_picker_Then_it_is_placed_once_and_does_not_jump_groups_on_a_pill()
+    {
+        var soap = await Api.SaveAsync(Recipe(Unique("Нове"), []) with { Weight = 0 });
+        var name = Unique("Щойно створена");
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsync($"/soap/recipes/{soap.Id}");
+        await Page.Locator(".slot-empty", new() { HasText = "Барвник" }).ClickAsync();
+        var picker = Dialog("Барвник");
+        await picker.GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
+        var form = Dialog("Новий інгредієнт · Барвник");
+        await form.GetByLabel("Назва").FillAsync(name);
+        await form.GetByLabel("Порція на 1 шт").FillAsync("5");
+        await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("10");
+        await form.GetByLabel("Ціна").FillAsync("150");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Додати", Exact = true }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
+
+        var row = picker.Locator(".pf-item", new() { HasText = name });
+        await Expect(row).ToHaveAttributeAsync("data-state", "instock");
+        Assert.Equal("instock", await GroupOfAsync(row));
+        await row.GetByRole(AriaRole.Button, new() { Name = "Закінчилось", Exact = true }).ClickAsync();
+        await Expect(row).ToHaveAttributeAsync("data-state", "toorder");
+        Assert.Equal("instock", await GroupOfAsync(row));
+    }
+
+    [Fact]
+    public async Task When_the_pill_is_pressed_with_the_keyboard_Then_it_keeps_the_focus_and_a_second_enter_does_not_close_the_picker()
+    {
+        var item = await Api.SaveAsync(Pigment(Unique("Клавіша пілюля")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Фокус")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник");
+        var row = picker.Locator(".pf-item", new() { HasText = item.Name });
+        var pill = row.GetByRole(AriaRole.Button, new() { Name = "Закінчилось", Exact = true });
+
+        await pill.FocusAsync();
+        await Page.Keyboard.PressAsync("Enter");
+        await Expect(row).ToHaveAttributeAsync("data-state", "toorder");
+        await Expect(row.Locator(".pf-pill.buy")).ToBeFocusedAsync();
+        await Page.Keyboard.PressAsync("Enter"); // «Куплено», not «Готово»
+        await Expect(row).ToHaveAttributeAsync("data-state", "instock");
+        await Expect(picker).ToBeVisibleAsync();
+        await Expect(row.Locator(".pf-pill.out")).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task When_escape_is_pressed_in_the_search_Then_it_clears_the_search_first_and_the_next_escape_closes_the_picker()
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Ескейп")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник");
+        var search = picker.GetByPlaceholder("Пошук за назвою");
+
+        await search.FillAsync("щось");
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(search).ToHaveValueAsync("");
+        await Expect(picker).ToBeVisibleAsync();
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(picker).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_a_row_has_a_price_Then_the_checkbox_name_includes_it()
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Ціна в імені")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Ім’я чекбокса")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник");
+
+        await Expect(picker.GetByRole(AriaRole.Checkbox, new() { Name = $"{pigment.Name}, " })).ToHaveCountAsync(1);
     }
 }

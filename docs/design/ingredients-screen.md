@@ -182,8 +182,11 @@ The owner's decisions; they replace the round marks of F and G where they differ
 1. **The stock control is a pill with text**, never an icon-only button (the old icon was odd and did not always show). On a row or tile:
    «Закінчилось» (in stock, to «Треба замовити»), «Куплено» («Треба замовити», to «В наявності»), «Треба замовити» («Можна замовити»,
    to «Треба замовити»); a «Треба замовити» row also has «Прибрати» as a second, quiet pill (to «Можна замовити»). Same words, toasts
-   and «Повернути» as in G; no `aria-pressed`. Targets are 48 px high (the drawn pill is 36 px). The row is a wrapping flex line: the name
-   keeps at least 100 px and the pills move to a second line at the right when the row is too narrow (320 px).
+   and «Повернути» as in G; no `aria-pressed`. Targets are 48 px high (the drawn pill is 36 px). The row is a plain wrapping flex line: the name
+   keeps at least 96 px (it truncates with an ellipsis when the pills share its line), and the pills move to a second line at the right only when the row is too narrow
+   (320 px); there is no width below which they always wrap. The warn colour is the «Треба замовити» **state's**: it is on the «Куплено» pill of a row in that state,
+   not on the «Треба замовити» pill of the hundreds of «Можна замовити» rows (those are neutral). While a pill saves it is `aria-disabled`, never `disabled`
+   (a disabled button drops the focus, and the next Enter would reach «Готово»); a repeat press is ignored.
 2. **One list for «Комора» and the ingredient picker.** The group (header with count, «Показати ще»), the row or tile (`pf-*` markup, 48 px thumb
    below 720 px, tiles from 720 px) and the pill are the same components in both (`IngredientGroup`, `IngredientRow`, `StockPills`); the
    picker adds a selection state (a tint, a check badge, the row's button is a checkbox), the pencil «Редагувати» and its footer;

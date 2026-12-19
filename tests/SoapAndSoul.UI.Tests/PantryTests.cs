@@ -563,8 +563,9 @@ public class PantryTests(AppFixture app) : UiTest(app)
         Assert.True(remove.X >= box.X && buy.X + buy.Width <= box.X + box.Width + 1, "The pills leave the row.");
         Assert.True(remove.X + remove.Width <= buy.X + 1, "The pills overlap.");
         // The name has the rest of the line, or, when the pills do not fit beside it, the whole line above them.
-        Assert.True(name.Width >= box.Width - 48 - 12 - 16, $"The name has {name.Width}px of a {box.Width}px row.");
-        Assert.True(name.Y + name.Height <= remove.Y + 1, "Below 420 px the pills are on their own line under the name.");
+        // The name has the rest of the line, or, when the pills do not fit beside it, the whole line above them.
+        Assert.True(name.Width >= 95, $"The name has {name.Width}px.");
+        Assert.True(name.X + name.Width <= remove.X + 1 || name.Y + name.Height <= remove.Y + 1, "The pills sit on the name.");
         var page = await Page.EvaluateAsync<int[]>("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]");
         Assert.True(page[0] <= page[1], $"The page scrolls sideways at {width}px.");
     }

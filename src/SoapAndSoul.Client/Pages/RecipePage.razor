@@ -339,7 +339,13 @@
     private IDisposable? _layer;
     private readonly List<Toast> _undoToasts = [];
 
-    protected override void OnInitialized() => _layer = Escapes.Push(EscapeAsync);
+    protected override void OnInitialized()
+    {
+        _layer = Escapes.Push(EscapeAsync);
+        Catalog.Changed += OnCatalogChanged; // a pill of the picker saves an ingredient without this page
+    }
+
+    private void OnCatalogChanged() => InvokeAsync(StateHasChanged);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -627,6 +633,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        Catalog.Changed -= OnCatalogChanged;
         _layer?.Dispose();
         _beforeReload?.Dispose();
         if (_hiddenHook is not null)

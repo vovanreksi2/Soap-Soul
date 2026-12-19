@@ -1,0 +1,29 @@
+@* The search field of «Комора», the picker and the recipe list: the magnifier, the input and «Очистити пошук» while something is typed.
+   The page owns the text and what a change does (a pause, a reload); a clear tap gives the field the focus back. *@
+<div class="search">
+    <i class="ph ph-magnifying-glass"></i>
+    <input class="input" type="search" enterkeyhint="search" aria-label="Пошук" maxlength="@MaxLength" placeholder="@Placeholder" @ref="_input"
+           value="@Value" @oninput="e => ValueChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+    @if (Value.Trim().Length > 0)
+    {
+        <button type="button" class="search-clear" aria-label="Очистити пошук" @onclick="ClearAsync"><i class="ph ph-x"></i></button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    /// <summary>The clear tap; without it the clear tap sets the text to empty through <see cref="ValueChanged"/>.</summary>
+    [Parameter] public EventCallback OnClear { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public int? MaxLength { get; set; }
+
+    private ElementReference _input;
+
+    private async Task ClearAsync()
+    {
+        if (OnClear.HasDelegate) await OnClear.InvokeAsync();
+        else await ValueChanged.InvokeAsync(string.Empty);
+        await _input.FocusAsync();
+    }
+}

@@ -222,7 +222,6 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
     {
         var (_, _, pigments, recipe) = await RecipeAsync(pigments: 1);
         var word = Unique("Пошук");
-        
         await OpenLandscapeAsync(recipe, 800, 1280);
 
         var amount = Item(pigments[0].Name).GetByLabel($"Кількість: {pigments[0].Name}");
