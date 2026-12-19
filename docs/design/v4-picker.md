@@ -62,7 +62,20 @@ markup and CSS); they differ only in content. See [`ingredients-screen.md`](ingr
   «Треба замовити | В наявності | Можна замовити».
 - Cost on a phone: the form is about 150 px longer, so «Додати» needs a scroll.
 
-## Open questions
+## Tag filters (decided 19 Dec 2026, issue #42)
 
-- Tags derived from the catalog to filter the picker, e.g. colour for pigments, and material, size and theme for molds.
-  See the analysis in the conversation of 2026-12-07; nothing is decided yet.
+The owner's decision: the picker can be narrowed by tags that are **derived** from what an ingredient already stores. No model field, no migration.
+
+- **Colour** for the categories drawn with a colour (art role Fill, Tint, Inclusion or Decor: the dyes of every line, the bases, extracts and decor), from the stored
+  `Color`: the palette names, «Свій колір» (a valid `#RRGGBB` outside the palette) and «Без кольору» (none, or not passing `Palette.IsValid`).
+- **Material** for molds, from the name (`пластик|пластин` → «Пластик», `силікон|еліт` → «Силікон», `дерев` → «Дерево», the rest «Інший»; stems at the start of a word, first rule wins;
+  the 1 897 seeded molds resolve all but 62). **Size** for molds, from the capacity: «до 50 г», «50–100 г», «100–150 г», «від 150 г» (a value on a bound belongs to the band above;
+  a mold without a capacity has no size).
+- **Which filters a category has is its data** (`CategoryDefinition.TagFilters`: colour comes from the art role, `Extra` lists the others); the page never names a category or a line.
+  The rules are `Domain/Catalog/IngredientTags.cs` (regexes with a match timeout, as `NameColors`).
+- **Chips** sit under the search, in the `.pf-chips` look of «Комора», one row per filter; a row shows only the tags some ingredient of the category has (and a chosen one), and
+  not at all when there is only one. No row labels: «Колір» is reserved for the picture colour, so a row is named only for assistive technology («Відтінок», «Матеріал», «Розмір»).
+  Any chosen chip of a row matches (OR), the rows combine (AND), no chip chosen in a row means no filter. The chips combine with the search and send the paging back to the first page.
+  An ingredient picked for the recipe stays in the list under the chips (not under the search), so the list agrees with the footer.
+  A category with no filters has no chips. Names are rendered as text; a colour is used only after `Palette.IsValid` (the chip dot is the palette's own constant).
+- **Later**: the theme of a mold («Новий рік», «Тварини») is not derived yet; it needs a stored tag or a larger rule set, and is a separate decision.
