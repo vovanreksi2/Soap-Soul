@@ -15,7 +15,7 @@ category is offered in the recipes of all of them. Adjusted while building, by t
 - **D3/D5**: the catalog's perfume fragrances (about 312) appear in perfume as they are: duplicates between soap and
   perfume are not merged (that is #30), and the units are unchanged (perfume fragrances stay in drops).
 - **D4**: no «Витратні матеріали» category here. The spec contradicts itself (decision 1 says masks and gloves are shared
-  by all lines, the candle table says candles have their own), so consumables are deferred to #35.
+  by all lines, the candle table says candles have their own), so consumables were deferred to #35 (done, below).
 - The candle «Запашка» is its own category (`CandleFragrance`, label «Запашка», grams, candles only), as the candle table says; existing
   candle `Fragrance` rows are re-keyed by the migration.
 - The mapping: `Fragrance` → soap, perfume; `Packaging` → candles, soap; every other category one line.
@@ -215,3 +215,11 @@ Items still open in `docs/` (checked against the code as of this change); the so
   Open: a library of parts kept in stock (made in their own batches), a selling price with markup, labour of a set,
   bath bombs as a line of their own. The category-to-lines mapping and the per-category rules above should not get
   in its way. A clickable mockup exists as a Claude Design canvas (the owner's, not in the repository).
+
+## Issue #35: status
+
+Done: «Інструменти» is now «Витратні матеріали» (owner's wording; `CategoryKey.Tools` stays, no data migration), one
+optional category in soap, perfume and candles, with the new unit `MeasureUnit.Pair` («пар», for gloves; a category may
+allow «шт» and «пар»). The amount is per batch (flag `PerBatch`): its cost per piece is shared by the pieces of the batch
+(like labour) and the brewing checklist shows it once, «на партію». The old word is retired in `vocabulary.md`. Stale PWAs
+fail on the new unit value: devices are reloaded after the deploy (as D2).
