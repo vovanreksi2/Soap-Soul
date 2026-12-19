@@ -13,34 +13,36 @@ reviewer only, without the architect. Any other skip only when the owner waives 
 
 ## Models
 
-Set per agent (the `Agent` tool's `model` and `effort`), as the owner asked. The effort depends on the size and risk
-of the change, decided at the plan stage and stated in the plan.
+Set per agent (the `Agent` tool's `model` and `effort`), as the owner asked. The effort depends on the risk of the
+change; the plan states the risk class and why.
 
 | Role | Agent | model | effort: high-risk change | effort: ordinary change |
 |---|---|---|---|---|
 | Architect | `subagent_type: Plan` (read-only) | `opus` | `xhigh` | `high` |
-| Implementer | `subagent_type: general-purpose` | `sonnet` | default | default |
+| Implementer | `subagent_type: general-purpose` | `sonnet` (`opus` if the architect marks the work subtle) | `high` on `opus`, else default | `high` on `opus`, else default |
 | Reviewer | `subagent_type: general-purpose`, fresh (not `fork`) | `opus` | `xhigh` | `high` |
 | Lookup (optional) | `subagent_type: Explore` | `haiku` | default | default |
 
-A change is high-risk when it touches any of: the data model or migrations, security (keys, colours or URLs reaching
-markup, `PackSource.IsUrl`), both product lines (`Categories.Lines`), `Domain` (shared by client and server), or the
-save/`409` protocol. Everything else is ordinary. When unsure, treat it as high-risk.
+A change is high-risk when it touches any of: the data model or migrations; security (see `CLAUDE.md` § Security);
+infra, the deploy pipeline or Key Vault; a new API endpoint; an outbound fetch (`ISiteReader`) or an LLM or MCP path;
+the frozen seed and backfill files; the structure of lines or categories (`Categories.Lines`); `Domain` types shared
+by client and server; or the save/`409` protocol. Everything else is ordinary. When unsure, treat it as high-risk.
 
-Small fixes (a typo, a broken link in docs) go through the reviewer only, on `opus` with `medium` effort.
+Small fixes (a typo, a broken link in docs) go through the reviewer only, on `opus` with `medium` effort, whatever
+their risk.
 
-The implementer moves to `opus` for a task when the architect's report marks the work as subtle (for example a
-migration in both projects, or logic the report cannot specify step by step). The coordinator says so in the plan.
+The architect's report names the implementer's model in «Implementation guidance»: `sonnet`, or `opus` with the
+reason when the work is subtle (for example a migration in both projects, or logic the report cannot specify step by
+step). The coordinator applies it at the Gate (step 2).
 
 Lookup is for simple, mechanical tasks: finding files, listing the docs a change touches, grepping for a word or a
-cited line. Its answer is a pointer, never a conclusion: the coordinator (or the architect) reads what it points to
-before relying on it. It is never used for design, review or code changes.
+cited line. Its answer is a pointer, never a conclusion: the coordinator reads what it points to before relying on
+it. It is never used for design, review or code changes.
 
 The coordinating session runs on the session model and cannot switch itself (the owner can, with `/model`).
-Keep the coordinator to orchestration, verification and reporting. For a high-risk change the owner is advised to
-start the session on a model no weaker than the architect's, because the coordinator verifies the reports.
+Keep the coordinator to orchestration, verification and reporting.
 
-The owner can override any cell for a task; the plan states the effort chosen and why.
+The owner can override any cell for a task.
 
 ## 0. Plan only, then wait
 
@@ -79,7 +81,8 @@ Launch it in the background. Its prompt carries:
     there, a replaced word goes to «Retired words»;
   - the docs check above: stale or missing documentation the change needs fixed or added;
   - tests affected;
-  - security surface (the `Security` rules in `CLAUDE.md`: keys, colours and photo URLs reaching markup, `PackSource.IsUrl`);
+  - security surface, including `CLAUDE.md` § Security and anything the change adds (endpoints, outbound fetches,
+    LLM or MCP paths);
   - new design only (a new screen, component or visual pattern): check the plan with the `ui-ux-pro-max` skill
     (`.claude/skills/ui-ux-pro-max/SKILL.md`): `--domain ux` searches, `references/quick-reference.md` and
     `references/pro-rules.md`; the skill has no Blazor stack; never run its `--persist`, `--preview` or `--page`, which
@@ -91,9 +94,9 @@ Launch it in the background. Its prompt carries:
   - «Must fix in docs before coding»;
   - «Decisions for the owner», each with a recommendation;
   - «Departures on ui-ux-pro-max advice», each with its reason (only when the skill was used; «none» otherwise);
-  - «Implementation guidance»;
-  - «Security»: what the change exposes, the `CLAUDE.md` security rules that apply, and what the implementer must
-    guard and test ("none" only after the check above);
+  - «Implementation guidance», with the implementer's model (see «Models»);
+  - «Security»: what the change exposes, the `CLAUDE.md` § Security rules that apply, and what the implementer must
+    guard and test; may be one line, «none» only after the check above;
   - «Tests to add/change»;
   - «Notes».
 
@@ -105,6 +108,7 @@ report quotes it.
 - Spot-check the architect's key claims in the code: grep the cited lines.
 - Put «Decisions for the owner» to the owner with `AskUserQuestion`, recommendation first, and wait. Tell the owner
   every «Departure on ui-ux-pro-max advice» with its reason; the implementer's brief carries them.
+- Take the implementer's model from «Implementation guidance»; tell the owner when it is `opus`.
 - Documentation fixes do not need the owner's answer: they go into the first commit.
 
 ## 3. Implement
@@ -187,6 +191,7 @@ Reply in the owner's language, with:
 - **Architect**: what was applied, what the owner decided, what is still open; every departure on ui-ux-pro-max
   advice, with its reason.
 - **Reviewer**: findings by severity, each with your verification: confirmed / disputed and why.
+- **Security**: whether each requirement from the architect's «Security» section was met.
 - **Tests and CI**: the exact counts, and the CI result.
 - The PR link.
 
