@@ -83,15 +83,14 @@
             <div class="pf-list">
                 @foreach (var section in _sections.Where(x => !Hidden(x)))
                 {
-                    <h4 class="pf-group" data-group="@section.Slug">@section.Title · @Formatting.Number(section.Paged.Total)</h4>
-                    @foreach (var ingredient in Shown(section))
-                    {
-                        @Item(ingredient)
-                    }
-                    @if (section.Paged.More)
-                    {
-                        <button type="button" class="btn btn-secondary pf-more" disabled="@section.Busy" @onclick="() => MoreAsync(section)">Показати ще</button>
-                    }
+                    <IngredientGroup State="section.State" Count="section.Paged.Total" More="section.Paged.More" Busy="section.Busy" OnMore="() => MoreAsync(section)">
+                        @foreach (var ingredient in Shown(section))
+                        {
+                            <IngredientRow @key="ingredient.Id" Ingredient="ingredient" Meta="@Meta(ingredient)" Tone="ToneOf(ingredient)"
+                                           Busy="_saving.Contains(ingredient.Id)" Open="() => OpenForm(Categories.Definition(ingredient.Category)!, ingredient)"
+                                           SetStock="state => SetAsync(ingredient, state)" />
+                        }
+                    </IngredientGroup>
                 }
             </div>
         }
@@ -111,11 +110,9 @@
 
 @code {
     /// <summary>One group of the list: the ingredients of one stock state, page after page (see <see cref="PagedIds"/>).</summary>
-    private sealed class Section(StockState state, string title, string slug, int pageSize)
+    private sealed class Section(StockState state, int pageSize)
     {
         public StockState State { get; } = state;
-        public string Title { get; } = title;
-        public string Slug { get; } = slug;
         public int PageSize { get; } = pageSize;
         public PagedIds Paged { get; } = new();
         public bool Busy { get; set; }
@@ -135,9 +132,9 @@
     /// <summary>The three groups, in the order of <see cref="StockState"/>; «Можна замовити» is the whole rest of the reference, so it pages by 60.</summary>
     private readonly Section[] _sections =
     [
-        new(StockState.ToOrder, "Треба замовити", "toorder", IngredientListing.MaxTake),
-        new(StockState.InStock, "В наявності", "instock", IngredientListing.MaxTake),
-        new(StockState.Orderable, "Можна замовити", "orderable", 60),
+        new(StockState.ToOrder, IngredientListing.MaxTake),
+        new(StockState.InStock, IngredientListing.MaxTake),
+        new(StockState.Orderable, 60),
     ];
     /// <summary>How many ingredients the line and categories hold without a search, for «Знайдено X з N».</summary>
     private readonly Dictionary<string, int> _baseTotals = [];
@@ -336,60 +333,21 @@
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException) { } // the next visit loads it
     }
 
-    private RenderFragment Item(IngredientDto ingredient) => __builder =>
-    {
-        var category = Categories.Definition(ingredient.Category)!;
-        var lines = Categories.LinesOf(ingredient.Category);
-        // Under «Усі» a category of one line takes that line's colours; a shared one stays lavender.
-        var tone = _line is null && lines is [var only] ? only : (CosmeticLine?)null;
-        // The mark follows the ingredient's state now, which can differ from the group it was shown in (rows stay in place).
-        var state = Stock.Of(ingredient);
-        var (action, icon) = state switch
-        {
-            StockState.InStock => ("Закінчилось", "ph-check"),
-            StockState.ToOrder => ("Куплено", "ph-shopping-cart"),
-            _ => ("Треба замовити", "ph-plus"),
-        };
-        <div class="pf-item @(tone is null ? "" : "line-tone")" style="@(tone is { } t ? Lines.HueStyle(t) : null)"
-             role="group" aria-label="@ingredient.Name" data-state="@state.ToString().ToLowerInvariant()" @key="ingredient.Id">
-            <div class="pf-media">
-                <Thumb Photo="@ingredient.PhotoUrl" Icon="@category.Icon" />
-            </div>
-            <div class="pf-text">
-                @* The whole item is this button's hit area (::after); its name is the ingredient's name. The marks sit above it. *@
-                <button type="button" class="pf-main" @onclick="() => OpenForm(category, ingredient)"><span class="pf-name">@ingredient.Name</span></button>
-                <span class="pf-meta">@Meta(ingredient, lines)</span>
-            </div>
-            <div class="pf-actions">
-                @if (state == StockState.ToOrder)
-                {
-                    <button type="button" class="pf-remove" aria-label="Прибрати" title="Прибрати"
-                            disabled="@_saving.Contains(ingredient.Id)" @onclick="() => SetAsync(ingredient, StockState.Orderable)">
-                        <i class="ph ph-x" aria-hidden="true"></i>
-                    </button>
-                }
-                <button type="button" class="pf-mark @(state == StockState.InStock ? "on" : state == StockState.ToOrder ? "order" : "")" aria-label="@action" title="@action"
-                        disabled="@_saving.Contains(ingredient.Id)" @onclick="() => SetAsync(ingredient, Next(state))">
-                    <i class="ph @icon" aria-hidden="true"></i>
-                </button>
-            </div>
-        </div>
-    };
-
-    /// <summary>The state the mark leads to: out of stock and the reference both mean «Треба замовити», a bought one is in stock.</summary>
-    private static StockState Next(StockState state) => state == StockState.ToOrder ? StockState.InStock : StockState.ToOrder;
+    /// <summary>Under «Усі» an ingredient of a one-line category takes that line's colours; a shared category stays lavender.</summary>
+    private CosmeticLine? ToneOf(IngredientDto ingredient) =>
+        _line is null && Categories.LinesOf(ingredient.Category) is [var only] ? only : null;
 
     /// <summary>«Мило · 10 мл за 120 грн»: the lines only while «Усі» are shown, then the chosen pack as it is bought.</summary>
-    private string Meta(IngredientDto ingredient, IReadOnlyList<CosmeticLine> lines)
+    private string Meta(IngredientDto ingredient)
     {
         var parts = new List<string>();
-        if (_line is null) parts.Add(string.Join(", ", lines.Select(Categories.LineLabel)));
+        if (_line is null) parts.Add(string.Join(", ", Categories.LinesOf(ingredient.Category).Select(Categories.LineLabel)));
         if (ingredient.ChosenPack() is { } pack) parts.Add(Formatting.Purchase(pack, ingredient.Unit));
         return string.Join(" · ", parts);
     }
 
     /// <summary>
-    /// A mark or «Прибрати». The list is not fetched again: the row keeps its place and the headers follow (<see cref="OnCatalogChanged"/>)
+    /// A stock pill («Закінчилось», «Куплено», «Треба замовити» or «Прибрати»). The list is not fetched again: the row keeps its place and the headers follow (<see cref="OnCatalogChanged"/>)
     /// until the line, the categories or the search change.
     /// </summary>
     private async Task SetAsync(IngredientDto ingredient, StockState state)

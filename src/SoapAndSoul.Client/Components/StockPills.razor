@@ -1,0 +1,24 @@
+@* The stock control of a row or tile: a pill whose text is the action (no icon, no aria-pressed), and «Прибрати» next to it on a
+   «Треба замовити» row. Shared by «Комора» and the picker. The state is the ingredient's own, so a row that stayed in its group shows the new action. *@
+@{
+    var state = Stock.Of(Ingredient);
+    var (label, css) = state switch
+    {
+        StockState.InStock => ("Закінчилось", "out"),
+        StockState.ToOrder => ("Куплено", "buy"),
+        _ => ("Треба замовити", "order"),
+    };
+}
+@if (state == StockState.ToOrder)
+{
+    <button type="button" class="pf-pill remove" disabled="@Busy" @onclick="() => Set.InvokeAsync(StockState.Orderable)"><span>Прибрати</span></button>
+}
+<button type="button" class="pf-pill @css" disabled="@Busy" @onclick="() => Set.InvokeAsync(Stock.After(state))"><span>@label</span></button>
+
+@code {
+    [Parameter, EditorRequired] public IngredientDto Ingredient { get; set; } = null!;
+    /// <summary>A save of this ingredient is in flight.</summary>
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>The state to move the ingredient to.</summary>
+    [Parameter] public EventCallback<StockState> Set { get; set; }
+}

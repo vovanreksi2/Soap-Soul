@@ -1,0 +1,45 @@
+@* A row (below 720 px) or tile (from 720 px) of an ingredient list, the same markup in «Комора» and the picker. The name's button is stretched
+   over the whole row (::after); the pencil and the stock pills sit above it as siblings. Selected: null is «Комора» (the button opens the
+   ingredient), a value is the picker (the button is a checkbox, and the check badge shows on the photo). *@
+@{
+    var category = Categories.Definition(Ingredient.Category)!;
+    // The pills follow the ingredient's state now, which can differ from the group the row was drawn in (rows stay in place).
+    var state = Stock.Of(Ingredient);
+}
+<div class="pf-item @(Tone is null ? "" : "line-tone") @(Selected == true ? "on" : "")" style="@(Tone is { } t ? Lines.HueStyle(t) : null)"
+     role="group" aria-label="@Ingredient.Name" data-state="@state.ToString().ToLowerInvariant()">
+    <div class="pf-media">
+        <Thumb Photo="@Ingredient.PhotoUrl" Icon="@category.Icon" />
+        @if (Selected is { } selected)
+        {
+            <span class="pf-check" aria-hidden="true">@if (selected) {<i class="ph ph-check"></i>}</span>
+        }
+    </div>
+    <div class="pf-text">
+        <button type="button" class="pf-main" role="@(Selected is null ? null : "checkbox")" aria-checked="@(Selected is { } on ? (on ? "true" : "false") : null)"
+                @onclick="Open"><span class="pf-name">@Ingredient.Name</span></button>
+        <span class="pf-meta">@Meta</span>
+    </div>
+    <div class="pf-actions">
+        @if (Edit.HasDelegate)
+        {
+            <button type="button" class="icon-btn pf-edit" aria-label="Редагувати" @onclick="Edit"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
+        }
+        <StockPills Ingredient="Ingredient" Busy="Busy" Set="SetStock" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IngredientDto Ingredient { get; set; } = null!;
+    [Parameter] public string? Meta { get; set; }
+    /// <summary>The line whose colours the row takes (null: the screen's).</summary>
+    [Parameter] public CosmeticLine? Tone { get; set; }
+    /// <summary>Null: not selectable. Otherwise whether the ingredient is selected.</summary>
+    [Parameter] public bool? Selected { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>A tap on the row: open the ingredient (null <see cref="Selected"/>) or toggle it.</summary>
+    [Parameter] public EventCallback Open { get; set; }
+    /// <summary>The pencil; without a handler there is none.</summary>
+    [Parameter] public EventCallback Edit { get; set; }
+    [Parameter] public EventCallback<StockState> SetStock { get; set; }
+}
