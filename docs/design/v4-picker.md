@@ -55,10 +55,12 @@ One markup at every width; CSS changes the arrangement (breakpoints 720 px and 1
 - The empty state says «Сфотографуйте інгредієнт», with «Фото стане обкладинкою у виборі» on a smaller second line.
 - The fields are the same as today (name, unit, typical portion, «Використань однієї форми», packs («Фасовка», see `packs.md`), availability,
   price hint, actions). For molds and bottles the capacity replaces the typical portion. The availability wording
-  has three states: «Треба замовити» | «В наявності» | «Можна замовити» (the old «Немає» is retired, see `vocabulary.md`).
+  has three states: «Треба замовити» | «В наявності» | «Можна замовити» («Немає» is no longer a form option; it stays only for the recipe's stock line, see `vocabulary.md`).
 - Cost on a phone: the form is about 150 px longer, so «Додати» needs a scroll.
 
 ## Open questions
 
-- Tags derived from the catalog to filter the picker, e.g. colour for pigments, and material, size and theme for molds.
-  See the analysis in the conversation of 2026-12-07; nothing is decided yet.
+- Filters (decided by the owner, #42): chips derived automatically, colour (from `Color`), material (from the names) and
+  size (capacity bands); theme later. In the picker «Треба замовити» is its own group after «В наявності». The
+  redesign (one list component shared with «Комора») is in
+  [`ingredients-rework.md`](../changes/ingredients-rework.md), N10.
