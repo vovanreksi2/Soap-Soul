@@ -59,6 +59,29 @@ public class SharedIngredientTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
+    public async Task When_gloves_are_made_in_pairs_Then_every_line_lists_them_and_saves_them_in_a_recipe()
+    {
+        var gloves = await _http.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.Tools, Unique("Рукавички"), MeasureUnit.Pair, 2, Packs(100, 250), null, 1, null));
+
+        foreach (var line in Categories.Lines.Select(l => l.Line))
+        {
+            Assert.Contains(gloves.Id, (await ListAsync(line)).Select(i => i.Id));
+            var saved = await _http.SaveAsync(Recipe(line, Unique("Рецепт"), new RecipeItemDto(gloves.Id, 2)));
+            Assert.Equal(gloves.Id, Assert.Single(saved.Items).IngredientId);
+        }
+    }
+
+    [Fact]
+    public async Task When_a_consumable_is_saved_in_grams_Then_it_is_rejected()
+    {
+        var gloves = new IngredientDto(Guid.CreateVersion7(), CategoryKey.Tools, Unique("Рукавички"), MeasureUnit.Gram, 2, Packs(100, 250), null, 1, null);
+
+        var response = await _http.PutAsJsonAsync($"/api/ingredients/{gloves.Id}", gloves);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task When_a_shared_ingredient_is_edited_Then_the_other_line_sees_the_same_version_and_stock()
     {
         var fragrance = await _http.SaveAsync(Fragrance(Unique("Спільна для двох")));

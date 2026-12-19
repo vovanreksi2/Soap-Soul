@@ -277,7 +277,7 @@ public class CandleBrewArtTests
 
         Assert.Equal(ArtShape.Jar, art.Shape);
         Assert.Equal(
-            [ArtRole.Vessel, ArtRole.Wick, ArtRole.Fill, ArtRole.Tint, ArtRole.Scent, ArtRole.Decor, ArtRole.Wrap],
+            [ArtRole.Vessel, ArtRole.Wick, ArtRole.Fill, ArtRole.Tint, ArtRole.Scent, ArtRole.Decor, ArtRole.Wrap, ArtRole.None],
             Categories.For(CosmeticLine.Candle).Select(c => c.Art));
     }
 

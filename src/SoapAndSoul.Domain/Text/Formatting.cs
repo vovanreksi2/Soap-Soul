@@ -62,9 +62,11 @@ public static class Formatting
     /// <summary>
     /// What to measure for a batch: the total in large print («1,2 кг», «72 крап») and how it was worked out
     /// («12 крап × 6 ≈ 3,6 мл»; drops also in millilitres from 1 мл).
+    /// An amount for the whole batch (consumables) is the same for any count: «2 пар» over «на партію».
     /// </summary>
-    public static BatchAmountText BatchAmount(decimal perPiece, MeasureUnit unit, int pieces)
+    public static BatchAmountText BatchAmount(decimal perPiece, MeasureUnit unit, int pieces, bool perBatch = false)
     {
+        if (perBatch) return new(Measured(perPiece, unit), "на партію");
         var total = perPiece * pieces;
         var ml = unit == MeasureUnit.Drop && total >= Units.DropsPerMilliliter
             ? " ≈ " + Amount(total / Units.DropsPerMilliliter, MeasureUnit.Milliliter)

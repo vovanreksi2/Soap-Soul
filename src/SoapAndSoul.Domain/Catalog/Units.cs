@@ -11,6 +11,7 @@ public static class Units
         MeasureUnit.Gram => "г",
         MeasureUnit.Milliliter => "мл",
         MeasureUnit.Drop => "крап",
+        MeasureUnit.Pair => "пар",
         _ => throw new ArgumentOutOfRangeException(nameof(unit), unit, null),
     };
 

@@ -4,8 +4,12 @@ using SoapAndSoul.Domain.Contracts;
 namespace SoapAndSoul.Domain.Brewing;
 
 /// <summary>One ingredient of a recipe as it is used when making a batch.</summary>
-/// <param name="PerPiece">Amount for one piece, in the ingredient's unit.</param>
-public sealed record BrewItem(IngredientDto Ingredient, CategoryDefinition Category, decimal PerPiece);
+/// <param name="Amount">The recipe's amount in the ingredient's unit: for one piece, or for the whole batch in a <see cref="CategoryDefinition.PerBatch"/> category.</param>
+public sealed record BrewItem(IngredientDto Ingredient, CategoryDefinition Category, decimal Amount)
+{
+    /// <summary>What to measure out for a batch of <paramref name="pieces"/>: a per-batch item is the same whatever the count.</summary>
+    public decimal TotalFor(int pieces) => Category.PerBatch ? Amount : Amount * pieces;
+}
 
 /// <summary>
 /// What making a batch involves: the checklist of what goes in, and the reusable items (the mold), which are not

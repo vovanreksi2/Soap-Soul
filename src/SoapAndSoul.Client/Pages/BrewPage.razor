@@ -34,7 +34,7 @@
     {
         var plan = BrewPlan.For(recipe, Catalog.Lookup);
         var n = session.Pieces;
-        var cost = Catalog.Cost(recipe).Total * n;
+        var cost = Catalog.BatchCost(recipe, n);
         var art = BrewArt.For(line, plan, session.Added, session.LastTicked);
         var now = DateTimeOffset.UtcNow;
         var weightEach = session.PieceWeight ?? recipe.Weight;
@@ -109,7 +109,7 @@
                 {
                     var ing = item.Ingredient;
                     var done = session.Added.Contains(ing.Id);
-                    var amount = Formatting.BatchAmount(item.PerPiece, ing.Unit, n);
+                    var amount = Formatting.BatchAmount(item.Amount, ing.Unit, n, item.Category.PerBatch);
                     <div class="brew-row @(done ? "done" : "")" @key="ing.Id">
                         <button type="button" class="brew-check" role="checkbox" aria-checked="@(done ? "true" : "false")"
                                 disabled="@_finishing" @onclick="() => session.Toggle(ing.Id, DateTimeOffset.UtcNow)">

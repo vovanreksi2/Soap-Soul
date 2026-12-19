@@ -109,6 +109,8 @@ public class TextTests
     [InlineData(2500, MeasureUnit.Milliliter, "2,5 л")]
     [InlineData(1, MeasureUnit.Piece, "1 шт")]
     [InlineData(12, MeasureUnit.Piece, "12 шт")]
+    [InlineData(2, MeasureUnit.Pair, "2 пар")]          // «пар» after any number, never «пари»
+    [InlineData(1, MeasureUnit.Pair, "1 пар")]
     public void When_a_pack_is_shown_Then_its_size_is_in_the_purchase_unit(decimal quantity, MeasureUnit unit, string expected) =>
         Assert.Equal(expected, Formatting.PackQuantity(quantity, unit));
 
