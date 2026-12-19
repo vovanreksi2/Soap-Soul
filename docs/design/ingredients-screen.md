@@ -174,3 +174,17 @@ The owner's decisions; they override everything above and in the prototype.
    from the stock (not in stock).
 6. **Model:** `Ingredient.ToOrder` (a bool beside `InStock`; the state is `InStock`, else `ToOrder`, else «Можна замовити»; a save stores
    `ToOrder && !InStock`); `GET /api/ingredients?stock=toorder|instock|orderable`; MCP `stock`.
+
+## H. The stock control is a labelled pill, and «Комора» shares its list with the picker (19 Dec 2026)
+
+The owner's decisions; they replace the round marks of F and G where they differ.
+
+1. **The stock control is a pill with text**, never an icon-only button (the old icon was odd and did not always show). On a row or tile:
+   «Закінчилось» (in stock, to «Треба замовити»), «Куплено» («Треба замовити», to «В наявності»), «Треба замовити» («Можна замовити»,
+   to «Треба замовити»); a «Треба замовити» row also has «Прибрати» as a second, quiet pill (to «Можна замовити»). Same words, toasts
+   and «Повернути» as in G; no `aria-pressed`. Targets are 48 px high (the drawn pill is 36 px). The row is a wrapping flex line: the name
+   keeps at least 100 px and the pills move to a second line at the right when the row is too narrow (320 px).
+2. **One list for «Комора» and the ingredient picker.** The group (header with count, «Показати ще»), the row or tile (`pf-*` markup, 48 px thumb
+   below 720 px, tiles from 720 px) and the pill are the same components in both (`IngredientGroup`, `IngredientRow`, `StockPills`); the
+   picker adds a selection state (a tint, a check badge, the row's button is a checkbox), the pencil «Редагувати» and its footer;
+   «Комора» opens the form from the row. See [`v4-picker.md`](v4-picker.md).
