@@ -8,6 +8,9 @@ description: Deliver a change end to end with independent checks — plan first,
 The owner decides; agents advise. Nothing found by the architect or the reviewer that changes the approved design
 or the task is applied without the owner's answer.
 
+Every change or task goes through this skill. Exception: a small fix (a typo, a broken link in docs) goes through the
+reviewer only, without the architect. Any other skip only when the owner waives it for that task.
+
 ## Models
 
 Set per agent (the `Agent` tool's `model` and `effort`), as the owner asked:
@@ -36,7 +39,7 @@ Ask only what changes the work: the scope, the test path, the effort level.
 Launch it in the background. Its prompt carries:
 
 - the task: links to the design or task docs;
-- the files to read: `CLAUDE.md`, the relevant `docs/`, the code areas;
+- the files to read: `CLAUDE.md`, `docs/README.md` (the index of every doc), the relevant docs, the code areas;
 - what to check:
   - consistency of the docs with each other, with earlier decisions (`docs/design/v4-ux-review.md`,
     `docs/changes/v4-renewal.md`), with `CLAUDE.md`, README and the actual code;
@@ -45,7 +48,14 @@ Launch it in the background. Its prompt carries:
   - wording: every new or changed visible string against `docs/design/vocabulary.md`; a new concept needs a row
     there, a replaced word goes to «Retired words»;
   - tests affected;
-  - security surface.
+  - security surface;
+  - new design only (a new screen, component or visual pattern): check the plan with the `ui-ux-pro-max` skill
+    (`.claude/skills/ui-ux-pro-max/SKILL.md`): `--domain ux` searches, `references/quick-reference.md` and
+    `references/pro-rules.md`; the skill has no Blazor stack; never run its `--design-system` or `--persist`, which
+    write files. Only the owner's decisions (recorded in docs as owner decisions, and `docs/design/vocabulary.md`)
+    outrank the skill. Anything else (Nocturne, the prototypes, existing conventions in the code) may be departed
+    from on the skill's advice, but the plan states the reason for each departure and the owner is told. Not at the
+    reviewer stage.
 - the output format, at most ~900 words, in these sections:
   - «Must fix in docs before coding»;
   - «Decisions for the owner», each with a recommendation;
@@ -70,8 +80,9 @@ Launch the implementer in the background with a self-contained brief:
 - the design docs and the path to the architect report;
 - **the owner decisions, which override both**;
 - visible text uses `docs/design/vocabulary.md` (words, per-line words, toast pattern); new concepts are added there;
-- the work as separate commits: docs fixes → each part → tests → docs (a new section in
-  `docs/changes/v4-renewal.md`, `CLAUDE.md`, README);
+- the work as separate commits: docs fixes → each part → tests → docs (the feature's own doc and a new section in
+  `docs/changes/v4-renewal.md`; README when the user-facing description changes; `CLAUDE.md` only when a critical rule
+  changes, and it stays under 10 KB: details go into a doc with a link);
 - the baseline test counts;
 - «never skip or weaken a test»;
 - the commit attribution lines from the current system reminder;
