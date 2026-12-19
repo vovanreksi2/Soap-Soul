@@ -27,6 +27,7 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | One piece | «1 шт»: «Собівартість 1 шт», «Вага 1 шт», «Порція на 1 шт», «84 г на 1 шт» | «на штуку», «на рецепт», «· 1 шт» |
 | A batch | «партія»: «Час партії», «Собівартість партії», «Партію записано» | — |
 | What is used up in a batch whatever the count: gloves, a mask, a syringe (one category in every line, optional) | «Витратні матеріали»; the amount is «на партію» («2 пар» over «на партію» on the brewing checklist, «Порція на партію» in the form); its cost is shared by the pieces of the batch | «Інструменти», «Розхідні матеріали», «на одну штуку» |
+| A pair (gloves) | «пар» is the unit label after any number and everywhere, like «шт» (it is never declined: «2 пар», «Ціна за пар»); the brewing picture's caption is «Витратні матеріали напоготові» | «пари», «пара» |
 | Colour ingredients (every line) | «Барвник» | «Колір» (that word is only the picture colour: «Колір на картинці») |
 | Essential oils | «Ефірна олія», «Ефірні олії» | «Ефірне масло» |
 | Fragrance oils | «Запашка», «Запашки» | «аромат» |
@@ -158,4 +159,5 @@ Never shown in the app. Each «…» below is checked as a substring of `src/` c
 - «з іншої лінії», «не належить до цієї лінії» → «не підходить для цієї лінії» (an ingredient whose category the recipe's line does not use)
 - «Спершу немає», «З довідника», «ні в коморі», «Що купити, покаже» → the three groups «Треба замовити», «В наявності», «Можна замовити» (no sort button, no «З довідника»)
 - «Інструмент», «інструмент», «Розхідні матеріали» → «Витратні матеріали»
+- «пари» → «пар» (the unit label; it is never declined)
 <!-- retired:end -->

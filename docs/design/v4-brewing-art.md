@@ -29,7 +29,7 @@ never looks at the line, only at roles and at the line's **shape**.
 | Inclusion | specks in the fill | Extract | | |
 | Decor | dried flowers on the surface of the fill | | | Decor |
 | Wrap | packaging | Packaging | | Packaging |
-| None | nothing is drawn | Tools | | |
+| None | nothing is drawn | Tools | Tools | Tools |
 
 The order of `ArtRole` sets the order of the `data-on` tokens; the order of the elements in each SVG decides the stacking.
 
@@ -77,7 +77,7 @@ Soap's two swirls are the first two marks of the Tint layer.
 The «Свічки» line (slug `candle`, icon `ph-fire`, base Wax, capacity in grams: «Вага свічки (г)») was appended after soap and
 perfume in the `CosmeticLine` enum; since the UI polish (Dec 2026) it is shown first (`Categories.Lines`: candles, soap, perfume). Categories in order: Container (Vessel, Single, HasCapacity,
 Required), Wick (Required), Wax (Fill, Single, Required), Dye (Tint), CandleFragrance (key `CandleFragrance`, label «Запашка», Scent, Required; «Зазвичай 6–10 % від ваги
-воску» is a hint only, there is no rule), Decor, Packaging (Wrap, Required). Words: «Виготовити», «Виготовлення»,
+воску» is a hint only, there is no rule), Decor, Packaging (Wrap, Required), Tools («Витратні матеріали», None, per batch). Words: «Виготовити», «Виготовлення»,
 «Виготовляли», «Партію виготовлено», finished «Свічка готова».
 
 - The container is **not** amortized: one glass or tin is used per candle, so it is on the checklist and the jar appears

@@ -103,7 +103,7 @@ a material lands in its category and is offered in the recipes of that category'
 - A vessel has one `Capacity`; packs count pieces → packs of a vessel become sizes, and a recipe item keeps the
   size it uses (decision 10; today `RecipeItemDto` is only ingredient + amount, costing and «Купити» use the
   ingredient's chosen pack).
-- No «пар» unit; no container diameter.
+- No container diameter. (The «пар» unit is done in #35.)
 - Required is a per-category flag; «one of» groups (fragrance / essential oil, container / candle mold) are not
   expressible.
 
@@ -112,14 +112,14 @@ a material lands in its category and is offered in the recipes of that category'
 - `Extract` is required and measured in мл/краплі → optional, мл/г.
 - `Fragrance`, `EssentialOil` are drops only → drops or мл; neither is required → one of the two is.
 - No «Додаткові матеріали».
-- «Інструменти» → «Витратні матеріали» (retired word in `vocabulary.md`).
+- ~~«Інструменти» → «Витратні матеріали» (retired word in `vocabulary.md`).~~ Done in #35.
 
 ### Perfume
 
 - Fragrance is in drops → мл.
 - The base takes the whole bottle volume (`CapacityRule`), so base + fragrance exceeds the bottle; there is no
   check that the total fits the bottle.
-- No consumables category.
+- ~~No consumables category.~~ Done in #35.
 
 ### Candles
 
@@ -128,7 +128,7 @@ a material lands in its category and is offered in the recipes of that category'
 - Wax is `Single` → several kinds; how the container volume is split between waxes is open.
 - Dye is г/краплі → г/мл.
 - `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture).
-- No consumables category.
+- ~~No consumables category.~~ Done in #35.
 - The recipe always has «Вага 1 шт» → not needed for a jar.
 
 ### Management
@@ -223,3 +223,7 @@ optional category in soap, perfume and candles, with the new unit `MeasureUnit.P
 allow «шт» and «пар»). The amount is per batch (flag `PerBatch`): its cost per piece is shared by the pieces of the batch
 (like labour) and the brewing checklist shows it once, «на партію». The old word is retired in `vocabulary.md`. Stale PWAs
 fail on the new unit value: devices are reloaded after the deploy (as D2).
+
+Existing soap «Інструменти» rows were counted per piece and are now per batch (the owner chose no data migration): a
+soap recipe that holds gloves or other consumables keeps its amount, which now means the amount for the whole batch, so
+its cost per piece drops by the batch size. Re-check such recipes.

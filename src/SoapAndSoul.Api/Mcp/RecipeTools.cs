@@ -84,7 +84,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
     public async Task<RecipeView> AddRecipeIngredient(
         [Description("Recipe id.")] Guid recipeId,
         [Description("Ingredient id from list_ingredients (its category must be used in the recipe's line).")] Guid ingredientId,
-        [LinesDescription("Amount in the ingredient's unit; ignored for {vessels}.")] decimal? amount = null,
+        [LinesDescription("Amount in the ingredient's unit (for the whole batch in {perbatch}, not per piece); ignored for {vessels}.")] decimal? amount = null,
         CancellationToken ct = default)
     {
         var ingredient = await ingredients.GetAsync(ingredientId, ct) ?? throw new McpException($"Ingredient {ingredientId} not found.");
@@ -107,7 +107,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
     }
 
     [McpServerTool(Name = "set_recipe_ingredient_amount", Idempotent = true)]
-    [Description("Sets the amount of an ingredient that is already in the recipe, in the ingredient's unit.")]
+    [LinesDescription("Sets the amount of an ingredient that is already in the recipe, in the ingredient's unit (for the whole batch in {perbatch}, not per piece).")]
     public Task<RecipeView> SetRecipeIngredientAmount(
         [Description("Recipe id.")] Guid recipeId,
         [Description("Ingredient id.")] Guid ingredientId,

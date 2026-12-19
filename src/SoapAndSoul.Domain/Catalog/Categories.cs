@@ -63,7 +63,7 @@ public static class Categories
     /// </summary>
     private static CategoryDefinition Consumables(CosmeticLine line) =>
         new(CategoryKey.Tools, line, "Витратні матеріали", "ph-hand-grabbing", [Piece, Pair], Required: false,
-            "Рукавички, маска, шприц… Кількість — на партію.", ArtRole.None, "Матеріали напоготові", PerBatch: true);
+            "Рукавички, маска, шприц… Кількість — на партію.", ArtRole.None, "Витратні матеріали напоготові", PerBatch: true);
 
     /// <summary>Every line, in display order. Adding a line means one more entry here and one more <see cref="CosmeticLine"/>.</summary>
     public static readonly IReadOnlyList<LineDefinition> Lines =

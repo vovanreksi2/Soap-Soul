@@ -98,6 +98,8 @@ public class SharedIngredientTests(AppFixture app) : UiTest(app)
 
             await Expect(Page.Locator(".item", new() { HasText = name })).ToBeVisibleAsync();
             await Expect(Page.GetByLabel($"Кількість: {name}").First).ToBeVisibleAsync();
+            await Expect(Page.Locator(".item", new() { HasText = name })).ToContainTextAsync("на партію");
+            await Expect(Page.Locator(".item", new() { HasText = name }).Locator(".unit")).ToHaveTextAsync("пар");
         }
     }
 }

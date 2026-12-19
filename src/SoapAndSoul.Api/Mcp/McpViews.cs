@@ -36,6 +36,7 @@ public sealed record RecipeSummary(
     Guid Id, string Name, decimal Weight, int TimeMinutes, int BatchSize, int ItemCount, decimal CostPerPiece, decimal MaterialsPerPiece,
     decimal LabourPerPiece, DateTimeOffset? UpdatedAt, bool IsDraft, DateTimeOffset? LastBrewedAt, int? LastBatchPieces);
 
+/// <param name="Cost">The item's share of one piece's cost (an item of a per-batch category is divided by the batch size).</param>
 public sealed record RecipeItemView(Guid IngredientId, string Name, CategoryKey Category, decimal Amount, MeasureUnit Unit, decimal Cost);
 
 /// <param name="Weight">Weight of one piece, in <see cref="WeightUnit"/>.</param>

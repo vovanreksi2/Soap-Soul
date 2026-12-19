@@ -16,7 +16,8 @@ public sealed class IngredientTools(IngredientService ingredients)
     [LinesDescription("Lists the fixed ingredient categories of a product line, in display order, with their rules: " +
                  "allowed units (the first is the default), whether the category is required in a recipe, " +
                  "single (at most one per recipe), hasCapacity ({vessels} whose capacity sets the recipe weight) " +
-                 "amortized (price spread over usesPerItem recipes) and hasColor (the ingredient can have a colour on the brewing picture).")]
+                 "amortized (price spread over usesPerItem recipes), perBatch (the amount is for the whole batch, not for one piece: {perbatch}; " +
+                 "its cost per piece is shared by the pieces of the batch) and hasColor (the ingredient can have a colour on the brewing picture).")]
     public static IReadOnlyList<CategoryView> ListCategories(
         [LinesDescription("Product line: {lines}.")] CosmeticLine line) =>
         Categories.For(line).Select(c => c.ToView()).ToList();

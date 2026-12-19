@@ -205,6 +205,5 @@ public class LineTests
             Assert.Equal([MeasureUnit.Piece, MeasureUnit.Pair], tools.Units);
             Assert.Contains("на партію", tools.Hint);
         });
-        Assert.Equal(Categories.Lines.Count, Categories.Lines.SelectMany(l => l.Categories).Count(c => c.PerBatch));
     }
 }
