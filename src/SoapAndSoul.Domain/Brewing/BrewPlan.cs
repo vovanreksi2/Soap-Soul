@@ -4,7 +4,7 @@ using SoapAndSoul.Domain.Contracts;
 namespace SoapAndSoul.Domain.Brewing;
 
 /// <summary>One ingredient of a recipe as it is used when making a batch.</summary>
-/// <param name="PerPiece">Amount for one piece, in the ingredient's unit.</param>
+/// <param name="PerPiece">Amount for one piece, in the ingredient's unit; for a <see cref="CategoryDefinition.PerBatch"/> category it is the amount of the whole batch.</param>
 public sealed record BrewItem(IngredientDto Ingredient, CategoryDefinition Category, decimal PerPiece);
 
 /// <summary>

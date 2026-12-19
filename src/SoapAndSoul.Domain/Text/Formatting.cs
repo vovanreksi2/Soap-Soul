@@ -72,6 +72,9 @@ public static class Formatting
         return new(Measured(total, unit), $"{Amount(perPiece, unit)} × {pieces}{ml}");
     }
 
+    /// <summary>What to measure for an amount that is for the whole batch, whatever the count: «2 пар» over «на партію».</summary>
+    public static BatchAmountText BatchAmount(decimal perBatch, MeasureUnit unit) => new(Measured(perBatch, unit), "на партію");
+
     /// <summary>«сьогодні», «вчора», «5 дн. тому», by calendar days in <paramref name="zone"/> (daylight saving included).</summary>
     public static string DaysAgo(DateTimeOffset at, DateTimeOffset now, TimeZoneInfo zone)
     {

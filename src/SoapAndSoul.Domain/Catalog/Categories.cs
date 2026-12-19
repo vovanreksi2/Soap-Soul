@@ -24,8 +24,7 @@ public static class Categories
             "Не поєднуються із запашками — вибір прибере їх.", ArtRole.Scent, "Додано ефірну олію"),
         new(CategoryKey.Packaging, CosmeticLine.Soap, "Пакування", "ph-package", [Piece], Required: true,
             "Коробка, етикетка, стрічка…", ArtRole.Wrap, "Пакування готове"),
-        new(CategoryKey.Tools, CosmeticLine.Soap, "Інструменти", "ph-wrench", [Piece], Required: false,
-            "Витратні інструменти на одну штуку.", ArtRole.None, "Інструменти напоготові"),
+        Consumables(CosmeticLine.Soap),
     ];
 
     private static readonly IReadOnlyList<CategoryDefinition> Perfume =
@@ -36,6 +35,7 @@ public static class Categories
             "Кількість = об’єм обраного флакона.", ArtRole.Fill, "Основу налито", Single: true),
         new(CategoryKey.Fragrance, CosmeticLine.Perfume, "Запашка", "ph-drop", [Drop], Required: true,
             "Можна кілька.", ArtRole.Scent, "Додано запашку"),
+        Consumables(CosmeticLine.Perfume),
     ];
 
     private static readonly IReadOnlyList<CategoryDefinition> Candle =
@@ -54,7 +54,16 @@ public static class Categories
             "Сухоцвіти, блискітки на поверхні.", ArtRole.Decor, "Декор на поверхні"),
         new(CategoryKey.Packaging, CosmeticLine.Candle, "Пакування", "ph-package", [Piece], Required: true,
             "Кришка, етикетка, коробка…", ArtRole.Wrap, "Пакування готове"),
+        Consumables(CosmeticLine.Candle),
     ];
+
+    /// <summary>
+    /// The one «Витратні матеріали» category every line lists last (gloves, a mask, a syringe): optional, counted in pieces or
+    /// pairs, and amounted per batch, not per piece. The same definition for each line, so a shared key stays identical.
+    /// </summary>
+    private static CategoryDefinition Consumables(CosmeticLine line) =>
+        new(CategoryKey.Tools, line, "Витратні матеріали", "ph-hand-grabbing", [Piece, Pair], Required: false,
+            "Рукавички, маска, шприц… Кількість — на партію.", ArtRole.None, "Матеріали напоготові", PerBatch: true);
 
     /// <summary>Every line, in display order. Adding a line means one more entry here and one more <see cref="CosmeticLine"/>.</summary>
     public static readonly IReadOnlyList<LineDefinition> Lines =

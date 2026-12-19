@@ -109,7 +109,7 @@
                 {
                     var ing = item.Ingredient;
                     var done = session.Added.Contains(ing.Id);
-                    var amount = Formatting.BatchAmount(item.PerPiece, ing.Unit, n);
+                    var amount = item.Category.PerBatch ? Formatting.BatchAmount(item.PerPiece, ing.Unit) : Formatting.BatchAmount(item.PerPiece, ing.Unit, n);
                     <div class="brew-row @(done ? "done" : "")" @key="ing.Id">
                         <button type="button" class="brew-check" role="checkbox" aria-checked="@(done ? "true" : "false")"
                                 disabled="@_finishing" @onclick="() => session.Toggle(ing.Id, DateTimeOffset.UtcNow)">

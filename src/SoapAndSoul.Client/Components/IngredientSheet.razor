@@ -243,7 +243,7 @@
 
     private string PortionLabel => Category.HasCapacity
         ? Categories.Line(Category.Line).CapacityLabel
-        : "Порція на 1 шт";
+        : Category.PerBatch ? "Порція на партію" : "Порція на 1 шт";
 
     protected override void OnInitialized()
     {
@@ -476,6 +476,7 @@
         MeasureUnit.Drop => "ph-drop",
         MeasureUnit.Gram => "ph-scales",
         MeasureUnit.Milliliter => "ph-flask",
+        MeasureUnit.Pair => "ph-hand-palm",
         _ => "ph-hash",
     };
 

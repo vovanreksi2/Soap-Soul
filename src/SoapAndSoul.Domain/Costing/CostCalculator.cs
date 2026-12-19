@@ -22,14 +22,24 @@ public static class CostCalculator
         ? UnitPrice(i.Unit, pack.Quantity, pack.Price, i.UsesPerItem)
         : 0;
 
+    /// <summary>The cost of <paramref name="amount"/> of the ingredient as it is bought, whatever the recipe.</summary>
     public static decimal ItemCost(IngredientDto ingredient, decimal amount) => UnitPrice(ingredient) * amount;
 
-    /// <summary>Cost of one piece. Items whose ingredient no longer exists are ignored.</summary>
-    public static decimal RecipeCost(IEnumerable<RecipeItemDto> items, Func<Guid, IngredientDto?> lookup) =>
-        items.Sum(item => lookup(item.IngredientId) is { } i ? ItemCost(i, item.Amount) : 0);
+    /// <summary>
+    /// The cost of an item per piece of the recipe: an item of a <see cref="CategoryDefinition.PerBatch"/> category
+    /// (consumables) has its amount for the whole batch, so its cost is shared by the pieces of the last batch.
+    /// </summary>
+    public static decimal ItemCost(RecipeDto recipe, IngredientDto ingredient, decimal amount)
+    {
+        var cost = ItemCost(ingredient, amount);
+        return Categories.Find(recipe.Line, ingredient.Category) is { PerBatch: true }
+            ? cost / Math.Max(1, recipe.NextBatchSize())
+            : cost;
+    }
 
+    /// <summary>Cost of one piece. Items whose ingredient no longer exists are ignored.</summary>
     public static decimal RecipeCost(RecipeDto recipe, Func<Guid, IngredientDto?> lookup) =>
-        RecipeCost(recipe.Items, lookup);
+        recipe.Items.Sum(item => lookup(item.IngredientId) is { } i ? ItemCost(recipe, i, item.Amount) : 0);
 
     /// <summary>
     /// Labour of one piece: the hourly rate for the time of one batch, shared by the pieces of the last batch

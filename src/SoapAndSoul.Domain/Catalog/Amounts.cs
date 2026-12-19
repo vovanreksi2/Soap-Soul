@@ -4,7 +4,7 @@ namespace SoapAndSoul.Domain.Catalog;
 
 /// <summary>
 /// The step rule of the amount buttons («−»/«+» on a recipe item and in the amount panel): how far one tap moves an
-/// amount, which depends on the value and the unit. Drops and pieces always move by 1; grams and millilitres by a
+/// amount, which depends on the value and the unit. Drops, pieces and pairs always move by 1; grams and millilitres by a
 /// smaller step for small values, so a 1 г pigment can be nudged and 200 г of base is not.
 /// </summary>
 public static class Amounts
@@ -15,7 +15,7 @@ public static class Amounts
     /// <summary>The most chips the amount panel offers under «Швидко:».</summary>
     public const int MaxPresets = 5;
 
-    private static bool IsCounted(MeasureUnit unit) => unit is MeasureUnit.Drop or MeasureUnit.Piece;
+    private static bool IsCounted(MeasureUnit unit) => unit is MeasureUnit.Drop or MeasureUnit.Piece or MeasureUnit.Pair;
 
     /// <summary>The smallest amount the buttons go down to; «−» never reaches 0 (removing is a separate action).</summary>
     public static decimal Min(MeasureUnit unit) => IsCounted(unit) ? 1 : 0.1m;

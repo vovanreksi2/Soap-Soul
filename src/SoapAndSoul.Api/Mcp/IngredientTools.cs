@@ -49,7 +49,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         [Description("Category key, see list_categories. The ingredient is available in every line that uses the category (the lines field of list_categories).")] CategoryKey category,
         [Description("Name in Ukrainian.")] string name,
         [Description("Price paid for purchaseQuantity, UAH.")] decimal purchasePrice,
-        [LinesDescription("How much was bought (ml for drops, pieces for {vessels}).")] decimal purchaseQuantity,
+        [LinesDescription("How much was bought (ml for drops, pieces for {vessels}, pairs for Pair).")] decimal purchaseQuantity,
         [Description("Unit used in recipes; defaults to the category's first unit.")] MeasureUnit? unit = null,
         [LinesDescription("Default amount added to a recipe, in unit. Required except for {vessels}.")] decimal? typicalAmount = null,
         [LinesDescription("Capacity of the vessel: {capacities}. Required for categories with capacity.")] decimal? capacity = null,
