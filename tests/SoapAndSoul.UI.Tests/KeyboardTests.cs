@@ -28,7 +28,7 @@ public class KeyboardTests(AppFixture app) : UiTest(app)
         await Item(pigment.Name).Locator(".item-main").ClickAsync();
         var search = Picker("Барвник").GetByPlaceholder("Пошук");
         if (await search.CountAsync() > 0) await search.FillAsync(pigment.Name);
-        await Picker("Барвник").Locator(".pick", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        await Picker("Барвник").Locator(".pf-item", new() { HasText = pigment.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         return Dialog($"{pigment.Name} · Барвник");
     }
 
@@ -260,14 +260,14 @@ public class KeyboardTests(AppFixture app) : UiTest(app)
         var picker = Picker("Барвник");
         var search = picker.GetByPlaceholder("Пошук");
         await search.FillAsync(word);
-        await Expect(picker.Locator(".pick", new() { HasText = word })).ToHaveCountAsync(7);
+        await Expect(picker.Locator(".pf-item", new() { HasText = word })).ToHaveCountAsync(7);
 
         await search.PressAsync("Enter");
 
         await Expect(search).Not.ToBeFocusedAsync();
         await Page.WaitForTimeoutAsync(300);
         await Expect(picker).ToBeVisibleAsync();
-        await Expect(picker.Locator(".pick.on", new() { HasText = word })).ToHaveCountAsync(0);
+        await Expect(picker.Locator(".pf-item.on", new() { HasText = word })).ToHaveCountAsync(0);
         Assert.Single((await Api.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!.Items);
     }
 

@@ -210,7 +210,7 @@ public class LineColourTests(AppFixture app) : UiTest(app)
         var picker = Dialog(category);
         var pickerSearch = picker.GetByPlaceholder("Пошук");
         if (await pickerSearch.CountAsync() > 0) await pickerSearch.FillAsync(ingredient.Name);
-        await picker.Locator(".pick", new() { HasText = ingredient.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        await picker.Locator(".pf-item", new() { HasText = ingredient.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         await Page.Locator("#ing-name").FocusAsync();
         await Page.Keyboard.PressAsync("Shift+Tab");
         await Page.Keyboard.PressAsync("Tab");
@@ -333,7 +333,7 @@ public class LineColourTests(AppFixture app) : UiTest(app)
         await AssertCarriesAsync(picker);
         var search = picker.GetByPlaceholder("Пошук");
         if (await search.CountAsync() > 0) await search.FillAsync(ingredient.Name); // the search field appears only in a long list
-        await picker.Locator(".pick", new() { HasText = ingredient.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
+        await picker.Locator(".pf-item", new() { HasText = ingredient.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         var form = Dialog($"{ingredient.Name} · {category}");
         await AssertCarriesAsync(form);
 

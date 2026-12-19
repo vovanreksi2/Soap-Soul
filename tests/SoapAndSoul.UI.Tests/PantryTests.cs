@@ -515,7 +515,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
-    public async Task When_marks_are_drawn_Then_each_state_has_its_own_action_icon_and_only_to_order_can_be_taken_off()
+    public async Task When_pills_are_drawn_Then_each_state_has_its_own_text_without_an_icon_and_only_to_order_can_be_taken_off()
     {
         var mark = Unique("Позначки станів");
         var owned = await Api.SaveAsync(Pigment("А " + mark));
@@ -524,20 +524,28 @@ public class PantryTests(AppFixture app) : UiTest(app)
         await OpenAsync("/pantry");
         await SearchForAsync(mark);
 
-        await Expect(Mark(owned.Name, "Закінчилось").Locator("i")).ToHaveClassAsync(new Regex("ph-check"));
-        await Expect(Mark(ordered.Name, "Куплено").Locator("i")).ToHaveClassAsync(new Regex("ph-shopping-cart"));
-        await Expect(Mark(orderable.Name, "Треба замовити").Locator("i")).ToHaveClassAsync(new Regex("ph-plus"));
-        await Expect(Page.Locator(".pf-mark[aria-pressed]")).ToHaveCountAsync(0);
+        foreach (var (item, action) in new[] { (owned, "Закінчилось"), (ordered, "Куплено"), (orderable, "Треба замовити") })
+        {
+            var pill = Mark(item.Name, action);
+            await Expect(pill).ToHaveTextAsync(action);
+            await Expect(pill).ToHaveClassAsync(new Regex("pf-pill"));
+            await Expect(pill.Locator("i")).ToHaveCountAsync(0);
+        }
+        await Expect(Page.Locator(".pf-pill[aria-pressed], .pf-mark")).ToHaveCountAsync(0);
         await Expect(Remove(ordered.Name)).ToBeVisibleAsync();
+        await Expect(Remove(ordered.Name)).ToHaveTextAsync("Прибрати");
         await Expect(Remove(owned.Name)).ToHaveCountAsync(0);
         await Expect(Remove(orderable.Name)).ToHaveCountAsync(0);
         await Expect(Item(orderable.Name).Locator(".pf-flag, .pf-need")).ToHaveCountAsync(0);
+        // A target is 48 px high however short its text is.
+        foreach (var pill in await Page.Locator(".pf-pill").AllAsync())
+            Assert.True((await pill.BoundingBoxAsync())!.Height >= 48);
     }
 
     [Theory]
     [InlineData(320)]
     [InlineData(390)]
-    public async Task When_a_row_is_to_order_Then_both_its_buttons_fit_beside_the_name_on_a_phone(int width)
+    public async Task When_a_row_is_to_order_Then_both_pills_fit_in_the_row_and_the_name_keeps_room_on_a_phone(int width)
     {
         var item = await Api.SaveAsync(Pigment(Unique("Дуже довга назва інгредієнта для вузького екрана")) with { InStock = false, ToOrder = true });
         await Page.SetViewportSizeAsync(width, 780);
@@ -551,11 +559,12 @@ public class PantryTests(AppFixture app) : UiTest(app)
         var buy = (await Mark(item.Name, "Куплено").BoundingBoxAsync())!;
         var name = (await row.Locator(".pf-text").BoundingBoxAsync())!;
 
-        Assert.True(remove.Width >= 44 && remove.Height >= 44, $"«Прибрати» is {remove.Width}×{remove.Height}.");
-        Assert.True(buy.Width >= 48 && buy.Height >= 48, $"«Куплено» is {buy.Width}×{buy.Height}.");
-        Assert.True(remove.X >= box.X && buy.X + buy.Width <= box.X + box.Width + 1, "The buttons leave the row.");
-        Assert.True(remove.X + remove.Width <= buy.X + 1, "The buttons overlap.");
-        Assert.True(name.X + name.Width <= remove.X + 1 && name.Width >= 60, $"The name has {name.Width}px.");
+        Assert.True(remove.Height >= 48 && buy.Height >= 48, $"The pills are {remove.Height} and {buy.Height} px high.");
+        Assert.True(remove.X >= box.X && buy.X + buy.Width <= box.X + box.Width + 1, "The pills leave the row.");
+        Assert.True(remove.X + remove.Width <= buy.X + 1, "The pills overlap.");
+        // The name has the rest of the line, or, when the pills do not fit beside it, the whole line above them.
+        Assert.True(name.Width >= 100, $"The name has {name.Width}px.");
+        Assert.True(name.X + name.Width <= remove.X + 1 || name.Y + name.Height <= remove.Y + 1, "The pills sit on the name.");
         var page = await Page.EvaluateAsync<int[]>("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]");
         Assert.True(page[0] <= page[1], $"The page scrolls sideways at {width}px.");
     }
@@ -776,18 +785,19 @@ public class PantryTests(AppFixture app) : UiTest(app)
         var box = (await item.BoundingBoxAsync())!;
         var thumb = (await item.Locator(".thumb").BoundingBoxAsync())!;
         var mark = (await item.GetByRole(AriaRole.Button, new() { Name = "Треба замовити" }).BoundingBoxAsync())!;
+        var text = (await item.Locator(".pf-text").BoundingBoxAsync())!;
 
-        Assert.True(mark.Width >= 48 && mark.Height >= 48, $"The stock mark is {mark.Width}×{mark.Height} at {width}px.");
+        Assert.True(mark.Width >= 48 && mark.Height >= 48, $"The stock pill is {mark.Width}×{mark.Height} at {width}px.");
         if (tiles)
         {
             Assert.True(Math.Abs(thumb.Width / thumb.Height - 4.0 / 3) < 0.05, $"The photo is {thumb.Width}×{thumb.Height}, not 4:3.");
             Assert.True(thumb.Width >= box.Width - 1, "The photo does not span the tile.");
-            Assert.True(mark.X >= box.X + box.Width / 2 && mark.Y <= box.Y + thumb.Height, "The mark is not in the photo's corner.");
+            Assert.True(mark.Y >= text.Y + text.Height - 1 && mark.Y + mark.Height <= box.Y + box.Height + 1, "The pill is not at the bottom of the tile, under the text.");
         }
         else
         {
             Assert.Equal(48, Math.Round(thumb.Width));
-            Assert.True(mark.X + mark.Width <= box.X + box.Width + 1 && mark.X > box.X + box.Width / 2, "The mark is not at the right end of the row.");
+            Assert.True(mark.X + mark.Width <= box.X + box.Width + 1 && mark.X > box.X + box.Width / 2, "The pill is not at the right end of the row.");
             Assert.True(box.Height < 100, $"The row is {box.Height}px high.");
         }
         // The stretched button covers the whole item.

@@ -7,7 +7,7 @@ using static SoapAndSoul.Api.Tests.TestCatalog;
 
 namespace SoapAndSoul.UI.Tests;
 
-/// <summary>The ingredient picker: photo cards, footer, long lists and the checkbox keyboard.</summary>
+/// <summary>The ingredient picker: the groups, rows and pills of «Комора», the footer, long lists and the checkbox keyboard.</summary>
 public class PickerTests(AppFixture app) : UiTest(app)
 {
     private async Task<ILocator> OpenPickerAsync(RecipeDto recipe, string category, int width = 390, int height = 844)
@@ -39,85 +39,9 @@ public class PickerTests(AppFixture app) : UiTest(app)
         var body = (await picker.Locator(".sheet-body").BoundingBoxAsync())!;
         Assert.True(footer.Y >= body.Y + body.Height - 1, "The footer sits outside the scroll area.");
 
-        await picker.Locator(".pick", new() { HasText = owned.Name }).ClickAsync();
+        await picker.Locator(".pf-item", new() { HasText = owned.Name }).ClickAsync();
         await Expect(picker.Locator(".pick-count")).ToHaveTextAsync("Обрано: 1");
         await Expect(picker.Locator(".pick-warn")).ToBeVisibleAsync();
-    }
-
-    [Fact]
-    public async Task When_the_catalog_tab_is_open_Then_items_in_stock_are_marked()
-    {
-        var owned = await Api.SaveAsync(Pigment(Unique("Свій")));
-        var reference = await Api.SaveAsync(Pigment(Unique("Довідковий")) with { InStock = false });
-        var recipe = await Api.SaveAsync(Recipe(Unique("Мітка")) with { Weight = 0 });
-        var picker = await OpenPickerAsync(recipe, "Барвник");
-
-        await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
-        await Expect(picker.Locator(".pick", new() { HasText = owned.Name }).Locator(".pick-stock")).ToHaveTextAsync("В наявності");
-        await Expect(picker.Locator(".pick", new() { HasText = reference.Name })).ToBeVisibleAsync();
-        await Expect(picker.Locator(".pick", new() { HasText = reference.Name }).Locator(".pick-stock")).ToHaveCountAsync(0);
-        var tab = (await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).BoundingBoxAsync())!;
-        Assert.True(tab.Height >= 44, $"The tab is {tab.Height} px high.");
-    }
-
-    [Theory]
-    [InlineData(390, 844)]
-    [InlineData(820, 1180)]
-    [InlineData(1280, 800)]
-    public async Task When_the_stock_button_is_tapped_Then_the_ingredient_is_marked_and_the_card_is_not_picked(int width, int height)
-    {
-        var reference = await Api.SaveAsync(Pigment(Unique("Довідка")) with { InStock = false });
-        var recipe = await Api.SaveAsync(Recipe(Unique("Наявність")) with { Weight = 0 });
-        var picker = await OpenPickerAsync(recipe, "Барвник", width, height);
-
-        await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
-        var card = picker.Locator(".pick", new() { HasText = reference.Name });
-        var button = card.GetByRole(AriaRole.Button, new() { Name = "В наявності" });
-        var box = (await button.BoundingBoxAsync())!;
-        Assert.True(box.Width >= 40 && box.Height >= 40, $"The button is {box.Width}x{box.Height} px.");
-
-        await button.ClickAsync();
-        await Expect(button).ToHaveAttributeAsync("aria-pressed", "true");
-        await Expect(card.Locator(".pick-stock")).ToHaveTextAsync("В наявності");
-        await Expect(picker.Locator(".pick-count")).ToHaveTextAsync("Обрано: 0");
-
-        await button.ClickAsync();
-        await Expect(button).ToHaveAttributeAsync("aria-pressed", "false");
-        await Expect(card.Locator(".pick-stock")).ToHaveCountAsync(0);
-        // Leaving «В наявності» means «Треба замовити», not the reference it came from.
-        await WaitAsync(async () => (await SavedIngredientAsync(reference)) is { InStock: false, ToOrder: true }, "The ingredient was not put to order.");
-    }
-
-    [Fact]
-    public async Task When_the_list_is_long_Then_60_show_first_and_show_more_adds_the_next_page()
-    {
-        var prefix = Unique("Лімітна");
-        for (var i = 0; i < 125; i++) await Api.SaveAsync(Fragrance(name: $"{prefix} {i:000}"));
-        var recipe = await Api.SaveAsync(Recipe(Unique("Довгий")) with { Weight = 0 });
-        await Page.SetViewportSizeAsync(1280, 800);
-        await OpenAsync($"/soap/recipes/{recipe.Id}");
-        await Page.Locator(".chips-add .chip-add", new() { HasText = "Запашка" }).ClickAsync();
-        var picker = Dialog("Запашка");
-        await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
-        var cards = picker.Locator(".pick");
-
-        await Expect(cards).ToHaveCountAsync(60);
-        await picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" }).ClickAsync();
-        await Expect(cards).ToHaveCountAsync(120);
-
-        await picker.GetByRole(AriaRole.Tab, new() { Name = "В наявності" }).ClickAsync();
-        await picker.GetByRole(AriaRole.Tab, new() { Name = "Довідник" }).ClickAsync();
-        await Expect(cards).ToHaveCountAsync(60);
-
-        // A new query starts again from the first page; a narrow query needs no «Показати ще».
-        await picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" }).ClickAsync();
-        await Expect(cards).ToHaveCountAsync(120);
-        var search = picker.GetByPlaceholder("Пошук");
-        await search.FillAsync(prefix);
-        await Expect(cards).ToHaveCountAsync(60);
-        await search.FillAsync($"{prefix} 124");
-        await Expect(picker.Locator(".pick", new() { HasText = $"{prefix} 124" })).ToHaveCountAsync(1);
-        await Expect(picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" })).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -148,7 +72,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
         var pigment = await Api.SaveAsync(Pigment(Unique("Назва")) with { PhotoUrl = "/icon-192.png" });
         var recipe = await Api.SaveAsync(Recipe(Unique("Ім’я")) with { Weight = 0 });
         var picker = await OpenPickerAsync(recipe, "Барвник");
-        var card = picker.Locator(".pick", new() { HasText = pigment.Name });
+        var card = picker.Locator(".pf-item", new() { HasText = pigment.Name });
 
         var name = await card.GetByRole(AriaRole.Checkbox).EvaluateAsync<string>("e => e.textContent.replace(/\\s+/g, ' ').trim()");
         Assert.StartsWith(pigment.Name, name);
@@ -156,7 +80,7 @@ public class PickerTests(AppFixture app) : UiTest(app)
         await Expect(card.GetByRole(AriaRole.Checkbox, new() { Name = "Редагувати" })).ToHaveCountAsync(0);
         await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Збільшити фото" })).ToHaveCountAsync(0);
         await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Редагувати" })).ToHaveCountAsync(1);
-        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "В наявності" })).ToHaveCountAsync(1);
+        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Закінчилось", Exact = true })).ToHaveCountAsync(1);
         Assert.Equal(0, await card.GetByRole(AriaRole.Checkbox).Locator("button").CountAsync());
 
         await card.ScrollIntoViewIfNeededAsync();
@@ -169,56 +93,219 @@ public class PickerTests(AppFixture app) : UiTest(app)
         await Expect(card.GetByRole(AriaRole.Checkbox)).ToHaveAttributeAsync("aria-checked", "false");
     }
 
+    [Fact]
+    public async Task When_the_picker_opens_Then_the_groups_are_in_stock_to_order_orderable_with_counts_and_no_tabs()
+    {
+        var mark = Unique("Групи");
+        var owned = await Api.SaveAsync(Pigment("А " + mark));
+        var ordered = await Api.SaveAsync(Pigment("Б " + mark) with { InStock = false, ToOrder = true });
+        var orderable = await Api.SaveAsync(Pigment("В " + mark) with { InStock = false });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Групи")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник");
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync(mark);
+
+        await Expect(picker.GetByRole(AriaRole.Tab)).ToHaveCountAsync(0);
+        await Expect(picker.Locator(".pf-group")).ToHaveTextAsync(["В наявності · 1", "Треба замовити · 1", "Можна замовити · 1"]);
+        await Expect(picker.Locator(".pf-item .pf-name")).ToHaveTextAsync([owned.Name, ordered.Name, orderable.Name]);
+        await Expect(picker.Locator(".pf-group").Nth(0)).ToHaveAttributeAsync("data-group", "instock");
+        await Expect(picker.Locator("[class*='pick-list'], .pick, .pick-add")).ToHaveCountAsync(0); // the old markup is gone
+
+        // A group with nothing in it is not drawn, and nothing found says so.
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync(owned.Name);
+        await Expect(picker.Locator(".pf-group")).ToHaveTextAsync(["В наявності · 1"]);
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync("ящкпдлжєфв");
+        await Expect(picker.Locator(".empty-note")).ToHaveTextAsync("Нічого не знайдено за «ящкпдлжєфв».");
+    }
+
+    [Fact]
+    public async Task When_a_name_has_a_typo_Then_the_search_still_finds_it()
+    {
+        var name = Unique("Бузкова пудра");
+        var pigment = await Api.SaveAsync(Pigment(name) with { InStock = false });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Помилка")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник");
+
+        await picker.GetByPlaceholder("Пошук за назвою").FillAsync("бузкрва");
+        await Expect(picker.Locator(".pf-item", new() { HasText = pigment.Name })).ToHaveCountAsync(1);
+        await picker.GetByRole(AriaRole.Button, new() { Name = "Очистити пошук" }).ClickAsync();
+        await Expect(picker.GetByPlaceholder("Пошук за назвою")).ToHaveValueAsync("");
+    }
+
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(820, 1180)]
+    [InlineData(1280, 800)]
+    public async Task When_the_pill_is_tapped_Then_the_stock_changes_with_a_toast_and_the_row_is_not_picked(int width, int height)
+    {
+        var reference = await Api.SaveAsync(Pigment(Unique("Довідка")) with { InStock = false });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Наявність")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник", width, height);
+        var row = picker.Locator(".pf-item", new() { HasText = reference.Name });
+        var order = row.GetByRole(AriaRole.Button, new() { Name = "Треба замовити", Exact = true });
+        await row.ScrollIntoViewIfNeededAsync();
+        var box = (await order.BoundingBoxAsync())!;
+        Assert.True(box.Height >= 48 && box.Width >= 48, $"The pill is {box.Width}x{box.Height} px.");
+
+        await order.ClickAsync();
+        await Expect(Toast($"Треба замовити: {reference.Name}")).ToBeVisibleAsync();
+        await Expect(row).ToHaveAttributeAsync("data-state", "toorder");
+        await Expect(row.GetByRole(AriaRole.Button, new() { Name = "Куплено", Exact = true })).ToBeVisibleAsync();
+        await Expect(row.GetByRole(AriaRole.Button, new() { Name = "Прибрати", Exact = true })).ToBeVisibleAsync();
+        await Expect(picker.Locator(".pick-count")).ToHaveTextAsync("Обрано: 0");
+        await WaitAsync(async () => (await SavedIngredientAsync(reference)) is { InStock: false, ToOrder: true }, "The ingredient was not put to order.");
+
+        await row.GetByRole(AriaRole.Button, new() { Name = "Куплено", Exact = true }).ClickAsync();
+        await Expect(row).ToHaveAttributeAsync("data-state", "instock");
+        await Expect(picker.Locator(".pick-count")).ToHaveTextAsync("Обрано: 0");
+        await Expect(Toast($"Куплено: {reference.Name}")).ToBeVisibleAsync();
+
+        // «Повернути» brings back the exact previous state («Треба замовити»).
+        await Toast($"Куплено: {reference.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await WaitAsync(async () => (await SavedIngredientAsync(reference)) is { InStock: false, ToOrder: true }, "«Повернути» did not restore the state.");
+        await Expect(row.GetByRole(AriaRole.Button, new() { Name = "Куплено", Exact = true })).ToBeVisibleAsync();
+
+        // Leaving «В наявності» means «Треба замовити», not the reference it came from; «Прибрати» goes to «Можна замовити».
+        await row.GetByRole(AriaRole.Button, new() { Name = "Прибрати", Exact = true }).ClickAsync();
+        await WaitAsync(async () => (await SavedIngredientAsync(reference)) is { InStock: false, ToOrder: false }, "«Прибрати» did not go to «Можна замовити».");
+    }
+
+    [Fact]
+    public async Task When_the_pill_marks_a_selected_item_Then_it_stays_selected()
+    {
+        var owned = await Api.SaveAsync(Pigment(Unique("Лишається")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Вибір"), new RecipeItemDto(owned.Id, 3)) with { Weight = 0 });
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Page.Locator(".slots .item", new() { HasText = owned.Name }).Locator(".item-main").ClickAsync();
+        var picker = Dialog("Барвник");
+        var row = picker.Locator(".pf-item", new() { HasText = owned.Name });
+
+        await Expect(row).ToHaveClassAsync(new Regex(@"\bon\b"));
+        await row.GetByRole(AriaRole.Button, new() { Name = "Закінчилось", Exact = true }).ClickAsync();
+        await Expect(row).ToHaveAttributeAsync("data-state", "toorder");
+        await Expect(row).ToHaveClassAsync(new Regex(@"\bon\b"));
+        await Expect(picker.Locator(".pick-count")).ToHaveTextAsync("Обрано: 1");
+        await Expect(picker.Locator(".pick-warn")).ToContainTextAsync(owned.Name);
+    }
+
+    [Fact]
+    public async Task When_the_reference_is_long_Then_60_show_first_a_selected_one_beyond_stays_and_show_more_adds_the_next_page()
+    {
+        var prefix = Unique("Лімітна");
+        var items = new List<IngredientDto>();
+        for (var i = 0; i < 125; i++) items.Add(await Api.SaveAsync(Fragrance($"{prefix} {i:000}") with { InStock = false }));
+        var last = items[^1];
+        var recipe = await Api.SaveAsync(Recipe(Unique("Довгий"), new RecipeItemDto(last.Id, 5)) with { Weight = 0 });
+        await Page.SetViewportSizeAsync(1280, 800);
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+        await Page.Locator(".slots .item", new() { HasText = last.Name }).Locator(".item-main").ClickAsync();
+        var picker = Dialog("Запашка");
+        var rows = picker.Locator(".pf-item");
+        var search = picker.GetByPlaceholder("Пошук за назвою");
+        await search.FillAsync(prefix);
+
+        // 60 of «Можна замовити» plus the selected one that is beyond the page; the header counts all.
+        await Expect(picker.Locator(".pf-group[data-group=orderable]")).ToContainTextAsync("Можна замовити · 125");
+        await Expect(rows).ToHaveCountAsync(61);
+        await Expect(rows.Filter(new() { HasText = last.Name })).ToHaveClassAsync(new Regex(@"\bon\b"));
+        await picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" }).ClickAsync();
+        await Expect(rows).ToHaveCountAsync(121);
+        await Expect(picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" })).ToHaveCountAsync(1);
+
+        // A new query starts again from the first page; a narrow query needs no «Показати ще».
+        await search.FillAsync(prefix + " ");
+        await search.FillAsync(prefix);
+        await Expect(rows).ToHaveCountAsync(61);
+        await search.FillAsync($"{prefix} 003");
+        await Expect(picker.Locator(".pf-item", new() { HasText = $"{prefix} 003" })).ToHaveCountAsync(1);
+        await Expect(picker.GetByRole(AriaRole.Button, new() { Name = "Показати ще" })).ToHaveCountAsync(0);
+    }
+
     [Theory]
     [InlineData(800, 4)]
-    [InlineData(1280, 6)]
-    public async Task When_on_a_tablet_Then_cards_form_a_grid(int width, int columns)
+    [InlineData(1280, 5)]
+    public async Task When_on_a_tablet_Then_the_rows_are_a_grid_of_tiles_like_the_pantry(int width, int columns)
     {
         var recipe = await Api.SaveAsync(Recipe(Unique("Сітка")) with { Weight = 0 });
         var picker = await OpenPickerAsync(recipe, "Барвник", width, width == 800 ? 1280 : 800);
 
-        var count = await picker.Locator(".pick-list").EvaluateAsync<int>("e => getComputedStyle(e).gridTemplateColumns.split(' ').length");
+        var count = await picker.Locator(".pf-list").EvaluateAsync<int>("e => getComputedStyle(e).gridTemplateColumns.split(' ').length");
         Assert.Equal(columns, count);
         var box = (await picker.BoundingBoxAsync())!;
         Assert.True(box.Width > (width == 800 ? 700 : 1100), $"The dialog is {box.Width} px wide.");
+        var photo = (await picker.Locator(".pf-item .thumb").First.BoundingBoxAsync())!;
+        Assert.True(Math.Abs(photo.Width / photo.Height - 4.0 / 3) < 0.02, $"The photo is {photo.Width}x{photo.Height} px.");
     }
 
     [Theory]
     [InlineData(390, 844)]
     [InlineData(800, 1280)]
     [InlineData(1280, 800)]
-    public async Task When_the_picker_opens_Then_new_ingredient_is_its_first_entry_and_the_size_of_a_card(int width, int height)
+    public async Task When_the_picker_opens_Then_new_ingredient_is_its_first_entry_above_the_groups(int width, int height)
     {
         await Api.SaveAsync(Pigment(Unique("Поруч")));
         var recipe = await Api.SaveAsync(Recipe(Unique("Новий першим")) with { Weight = 0 });
         var picker = await OpenPickerAsync(recipe, "Барвник", width, height);
 
-        await Expect(picker.Locator(".pick-list > *").First).ToHaveClassAsync("pick-add");
+        await Expect(picker.Locator(".pf-list > *").First).ToHaveClassAsync("pf-add");
+        await Expect(picker.Locator(".pf-list > *").First).ToHaveTextAsync("Новий інгредієнт");
         await Page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime !== Infinity).map(a => a.finished))");
-        var boxes = await picker.Locator(".pick-list").EvaluateAsync<double[]>(
-            "list => [list.querySelector('.pick-add'), list.querySelector('.pick')].flatMap(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })");
-        var add = new { X = boxes[0], Y = boxes[1], Width = boxes[2], Height = boxes[3] };
-        var card = new { X = boxes[4], Y = boxes[5], Width = boxes[6], Height = boxes[7] };
-        Assert.True(Math.Abs(add.Width - card.Width) <= 1, $"«Новий інгредієнт» is {add.Width} px wide, a card {card.Width} px.");
-        if (width < 720)
-            Assert.True(add.Y + add.Height <= card.Y, "On a phone «Новий інгредієнт» is the row above the first card.");
-        else
-        {
-            Assert.True(Math.Abs(add.Y - card.Y) <= 1 && add.X + add.Width <= card.X, "In the grid «Новий інгредієнт» is the first card of the first row.");
-            Assert.True(Math.Abs(add.Height - card.Height) <= 1, $"«Новий інгредієнт» is {add.Height} px high, a card {card.Height} px.");
-        }
+        var add = (await picker.Locator(".pf-add").BoundingBoxAsync())!;
+        var group = (await picker.Locator(".pf-group").First.BoundingBoxAsync())!;
+        Assert.True(add.Y + add.Height <= group.Y + 1, "«Новий інгредієнт» is above the first group.");
+    }
+
+    [Theory]
+    [InlineData(320)]
+    [InlineData(390)]
+    public async Task When_on_a_phone_Then_rows_have_a_48px_photo_and_the_pencil_and_the_pill_fit_the_row(int width)
+    {
+        var pigment = await Api.SaveAsync(Pigment(Unique("Дуже довга назва інгредієнта для вузького екрана")) with { PhotoUrl = "/icon-192.png" });
+        var recipe = await Api.SaveAsync(Recipe(Unique("Телефон")) with { Weight = 0 });
+        var picker = await OpenPickerAsync(recipe, "Барвник", width, 780);
+        var row = picker.Locator(".pf-item", new() { HasText = pigment.Name });
+        await row.ScrollIntoViewIfNeededAsync();
+
+        var photo = (await row.Locator(".thumb").BoundingBoxAsync())!;
+        Assert.Equal(48, photo.Width);
+        Assert.Equal("flex", await picker.Locator(".pf-list").EvaluateAsync<string>("e => getComputedStyle(e).display"));
+        await Expect(row.Locator("img")).ToHaveAttributeAsync("loading", "lazy");
+        var box = (await row.BoundingBoxAsync())!;
+        var pencil = (await row.GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).BoundingBoxAsync())!;
+        var pill = (await row.GetByRole(AriaRole.Button, new() { Name = "Закінчилось", Exact = true }).BoundingBoxAsync())!;
+        var name = (await row.Locator(".pf-text").BoundingBoxAsync())!;
+        Assert.True(pencil.Height >= 44 && pill.Height >= 48, $"The pencil is {pencil.Height} and the pill {pill.Height} px high.");
+        Assert.True(pencil.X >= box.X && pill.X + pill.Width <= box.X + box.Width + 1, "The buttons leave the row.");
+        Assert.True(pencil.X + pencil.Width <= pill.X + 1, "The pencil and the pill overlap.");
+        Assert.True(name.Width >= 100, $"The name has {name.Width}px.");
+        Assert.True(name.X + name.Width <= pencil.X + 1 || name.Y + name.Height <= pencil.Y + 1, "The buttons sit on the name.");
+        var page = await Page.EvaluateAsync<int[]>("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]");
+        Assert.True(page[0] <= page[1], $"The page scrolls sideways at {width}px.");
     }
 
     [Fact]
-    public async Task When_on_a_phone_Then_cards_are_rows_with_a_64px_photo()
+    public async Task When_the_picker_and_the_pantry_draw_a_row_Then_it_is_the_same_markup_and_style()
     {
-        await Api.SaveAsync(Pigment(Unique("Рядок")) with { PhotoUrl = "/icon-192.png" });
-        var recipe = await Api.SaveAsync(Recipe(Unique("Телефон")) with { Weight = 0 });
+        var pigment = await Api.SaveAsync(Pigment(Unique("Однакова")));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Спільні")) with { Weight = 0 });
         var picker = await OpenPickerAsync(recipe, "Барвник");
+        var inPicker = await ShapeAsync(picker.Locator(".pf-item", new() { HasText = pigment.Name }));
+        await OpenAsync("/pantry/soap");
+        await Page.GetByPlaceholder("Пошук за назвою").FillAsync(pigment.Name);
+        var inPantry = await ShapeAsync(Page.Locator(".pf-item", new() { HasText = pigment.Name }));
 
-        var photo = (await picker.Locator(".pick .thumb").First.BoundingBoxAsync())!;
-        Assert.Equal(64, photo.Width);
-        Assert.Equal("flex", await picker.Locator(".pick-list").EvaluateAsync<string>("e => getComputedStyle(e).display"));
-        await Expect(picker.Locator(".pick img").First).ToHaveAttributeAsync("loading", "lazy");
+        Assert.Equal(inPantry, inPicker);
+    }
+
+    /// <summary>The row's structure and its measured look: what must not differ between the two lists.</summary>
+    private static async Task<string> ShapeAsync(ILocator row)
+    {
+        await Expect(row).ToBeVisibleAsync();
+        return await row.EvaluateAsync<string>(@"e => {
+            const s = x => { const c = getComputedStyle(x); return [x.className, c.display, c.borderRadius, c.minHeight].join(':'); };
+            const pill = e.querySelector('.pf-pill');
+            return [s(e), s(e.querySelector('.pf-media .thumb')), s(e.querySelector('.pf-name')), s(pill), pill.getBoundingClientRect().height].join('|')
+                .replace(/ line-tone| on/g, '');
+        }");
     }
 }
