@@ -50,4 +50,5 @@ A checklist built from the rules above:
 - `Categories.Lines` is the display order; the `CosmeticLine` enum keeps its own order. Enums are stored as strings, so a new line or category needs no migration.
 - A category shared by lines has the same label, icon, units and flags in each (a domain test keeps that); only the hint and the line's rules differ.
 - Re-keying existing rows (as `CandleFragrance` was) needs a data migration in both providers; narrowing a category's lines later leaves items no slot shows and the validator rejects, which needs a data step too.
+- A line has an `ArtShape` (`Mold`, `Bottle`, `Jar`); a new shape is drawn in `BrewPicture` and in the «Brewing picture» section of `app.css` (`v4-brewing-art.md`). `LineTests` asserts each line's exact hue: update it with the new line.
 - Words that depend on the line (tool descriptions, buttons) come from `Categories.Lines`, never from a hard-coded list; `docs/design/vocabulary.md` has the per-line words.

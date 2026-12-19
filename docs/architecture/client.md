@@ -27,15 +27,10 @@ picker in [`../design/v4-picker.md`](../design/v4-picker.md), «Комора» i
   screens, because Android Chrome opens only the photo picker for a plain file input; that sheet renders in `MainLayout`'s `overlay` section.
 - `Components/Thumb`: photo or category icon (zoom/empty taps optional). Photo URLs go only into `<img src>`, never an inline `background-image`.
 
-## Ingredient colour
-
-- `IngredientSheet` shows the «Колір на картинці» swatches for colour categories; `BrewPicture` sets `--art-fill`, `--art-tint-1/2`, `--art-speck`
-  `--art-tint` (first dye with a colour, for the jar) and the petal/bud tokens on its root only for colours that pass `Palette.IsValid`.
-
 ## State
 
 - `State/`: `CatalogState` (cached data per line; a list read before a local save of a recipe arrives with that recipe put back over it, so a recipe created right after a screen opened is never missing from its own screen; but one object per ingredient id: a save, delete, restore or reload of a shared ingredient reaches every loaded line that lists it, and a new one is added to every loaded line that uses its category; `SetStockAsync(dto, StockState)` retries once on 409; `ToOrderCount()` is the number of «Треба замовити» among the loaded lines, which the recipe list loads in full for the badge), `ListState` (search and sort only, there is no ingredient filter; the last line and the sort per line are kept in localStorage, the search is not; an old stored pantry sort is read and ignored), `Services/DeviceStorage` (localStorage, synchronous, never throws; keys `soapandsoul:brew:v1`, `soapandsoul:list:v1`, read before the first render), `RecipeEditor`
-  (working copy + debounced auto-save + conflict handling; after a save it keeps its own fields and takes only the server-owned ones, because the server trims the name and writing that back into the field being typed in drops a space; an empty number field changes nothing). Undo toasts for edits made on the recipe screen (`×`, replacing a single item, the automatic notices, a voice draft, a replaced photo) are built from `RecipeUndo` and dismissed when the screen is left. The ingredient form asks only one question: closing it with unsaved changes (Escape, a swipe down, a tap on the scrim) asks «Зберегти зміни?» («Не зберігати» / «Зберегти»; «Скасувати» closes at once). Deleting needs no confirmation: it is a soft delete with a «Повернути» toast (`CatalogState.RestoreIngredientAsync`), and saving an existing ingredient offers «Повернути» with the previous values. `SettingsSheet` («Налаштування», the hourly rate and the section «Ціни з сайтів»: a row per site and «Оновити ціни», not tied to «Зберегти») opens from the gear in the list's bottom bar (`.list-foot`, beside «Комора»). `Services/PriceRefresh` (app-lifetime, like `RecipeActions`) starts a refresh, reloads the loaded lines (`CatalogState.ReloadLoadedAsync`) and shows one toast: «Оновлено ціни: N» with «Повернути», «Ціни без змін» or «Не вдалося оновити: сайт».
+  (working copy + debounced auto-save + conflict handling; after a save it keeps its own fields and takes only the server-owned ones, because the server trims the name and writing that back into the field being typed in drops a space; an empty number field changes nothing). Undo toasts for edits made on the recipe screen (`×`, replacing a single item, the automatic notices, a voice draft, a replaced photo) are built from `RecipeUndo` and dismissed when the screen is left. The ingredient form asks only one question: closing it with unsaved changes (Escape, a swipe down, a tap on the scrim) asks «Зберегти зміни?» («Не зберігати» / «Зберегти»; «Скасувати» closes at once). Deleting needs no confirmation: it is a soft delete with a «Повернути» toast (`CatalogState.RestoreIngredientAsync`), and saving an existing ingredient offers «Повернути» with the previous values. Settings and the price refresh: `design/packs.md` «In the code».
 
 ## Pages
 
@@ -44,12 +39,7 @@ picker in [`../design/v4-picker.md`](../design/v4-picker.md), «Комора» i
   discards an untouched new recipe via `RecipeActions`)
   (`VoiceSheet`: dictate → review → apply); a field edited in place gets the caret at its end through `soapAndSoul.focus`, only the fresh name of a new recipe or copy is selected; `/{line}/recipes/{id}/brew` brewing (`BrewPage`, checklist from
   `Domain/Brewing/BrewPlan`; amounts via `Formatting.BatchAmount`; wake lock via `soapAndSoul.keepAwake`).
-  `Components/BrewPicture` draws the picture: one inline SVG per `ArtShape`, switched by `data-on`/`data-finished` in CSS
-  (`app.css`, «Brewing picture», which has its own named colour tokens scoped to `.brew-art`; add a shape there and in the component, not a line). The picture shows the finished piece as soon as everything is ticked (unticking returns it). «Партію …» records the
-  batch (with the measured minutes whenever the timer ran, minimum 1, and the weight when everything is ticked; a typed «Час» wins), closes the screen and shows the toast «Партію записано» with «Повернути»
-  (`Brewing.UndoAsync`: removes the batch, restores the recipe's time and weight, brings the ticked session back); there is no finished screen. The timer
-  (starts at the first tick, paused while the screen is closed or the app hidden) and the session live in localStorage on this device.
-  «Зварити» on the recipe screen flushes the editor first: brewing reads the saved recipe from `CatalogState`.
+  The brewing picture, the batch record, the timer and the session: `design/v4-brewing-art.md` «In the code».
 
 ## Recipe list
 

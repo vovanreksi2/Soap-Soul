@@ -1,6 +1,6 @@
 ---
 name: deliver-change
-description: Deliver a change end to end with independent checks — plan first, run an architect review for consistency and interactions, implement with tests, open a PR, review it with a separate agent that sees only the PR and the task (fit to task, bugs, over-engineering, maintainability, security), then report the architect's and reviewer's conclusions for the owner to decide. Use when the owner asks to "plan and implement with architect and reviewer", "перевір архітектором і ревʼюером", or "create a PR and review it with a separate agent".
+description: Deliver a change end to end with independent checks — plan first, run an architect review for consistency and interactions, implement with tests, open a PR, review it with a separate agent that sees only the PR and the task (fit to task, bugs, over-engineering, maintainability, security), then report the architect's and reviewer's conclusions for the owner to decide. Use for every change or task in this repo, and whenever the owner asks to "plan and implement with architect and reviewer", "перевір архітектором і ревʼюером", or "create a PR and review it with a separate agent".
 ---
 
 # Deliver a change: architect → implement → PR → independent review
@@ -29,10 +29,22 @@ Keep the coordinator to orchestration, verification and reporting.
 If the owner says «зараз тільки план», reply with the plan and stop. The plan names:
 
 - the scope, as you understood it;
+- the docs check (see «Docs at the plan stage» below): which docs the change touches and what must be updated;
 - the steps below;
 - the blockers, e.g. no .NET SDK (see Environment).
 
 Ask only what changes the work: the scope, the test path, the effort level.
+
+## Docs at the plan stage
+
+Whoever builds the plan (the coordinator, then the architect) checks the documentation before any code:
+
+- find the docs the change touches through `docs/README.md` (the feature's doc, `docs/architecture/*`, the owner
+  decisions in `docs/design/*` and `docs/changes/v4-renewal.md`) and read them against the code;
+- if a doc is stale, wrong or silent about what the change decides, the plan says what to update, and the update is the
+  first commit (docs fixes need no owner answer; a change of an owner decision does);
+- a new doc gets a line in `docs/README.md`; `CLAUDE.md` is touched only when a critical rule changes (it stays under
+  10 KB).
 
 ## 1. Architect
 
@@ -47,18 +59,20 @@ Launch it in the background. Its prompt carries:
   - both product lines (`Categories.Lines`);
   - wording: every new or changed visible string against `docs/design/vocabulary.md`; a new concept needs a row
     there, a replaced word goes to «Retired words»;
+  - the docs check above: stale or missing documentation the change needs fixed or added;
   - tests affected;
   - security surface;
   - new design only (a new screen, component or visual pattern): check the plan with the `ui-ux-pro-max` skill
     (`.claude/skills/ui-ux-pro-max/SKILL.md`): `--domain ux` searches, `references/quick-reference.md` and
-    `references/pro-rules.md`; the skill has no Blazor stack; never run its `--design-system` or `--persist`, which
-    write files. Only the owner's decisions (recorded in docs as owner decisions, and `docs/design/vocabulary.md`)
+    `references/pro-rules.md`; the skill has no Blazor stack; never run its `--persist`, `--preview` or `--page`, which
+    write files (`--design-system` only prints, but `--preview` needs it: do not run it here). Only the owner's decisions (recorded in docs as owner decisions, and `docs/design/vocabulary.md`)
     outrank the skill. Anything else (Nocturne, the prototypes, existing conventions in the code) may be departed
     from on the skill's advice, but the plan states the reason for each departure and the owner is told. Not at the
     reviewer stage.
 - the output format, at most ~900 words, in these sections:
   - «Must fix in docs before coding»;
   - «Decisions for the owner», each with a recommendation;
+  - «Departures on ui-ux-pro-max advice», each with its reason (only when the skill was used; «none» otherwise);
   - «Implementation guidance»;
   - «Tests to add/change»;
   - «Notes».
@@ -69,7 +83,8 @@ report quotes it.
 ## 2. Gate
 
 - Spot-check the architect's key claims in the code: grep the cited lines.
-- Put «Decisions for the owner» to the owner with `AskUserQuestion`, recommendation first, and wait.
+- Put «Decisions for the owner» to the owner with `AskUserQuestion`, recommendation first, and wait. Tell the owner
+  every «Departure on ui-ux-pro-max advice» with its reason; the implementer's brief carries them.
 - Documentation fixes do not need the owner's answer: they go into the first commit.
 
 ## 3. Implement
@@ -77,7 +92,7 @@ report quotes it.
 Launch the implementer in the background with a self-contained brief:
 
 - `CLAUDE.md` rules to follow;
-- the design docs and the path to the architect report;
+- the design docs, the path to the architect report and the departures the owner was told about;
 - **the owner decisions, which override both**;
 - visible text uses `docs/design/vocabulary.md` (words, per-line words, toast pattern); new concepts are added there;
 - the work as separate commits: docs fixes → each part → tests → docs (the feature's own doc and a new section in
@@ -147,7 +162,8 @@ It checks, each finding with `file:line`, a severity (blocking / should / nit) a
 
 Reply in the owner's language, with:
 
-- **Architect**: what was applied, what the owner decided, what is still open.
+- **Architect**: what was applied, what the owner decided, what is still open; every departure on ui-ux-pro-max
+  advice, with its reason.
 - **Reviewer**: findings by severity, each with your verification: confirmed / disputed and why.
 - **Tests and CI**: the exact counts, and the CI result.
 - The PR link.

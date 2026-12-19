@@ -11,17 +11,10 @@ public sealed class ClaudeMdTests
     [Fact]
     public void When_ClaudeMd_is_read_Then_it_is_under_10_KB()
     {
-        var size = new FileInfo(Path.Combine(RepositoryRoot(), "CLAUDE.md")).Length;
+        var size = new FileInfo(Path.Combine(RepositoryPaths.Root(), "CLAUDE.md")).Length;
 
         Assert.True(size <= MaxBytes,
             $"CLAUDE.md is {size} bytes, over the {MaxBytes} byte limit. It is loaded whole into every session and holds only " +
             "the most critical rules: move details into docs/ (see docs/README.md) and leave a one-line link in CLAUDE.md.");
-    }
-
-    private static string RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "SoapAndSoul.slnx"))) return dir.FullName;
-        throw new InvalidOperationException("SoapAndSoul.slnx not found above the test directory.");
     }
 }

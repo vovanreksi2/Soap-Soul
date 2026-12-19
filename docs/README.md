@@ -11,6 +11,7 @@ English only; the UI words are Ukrainian.
 - [`testing.md`](testing.md): test infrastructure and how to run it.
 - [`design/vocabulary.md`](design/vocabulary.md): every word a person sees; wins over any prototype.
 - [`../.claude/skills/deliver-change/SKILL.md`](../.claude/skills/deliver-change/SKILL.md): how a change is delivered (plan, architect, tests, PR, reviewer).
+- [`../.claude/skills/ui-ux-pro-max/SKILL.md`](../.claude/skills/ui-ux-pro-max/SKILL.md): UI/UX checks of a new design at the plan stage; owner decisions outrank it.
 
 ## Architecture (what cuts across features)
 
@@ -30,19 +31,17 @@ English only; the UI words are Ukrainian.
 
 ## Design sources
 
-Design reference: `docs/design/soap-and-soul-v4.html` (target prototype) and `docs/design/soap-and-soul-v4-brewing.html` (the page «Soap and Soul v4 Brewing»,
-exported the same way; notes and what is not ported in `docs/design/v4-brewing-art.md`) with the agreed changes in `docs/design/v4-ux-review.md`;
-the app is moving from v2/v3 to it in stages (`docs/changes/v4-renewal.md`, plan in `docs/changes/v4-technical-plan.md`).
-The prototypes are exports of pages of the Claude Design canvas: a link to it means its current version, so read it again and
-compare before working from a page (`docs/design/README.md`: how, the page list, what is exported). The prototype shows the gradient look,
-the landscape tiles and the phone/tablet scheme, but keeps some of v4's wording («Перевірений», «Бракує: …»): `docs/design/vocabulary.md` wins over it.
-Built from them: the picker (the look of «Комора»; footer, 60 + «Показати ще», no `Virtualize`, «Новий інгредієнт» as the first entry) and the photo-first ingredient form
-(`PhotoPicker Inline`) at every width (`docs/design/v4-picker.md`); from 1024 px the recipe screen shows photo tiles with the left
-column fixed and only the ingredients scrolling, CSS only on the same markup (`docs/design/v4-recipe-landscape.md`).
+The prototypes (`design/soap-and-soul-v4*.html`) are exports of pages of the Claude Design canvas; a link to the canvas
+means its current version, so read it again and compare before working from a page ([`design/README.md`](design/README.md):
+how, the page list, what is exported). The prototype shows the gradient look, the landscape tiles and the phone/tablet
+scheme, but keeps some of v4's wording; `design/vocabulary.md` wins over it. The agreed changes are in
+`design/v4-ux-review.md`; the stages in `changes/v4-renewal.md` (plan: `changes/v4-technical-plan.md`).
 
 The pages and exports are listed in [`design/README.md`](design/README.md).
 
-## History (what was decided and done; not rules)
+## History (what was decided and done)
+
+The log is history, but the owner decisions recorded in it and in `v4-ux-review.md` still bind: they outrank the ui-ux-pro-max skill and a prototype.
 
 - [`changes/v4-renewal.md`](changes/v4-renewal.md): the log of the renewal, stage by stage, with the owner's decisions; the status table is at the top.
 - [`changes/v4-technical-plan.md`](changes/v4-technical-plan.md): the technical plan of stages 2–5.
@@ -51,3 +50,5 @@ The pages and exports are listed in [`design/README.md`](design/README.md).
 - [`design/v4-ux-review.md`](design/v4-ux-review.md): the agreed changes to the v4 prototype.
 - [`design/design-chat-v2.md`](design/design-chat-v2.md): the first design conversation (v2); `design/soap-and-soul-mobile-v2.html` is its prototype.
 - `design/soap-and-soul-v4*.html`: exports of the design canvas pages ([`design/README.md`](design/README.md)).
+
+A new doc gets a line here (and `CLAUDE.md` links it only when a critical rule needs it).

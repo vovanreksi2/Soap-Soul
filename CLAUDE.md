@@ -3,14 +3,15 @@
 Guidance for Claude Code in this repository. UI text and domain terms are Ukrainian; code, comments and all documentation are English only.
 
 This file is loaded whole into every session, so it holds only the most critical rules (under 10 KB, `ClaudeMdTests`
-fails above that). Anything more goes into a doc under `docs/` and is linked from here in one line.
+fails above that). Anything more goes into a doc under `docs/`, listed in `docs/README.md` (linked from here only when a critical rule needs it).
 
 ## Process
 
 - Every change or task goes through `.claude/skills/deliver-change`: plan, architect, implement with tests, PR, independent reviewer; the owner decides.
   Small fixes (typos, broken links in docs) go through the reviewer only. Any other skip only when the owner waives it for that task.
-- UI: the `ui-ux-pro-max` skill is used only at the plan stage, and only when a change builds a new design (a new screen, component or visual pattern). Only the owner's decisions (in docs, and `docs/design/vocabulary.md`) outrank it; anything else may be departed from on its advice if the plan states the reason and the owner is told.
-- Never skip or weaken a test. Commit and push only when asked.
+- UI: the `ui-ux-pro-max` skill is used only at the plan stage, and only when a change builds a new design (a new screen, component or visual pattern). Only the owner's decisions (in docs, in `docs/design/vocabulary.md`, or given for the task) outrank it; anything else may be departed from on its advice if the plan states the reason and the owner is told.
+- At the plan stage check the docs the change touches (`docs/README.md`) and update them if needed; a new doc gets a line there.
+- Never skip or weaken a test.
 
 ## UI wording
 
@@ -31,7 +32,7 @@ dotnet ef migrations add <Name> --project src/SoapAndSoul.Data.SqlServer   # Azu
 ```
 
 - A model change needs a migration in both projects (`MigrationTests`). Migrations are applied at API startup.
-- Never edit the frozen seed and backfills: `Data/Catalog/CatalogSeed.cs` + `aromasoap.json`, `Data/Migrations/IngredientColorBackfill.cs`, `IngredientPackSourceBackfill.cs` (`docs/architecture/server.md#seeding-and-migrations`).
+- Never edit the frozen seed data and backfills: `Data/Catalog/aromasoap.json`, `CatalogSeed.IdFor`, `Data/Migrations/IngredientColorBackfill.cs`, `IngredientPackSourceBackfill.cs` (`docs/architecture/server.md#seeding-and-migrations`).
 - Tests: `When_<condition>_Then_<outcome>`; `TestCatalog.Unique` names (a database per class); never reach the network (`FakeSite`). Details: `docs/testing.md`.
 
 ## Architecture rules

@@ -245,10 +245,3 @@ dotnet ef migrations add <Name> --project src/SoapAndSoul.Data.SqlServer    # Az
 ```
 
 `MigrationTests` fails if either set is behind the model.
-
-## In the code
-
-Deployment: `infra/main.bicep` (App Service + Azure SQL + Blob Storage + Key Vault, one user-assigned managed identity)
-is deployed by `.github/workflows/deploy.yml` before the app on every push to `main`. API keys live only in Key Vault
-(`KeyVault:Uri` → loaded into configuration at startup by `KeyVault.cs`; secret `Llm--ApiKey` = `Llm:ApiKey`) and are
-set by hand with `infra/set-secrets.sh`, never by the template or pipeline. Setup in `docs/deploy/azure.md`.

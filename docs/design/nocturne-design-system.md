@@ -20,9 +20,7 @@ This is the system's own guide as Claude Design handed it over; the sections aft
   (`--grad`, `--grad-soft`, `--surface-lift`, `--edge`, `--lift`, `--glow`, `--rule-grad`, `--tint`) follow, so primary
   actions, selected states, bars and sheets take the line's colour. `--focus` is the line's accent-300 and follows it; `--color-warn` and the
   brewing picture's default colours never follow the line. Layers with no line stay lavender.
-- Line marks and lifted surfaces: `--line-c`, `--line-soft`, `--line-wash` for line marks (screen wash, cards, photo placeholders, the card's
-  «Зварити», the chosen line button). Lifted surfaces take `--surface-lift` from `--lift-from`/`--lift-to` (oklch at the line's hue; never `color-mix(in oklch, …)` a line colour with an opaque neutral: the hue is dragged to the neutral's); `--line-dim` and `--line-edge` are the thumb ground and the line edge. Use `--line-c` for text; `--line-mid` and
-  `--line-deep` are not exact in sRGB for every hue. The focus ring follows the line too (`--focus` = the line's accent-300, declared in the `:root, .line-tone` block; fields draw it as an outline, `.metric` through `:has(input:focus-visible)`). The full list is in [`../architecture/client.md`](../architecture/client.md) «Line colours».
+- Line marks (`--line-c`, `--line-soft`, `--line-wash`), lifted surfaces (`--surface-lift`) and the focus ring follow the line too: the full token list and its rules are in `../architecture/client.md` «Line colours».
 
 ## How to use this
 
