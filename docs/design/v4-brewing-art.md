@@ -1,7 +1,7 @@
 # Brewing picture: the product draws itself
 
 Status: direction approved by the owner, stages 1 (engine, soap and perfume) and 2 (candles, the jar) implemented. Stage 3
-adds the ingredient colour.
+(the ingredient colour) is implemented too (see `docs/changes/v4-renewal.md`, «Brewing picture, stage 3»).
 
 Mockup: Claude Design canvas «Soap and Soul Mobile App», page «Soap and Soul v4 Brewing», exported byte for byte (LF
 endings) to [`soap-and-soul-v4-brewing.html`](soap-and-soul-v4-brewing.html). Like the other prototype it loads

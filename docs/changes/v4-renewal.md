@@ -19,7 +19,10 @@ the system), tests, updated documentation, a section in this file, and the owner
 | — | Look: the lavender → rose gradient | Merged |
 | 7 | Photo cards in the picker and form, photo tiles in landscape | Merged (PR #16) |
 | — | Hallmark audit fixes: contrast, focus, motion, copy | Merged (PR #17) |
-| — | Brewing picture: the product draws itself while ingredients are ticked (soap and perfume; candles and ingredient colour follow) | In progress |
+| — | Brewing picture: the product draws itself while ingredients are ticked (stage 1: soap and perfume; stage 2: candles and the jar; stage 3: ingredient colour) | Done |
+| — | Ingredient packs («Фасовка») and «Ціни з сайтів» | Done |
+| — | UI polish, line colours on every screen, ingredients shared across lines | Done |
+| — | «Комора» in three groups, the picker in its look, tag filters (#42) | Done |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
