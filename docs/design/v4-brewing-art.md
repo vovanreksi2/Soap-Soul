@@ -1,7 +1,7 @@
 # Brewing picture: the product draws itself
 
 Status: direction approved by the owner, stages 1 (engine, soap and perfume) and 2 (candles, the jar) implemented. Stage 3
-adds the ingredient colour.
+(the ingredient colour) is implemented too (see `docs/changes/v4-renewal.md`, «Brewing picture, stage 3»).
 
 Mockup: Claude Design canvas «Soap and Soul Mobile App», page «Soap and Soul v4 Brewing», exported byte for byte (LF
 endings) to [`soap-and-soul-v4-brewing.html`](soap-and-soul-v4-brewing.html). Like the other prototype it loads
@@ -141,3 +141,15 @@ holds the picture and the count, the checklist is on the right. The SVGs are `ar
 2. Candles: the «Свічки» line and the jar (container, wick, wax, dye, fragrance, decor, packaging). No database change.
 3. Ingredient colour: a palette of 12 colours in the ingredient form; colours reach the picture only through a
    strict format check (see «Colour»). Adds the `Ingredient.Color` column (one migration per provider).
+
+## In the code
+
+- `IngredientSheet` shows the «Колір на картинці» swatches for colour categories; `BrewPicture` sets `--art-fill`, `--art-tint-1/2`, `--art-speck`
+  `--art-tint` (first dye with a colour, for the jar) and the petal/bud tokens on its root only for colours that pass `Palette.IsValid`.
+- Brewing page:
+  `Components/BrewPicture` draws the picture: one inline SVG per `ArtShape`, switched by `data-on`/`data-finished` in CSS
+  (`app.css`, «Brewing picture», which has its own named colour tokens scoped to `.brew-art`; add a shape there and in the component, not a line). The picture shows the finished piece as soon as everything is ticked (unticking returns it). «Партію …» records the
+  batch (with the measured minutes whenever the timer ran, minimum 1, and the weight when everything is ticked; a typed «Час» wins), closes the screen and shows the toast «Партію записано» with «Повернути»
+  (`Brewing.UndoAsync`: removes the batch, restores the recipe's time and weight, brings the ticked session back); there is no finished screen. The timer
+  (starts at the first tick, paused while the screen is closed or the app hidden) and the session live in localStorage on this device.
+  «Зварити» on the recipe screen flushes the editor first: brewing reads the saved recipe from `CatalogState`.

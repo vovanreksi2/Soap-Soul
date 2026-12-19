@@ -13,7 +13,7 @@ public sealed class VocabularyTests
     [Fact]
     public void When_the_source_is_scanned_Then_no_retired_word_is_shown()
     {
-        var root = RepositoryRoot();
+        var root = RepositoryPaths.Root();
         var retired = RetiredWords(root);
         Assert.NotEmpty(retired);
 
@@ -44,11 +44,4 @@ public sealed class VocabularyTests
         Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories)
             .Where(f => SourceExtensions.Contains(Path.GetExtension(f)))
             .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj" or "lib"));
-
-    private static string RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "SoapAndSoul.slnx"))) return dir.FullName;
-        throw new InvalidOperationException("SoapAndSoul.slnx not found above the test directory.");
-    }
 }

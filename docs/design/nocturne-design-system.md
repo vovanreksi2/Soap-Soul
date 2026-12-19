@@ -20,6 +20,7 @@ This is the system's own guide as Claude Design handed it over; the sections aft
   (`--grad`, `--grad-soft`, `--surface-lift`, `--edge`, `--lift`, `--glow`, `--rule-grad`, `--tint`) follow, so primary
   actions, selected states, bars and sheets take the line's colour. `--focus` is the line's accent-300 and follows it; `--color-warn` and the
   brewing picture's default colours never follow the line. Layers with no line stay lavender.
+- Line marks (`--line-c`, `--line-soft`, `--line-wash`), lifted surfaces (`--surface-lift`) and the focus ring follow the line too: the full token list and its rules are in `../architecture/client.md` «Line colours».
 
 ## How to use this
 

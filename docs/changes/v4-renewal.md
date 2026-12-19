@@ -19,7 +19,10 @@ the system), tests, updated documentation, a section in this file, and the owner
 | — | Look: the lavender → rose gradient | Merged |
 | 7 | Photo cards in the picker and form, photo tiles in landscape | Merged (PR #16) |
 | — | Hallmark audit fixes: contrast, focus, motion, copy | Merged (PR #17) |
-| — | Brewing picture: the product draws itself while ingredients are ticked (soap and perfume; candles and ingredient colour follow) | In progress |
+| — | Brewing picture: the product draws itself while ingredients are ticked (stage 1: soap and perfume; stage 2: candles and the jar; stage 3: ingredient colour) | Done |
+| — | Ingredient packs («Фасовка») and «Ціни з сайтів» | Done |
+| — | UI polish, line colours on every screen, ingredients shared across lines | Done |
+| — | «Комора» in three groups, the picker in its look, tag filters (#42) | Merged (PR #88, #89) |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
@@ -1023,7 +1026,7 @@ decisions there). It replaces «Купити».
 - **Rows and tiles**: a 48 px stock mark («Куплено: …», «Закінчилось: …», «Повернути»); the row keeps its place until the order changes; «Немає · для 2 рецептів».
   Category chips (several at once, one per category name), «+ Новий» (form, or a chooser of categories with their lines), colour per line under «Усі».
 - **API**: `GET /api/ingredients` filters (`line`, `category`, `scope`, `q`), sorts (`sort`), pages (`skip`, `take`) and answers the total in `X-Total-Count`;
-  a paged answer carries `RecipeCount`. The page never loads whole lines (see `CLAUDE.md`).
+  a paged answer carries `RecipeCount`. The page never loads whole lines (see [`docs/architecture/server.md`](../architecture/server.md#ingredient-query)).
 - **Client**: `IngredientActions` (shared with the recipe screen), `CatalogState.Absorb`, `LineSwitch` with «Усі», `IngredientSheet` with an optional line.
 
 Out of scope: «Вироби», sets, merging the duplicate fragrances, «Оновити ціни» from «Комора», a creation time on ingredients.

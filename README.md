@@ -114,7 +114,9 @@ to the screen and every hour, downloads it in the background, then shows «До�
 | `SoapAndSoul.Data.SqlServer` | SQL Server (Azure SQL) setup and migrations, used in production. |
 | `SoapAndSoul.Api` | ASP.NET Core Minimal API (`/api/...`) and MCP server (`/mcp`); also serves the client. Photos go to local disk or Azure Blob Storage (`IImageStorage`); language models behind `ILlmClient`. |
 | `SoapAndSoul.Client` | Blazor WebAssembly PWA implementing the design in `docs/design/` (v4 prototype with the agreed changes from the UX review). |
-| `tests/*` | xUnit: rules and calculations (Domain), API integration tests on an in-memory SQLite database (Api), Playwright browser tests of the main flows (UI; `HEADED=1` shows the browser). |
+| `tests/*` | xUnit: rules and calculations (Domain), API integration tests on a throwaway SQLite file in WAL mode with the real migrations (Api), Playwright browser tests of the main flows (UI; `HEADED=1` shows the browser). |
+
+Documentation: all docs are indexed in [`docs/README.md`](docs/README.md).
 
 Design reference: `docs/design/` — `soap-and-soul-v4.html` (the target prototype; open it in a browser, it needs a network
 connection for React and Babel), `v4-ux-review.md` (agreed changes to it),
@@ -146,15 +148,15 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   card's «Зварити») and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували», candles «Виготовити / Виготовляли»). A candle's container sets the weight
   of the candle and the amount of wax; unlike the soap mold it is used up, so it is ticked off while making a batch.
 - **Stock**: three states per ingredient, set in the ingredient form («Наявність: Треба замовити | В наявності | Можна замовити»)
-  and by the round mark of a row or tile in «Комора»: «Закінчилось: …» (to «Треба замовити»), «Куплено: …» (to «В наявності»),
-  «Треба замовити: …» (from «Можна замовити»), «Прибрано: …» (the cross on a «Треба замовити» row, back to «Можна замовити»), each
+  and by the labelled pill of a row or tile in «Комора»: «Закінчилось: …» (to «Треба замовити»), «Куплено: …» (to «В наявності»),
+  «Треба замовити: …» (from «Можна замовити»), «Прибрано: …» (the «Прибрати» pill on a «Треба замовити» row, back to «Можна замовити»), each
   with «Повернути». The number on the «Комора» button of the recipe list is the ingredients in «Треба замовити», across all lines.
   On the recipe screen an item that is not in stock says «Немає в наявності».
 - **«Комора»** (`/pantry`, one line `/pantry/soap`): the whole list of ingredients of every line (it is the Довідник too) in three
   groups, each by name, with the count in its header: «Треба замовити», «В наявності», «Можна замовити» (the rest, 60 at a time
   with «Показати ще»); as rows on a phone and tiles on a tablet, with the line switch («Усі | Свічки | Мило | Парфуми»), search,
   category chips and «+ Новий»; search, chips and the line narrow every group.
-- **Recipe list**: «Рецепти» with a round «+» («Новий рецепт») and the line switch on top; search with a clear button and
+- **Recipe list**: «Рецепти» with the labelled «+ Новий рецепт» button and the line switch on top; search with a clear button and
   a count («5 рецептів», «Знайдено 2 з 5»); one «Сортування: …» button cycling «Нещодавні» (the newer of the last batch
   and the creation time) → «За назвою» → «Дешевші спершу»; «Комора» and «Налаштування» in a bar at the bottom. A tap
   anywhere on a card opens the recipe. Swipe a card for «Дублювати» (a draft copy «… — копія» without the photo and
@@ -164,7 +166,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   grabber closes it. Closing a changed ingredient form asks «Зберегти зміни?».
 - **Recipe screen**: «⋯» offers the same «Дублювати» and «Видалити» (back to the list, undo from the toast). A draft says
   «Чернетка до першої партії».
-  The required slots come first; optional ones (soap: fragrance, essential oil, tools; candles: dye, decor) follow in the order they were added.
+  The required slots come first; optional ones (soap: fragrance, essential oil; candles: dye, decor; «Витратні матеріали» in every line) follow in the order they were added.
   The cost bar names the empty required slots («Не обрано: …»). A new recipe left untouched (still «Новий рецепт»,
   nothing added or filled in) is discarded on leaving. Deleting an ingredient needs no confirmation: it is a soft delete that hides it from recipes, and the toast «Видалено: <назва>» offers «Повернути».
 - **Brewing** («Зварити», perfume «Змішати», candles «Виготовити») from the card or the cost bar opens `/{line}/recipes/{id}/brew`: the
@@ -178,7 +180,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   weight into the recipe, closes the screen and shows the toast «Партію записано: N шт» with «Повернути», which takes the
   batch back, restores the recipe's previous time and weight and brings the ticked session back. The count, ticks and timer are
   kept per recipe on this device (localStorage, 12 h) until the batch is recorded, so «Вийти» and a reload lose nothing. The screen stays on while brewing.
-- **Labour cost**: one hourly rate (the «Налаштування» sheet, gear in the list header, stored on the server) turns the recipe's
+- **Labour cost**: one hourly rate (the «Налаштування» sheet, gear in the bottom bar of the list, stored on the server) turns the recipe's
   time into labour per piece (rate × time ÷ pieces of the last batch; a batch's labour scales with the count, an estimate the measured time corrects). The cost bar shows «Матеріали … · Робота …» when the rate is set.
 - **Undo** («Повернути», 8 s) for removing or replacing an ingredient, the automatic removal of aromas, a voice draft, a new
   recipe photo, saving or deleting an ingredient (packs included), the stock mark in «Комора» and a price refresh from the sites.
