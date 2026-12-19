@@ -215,6 +215,10 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
     [Fact]
     public async Task When_shift_tabbing_back_from_the_name_Then_the_gallery_input_gets_focus_and_enter_or_space_opens_the_file_chooser()
     {
+        // Playwright only reports a file chooser once its interception is on, which a listener switches on asynchronously.
+        // Listen from the start, long before the keys are pressed, so a busy machine cannot open the real dialog first.
+        var choosers = new System.Collections.Concurrent.ConcurrentQueue<IFileChooser>();
+        Page.FileChooser += (_, chooser) => choosers.Enqueue(chooser);
         var form = await OpenFormAsync();
         var gallery = form.Locator("input[accept^='image/p']");
 
@@ -226,10 +230,12 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
             .EvaluateAsync<string>("e => getComputedStyle(e).outlineStyle");
         Assert.Equal("solid", ring);
 
-        var chooser = await Page.RunAndWaitForFileChooserAsync(() => Page.Keyboard.PressAsync("Enter"));
+        await Page.Keyboard.PressAsync("Enter");
+        await WaitAsync(() => Task.FromResult(choosers.Count == 1), "Enter did not open the file chooser.");
+        Assert.True(choosers.TryDequeue(out var chooser));
         Assert.False(chooser.IsMultiple);
-        chooser = await Page.RunAndWaitForFileChooserAsync(() => Page.Keyboard.PressAsync("Space"));
-        Assert.NotNull(chooser);
+        await Page.Keyboard.PressAsync("Space");
+        await WaitAsync(() => Task.FromResult(choosers.Count == 1), "Space did not open the file chooser.");
     }
 
     private static PackSourceDto Site(DateTimeOffset? at = null, bool gone = false) =>
