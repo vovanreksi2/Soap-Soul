@@ -19,12 +19,11 @@ public sealed record CategoryDefinition(
     bool HasCapacity = false,
     bool Amortized = false)
 {
-    /// <summary>Extra tag filters of the category beyond colour (set by name in <see cref="Categories"/>).</summary>
-    public IReadOnlyList<TagFilter> Extra { get; init; } = [];
-
-    /// <summary>The tag filters the picker offers, one chip row each, in this order: colour for the categories drawn with one, then <see cref="Extra"/>.</summary>
-    public IReadOnlyList<TagFilter> TagFilters =>
-        Palette.UsesColor(Art) ? [TagFilter.Color, .. Extra] : Extra;
+    /// <summary>
+    /// The tag filters the picker offers, one chip row each, in this order (see <see cref="IngredientTags"/>). Plain data of the category:
+    /// colour only for the dyes, material and size for the mold; none by default.
+    /// </summary>
+    public IReadOnlyList<TagFilter> TagFilters { get; init; } = [];
 
     public MeasureUnit DefaultUnit => Units[0];
 }

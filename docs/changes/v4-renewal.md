@@ -1057,9 +1057,9 @@ The owner's decisions (`docs/design/v4-picker.md` «Tag filters»): filters are 
 
 - **Domain**: `Domain/Catalog/IngredientTags.cs` (`TagFilter` Color, Material, Size) derives the tags: colour from the stored `Color` (palette name, «Свій колір», «Без кольору»; only after `Palette.IsValid`),
   material of a mold from its name (regexes with a match timeout), size of a mold from its capacity (bands 50/100/150, a bound belongs to the band above).
-  `CategoryDefinition.TagFilters` is the data that says which filters a category has (colour from its art role, `Extra` for the mold); the page never branches on a line or a category.
+  `CategoryDefinition.TagFilters` is the data that says which filters a category has (colour on the dyes only, material and size on the mold); the page never branches on a line or a category.
 - **Picker**: chip rows under the search (`pf-chips`, no visible row label; one row per filter); any chip of a row matches, rows combine, the search combines, the paging starts again, a picked ingredient stays listed.
   Only tags some ingredient has are drawn; a row with one tag is not. A category without filters has no chips.
 - **Vocabulary**: the tags and the row names («Відтінок», «Матеріал», «Розмір», assistive technology only) are in `docs/design/vocabulary.md`; «Колір» stays the picture colour.
-- **Tests**: `IngredientTagsTests` (names, band edges, custom and no colour, which categories have filters) and five in `PickerTests` (chips only for dye and mold categories, OR within a row, AND across rows, with the search, paging reset, a picked item stays, a marked row keeps its group).
+- **Tests**: `IngredientTagsTests` (names, band edges, custom and no colour, which categories have filters) and six in `PickerTests` (chips only for dye and mold categories, none for wax and a perfume base, OR within a row, AND across rows, with the search, paging reset, a picked item stays, a marked row keeps its group).
 

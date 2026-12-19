@@ -562,4 +562,28 @@ public class PickerTests(AppFixture app) : UiTest(app)
         await search.FillAsync("ящкпдлжєфв");
         await Expect(picker.Locator(".empty-note")).ToHaveTextAsync("Нічого не знайдено за «ящкпдлжєфв».");
     }
+
+    [Fact]
+    public async Task When_the_category_is_wax_or_a_perfume_base_Then_there_are_no_colour_chips_only_dyes_have_them()
+    {
+        await Api.SaveAsync(Wax(Unique("Віск рожевий")) with { Color = "#E39BC4" });
+        await Api.SaveAsync(Wax(Unique("Віск синій")) with { Color = "#5B78D8" });
+        await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.PerfumeBase, Unique("Основа рожева"), MeasureUnit.Milliliter, 1, Packs(100, 200), null, 1, null) with { Color = "#E39BC4" });
+        await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.PerfumeBase, Unique("Основа синя"), MeasureUnit.Milliliter, 1, Packs(100, 200), null, 1, null) with { Color = "#5B78D8" });
+        var candle = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Свічка без чипів")) with { Weight = 0 });
+        var perfume = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Парфум без чипів")) with { Weight = 0 });
+
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsync($"/candle/recipes/{candle.Id}");
+        await Page.Locator(".slot-empty", new() { HasText = "Віск" }).ClickAsync();
+        var wax = Dialog("Віск");
+        await Expect(wax.Locator(".pf-item").First).ToBeVisibleAsync();
+        await Expect(wax.Locator(".pf-chips")).ToHaveCountAsync(0);
+
+        await OpenAsync($"/perfume/recipes/{perfume.Id}");
+        await Page.Locator(".slot-empty", new() { HasText = "Основа" }).ClickAsync();
+        var perfumeBase = Dialog("Основа");
+        await Expect(perfumeBase.Locator(".pf-item").First).ToBeVisibleAsync();
+        await Expect(perfumeBase.Locator(".pf-chips")).ToHaveCountAsync(0);
+    }
 }

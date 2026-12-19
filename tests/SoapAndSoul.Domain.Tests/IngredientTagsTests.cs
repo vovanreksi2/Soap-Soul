@@ -92,20 +92,18 @@ public class IngredientTagsTests
     }
 
     [Fact]
-    public void When_categories_are_listed_Then_only_colour_categories_and_molds_have_filters()
+    public void When_categories_are_listed_Then_only_the_dyes_have_colour_and_only_the_mold_has_material_and_size()
     {
         TagFilter[] colour = [TagFilter.Color];
-        TagFilter[] none = [];
         Assert.Equal(colour, Categories.Definition(CategoryKey.Pigment)!.TagFilters); // soap dye
         Assert.Equal(colour, Categories.Definition(CategoryKey.Dye)!.TagFilters); // candle dye
-        Assert.Equal(colour, Categories.Definition(CategoryKey.SoapBase)!.TagFilters);
-        Assert.Equal(colour, Categories.Definition(CategoryKey.Extract)!.TagFilters);
-        Assert.Equal(colour, Categories.Definition(CategoryKey.Decor)!.TagFilters);
-        Assert.Equal(colour, Categories.Definition(CategoryKey.Wax)!.TagFilters); // a Fill base is drawn with a colour too
-        Assert.Equal(colour, Categories.Definition(CategoryKey.PerfumeBase)!.TagFilters);
         Assert.Equal([TagFilter.Material, TagFilter.Size], Categories.Definition(CategoryKey.Mold)!.TagFilters);
-        foreach (var key in new[] { CategoryKey.Fragrance, CategoryKey.CandleFragrance, CategoryKey.EssentialOil, CategoryKey.Packaging, CategoryKey.Tools,
-                     CategoryKey.Bottle, CategoryKey.Container, CategoryKey.Wick })
-            Assert.Equal(none, Categories.Definition(key)!.TagFilters);
+        foreach (var key in new[]
+                 {
+                     CategoryKey.SoapBase, CategoryKey.Extract, CategoryKey.Decor, CategoryKey.Wax, CategoryKey.PerfumeBase, // drawn with a colour, but not dyes
+                     CategoryKey.Fragrance, CategoryKey.CandleFragrance, CategoryKey.EssentialOil, CategoryKey.Packaging, CategoryKey.Tools,
+                     CategoryKey.Bottle, CategoryKey.Container, CategoryKey.Wick,
+                 })
+            Assert.Empty(Categories.Definition(key)!.TagFilters);
     }
 }

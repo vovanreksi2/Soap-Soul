@@ -66,12 +66,13 @@ markup and CSS); they differ only in content. See [`ingredients-screen.md`](ingr
 
 The owner's decision: the picker can be narrowed by tags that are **derived** from what an ingredient already stores. No model field, no migration.
 
-- **Colour** for the categories drawn with a colour (art role Fill, Tint, Inclusion or Decor: the dyes of every line, the bases, extracts and decor), from the stored
+- **Colour** for the dyes only («Барвник» in every line that has one), from the stored
   `Color`: the palette names, «Свій колір» (a valid `#RRGGBB` outside the palette) and «Без кольору» (none, or not passing `Palette.IsValid`).
+  Bases, wax, extracts and decor are drawn with a colour but get no colour chips (owner's decision on PR #89).
 - **Material** for molds, from the name (`силікон|еліт` → «Силікон», `пластик` → «Пластик», `дерев` → «Дерево», the rest «Інший»; silicone is first, so «Силіконова пластина» is silicone, and «пластин» is no rule: a plate is a shape, not a material; stems at the start of a word, first rule wins;
   the 1 897 seeded molds give 1 143 silicone, 643 plastic, 3 wood and 108 other). **Size** for molds, from the capacity: «До 50 г», «50–100 г», «100–150 г», «Від 150 г» (built from one list of bounds; a value on a bound belongs to the band above;
   a mold with no capacity, or a zero one, has no size).
-- **Which filters a category has is its data** (`CategoryDefinition.TagFilters`: colour comes from the art role, `Extra` lists the others); the page never names a category or a line.
+- **Which filters a category has is its data** (`CategoryDefinition.TagFilters`, set only on the dyes and the mold); the page never names a category or a line.
   The rules are `Domain/Catalog/IngredientTags.cs` (regexes with a match timeout, as `NameColors`).
 - **Chips** sit under the search, in the `.pf-chips` look of «Комора», one row per filter; a row shows only the tags some ingredient of the category has (and a chosen one), and
   not at all when there is only one. No row labels: «Колір» is reserved for the picture colour, so a row is named only for assistive technology («Відтінок», «Матеріал», «Розмір»).
