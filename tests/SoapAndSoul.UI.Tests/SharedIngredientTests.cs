@@ -49,7 +49,7 @@ public class SharedIngredientTests(AppFixture app) : UiTest(app)
         picker = await OpenFragrancePickerAsync(".slot-empty");
         var search = picker.GetByPlaceholder("Пошук");
         if (await search.CountAsync() > 0) await search.FillAsync(name);
-        var card = picker.Locator(".pick", new() { HasText = name });
+        var card = picker.Locator(".pf-item", new() { HasText = name });
         await Expect(card).ToBeVisibleAsync();
 
         // Edit it from perfume ...
@@ -66,10 +66,10 @@ public class SharedIngredientTests(AppFixture app) : UiTest(app)
         picker = await OpenFragrancePickerAsync(".item-main");
         search = picker.GetByPlaceholder("Пошук");
         if (await search.CountAsync() > 0) await search.FillAsync(renamed);
-        var soapCard = picker.Locator(".pick", new() { HasText = renamed });
+        var soapCard = picker.Locator(".pf-item", new() { HasText = renamed });
         await Expect(soapCard).ToBeVisibleAsync();
-        await soapCard.GetByRole(AriaRole.Button, new() { Name = "В наявності" }).ClickAsync();
-        await Expect(soapCard.Locator(".pick-stock")).ToHaveCountAsync(0);
+        await soapCard.GetByRole(AriaRole.Button, new() { Name = "Закінчилось", Exact = true }).ClickAsync();
+        await Expect(soapCard).ToHaveAttributeAsync("data-state", "toorder");
 
         await WaitAsync(async () => (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Perfume"))!
             .Any(i => i.Name == renamed && !i.InStock), "The fragrance was not saved with the new name and out of stock.");

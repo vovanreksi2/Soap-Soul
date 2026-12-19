@@ -8,4 +8,13 @@ public static class IngredientListing
 
     /// <summary>The most rows one request may take.</summary>
     public const int MaxTake = 200;
+
+    /// <summary>The page of «Можна замовити» (the rest of the reference) in «Комора» and the picker: «Показати ще» adds as many.</summary>
+    public const int RestPage = 60;
+
+    /// <summary>«Нічого не знайдено за «лаван».»: the search of «Комора» or the picker found nothing.</summary>
+    public static string NothingFound(string search) => $"Нічого не знайдено за «{search.Trim()}».";
+
+    /// <summary>One category (the picker's, or the only chip of «Комора») holds nothing.</summary>
+    public const string EmptyCategory = "У цій категорії порожньо.";
 }

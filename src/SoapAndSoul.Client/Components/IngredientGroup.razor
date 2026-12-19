@@ -1,0 +1,18 @@
+@* One group of an ingredient list: the header with its count, the rows (child content) and «Показати ще». Renders no wrapper, so the
+   header and the rows are direct children of `.pf-list`. Shared by «Комора» and the picker. *@
+<h4 class="pf-group" data-group="@State.ToString().ToLowerInvariant()">@Stock.Title(State) · @Formatting.Number(Count)</h4>
+@ChildContent
+@if (More)
+{
+    <button type="button" class="btn btn-secondary pf-more" disabled="@Busy" @onclick="OnMore">Показати ще</button>
+}
+
+@code {
+    [Parameter, EditorRequired] public StockState State { get; set; }
+    /// <summary>The number in the header: everything the group holds, not only what is drawn.</summary>
+    [Parameter] public int Count { get; set; }
+    [Parameter] public bool More { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnMore { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
