@@ -12,7 +12,7 @@ earlier documents ([carried over](#to-do--carried-over-from-earlier-documents)).
 - **#74** (closed #30, «Редагування інгредієнтів окремо від рецептів»): the whole «Комора» screen (`/pantry`,
   `/pantry/{slug}`) outside recipes in three groups («Треба замовити», «В наявності», «Можна замовити»), with search,
   category chips, paging, the stock mark and «+ Новий»; the `ToOrder` state with its migration; the paged
-  `GET /api/ingredients` (parameters in `CLAUDE.md`); the shopping sheet is gone.
+  `GET /api/ingredients` (parameters in [`docs/architecture/server.md`](../architecture/server.md#ingredient-query)); the shopping sheet is gone.
 - **#75**: follow-up to #74 (paging fixes: one row in one group, windows that follow rows that left, refresh).
 - Still open: units and «one of» groups, vessel sizes in the recipe item, new categories, blocking brewing, the
   picker redesign (N10 below), consumables (#35), merging duplicates (#86).

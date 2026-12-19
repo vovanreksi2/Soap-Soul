@@ -143,7 +143,7 @@ Muted text (#9397ab on the row #232532) is about 5:1, which passes.
 
 12. Prices: the date of the last «Ціни з сайтів» refresh and «Оновити ціни» reachable from «Комора».
 13. A route for the screen (`/pantry`, the tab in the query) so back and a reload keep the place.
-14. The prototype shows toasts at the top over the status bar; the app keeps them at the bottom (CLAUDE.md), nothing to port.
+14. The prototype shows toasts at the top over the status bar; the app keeps them at the bottom ([`client.md`](../architecture/client.md#layout)), nothing to port.
 
 Still open from before: the model change for «Немає» on an ingredient no recipe uses (today `ranOut` exists only in the prototype and
 on the brewing screen).

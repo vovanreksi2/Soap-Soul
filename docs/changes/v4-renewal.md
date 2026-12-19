@@ -1026,7 +1026,7 @@ decisions there). It replaces «Купити».
 - **Rows and tiles**: a 48 px stock mark («Куплено: …», «Закінчилось: …», «Повернути»); the row keeps its place until the order changes; «Немає · для 2 рецептів».
   Category chips (several at once, one per category name), «+ Новий» (form, or a chooser of categories with their lines), colour per line under «Усі».
 - **API**: `GET /api/ingredients` filters (`line`, `category`, `scope`, `q`), sorts (`sort`), pages (`skip`, `take`) and answers the total in `X-Total-Count`;
-  a paged answer carries `RecipeCount`. The page never loads whole lines (see `CLAUDE.md`).
+  a paged answer carries `RecipeCount`. The page never loads whole lines (see [`docs/architecture/server.md`](../architecture/server.md#ingredient-query)).
 - **Client**: `IngredientActions` (shared with the recipe screen), `CatalogState.Absorb`, `LineSwitch` with «Усі», `IngredientSheet` with an optional line.
 
 Out of scope: «Вироби», sets, merging the duplicate fragrances, «Оновити ціни» from «Комора», a creation time on ingredients.
