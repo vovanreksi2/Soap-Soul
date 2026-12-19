@@ -8,7 +8,7 @@ An ingredient is sold in one or more sizes, like shoe sizes in a shop. Each size
 ## Rules (owner decisions)
 
 1. The **chosen pack is the pack bought and the pack the cost uses**: exactly one chosen pack per ingredient, no
-   «cheapest» logic. «Купити» shows it («Лаванда французька · 50 мл»; a single-piece pack «1 шт» adds no suffix).
+   «cheapest» logic. the recipe's ingredient line and «Комора» show it («Лаванда французька · 50 мл»; a single-piece pack «1 шт» adds no suffix).
 2. A pack may carry a **source**: the site (a plain hostname), the product URL on that site and when it was last read
    from the site. Packs typed by hand have no source. Catalog entries seeded from aromasoap.com.ua have one pack with
    its source.
