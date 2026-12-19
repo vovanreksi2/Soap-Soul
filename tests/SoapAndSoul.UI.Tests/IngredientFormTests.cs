@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Microsoft.Playwright;
+using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
 using static Microsoft.Playwright.Assertions;
 using static SoapAndSoul.Api.Tests.TestCatalog;
@@ -215,6 +216,10 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
     [Fact]
     public async Task When_shift_tabbing_back_from_the_name_Then_the_gallery_input_gets_focus_and_enter_or_space_opens_the_file_chooser()
     {
+        // Playwright only reports a file chooser once its interception is on, which a listener switches on asynchronously.
+        // Listen from the start, long before the keys are pressed, so a busy machine cannot open the real dialog first.
+        var choosers = new System.Collections.Concurrent.ConcurrentQueue<IFileChooser>();
+        Page.FileChooser += (_, chooser) => choosers.Enqueue(chooser);
         var form = await OpenFormAsync();
         var gallery = form.Locator("input[accept^='image/p']");
 
@@ -226,10 +231,12 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
             .EvaluateAsync<string>("e => getComputedStyle(e).outlineStyle");
         Assert.Equal("solid", ring);
 
-        var chooser = await Page.RunAndWaitForFileChooserAsync(() => Page.Keyboard.PressAsync("Enter"));
+        await Page.Keyboard.PressAsync("Enter");
+        await WaitAsync(() => Task.FromResult(choosers.Count == 1), "Enter did not open the file chooser.");
+        Assert.True(choosers.TryDequeue(out var chooser));
         Assert.False(chooser.IsMultiple);
-        chooser = await Page.RunAndWaitForFileChooserAsync(() => Page.Keyboard.PressAsync("Space"));
-        Assert.NotNull(chooser);
+        await Page.Keyboard.PressAsync("Space");
+        await WaitAsync(() => Task.FromResult(choosers.Count == 1), "Space did not open the file chooser.");
     }
 
     private static PackSourceDto Site(DateTimeOffset? at = null, bool gone = false) =>
@@ -485,5 +492,29 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         Assert.Equal(3, xs.Distinct().Count());
         Assert.Equal(2, ys.Distinct().Count());
         Assert.False(await Page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth"));
+    }
+
+    [Fact]
+    public async Task When_a_consumable_is_made_Then_the_unit_can_be_pairs_and_the_portion_is_per_batch()
+    {
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Perfume, Unique("Парфум")) with { Weight = 0 });
+        var name = Unique("Рукавички");
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsync($"/perfume/recipes/{recipe.Id}");
+
+        await Page.Locator(".extra:not(.chip-add)", new() { HasText = "Витратні матеріали" }).ClickAsync();
+        await Dialog("Витратні матеріали").GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
+        var form = Dialog("Новий інгредієнт · Витратні матеріали");
+        await form.GetByLabel("Назва").FillAsync(name);
+        await form.Locator(".units .seg-btn", new() { HasText = "пар" }).ClickAsync();
+        await form.GetByLabel("Порція на партію").FillAsync("2");
+        await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("100");
+        await form.GetByLabel("Ціна").FillAsync("250");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Додати", Exact = true }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
+
+        await WaitAsync(async () => (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Perfume"))!
+            .Any(i => i.Name == name && i.Unit == SoapAndSoul.Domain.Catalog.MeasureUnit.Pair && i.TypicalAmount == 2),
+            "The consumable was not saved in pairs.");
     }
 }

@@ -52,9 +52,10 @@ public class CostCalculatorTests
     {
         var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, price: 180, capacity: 100, uses: 100);
         var soapBase = Ing(CategoryKey.SoapBase, MeasureUnit.Gram, qty: 1000, price: 420);
-        RecipeItemDto[] items = [new(mold.Id, 1), new(soapBase.Id, 100), new(Guid.NewGuid(), 5)];
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "R", "", 100, 0, 1, null,
+            [new(mold.Id, 1), new(soapBase.Id, 100), new(Guid.NewGuid(), 5)]);
 
-        Assert.Equal(1.8m + 42m, CostCalculator.RecipeCost(items, Lookup(mold, soapBase)));
+        Assert.Equal(1.8m + 42m, CostCalculator.RecipeCost(recipe, Lookup(mold, soapBase)));
     }
 
     [Fact]
@@ -87,5 +88,44 @@ public class CostCalculatorTests
         Assert.Equal(40, cost.Materials);
         Assert.Equal(30, cost.Labour);
         Assert.Equal(70, cost.Total);
+    }
+
+    [Theory]
+    [InlineData(CosmeticLine.Soap)]
+    [InlineData(CosmeticLine.Perfume)]
+    [InlineData(CosmeticLine.Candle)]
+    public void When_a_consumable_is_costed_Then_its_batch_cost_is_shared_by_the_pieces_of_the_batch(CosmeticLine line)
+    {
+        var gloves = Ing(CategoryKey.Tools, MeasureUnit.Pair, qty: 100, price: 250); // 2,50 грн a pair
+        var recipe = new RecipeDto(Guid.NewGuid(), line, "R", "", 100, 0, 5, null, [new RecipeItemDto(gloves.Id, 2)]);
+
+        Assert.Equal(1m, CostCalculator.RecipeCost(recipe, Lookup(gloves))); // 2 пар × 2,50 / 5 шт
+        Assert.Equal(1m, CostCalculator.ItemCost(recipe, gloves, 2));
+        Assert.Equal(5m, CostCalculator.PurchaseCost(gloves, 2)); // as bought: not per piece
+        var made = recipe with { LastBatch = new RecipeBatchDto(Guid.NewGuid(), DateTimeOffset.UtcNow, 10) };
+        Assert.Equal(0.5m, CostCalculator.RecipeCost(made, Lookup(gloves))); // the last batch's count
+    }
+
+    [Fact]
+    public void When_a_batch_is_costed_Then_per_piece_items_scale_with_the_count_and_consumables_count_once()
+    {
+        var soapBase = Ing(CategoryKey.SoapBase, MeasureUnit.Gram, qty: 1000, price: 400);  // 0,40 грн/г
+        var gloves = Ing(CategoryKey.Tools, MeasureUnit.Pair, qty: 100, price: 250);        // 2,50 грн/пар
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "R", "", 100, 60, 4, null,
+            [new RecipeItemDto(soapBase.Id, 100), new RecipeItemDto(gloves.Id, 2)]);
+        var lookup = Lookup(soapBase, gloves);
+
+        Assert.Equal(40m * 4 + 5m, CostCalculator.BatchCost(recipe, lookup, 0, 4));
+        Assert.Equal(40m * 10 + 5m, CostCalculator.BatchCost(recipe, lookup, 0, 10)); // gloves do not grow with the count
+        Assert.Equal(40m * 4 + 5m + 30m, CostCalculator.BatchCost(recipe, lookup, 30, 4)); // labour: 30 грн/год × 1 год for the batch
+    }
+
+    [Fact]
+    public void When_an_item_is_per_piece_Then_its_cost_does_not_depend_on_the_batch_size()
+    {
+        var soapBase = Ing(CategoryKey.SoapBase, MeasureUnit.Gram, qty: 1000, price: 400);
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "R", "", 100, 0, 8, null, [new RecipeItemDto(soapBase.Id, 100)]);
+
+        Assert.Equal(40m, CostCalculator.RecipeCost(recipe, Lookup(soapBase)));
     }
 }

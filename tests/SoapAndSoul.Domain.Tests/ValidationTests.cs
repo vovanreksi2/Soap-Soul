@@ -82,6 +82,33 @@ public class ValidationTests
         Assert.Contains(nameof(IngredientDto.Capacity), errors.Keys);
     }
 
+    [Theory]
+    [InlineData(MeasureUnit.Piece, true)]
+    [InlineData(MeasureUnit.Pair, true)]
+    [InlineData(MeasureUnit.Gram, false)]
+    public void When_a_consumable_has_a_unit_Then_only_pieces_and_pairs_are_valid(MeasureUnit unit, bool valid)
+    {
+        var errors = IngredientValidator.Validate(Ing(CategoryKey.Tools, unit, typical: 2, qty: 100, price: 250));
+
+        Assert.Equal(valid, !errors.ContainsKey(nameof(IngredientDto.Unit)));
+    }
+
+    [Fact]
+    public void When_a_pair_is_the_unit_of_a_pigment_Then_it_is_invalid() =>
+        Assert.Contains(nameof(IngredientDto.Unit), IngredientValidator.Validate(Ing(CategoryKey.Pigment, MeasureUnit.Pair)).Keys);
+
+    [Theory]
+    [InlineData(CosmeticLine.Soap)]
+    [InlineData(CosmeticLine.Perfume)]
+    [InlineData(CosmeticLine.Candle)]
+    public void When_a_recipe_holds_a_consumable_Then_every_line_accepts_it(CosmeticLine line)
+    {
+        var gloves = Ing(CategoryKey.Tools, MeasureUnit.Pair);
+        var recipe = new RecipeDto(Guid.NewGuid(), line, "R", "", 100, 0, 1, null, [new(gloves.Id, 1)]);
+
+        Assert.DoesNotContain(nameof(RecipeDto.Items), RecipeValidator.Validate(recipe, Lookup(gloves)).Keys);
+    }
+
     [Fact]
     public void When_the_unit_does_not_belong_to_the_category_Then_it_is_invalid()
     {

@@ -176,7 +176,7 @@
                                             <div class="text">
                                                 <div class="item-name">@ing.Name</div>
                                                 <div class="item-caption">
-                                                    <span class="cat-label">@cat.Label · </span>@Formatting.Money(CostCalculator.ItemCost(ing, amount))
+                                                    <span class="cat-label">@cat.Label · </span>@(cat.PerBatch ? "на партію · " : "")@Formatting.Money(CostCalculator.ItemCost(r, ing, amount))
                                                     @if (cat.Single) { <i class="ph ph-arrows-clockwise" aria-label="Замінити"></i> }
                                                 </div>
                                                 @if (!ing.InStock) { <div class="item-warn">Немає в наявності</div> }
