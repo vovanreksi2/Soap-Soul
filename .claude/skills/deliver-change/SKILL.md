@@ -13,16 +13,34 @@ reviewer only, without the architect. Any other skip only when the owner waives 
 
 ## Models
 
-Set per agent (the `Agent` tool's `model` and `effort`), as the owner asked:
+Set per agent (the `Agent` tool's `model` and `effort`), as the owner asked. The effort depends on the size and risk
+of the change, decided at the plan stage and stated in the plan.
 
-| Role | Agent | model | effort |
-|---|---|---|---|
-| Architect | `subagent_type: Plan` (read-only) | `opus` | `xhigh` |
-| Implementer | `subagent_type: general-purpose` | `sonnet` | default |
-| Reviewer | `subagent_type: general-purpose`, fresh (not `fork`) | `opus` | `xhigh` |
+| Role | Agent | model | effort: high-risk change | effort: ordinary change |
+|---|---|---|---|---|
+| Architect | `subagent_type: Plan` (read-only) | `opus` | `xhigh` | `high` |
+| Implementer | `subagent_type: general-purpose` | `sonnet` | default | default |
+| Reviewer | `subagent_type: general-purpose`, fresh (not `fork`) | `opus` | `xhigh` | `high` |
+| Lookup (optional) | `subagent_type: Explore` | `haiku` | default | default |
+
+A change is high-risk when it touches any of: the data model or migrations, security (keys, colours or URLs reaching
+markup, `PackSource.IsUrl`), both product lines (`Categories.Lines`), `Domain` (shared by client and server), or the
+save/`409` protocol. Everything else is ordinary. When unsure, treat it as high-risk.
+
+Small fixes (a typo, a broken link in docs) go through the reviewer only, on `opus` with `medium` effort.
+
+The implementer moves to `opus` for a task when the architect's report marks the work as subtle (for example a
+migration in both projects, or logic the report cannot specify step by step). The coordinator says so in the plan.
+
+Lookup is for simple, mechanical tasks: finding files, listing the docs a change touches, grepping for a word or a
+cited line. Its answer is a pointer, never a conclusion: the coordinator (or the architect) reads what it points to
+before relying on it. It is never used for design, review or code changes.
 
 The coordinating session runs on the session model and cannot switch itself (the owner can, with `/model`).
-Keep the coordinator to orchestration, verification and reporting.
+Keep the coordinator to orchestration, verification and reporting. For a high-risk change the owner is advised to
+start the session on a model no weaker than the architect's, because the coordinator verifies the reports.
+
+The owner can override any cell for a task; the plan states the effort chosen and why.
 
 ## 0. Plan only, then wait
 
