@@ -1,9 +1,21 @@
 # Ingredients rework — requirements, decisions and gaps
 
 The owner's specification of ingredients per line (soap, perfume, candles), compared with the code as of
-`20c669d`. Issue #32 (shared materials through the category, below) is built; the rest is the owner's to-do list. It also gathers the
-items still open in the earlier documents ([carried over](#to-do--carried-over-from-earlier-documents)). UI words follow
+`cd618ed` (main after #74 and #75). Every item below is marked **Done**, **Open** (with its issue) or **Not doing**; the
+items without an issue are under [Proposed issues](#proposed-issues). It also gathers the items still open in the
+earlier documents ([carried over](#to-do--carried-over-from-earlier-documents)). UI words follow
 [`docs/design/vocabulary.md`](../design/vocabulary.md); new words get rows there in the change that adds them.
+
+## Status
+
+- **#32** (shared materials): the category decides the lines; `Line` is gone from the ingredient (details below).
+- **#74** (ingredient list, backend): `GET /api/ingredients` with `line`, `category`, `stock`, `q`, `skip`, `take` and
+  `X-Total-Count`; the plain line listing reads no recipes.
+- **#75** (ingredient management): the «Комора» screen (`/pantry`, `/pantry/{slug}`) lists every ingredient outside
+  recipes in three groups («Треба замовити», «В наявності», «Можна замовити»), with search, category chips, paging, the
+  stock mark and «+ Новий»; the shopping sheet is gone.
+- Still open: units and «one of» groups, vessel sizes in the recipe item, new categories, blocking brewing, the
+  picker redesign (one list component for «Комора» and the picker), consumables (#35).
 
 ## Issue #32: status
 
@@ -21,7 +33,7 @@ category is offered in the recipes of all of them. Adjusted while building, by t
 - The mapping: `Fragrance` → soap, perfume; `Packaging` → candles, soap; every other category one line.
 
 Not done in #32 (stay open below): vessel sizes as packs (decision 2, 10), units, «one of» groups, the brewing block
-(decision 4), new categories, removing `Decor`, the stock counts, the management screen, percentages, the merge tool (#30).
+(decision 4), new categories, removing `Decor`, the stock counts, percentages, the merge tool (#30). The management screen was built later, in #74/#75 (`PantryPage.razor`).
 
 ## Owner decisions
 
@@ -36,7 +48,7 @@ Not done in #32 (stay open below): vessel sizes as packs (decision 2, 10), units
 | 7 | Shared ingredient in another unit | Shown converted: a fragrance kept in краплі appears in мл in perfume (1 мл = 20 крап). |
 | 8 | Several waxes in one container | The amounts are typed by hand; no automatic split. |
 | 9 | Stock counts | Needed, but a separate large topic — see [Later](#later). |
-| 10 | Vessel size in a recipe | The recipe item of a mold, bottle or container keeps the size (pack) it uses; the base amount and the cost come from it, and «Купити» lists the sizes the recipes use, not one chosen pack per ingredient. |
+| 10 | Vessel size in a recipe | The recipe item of a mold, bottle or container keeps the size (pack) it uses; the base amount and the cost come from it, and «Комора» is to list the sizes the recipes use, not one chosen pack per ingredient. |
 | 11 | Luffa | Soap «Додаткові матеріали» only. |
 
 ## The specification, per line
@@ -99,46 +111,46 @@ a material lands in its category and is offered in the recipes of that category'
 
 - ~~`IngredientDto.Line` ties an ingredient to one line and `RecipeValidator` rejects other lines → categories need a
   set of lines and ingredients lose (or stop relying on) `Line`; `CategoryKey` stays global. Migration in both
-  providers; existing duplicates are not merged automatically.~~ Done in #32 (`Categories.LinesOf`, `Line` dropped).
+  providers; existing duplicates are not merged automatically.~~ **Done** in #32 (`Categories.LinesOf`, `Line` dropped).
 - A vessel has one `Capacity`; packs count pieces → packs of a vessel become sizes, and a recipe item keeps the
-  size it uses (decision 10; today `RecipeItemDto` is only ingredient + amount, costing and «Купити» use the
-  ingredient's chosen pack).
-- No «пари» unit; no container diameter.
+  size it uses (decision 10; today `RecipeItemDto` is only ingredient + amount, costing uses the
+  ingredient's chosen pack; there is no shopping sheet any more, «Комора» replaced it). **Open**: #33 (sizes as packs), plus N4 for the recipe item.
+- No «пари» unit; no container diameter. **Open**: «пари» in #35, diameter in #33.
 - Required is a per-category flag; «one of» groups (fragrance / essential oil, container / candle mold) are not
-  expressible.
+  expressible. **Open**: N2.
 
 ### Soap
 
-- `Extract` is required and measured in мл/краплі → optional, мл/г.
-- `Fragrance`, `EssentialOil` are drops only → drops or мл; neither is required → one of the two is.
-- No «Додаткові матеріали».
-- «Інструменти» → «Розхідні матеріали» (retired word in `vocabulary.md`).
+- `Extract` is required and measured in мл/краплі → optional, мл/г. **Open**: N1.
+- `Fragrance`, `EssentialOil` are drops only → drops or мл; neither is required → one of the two is. **Open**: units N1, «one of» N2.
+- No «Додаткові матеріали». **Open**: N5.
+- «Інструменти» → «Розхідні матеріали» (retired word in `vocabulary.md`). **Open**: #35 (decided: «Витратні матеріали», unit «пар», cost per batch, one shared optional category in all lines; supersedes the name above).
 
 ### Perfume
 
-- Fragrance is in drops → мл.
+- Fragrance is in drops → мл. **Open**: N1.
 - The base takes the whole bottle volume (`CapacityRule`), so base + fragrance exceeds the bottle; there is no
-  check that the total fits the bottle.
-- No consumables category.
+  check that the total fits the bottle. **Open**: #43, #41.
+- No consumables category. **Open**: #35.
 
 ### Candles
 
-- Container capacity is in г (the line's capacity unit) → мл; no diameter.
-- No candle mold as an alternative to the container.
-- Wax is `Single` → several kinds; how the container volume is split between waxes is open.
-- Dye is г/краплі → г/мл.
-- `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture).
-- No consumables category.
-- The recipe always has «Вага 1 шт» → not needed for a jar.
+- Container capacity is in г (the line's capacity unit) → мл; no diameter. **Open**: #33.
+- No candle mold as an alternative to the container. **Open**: N3.
+- Wax is `Single` → several kinds; how the container volume is split between waxes is open. **Open**: N3.
+- Dye is г/краплі → г/мл. **Open**: N1.
+- `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture). **Open**: N3.
+- No consumables category. **Open**: #35.
+- The recipe always has «Вага 1 шт» → not needed for a jar. **Open**: N3.
 
 ### Management
 
-- Ingredients are created and edited only from a recipe slot (picker → «Новий інгредієнт» / card); there is no
-  catalog screen outside recipes.
+- ~~Ingredients are created and edited only from a recipe slot; there is no catalog screen outside recipes.~~ **Done**
+  in #74/#75: «Комора» (`/pantry`) lists, creates and edits ingredients outside recipes.
 
 ### Brewing
 
-- Missing required categories do not block «Зварити» / «Змішати» / «Виготовити» (decision 4).
+- Missing required categories do not block «Зварити» / «Змішати» / «Виготовити» (decision 4). **Open**: #44.
 
 ### Already matching
 
@@ -154,37 +166,37 @@ Items still open in `docs/` (checked against the code as of this change); the so
 
 - **Candle fragrance on top of the wax**: the container size sets both the candle weight and the wax amount, and the
   fragrance (г) goes on top — 170 г of wax + 14 г of fragrance in a 170 г container, so «Разом» understates what is
-  poured. Soap works the same (the mold sets the base, drops go on top). Ties in with percentages and several waxes.
+  poured. Soap works the same (the mold sets the base, drops go on top). Ties in with percentages and several waxes. **Open**: #41, with the percentages.
   ([`v4-brewing-art.md`](../design/v4-brewing-art.md), [`v4-renewal.md`](v4-renewal.md) «Brewing picture, stage 2»)
 - **No warning when the amounts exceed the vessel**: «Разом» and the weight are the mold capacity × pieces; when the
-  items add up to more than the mold nothing says so (the perfume bottle check above is the same question).
+  items add up to more than the mold nothing says so (the perfume bottle check above is the same question). **Open**: #43.
   ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
 - **A batch with rows unticked**: «Партію …» records a batch with some rows unticked (the time only); decision 4 blocks a
-  missing required category, not unticked rows. ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
-- **An untouched variant is kept**, unlike an untouched new recipe (it has a name of its own).
+  missing required category, not unticked rows. **Open**: #44. ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
+- **An untouched copy is kept**, unlike an untouched new recipe: a copy has a name and ingredients (deliberate, `RecipeActions.cs`). **Not doing** (proposed; the owner confirms).
   ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
 - **Picker filters**: tags derived from the catalog (colour for dyes; material, size and theme for molds); nothing
-  decided. ([`v4-picker.md`](../design/v4-picker.md) «Open questions»)
-- **One product in мл and in г**: packs of an ingredient share one unit, so such a product is two ingredients today.
+  decided. **Open**: #42 (not decided). ([`v4-picker.md`](../design/v4-picker.md) «Open questions»)
+- **One product in мл and in г**: packs of an ingredient share one unit, so such a product is two ingredients today. **Open**: no issue yet, see N6 below.
   ([`packs.md`](../design/packs.md), rule 6)
-- **Supplier catalog for candles**: the site catalog seeds only soap materials.
+- **Supplier catalog for candles**: the site catalog seeds only soap materials. **Open**: no issue yet, see N7 below.
   ([`v4-brewing-art.md`](../design/v4-brewing-art.md), out of scope of stage 2)
 
 ### Known issues
 
-- An edit made less than about a second before the tab is closed can be lost (a closed tab cancels the request).
+- An edit made less than about a second before the tab is closed can be lost (a closed tab cancels the request). **Open**: #45.
   ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
 - Touch targets under 44 px: the recipe name field (40 px) and 36 px chips; on a 320 px phone long ingredient names
-  wrap onto several lines. ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
-- `GET /api/recipes` without `?line=` shows a 500 page in development (400 in production).
+  wrap onto several lines. **Open**: #54, #40. ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
+- `GET /api/recipes` without `?line=` shows a 500 page in development (400 in production). **Not doing** (proposed; the owner confirms).
   ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
-- «Ціни з сайтів» keeps its state in memory: it needs one App Service instance, and an undo is lost on a restart.
+- «Ціни з сайтів» keeps its state in memory: it needs one App Service instance, and an undo is lost on a restart. **Open**: #47.
   ([`v4-renewal.md`](v4-renewal.md) «Ingredient packs, part 2», Notes)
 
 ### Not verified
 
-- The wake lock and page visibility (screen off, another app) on a real Android device.
-- The undo of a voice draft has no UI test (voice is off in tests). ([`v4-renewal.md`](v4-renewal.md) «UX fixes»)
+- The wake lock and page visibility (screen off, another app) on a real Android device. **Open**: #52.
+- The undo of a voice draft has no UI test (voice is off in tests). **Open**: no issue yet, see N8 below. ([`v4-renewal.md`](v4-renewal.md) «UX fixes»)
 
 ## Later
 
@@ -196,7 +208,7 @@ Items still open in `docs/` (checked against the code as of this change); the so
   Low priority.
 - **Stock counts** (a large topic of its own): keep how many pieces/grams are in stock instead of yes/no. Making a
   recipe uses them up; when what is left is not enough (e.g. 6 wicks in stock, a batch needs more), the ingredient
-  becomes «Немає» and goes to «Купити» by itself. Today this is ticked by hand.
+  becomes «Треба замовити» in «Комора» by itself. Today this is ticked by hand.
 - **Recipe builder** («a-la constructor»): a recipe is made of **parts**, not one flat list of categories. Example: a
   tart candle is a shell (tart mold, wax A, brown dye), a filling (wax B, white dye, fragrance, wick) and decorations
   (berries, a mandarin slice, chocolate: each a mini mold, its own wax and dye, and a count), and small candles can be
@@ -209,9 +221,37 @@ Items still open in `docs/` (checked against the code as of this change); the so
   count each, plus the set's own packaging (box, paper shreds, tissue, card, ribbon) and assembly time. While
   building, the screen always shows the materials for one piece or a batch (all parts together), the cost per part
   and in total, the labour, and a selling price (cost × markup), with a picture that grows part by part.
-  Brewing follows the parts in order (shell → setting → filling → decorations); «Купити» gathers all parts and
+  Brewing follows the parts in order (shell → setting → filling → decorations); «Комора» gathers all parts and
   products. Model: a recipe becomes a tree (recipe → parts → ingredients; a part may point to another recipe); today's
   recipe is one part, so existing recipes stay as they are. Selection rules and percentages apply within a part.
   Open: a library of parts kept in stock (made in their own batches), a selling price with markup, labour of a set,
   bath bombs as a line of their own. The category-to-lines mapping and the per-category rules above should not get
   in its way. A clickable mockup exists as a Claude Design canvas (the owner's, not in the repository).
+
+## Proposed issues
+
+Not created yet: the owner decides. Each is one paragraph.
+
+- **N1: category units per specification, with a data step.** Align the units of the categories with the tables above:
+  soap `Extract` optional in мл or г; soap `Fragrance` and `EssentialOil` in краплі or мл; perfume `Fragrance` in мл;
+  candle dye in г or мл. Shared categories keep one definition across lines (`LineTests`), existing rows and recipe
+  amounts need a data step in both providers, and a PWA that was not reloaded breaks, as in #32.
+- **N2: «one of» required groups.** `Required` is a per-category flag, so «fragrance or essential oil» (soap) and
+  «container or mold» (candles) cannot be expressed. Add a group concept to `Categories` that `RecipeValidator`, the
+  «Не обрано: …» warning and the brewing block (#44) read, without branching on a line.
+- **N3: candles.** A candle mold as an alternative to the container, several waxes in one container (amounts typed by
+  hand, decision 8; wax is `Single` today), remove `Decor` (art role and colour tokens included, with a data step for
+  existing items), and no «Вага 1 шт» for a jar.
+- **N4: the recipe item keeps the vessel size.** Decision 10: `RecipeItemDto` is only ingredient and amount, so the
+  size (pack) of a mold, bottle or container cannot be remembered per recipe. Either do it here, with costing and
+  «Комора» reading the size from the item, or widen #33 to cover it.
+- **N5: «Додаткові матеріали» for soap.** A new optional category (шт), e.g. luffa (decision 11), soap only.
+- **N6: one product in мл and in г.** Packs share one unit, so such a product is two ingredients (`packs.md`, rule 6).
+  Decide whether to allow packs in two units or keep two ingredients.
+- **N7: supplier catalog for candles.** `AromasoapReader` seeds and refreshes only soap materials; decide whether a
+  candle catalog is wanted and from which site.
+- **N8: UI test for the undo of a voice draft.** Voice is off in tests, so the undo has no UI test; add one with a
+  fake recognizer or draft service.
+
+Proposed «Not doing» (the owner confirms): an untouched copy of a recipe stays in the list (deliberate); `GET
+/api/recipes` without `?line=` stays a 500 in development and 400 in production.
