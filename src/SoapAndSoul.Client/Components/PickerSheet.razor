@@ -1,9 +1,11 @@
-@* Full-height sheet with the ingredients of one category: what the user has in stock, or the whole reference catalog.
-   Tap toggles; single-choice categories close after a pick. Stock is set by the box button on each card, in the ingredient form and in «Комора». *@
+@* Full-height sheet with the ingredients of one category, in the groups and the look of «Комора» (the same IngredientGroup, IngredientRow and StockPills).
+   Tap toggles; single-choice categories close after a pick. Stock is set by the pill on each row (with a toast and «Повернути»), in the ingredient form and in «Комора». *@
+@implements IDisposable
+@inject IngredientActions Actions
+@inject CatalogState Catalog
 @{
     var matches = Matches;
-    var shown = matches.Take(_limit).ToList();
-    var chosen = Options.Where(i => Selected.Contains(i.Id)).ToList();
+    var chosen = Options.Where(i => Selected.Contains(i.Id)).Select(Current).ToList();
     var missing = chosen.Where(i => !i.InStock).ToList();
 }
 <Sheet Variant="full" Class="pick-sheet" Line="Category.Line" Label="@Category.Label" OnClose="OnClose">
@@ -15,66 +17,39 @@
         </div>
         <div class="sheet-hint"><i class="ph ph-info"></i><span>@Category.Hint</span></div>
         <div class="pick-controls">
-            <div class="seg pick-tabs" role="tablist">
-                <button type="button" role="tab" class="seg-btn @(_all ? "" : "on")" aria-selected="@(_all ? "false" : "true")" @onclick="() => SetAll(false)">
-                    <i class="ph ph-package"></i>В наявності<span class="count">@InStock.Count()</span>
-                </button>
-                <button type="button" role="tab" class="seg-btn @(_all ? "on" : "")" aria-selected="@(_all ? "true" : "false")" @onclick="() => SetAll(true)">
-                    <i class="ph ph-books"></i>Довідник<span class="count">@Options.Count</span>
-                </button>
+            <div class="search">
+                <i class="ph ph-magnifying-glass"></i>
+                <input class="input" type="search" enterkeyhint="search" aria-label="Пошук" maxlength="@IngredientListing.MaxSearch" placeholder="Пошук за назвою"
+                       value="@_query" @oninput="e => SetQuery(e.Value?.ToString() ?? string.Empty)" />
+                @if (_query.Length > 0)
+                {
+                    <button type="button" class="search-clear" aria-label="Очистити пошук" @onclick="() => SetQuery(string.Empty)"><i class="ph ph-x"></i></button>
+                }
             </div>
-            @if (Options.Count > 6)
-            {
-                <div class="pick-search">
-                    <i class="ph ph-magnifying-glass"></i>
-                    <input class="input" type="search" placeholder="Пошук" value="@_query" @oninput="e => SetQuery(e.Value?.ToString() ?? string.Empty)" />
-                </div>
-            }
         </div>
     </div>
     <div class="sheet-body noscroll">
-        @if (!_all && matches.Count == 0)
-        {
-            <div class="pick-empty">
-                <span>@(string.IsNullOrWhiteSpace(_query) ? "Поки нічого не позначено як наявне." : "У наявності такого немає.")</span>
-                <button type="button" class="btn btn-secondary" @onclick="() => SetAll(true)"><i class="ph ph-books"></i>Шукати в довіднику</button>
-            </div>
-        }
-        @* Catalog categories hold hundreds of items: show the first page and let «Показати ще» add the next. *@
-        <div class="pick-list">
-            <button type="button" class="pick-add" @onclick="Add"><span><i class="ph ph-plus"></i></span>Новий інгредієнт</button>
-            @foreach (var ing in shown)
+        <div class="pf-list">
+            <button type="button" class="pf-add" @onclick="Add"><i class="ph ph-plus" aria-hidden="true"></i>Новий інгредієнт</button>
+            @foreach (var state in GroupOrder)
             {
-                var selected = Selected.Contains(ing.Id);
-                <div class="pick @(selected ? "on" : "")" @key="ing.Id">
-                    <div class="pick-media">
-                        <Thumb Photo="@ing.PhotoUrl" Icon="@Category.Icon" />
-                        <span class="check" aria-hidden="true">@if (selected) {<i class="ph ph-check"></i>}</span>
-                    </div>
-                    @* The whole card, photo included, is this button's hit area (::after); the stock button and the pencil sit above it as siblings. *@
-                    <button type="button" role="checkbox" class="pick-main text" aria-checked="@(selected ? "true" : "false")"
-                            @onclick="() => Toggle.InvokeAsync(ing)">
-                        <span class="name">@ing.Name</span>
-                        <span class="price">@PriceText(ing)</span>
-                        @if (_all && ing.InStock)
-                        {
-                            <span class="pick-stock"><i class="ph ph-package"></i>В наявності</span>
-                        }
-                    </button>
-                    <button type="button" class="icon-btn stock @(ing.InStock ? "on" : "")" aria-pressed="@(ing.InStock ? "true" : "false")"
-                            aria-label="В наявності" title="@(ing.InStock ? "В наявності" : "Позначити як наявне")"
-                            @onclick="() => ToggleStock.InvokeAsync(ing)">
-                        <i class="ph @(ing.InStock ? "ph-package-fill" : "ph-package")"></i>
-                    </button>
-                    <button type="button" class="icon-btn edit" aria-label="Редагувати" @onclick="() => Edit.InvokeAsync(ing)">
-                        <i class="ph ph-pencil-simple"></i>
-                    </button>
-                </div>
+                var group = matches.Where(i => _placed.GetValueOrDefault(i.Id, Stock.Of(i)) == state).ToList();
+                if (group.Count == 0) continue;
+                // «Можна замовити» is the rest of the reference: a page of 60 and «Показати ще»; a selected ingredient beyond it is shown anyway.
+                var paged = state == PagedState;
+                var shown = paged ? group.Where((i, k) => k < _limit || Selected.Contains(i.Id)).ToList() : group;
+                <IngredientGroup State="state" Count="@Counts.GetValueOrDefault(state)" More="@(shown.Count < group.Count)" OnMore="() => _limit += PageSize">
+                    @foreach (var ing in shown)
+                    {
+                        <IngredientRow @key="ing.Id" Ingredient="ing" Meta="@PriceText(ing)" Selected="Selected.Contains(ing.Id)" Busy="_saving.Contains(ing.Id)"
+                                       Open="() => Toggle.InvokeAsync(ing)" Edit="() => Edit.InvokeAsync(ing)" SetStock="s => SetStockAsync(ing, s)" />
+                    }
+                </IngredientGroup>
             }
         </div>
-        @if (matches.Count > shown.Count)
+        @if (matches.Count == 0)
         {
-            <button type="button" class="btn btn-secondary pick-more" @onclick="() => _limit += PageSize">Показати ще</button>
+            <div class="empty-note">@(_query.Trim().Length > 0 ? $"Нічого не знайдено за «{_query.Trim()}»." : "У цій категорії порожньо.")</div>
         }
     </div>
     <div class="pick-foot">
@@ -102,39 +77,61 @@
 </Sheet>
 
 @code {
+    /// <summary>The order of the groups: the one place to change it.</summary>
+    private static readonly StockState[] GroupOrder = [StockState.InStock, StockState.ToOrder, StockState.Orderable];
+    /// <summary>The group that is the rest of the reference and so is paged.</summary>
+    private const StockState PagedState = StockState.Orderable;
+    private const int PageSize = 60;
+
     [Parameter, EditorRequired] public CategoryDefinition Category { get; set; } = null!;
     [Parameter, EditorRequired] public IReadOnlyList<IngredientDto> Options { get; set; } = [];
     [Parameter, EditorRequired] public IReadOnlySet<Guid> Selected { get; set; } = new HashSet<Guid>();
     [Parameter] public EventCallback<IngredientDto> Toggle { get; set; }
-    [Parameter] public EventCallback<IngredientDto> ToggleStock { get; set; }
     [Parameter] public EventCallback<IngredientDto> Edit { get; set; }
     [Parameter] public EventCallback Add { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
     private string _query = "";
-    private bool _all;
-    private const int PageSize = 60;
     private int _limit = PageSize;
+    private readonly HashSet<Guid> _saving = [];
+    /// <summary>The group each ingredient was drawn in: a mark does not move a row until the query changes (as in «Комора»); the headers count the new states.</summary>
+    private Dictionary<Guid, StockState> _placed = [];
 
-    private void SetAll(bool all)
+    protected override void OnInitialized()
     {
-        _all = all;
-        _limit = PageSize;
+        Place();
+        Catalog.Changed += OnCatalogChanged;
     }
+
+    /// <summary>A pill saves here, not through the parent, so the sheet follows the catalog's one copy of each ingredient itself.</summary>
+    private void OnCatalogChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Catalog.Changed -= OnCatalogChanged;
+
+    /// <summary>What the catalog holds now for an ingredient the recipe screen passed (that list is only as fresh as its last render).</summary>
+    private IngredientDto Current(IngredientDto ingredient) => Catalog.Ingredient(ingredient.Id) ?? ingredient;
+
+    private void Place() => _placed = Options.ToDictionary(i => i.Id, i => Stock.Of(Current(i)));
 
     private void SetQuery(string query)
     {
         _query = query;
         _limit = PageSize;
+        Place();
     }
 
-    /// <summary>In stock, plus whatever the recipe already uses so it can be unselected here.</summary>
-    private IEnumerable<IngredientDto> InStock => Options.Where(i => i.InStock || Selected.Contains(i.Id));
+    private List<IngredientDto> Matches => Options.Select(Current).Where(i => FuzzyMatcher.Matches(_query, i.Name)).ToList();
 
-    private List<IngredientDto> Matches => (_all ? Options : InStock).Where(i => FuzzyMatcher.Matches(_query, i.Name)).ToList();
+    /// <summary>What each header counts: the matches in each state now.</summary>
+    private Dictionary<StockState, int> Counts => Matches.GroupBy(Stock.Of).ToDictionary(g => g.Key, g => g.Count());
 
-    // Opens on the catalog when nothing in this category is in stock yet.
-    protected override void OnInitialized() => _all = !InStock.Any();
+    /// <summary>A pill: the row keeps its place, the toast offers «Повернути», and the selection is not touched.</summary>
+    private async Task SetStockAsync(IngredientDto ingredient, StockState state)
+    {
+        if (!_saving.Add(ingredient.Id)) return;
+        try { await Actions.SetStockAsync(ingredient, state); }
+        finally { _saving.Remove(ingredient.Id); }
+    }
 
     private string PriceText(IngredientDto i)
     {

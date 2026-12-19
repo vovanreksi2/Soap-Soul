@@ -425,35 +425,8 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Photos are <img>: a long press must not open the browser's image menu, and they must not drag. */
 .thumb img, .hero-photo img, .form-photo img, .tile-photo img { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
-/* Picker card. Phone: a row (photo, text, pencil, check). From 720 px: a card with a square photo on top (see below). */
-.pick-list { display: flex; flex-direction: column; gap: 6px; }
-.pick { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--radius-md); cursor: pointer;
-  background: var(--color-bg); border: 0; width: 100%; text-align: left; position: relative; }
-.pick.on { background: var(--tint); box-shadow: inset 0 0 0 1px var(--color-accent); }
-.pick-media { display: contents; }
-.pick .thumb { order: 0; width: 64px; height: 64px; border-radius: var(--radius-sm); font-size: 24px; }
-.pick .text { order: 1; flex: 1; min-width: 0; }
-/* The checkbox is a native button stretched over the whole card, photo included; the stock button and the pencil are siblings above it. */
-.pick-main { display: block; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit;
-  text-align: left; cursor: pointer; }
-.pick-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.pick-main:focus-visible { outline: none; }
-.pick-main:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }
-.pick .edit, .pick .stock { position: relative; z-index: 1; }
-.pick .check { pointer-events: none; }
-.pick .edit { order: 2; width: 44px; height: 44px; font-size: 16px; }
-.pick .stock { order: 2; width: 44px; height: 44px; font-size: 20px; color: var(--color-neutral-500); }
-.pick .stock.on { color: var(--color-accent); }
-.pick .check { order: 3; }
-.pick .name, .pick .price { display: block; }
-.pick .name { font-size: 14px; font-weight: 500; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.pick .price { font-size: 12px; color: var(--color-neutral-500); }
-.pick-stock { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11px; color: var(--color-accent-300); }
-.pick-tabs { display: flex; flex: none; }
-.pick-tabs .seg-btn { flex: 1; min-height: 44px; }
-.pick-tabs .count { font-size: 11px; color: var(--color-neutral-500); }
+/* The picker sheet: the list is the pantry's (`pf-*`); only the controls, the footer and the empty note are its own. */
 .pick-controls { display: flex; flex-direction: column; gap: 10px; }
-.pick-more { align-self: center; min-height: 44px; margin: 6px 0; }
 .pick-sheet .sheet-body { padding-bottom: 12px; }
 .pick-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + max(var(--safe-bottom), 12px));
   border-top: 1px solid var(--color-neutral-800); }
@@ -467,17 +440,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .pick-warn { color: var(--color-warn); display: flex; align-items: flex-start; gap: 4px; }
 .pick-warn i { margin-top: 1px; }
 .pick-foot .btn { min-height: 48px; flex: none; }
-.pick-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 16px; text-align: center;
-  font-size: 14px; color: var(--color-neutral-400); }
-.check { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 14px;
-  color: var(--color-bg); box-shadow: inset 0 0 0 1.5px var(--color-neutral-600); }
-.pick.on .check { background: var(--color-accent); box-shadow: none; }
-.pick-add { display: flex; align-items: center; gap: 12px; padding: 8px; min-height: 80px; border-radius: var(--radius-md);
-  border: 1px dashed var(--color-neutral-700); background: none; cursor: pointer; font-size: 14px; color: var(--color-neutral-300); }
-.pick-add span { width: 64px; height: 64px; display: grid; place-items: center; font-size: 24px; color: var(--color-accent); }
-.pick-search { position: relative; }
-.pick-search > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--color-neutral-500); }
-.pick-search .input { padding-left: 36px; font-size: 16px; background: var(--color-bg); }
 
 /* Ingredient form */
 .form-head { display: flex; align-items: center; justify-content: space-between; }
@@ -579,7 +541,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 
 /* Hover only where there is a mouse (tablet/desktop), so taps don't leave sticky highlights. */
 @media (hover: hover) {
-  .pick:hover:not(.on) { background: color-mix(in srgb, var(--color-text) 5%, var(--color-bg)); }
   .chip:hover, .extra:hover { background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); }
   .menu-btn:hover { background: color-mix(in srgb, var(--color-text) 5%, var(--color-bg)); }
   .sort-btn:hover, .search-clear:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); }
@@ -668,22 +629,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   .form-photo { aspect-ratio: 1; }
   .sheet.pick-sheet { width: min(1180px, 100%); height: 100%; }
   .pick-controls { flex-direction: row; align-items: center; }
-  .pick-controls .pick-tabs { flex: none; width: 340px; }
-  .pick-controls .pick-search { flex: 1; }
-  .pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; }
-  .pick { flex-direction: column; align-items: stretch; gap: 8px; padding: 0 0 10px; overflow: hidden; }
-  .pick-media { display: block; position: relative; }
-  .pick .thumb { width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; font-size: 40px; }
-  .pick .check { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; font-size: 16px; pointer-events: none;
-    background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
-  .pick .edit { position: absolute; top: 4px; left: 4px; z-index: 1; border-radius: 50%; color: var(--color-neutral-200);
-    background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
-  .pick .stock { position: absolute; top: 4px; right: 40px; border-radius: 50%; font-size: 18px; color: var(--color-neutral-200);
-    background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
-  .pick .stock.on { color: var(--color-accent-300); }
-  .pick .text { padding: 0 10px; flex: none; }
-  /* «Новий інгредієнт» is the first card of the grid: a dashed card as tall as its row (one card high when it is alone). */
-  .pick-add { flex-direction: column; justify-content: center; gap: 8px; min-height: 200px; padding: 12px; text-align: center; }
+  .pick-controls .search { flex: 1; max-width: 520px; }
   .sheet.form { max-height: 100%; padding-bottom: 20px; }
   .sheet-body { padding-bottom: 20px; }
   .confirm { width: min(420px, 100%); padding-bottom: 20px; }
@@ -771,7 +717,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 25%, transparent); }
 
 /* Selected states: a soft lavender → rose wash */
-.seg-btn.on, .chip.on, .pick.on { background: var(--grad-soft); }
+.seg-btn.on, .chip.on { background: var(--grad-soft); }
 .chip.on { box-shadow: inset 0 0 0 1px var(--color-accent), var(--lift); }
 
 /* Primary actions: filled gradient with dark text (≥ 6.9:1 at both ends on lavender; the line ends are 6.5:1 or better) */
@@ -781,7 +727,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .btn-primary:hover { filter: brightness(1.06); }
 .btn-primary:active { filter: brightness(.94); }
 .btn-secondary { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
-.pantry-btn .count, .brew-row.done .box, .pick.on .check, .voice-mic .mic.on,
+.pantry-btn .count, .brew-row.done .box, .voice-mic .mic.on,
 .boot-bar span { background: var(--grad); }
 
 /* Thumbnails and photo placeholders; a real photo keeps the dark ground (it is drawn with mix-blend-mode: lighten). */

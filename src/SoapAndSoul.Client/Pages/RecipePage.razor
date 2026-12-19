@@ -259,7 +259,7 @@
     <PickerSheet Category="pickerCat"
                  Options="Catalog.Ingredients(line).Where(i => i.Category == pickerCat.Key).ToList()"
                  Selected="_editor.Draft.Items.Select(i => i.IngredientId).ToHashSet()"
-                 Toggle="ToggleAsync" ToggleStock="ToggleStockAsync" Edit="ing => _form = (pickerCat, ing)" Add="() => _form = (pickerCat, null)"
+                 Toggle="ToggleAsync" Edit="ing => _form = (pickerCat, ing)" Add="() => _form = (pickerCat, null)"
                  OnClose="() => _picker = null" />
 }
 
@@ -438,11 +438,6 @@
             return;
         }
         await BackAsync();
-    }
-
-    private async Task ToggleStockAsync(IngredientDto ingredient)
-    {
-        if (!await Catalog.SetStockAsync(ingredient, Stock.Toggled(ingredient))) Toasts.Show("Не вдалося зберегти", ToastKind.Error);
     }
 
     private void OpenPicker(CategoryDefinition category)
