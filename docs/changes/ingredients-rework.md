@@ -130,11 +130,11 @@ No dyes in perfume.
 | Category | Unit | Required | Notes |
 |---|---|---|---|
 | Ємність | мл (capacity), шт | one of container / mold | sizes are packs (decision 2); no diameter (decision 12) |
-| Форма (свічки) | мл (capacity) | one of container / mold | new; sizes are packs (decision 2) |
+| Форма | мл (capacity) | one of container / mold | new (#79, key `CandleMold`; the UI label is «Форма», as the soap mold); sizes are packs (decision 2); in г, the line's capacity unit, until #33 moves the candle vessels to мл |
 | Ґніт | шт | yes | several |
-| Віск | г | yes | **several** kinds |
+| Віск | г | yes | one (`Single`): several waxes are not built (decision 23) |
 | Запашка | г | yes | candle fragrances are their own category, not shared with soap/perfume |
-| Барвник | тверді г, рідкі мл | no | own category, not shared with soap |
+| Барвник | г | no | own category, not shared with soap; г only (decision 19) |
 | Витратні матеріали | пар | no | the shared category (#35) |
 | Пакування | шт | yes | shared with soap |
 | ~~Декор~~ | | | removed |
@@ -143,8 +143,8 @@ A candle needs no finished weight, in a jar or in a mold (decision 18).
 
 ### Units
 
-г — wax, soap base, solid dyes, candle fragrances, soap mold capacity · мл — perfume base and fragrances, liquid dyes,
-candle container/mold volume, perfume bottle volume · краплі — soap dyes, fragrances, essential oils · шт — bottles,
+г — wax, soap base, candle dyes (decision 19), solid soap dyes, candle fragrances, soap mold capacity · мл — perfume base and fragrances, liquid soap dyes,
+candle container/mold volume (after #33), perfume bottle volume · краплі — soap dyes, fragrances, essential oils · шт — bottles,
 containers, molds, wicks, packaging · **пар** — consumables (new unit, #35; the earlier «пари» is superseded).
 The table rows with units «шт / пари» and the name «Розхідні матеріали» in earlier drafts are superseded by #35.
 
@@ -299,7 +299,7 @@ Approved by the owner to be created (titles and numbering stay stable); each is 
   `Categories.MissingRequired` and `Categories.SlotOrder` read (so the «Не обрано: …» warning and the slot order
   follow it) and that the brewing block (#44, decision 4: it blocks brewing, not saving) uses, without branching on a
   line. `RecipeValidator` is not the place: it does not require categories.
-- **#79: candle mold.** A candle mold («Форма (свічки)», мл) as an alternative to the container; depends on #78.
+- **#79: candle mold.** A candle mold (key `CandleMold`, label «Форма»; мл after #33, г until then) as an alternative to the container; depends on #78.
 - **#80: candles, the rest.** Several waxes in one container are **not built** here (decision 23; wax stays `Single`). Remove `Decor` (art role and colour tokens included, with a data step for existing items), and hide «Вага 1
   шт» for the whole line (null, decision 18) are the scope of #80. Independent of #79.
 - **#81: the recipe item keeps the vessel size (soap mold, perfume bottle).** Decision 10: `RecipeItemDto` is only
