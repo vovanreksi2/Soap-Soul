@@ -61,7 +61,7 @@ its cost per piece drops by the batch size. Re-check such recipes.
 | 5 | Percentages | Later — see [Later](#later). |
 | 6 | Soap mold unit | Grams (as now: the capacity unit of soap is г). |
 | 7 | Shared ingredient in another unit | Shown converted: a fragrance kept in краплі appears in мл in perfume (1 мл = 20 крап). |
-| 8 | Several waxes in one container | The amounts are typed by hand; no automatic split. |
+| 8 | Several waxes in one container | The amounts are typed by hand; no automatic split. For now no dedicated support is built (decision 23). |
 | 9 | Stock counts | Needed, but a separate large topic — see [Later](#later). |
 | 10 | Vessel size in a recipe | The recipe item of a mold, bottle or container keeps the size (pack) it uses; the base amount and the cost come from it. The pack that is ordered is the ingredient's chosen pack (`packs.md`, rule 1); «Комора» has no group built from recipes (#74, decision 3). |
 | 11 | Luffa | Soap «Додаткові матеріали» only. |
@@ -70,12 +70,13 @@ its cost per piece drops by the batch size. Re-check such recipes.
 | 14 | Picker groups | «Треба замовити» is its own group, after «В наявності» (the picker follows «Комора»). |
 | 15 | Not doing | An untouched copy of a recipe stays in the list (deliberate, `RecipeActions.cs`). `GET /api/recipes` without `?line=` stays a 500 page in development (400 in production). |
 | 16 | Candle fragrance on top of the vessel (#41), the «Разом» warning (#43) | Not now. The fragrance rule comes with percentages (see [Later](#later)); the warning that the total exceeds the vessel is deferred with it (with the base following the capacity, any fragrance would trigger it in perfume). |
-| 17 | Candle wax is typed by hand | No wax amount is computed from the container volume, so no г↔мл conversion and no wax density (#33 does not wait for one). Several kinds of wax stay (decision 8). |
+| 17 | Candle wax is typed by hand | No wax amount is computed from the container volume, so no г↔мл conversion and no wax density (#33 does not wait for one). See decision 23 for several waxes. |
 | 18 | Candle weight | Not a relevant characteristic of a candle: «Вага 1 шт» is hidden for the whole line, jar and mold, and its value is null (#80, #33). |
 | 19 | Fragrance and extract units (#77) | A perfume row keeps the stored unit (a fragrance in краплі stays so) and is shown in мл by conversion (decision 7). Existing extract rows in краплі become мл (÷20, `DropsPerMilliliter`). |
 | 20 | One product in мл and in г (#83) | Not doing: two ingredients. The wax density question that would have driven it is gone (decision 17). |
 | 21 | Supplier catalog for candles (#84) | Later: until the candle categories settle (#33, #79, #80); the site reader is not verified outside fixtures (#48) and is blocked by Cloudflare (#93). |
 | 22 | Merging duplicates (#86) | Later (the owner postponed it); not built now. |
+| 23 | Several waxes (#80) | Not built in this group of tasks: nothing dedicated is done for several waxes, and `Wax` stays `Single`. Decision 8 (amounts typed by hand) applies if it is built later. The owner expects the recipe display to change later. |
 
 ## The specification, per line
 
@@ -168,7 +169,7 @@ a material lands in its category and is offered in the recipes of that category'
 
 - Container capacity is in г (the line's capacity unit) → мл; the sizes are packs; the wax is not computed from the volume (decision 17). **Open**: #33.
 - No candle mold as an alternative to the container. **Open**: #79 (after #78).
-- Wax is `Single` → several kinds; the amounts are typed by hand (decision 8). **Open**: #80.
+- Wax is `Single` → several kinds; the amounts are typed by hand (decision 8). **Later** (decision 23): nothing built for it now.
 - Dye is г/краплі → г/мл. **Open**: #77.
 - `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture). **Open**: #80.
 - No consumables category. **Done** in #35.
@@ -276,9 +277,8 @@ Approved by the owner to be created (titles and numbering stay stable); each is 
   follow it) and that the brewing block (#44, decision 4: it blocks brewing, not saving) uses, without branching on a
   line. `RecipeValidator` is not the place: it does not require categories.
 - **#79: candle mold.** A candle mold («Форма (свічки)», мл) as an alternative to the container; depends on #78.
-- **#80: candles, the rest.** Several waxes in one container (amounts typed by hand, decision 8; wax is `Single`
-  today), remove `Decor` (art role and colour tokens included, with a data step for existing items), and hide «Вага 1
-  шт» for the whole line (null, decision 18). Independent of #79.
+- **#80: candles, the rest.** Several waxes in one container are **not built** here (decision 23; wax stays `Single`). Remove `Decor` (art role and colour tokens included, with a data step for existing items), and hide «Вага 1
+  шт» for the whole line (null, decision 18) are the scope of #80. Independent of #79.
 - **#81: the recipe item keeps the vessel size (soap mold, perfume bottle).** Decision 10: `RecipeItemDto` is only
   ingredient and amount, so the pack used cannot be remembered per recipe. Costing and the base amount read the size
   from the item. Candles are covered by #33 (volume in мл); the size is only the capacity (decision 12), no diameter.
