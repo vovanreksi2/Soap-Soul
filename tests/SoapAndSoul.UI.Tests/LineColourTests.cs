@@ -291,9 +291,10 @@ public class LineColourTests(AppFixture app) : UiTest(app)
         await OpenPageAsync("recipe", line);
 
         var metrics = Page.Locator(".metric");
-        await Expect(metrics).ToHaveCountAsync(2);
+        var count = Categories.Line(line).HasWeight ? 2 : 1; // a candle has no weight, only the time of a batch
+        await Expect(metrics).ToHaveCountAsync(count);
         var lineColour = await ColorAsync(".screen", "--line-c");
-        for (var i = 0; i < 2; i++)
+        for (var i = 0; i < count; i++)
         {
             var box = (await metrics.Nth(i).BoundingBoxAsync())!;
             Assert.True(box.Height >= 48, $"A metric is {box.Height}px high at {width}px.");
@@ -371,7 +372,7 @@ public class LineColourTests(AppFixture app) : UiTest(app)
     [Fact]
     public async Task When_the_brewing_page_of_two_lines_is_open_Then_the_pictures_default_colours_are_the_same_and_the_root_ones()
     {
-        string[] tokens = ["--art-spark", "--art-wisp", "--art-tint-1", "--art-tint-2", "--art-petal-1", "--art-petal-2", "--art-bud"];
+        string[] tokens = ["--art-spark", "--art-wisp", "--art-tint-1", "--art-tint-2"];
         var seen = new List<string[]>();
         foreach (var line in new[] { CosmeticLine.Soap, CosmeticLine.Candle })
         {
@@ -383,7 +384,7 @@ public class LineColourTests(AppFixture app) : UiTest(app)
         }
 
         Assert.Equal(seen[0], seen[1]);
-        var pins = new[] { "--app-accent-100", "--app-rose", "--app-accent-400", "--app-rose", "--app-accent-600", "--app-accent-500", "--app-rose" };
+        var pins = new[] { "--app-accent-100", "--app-rose", "--app-accent-400", "--app-rose" };
         for (var i = 0; i < tokens.Length; i++)
             Assert.Equal(string.Join(",", await ColorAsync("body", pins[i])), seen[0][i]);
     }

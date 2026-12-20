@@ -187,6 +187,27 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_a_candle_recipe_is_open_Then_it_shows_no_weight_and_its_container_sets_none()
+    {
+        var jar = await Api.SaveAsync(Container(Unique("Склянка"), grams: 170));
+        var wax = await Api.SaveAsync(Wax(Unique("Віск")));
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Без ваги"), new RecipeItemDto(wax.Id, 0)));
+        await OpenAsync($"/candle/recipes/{recipe.Id}");
+        await Expect(Page.Locator(".title-btn")).ToHaveTextAsync(recipe.Name);
+
+        // A candle has no weight (decision 18): only the time of a batch is left among the metrics.
+        await Expect(Page.Locator(".metric")).ToHaveCountAsync(1);
+        await Expect(Page.Locator(".metric small")).ToHaveTextAsync("Час партії");
+        await Expect(Page.GetByText("Вага 1 шт")).ToHaveCountAsync(0);
+
+        await EmptySlot("Ємність").ClickAsync();
+        await Dialog("Ємність").Locator(".pf-item", new() { HasText = jar.Name }).ClickAsync();
+
+        await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == jar.Id) && r.Items.Single(i => i.IngredientId == wax.Id).Amount == 170 && r.Weight is null);
+        await Expect(Page.Locator(".metric")).ToHaveCountAsync(1);
+    }
+
+    [Fact]
     public async Task When_the_weight_is_cleared_while_typing_Then_it_is_not_set_to_zero()
     {
         var recipe = await Api.SaveAsync(Recipe(Unique("Вага")));
@@ -249,8 +270,8 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var wax = await Api.SaveAsync(Wax(Unique("Віск")));
         var scent = await Api.SaveAsync(CandleItem(CategoryKey.CandleFragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
         var label = await Api.SaveAsync(CandleItem(CategoryKey.Packaging, Unique("Етикетка"), MeasureUnit.Piece));
-        var flowers = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Сухоцвіти"), MeasureUnit.Gram));
-        var glitter = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Блискітки"), MeasureUnit.Gram));
+        var gloves = await Api.SaveAsync(CandleItem(CategoryKey.Tools, Unique("Рукавички"), MeasureUnit.Pair));
+        var mask = await Api.SaveAsync(CandleItem(CategoryKey.Tools, Unique("Маска"), MeasureUnit.Piece));
         var dye = await Api.SaveAsync(CandleItem(CategoryKey.Dye, Unique("Барвник"), MeasureUnit.Gram, 0.5m));
         var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Порядок"), new RecipeItemDto(jar.Id, 1), new RecipeItemDto(wick.Id, 1),
             new RecipeItemDto(wax.Id, 170), new RecipeItemDto(scent.Id, 14), new RecipeItemDto(label.Id, 1)));
@@ -265,19 +286,19 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
             await Expect(picker).ToHaveCountAsync(0);
         }
 
-        await PickAsync(Page.Locator(".recipe-parts > .extras .extra", new() { HasText = "Декор" }), "Декор", flowers.Name);
+        await PickAsync(Page.Locator(".recipe-parts > .extras .extra", new() { HasText = "Витратні матеріали" }), "Витратні матеріали", gloves.Name);
         await PickAsync(Page.Locator(".recipe-parts > .extras .extra", new() { HasText = "Барвник" }), "Барвник", dye.Name);
-        await PickAsync(Page.Locator(".slot .add-more", new() { HasText = "Ще декор" }), "Декор", glitter.Name);
+        await PickAsync(Page.Locator(".slot .add-more", new() { HasText = "Ще витратні матеріали" }), "Витратні матеріали", mask.Name);
 
-        await Expect(names).ToHaveTextAsync([jar.Name, wick.Name, wax.Name, scent.Name, label.Name, flowers.Name, glitter.Name, dye.Name]);
+        await Expect(names).ToHaveTextAsync([jar.Name, wick.Name, wax.Name, scent.Name, label.Name, gloves.Name, mask.Name, dye.Name]);
         await SavedRecipeAsync(recipe.Id, r => r.Items.Select(i => i.IngredientId)
-            .SequenceEqual([jar.Id, wick.Id, wax.Id, scent.Id, label.Id, flowers.Id, dye.Id, glitter.Id]));
+            .SequenceEqual([jar.Id, wick.Id, wax.Id, scent.Id, label.Id, gloves.Id, dye.Id, mask.Id]));
 
-        await Item(flowers.Name).GetByRole(AriaRole.Button, new() { Name = "Прибрати" }).ClickAsync();
-        await Expect(names).ToHaveTextAsync([jar.Name, wick.Name, wax.Name, scent.Name, label.Name, dye.Name, glitter.Name]);
-        await Toast($"Прибрано: {flowers.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+        await Item(gloves.Name).GetByRole(AriaRole.Button, new() { Name = "Прибрати" }).ClickAsync();
+        await Expect(names).ToHaveTextAsync([jar.Name, wick.Name, wax.Name, scent.Name, label.Name, dye.Name, mask.Name]);
+        await Toast($"Прибрано: {gloves.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
 
-        await Expect(names).ToHaveTextAsync([jar.Name, wick.Name, wax.Name, scent.Name, label.Name, flowers.Name, glitter.Name, dye.Name]);
+        await Expect(names).ToHaveTextAsync([jar.Name, wick.Name, wax.Name, scent.Name, label.Name, gloves.Name, mask.Name, dye.Name]);
     }
 
     [Fact]

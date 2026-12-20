@@ -100,7 +100,7 @@ public class IngredientTagsTests
         Assert.Equal([TagFilter.Material, TagFilter.Size], Categories.Definition(CategoryKey.Mold)!.TagFilters);
         foreach (var key in new[]
                  {
-                     CategoryKey.SoapBase, CategoryKey.Extract, CategoryKey.Decor, CategoryKey.Wax, CategoryKey.PerfumeBase, // drawn with a colour, but not dyes
+                     CategoryKey.SoapBase, CategoryKey.Extract, CategoryKey.Wax, CategoryKey.PerfumeBase, // drawn with a colour, but not dyes
                      CategoryKey.Fragrance, CategoryKey.CandleFragrance, CategoryKey.EssentialOil, CategoryKey.Packaging, CategoryKey.Tools,
                      CategoryKey.Bottle, CategoryKey.Container, CategoryKey.Wick,
                  })

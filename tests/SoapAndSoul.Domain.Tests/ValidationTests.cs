@@ -97,7 +97,6 @@ public class ValidationTests
     [InlineData(CategoryKey.Wax, MeasureUnit.Gram)]
     [InlineData(CategoryKey.Dye, MeasureUnit.Gram)]
     [InlineData(CategoryKey.CandleFragrance, MeasureUnit.Gram)]
-    [InlineData(CategoryKey.Decor, MeasureUnit.Piece)]
     public void When_the_amount_is_typed_by_hand_Then_a_zero_portion_is_valid_and_a_negative_one_is_not(CategoryKey key, MeasureUnit unit)
     {
         Assert.DoesNotContain(nameof(IngredientDto.TypicalAmount), IngredientValidator.Validate(Ing(key, unit, typical: 0, qty: 100, price: 250)).Keys);
@@ -189,6 +188,17 @@ public class ValidationTests
     {
         // JSON accepts any integer for an enum, so an undefined key can reach the validator.
         var errors = IngredientValidator.Validate(Ing((CategoryKey)999, MeasureUnit.Piece));
+        Assert.Equal("Невідома категорія.", Assert.Single(errors[nameof(IngredientDto.Category)]));
+    }
+
+    [Theory]
+    [InlineData(MeasureUnit.Gram)]
+    [InlineData(MeasureUnit.Piece)]
+    public void When_an_ingredient_is_in_the_removed_candle_decor_Then_it_is_refused_as_an_unknown_category(MeasureUnit unit)
+    {
+#pragma warning disable CS0618 // a stale client can still send the removed category
+        var errors = IngredientValidator.Validate(Ing(CategoryKey.Decor, unit, typical: 0));
+#pragma warning restore CS0618
         Assert.Equal("Невідома категорія.", Assert.Single(errors[nameof(IngredientDto.Category)]));
     }
 

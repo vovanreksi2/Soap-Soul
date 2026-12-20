@@ -78,6 +78,7 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Contains(lavender.Id.ToString(), llm.Last!.Prompt);
         Assert.Contains("п'ятнадцять крапель", llm.Last.Prompt);
+        Assert.Contains("Weight is in Gram", llm.Last.Prompt); // soap has a weight of a piece
         // The batch size is chosen when making a batch, not dictated.
         Assert.False(llm.Last.Schema["properties"]!.AsObject().ContainsKey("batchSize"));
     }
@@ -105,7 +106,9 @@ public class DraftTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(new RecipeDraftItemDto("віск", wax.Id, CategoryKey.Wax, 170, MeasureUnit.Gram), draft.Items[0]);
         Assert.Equal(new RecipeDraftItemDto("форма", null, null, null, null), draft.Items[1]); // a soap mold is not in the candle catalog
         Assert.Contains("Container: Ємність", llm.Last!.Prompt);
-        Assert.Contains("Weight is in Gram", llm.Last.Prompt);
+        Assert.Contains("has no weight: leave weight null", llm.Last.Prompt);
+        Assert.DoesNotContain("Weight is in", llm.Last.Prompt);
+        Assert.Null(draft.Weight); // the model said 170, but a candle has no weight
         Assert.Contains("Wax", llm.Last.Schema.ToJsonString());
     }
 

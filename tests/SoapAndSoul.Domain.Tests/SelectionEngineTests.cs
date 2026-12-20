@@ -48,17 +48,27 @@ public class SelectionEngineTests
     }
 
     [Fact]
-    public void When_a_candle_container_is_picked_Then_it_sets_the_weight_and_the_wax_amount()
+    public void When_a_candle_container_is_picked_Then_it_sets_the_wax_amount_and_the_candle_keeps_no_weight()
     {
         var oldJar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 85);
         var jar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170);
         var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram, typical: 100);
         RecipeItemDto[] items = [new(oldJar.Id, 1), new(wax.Id, 85)];
 
-        var result = _engine.Toggle(CosmeticLine.Candle, items, 85, jar, Lookup(oldJar, jar, wax));
+        var result = _engine.Toggle(CosmeticLine.Candle, items, null, jar, Lookup(oldJar, jar, wax));
 
-        Assert.Equal(170, result.Weight);
+        Assert.Null(result.Weight); // a candle has no weight (decision 18)
         Assert.Equal([new RecipeItemDto(wax.Id, 170), new RecipeItemDto(jar.Id, 1)], result.Items);
+    }
+
+    [Fact]
+    public void When_a_candle_container_is_picked_into_a_recipe_that_still_holds_a_weight_Then_the_weight_is_dropped()
+    {
+        var jar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170);
+
+        var result = _engine.Toggle(CosmeticLine.Candle, [], 85, jar, Lookup(jar));
+
+        Assert.Null(result.Weight);
     }
 
     [Fact]

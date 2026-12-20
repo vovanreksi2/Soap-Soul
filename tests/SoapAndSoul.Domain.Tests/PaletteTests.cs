@@ -46,7 +46,6 @@ public class PaletteTests
     [InlineData(ArtRole.Fill, true)]
     [InlineData(ArtRole.Tint, true)]
     [InlineData(ArtRole.Inclusion, true)]
-    [InlineData(ArtRole.Decor, true)]
     [InlineData(ArtRole.None, false)]
     [InlineData(ArtRole.Vessel, false)]
     [InlineData(ArtRole.Wick, false)]
@@ -61,7 +60,7 @@ public class PaletteTests
         var colored = Categories.Lines.SelectMany(l => l.Categories).Where(c => Palette.UsesColor(c.Art)).Select(c => c.Key).ToHashSet();
 
         Assert.Equal(
-            new HashSet<CategoryKey> { CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.PerfumeBase, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Decor },
+            new HashSet<CategoryKey> { CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.PerfumeBase, CategoryKey.Wax, CategoryKey.Dye },
             colored);
     }
 
@@ -95,7 +94,6 @@ public class PaletteTests
     [InlineData(CategoryKey.PerfumeBase, CosmeticLine.Perfume)]
     [InlineData(CategoryKey.Wax, CosmeticLine.Candle)]
     [InlineData(CategoryKey.Dye, CosmeticLine.Candle)]
-    [InlineData(CategoryKey.Decor, CosmeticLine.Candle)]
     public void When_a_category_with_colour_has_one_Then_the_ingredient_is_valid(CategoryKey category, CosmeticLine line)
     {
         var def = Categories.Get(line, category);
