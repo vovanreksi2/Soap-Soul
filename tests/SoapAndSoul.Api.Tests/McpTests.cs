@@ -77,6 +77,39 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_a_candle_fragrance_is_created_without_a_portion_Then_it_is_saved_with_zero_and_the_category_says_it_is_typed_by_hand()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Candle" })).EnumerateArray().ToList();
+        Assert.Equal(
+            ["Wax", "Dye", "CandleFragrance", "Decor"],
+            categories.Where(c => c.GetProperty("amountByHand").GetBoolean()).Select(c => c.GetProperty("key").GetString()));
+        Assert.False(categories.Single(c => c.GetProperty("key").GetString() == "Wick").GetProperty("amountByHand").GetBoolean());
+        Assert.Contains("amountByHand", (await mcp.ListToolsAsync()).Single(t => t.Name == "list_categories").Description);
+
+        var fragrance = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Candle", ["category"] = "CandleFragrance", ["name"] = "Запашка без порції", ["purchasePrice"] = 90, ["purchaseQuantity"] = 100,
+        });
+        Assert.Equal(0, fragrance.GetProperty("typicalAmount").GetDecimal());
+    }
+
+    [Fact]
+    public async Task When_a_negative_portion_is_sent_for_a_by_hand_category_Then_the_tool_error_says_so()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var result = await mcp.CallToolAsync("create_ingredient", new Dictionary<string, object?>
+        {
+            ["line"] = "Candle", ["category"] = "Wax", ["name"] = "Віск мінус", ["purchasePrice"] = 90, ["purchaseQuantity"] = 100, ["typicalAmount"] = -5,
+        });
+
+        Assert.True(result.IsError);
+        Assert.Contains("Порція не може бути від’ємною.", string.Concat(result.Content.OfType<TextContentBlock>().Select(t => t.Text)));
+    }
+
+    [Fact]
     public async Task When_consumables_are_created_through_mcp_Then_their_cost_is_per_batch_in_every_line()
     {
         await using var mcp = await ConnectAsync();

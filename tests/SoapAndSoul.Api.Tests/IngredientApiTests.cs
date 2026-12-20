@@ -72,6 +72,24 @@ public class IngredientApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains("Packs", (await res.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors.Keys);
     }
 
+    [Theory]
+    [InlineData(0, HttpStatusCode.Created)]
+    [InlineData(-1, HttpStatusCode.BadRequest)]
+    public async Task When_a_by_hand_candle_ingredient_is_saved_Then_a_zero_portion_is_accepted_and_a_negative_one_is_not(int portion, HttpStatusCode expected)
+    {
+        var id = Guid.CreateVersion7();
+        var res = await _http.PutAsJsonAsync($"/api/ingredients/{id}", new
+        {
+            id, category = "CandleFragrance", name = Unique("Запашка"), unit = "Gram", typicalAmount = portion,
+            purchaseQuantity = 100, purchasePrice = 90, usesPerItem = 1,
+            packs = new[] { new { id = Guid.CreateVersion7(), quantity = 100, price = 90, chosen = true } },
+        });
+
+        Assert.Equal(expected, res.StatusCode);
+        if (expected == HttpStatusCode.BadRequest)
+            Assert.Contains("TypicalAmount", (await res.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors.Keys);
+    }
+
     [Fact]
     public async Task When_ingredients_are_listed_by_line_Then_only_that_line_returns_ordered_by_category_then_name()
     {
