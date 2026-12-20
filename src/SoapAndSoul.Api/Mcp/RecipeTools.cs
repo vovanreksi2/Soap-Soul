@@ -35,7 +35,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
 
     [McpServerTool(Name = "get_recipe", ReadOnly = true, Idempotent = true)]
     [Description("Returns a recipe with its composition, item costs, cost per piece and per batch, " +
-                 "labour (hourly rate × time ÷ pieces) and the required categories that are still missing.")]
+                 "labour (hourly rate × time ÷ pieces) and what is still missing: required categories and «one of» groups (any one of their categories fills them).")]
     public async Task<RecipeView> GetRecipe([Description("Recipe id.")] Guid id, CancellationToken ct = default)
     {
         var recipe = await LoadAsync(id, ct);

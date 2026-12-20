@@ -142,7 +142,7 @@
                     </div>
 
                     <div class="slots">
-                        @foreach (var slot in slots.Where(s => s.Category.Required || s.Filled))
+                        @foreach (var slot in slots.Where(s => s.Needed || s.Filled))
                         {
                             var cat = slot.Category;
                             <div class="slot @(slot.Filled ? "" : "empty")" @key="cat.Key">
@@ -215,7 +215,7 @@
                         </div>
                     </div>
 
-                    @{ var extras = slots.Where(s => !s.Category.Required && !s.Filled).ToList(); }
+                    @{ var extras = slots.Where(s => !s.Needed && !s.Filled).ToList(); }
                     @if (extras.Count > 0)
                     {
                         <div class="extras-label">Додати за бажанням</div>
@@ -247,7 +247,7 @@
                 </button>
                 @if (missing.Count > 0)
                 {
-                    <div class="missing">Не обрано: @string.Join(", ", missing.Select(c => c.Label.ToLowerInvariant()))</div>
+                    <div class="missing">@Formatting.NotChosen(missing)</div>
                 }
             </div>
         </div>
@@ -308,7 +308,8 @@
 
     private enum Field { None, Title, Weight, Time }
 
-    private sealed record Slot(CategoryDefinition Category, List<(IngredientDto Ingredient, decimal Amount)> Items)
+    /// <param name="Needed">Shown even while empty (<see cref="CategorySlot.Needed"/>); otherwise an empty slot is a «Додати за бажанням» chip.</param>
+    private sealed record Slot(CategoryDefinition Category, bool Needed, List<(IngredientDto Ingredient, decimal Amount)> Items)
     {
         public bool Filled => Items.Count > 0;
     }
@@ -416,7 +417,7 @@
             .Select(x => (x.Ingredient!, x.Amount))
             .ToList();
         return Categories.SlotOrder(r, Catalog.Lookup)
-            .Select(c => new Slot(c, items.Where(x => x.Item1.Category == c.Key).ToList()))
+            .Select(s => new Slot(s.Category, s.Needed, items.Where(x => x.Item1.Category == s.Category.Key).ToList()))
             .ToList();
     }
 
