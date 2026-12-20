@@ -32,6 +32,9 @@ public enum CategoryKey
     Extract,
     Fragrance,
     EssentialOil,
+
+    /// <summary>«Додаткові матеріали»: what else goes into a bar, counted in pieces (a luffa).</summary>
+    AdditionalMaterials,
     Packaging,
     Tools,
 
