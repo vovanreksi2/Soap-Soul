@@ -140,9 +140,9 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
 - New ingredients are added with their default portion.
 - **Colour**: base, pigment, extract, wax, dye and decor ingredients can have a colour (`#RRGGBB`, a palette of 12 in the form,
   or none), which the brewing picture uses. Over MCP: `color` on `create_ingredient` / `update_ingredient` (`"none"` clears it).
-- Required slots: soap — Mold, Base, Color, Extract, Packaging; perfume — Bottle, Base, Fragrance;
+- Required slots: soap — Mold, Base, Color, Packaging; perfume — Bottle, Base, Fragrance;
   candles — Container, Wick, Wax, candle fragrance (its own category, in grams), Packaging (dye and decor are optional).
-- **Shared ingredients**: an ingredient belongs to its category, and every line that uses the category offers it: fragrances are shared by soap and perfume, packaging by candles and soap (a perfume fragrance is kept in drops, as in soap). Over MCP `list_categories` and `list_ingredients` name the `lines` of each.
+- **Shared ingredients**: an ingredient belongs to its category, and every line that uses the category offers it: fragrances are shared by soap and perfume, packaging by candles and soap (a fragrance is kept in drops or ml, the same choice in soap and perfume). Over MCP `list_categories` and `list_ingredients` name the `lines` of each.
 - **Lines** (shown in the order candles, soap, perfume; the app opens on soap) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,
   categories, a colour hue (candles yellow, soap blue, perfume pink; it tints the list, recipe and brewing screens and the
   card's «Зварити») and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували», candles «Виготовити / Виготовляли»). A candle's container sets the weight
@@ -166,7 +166,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   grabber closes it. Closing a changed ingredient form asks «Зберегти зміни?».
 - **Recipe screen**: «⋯» offers the same «Дублювати» and «Видалити» (back to the list, undo from the toast). A draft says
   «Чернетка до першої партії».
-  The required slots come first; optional ones (soap: fragrance, essential oil; candles: dye, decor; «Витратні матеріали» in every line) follow in the order they were added.
+  The required slots come first; optional ones (soap: extract, fragrance, essential oil, additional materials; candles: dye, decor; «Витратні матеріали» in every line) follow in the order they were added.
   The cost bar names the empty required slots («Не обрано: …»). A new recipe left untouched (still «Новий рецепт»,
   nothing added or filled in) is discarded on leaving. Deleting an ingredient needs no confirmation: it is a soft delete that hides it from recipes, and the toast «Видалено: <назва>» offers «Повернути».
 - **Brewing** («Зварити», perfume «Змішати», candles «Виготовити») from the card or the cost bar opens `/{line}/recipes/{id}/brew`: the

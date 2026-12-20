@@ -27,6 +27,7 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 | One piece | «1 шт»: «Собівартість 1 шт», «Вага 1 шт», «Порція на 1 шт», «84 г на 1 шт» | «на штуку», «на рецепт», «· 1 шт» |
 | A batch | «партія»: «Час партії», «Собівартість партії», «Партію записано» | — |
 | What is used up in a batch whatever the count: gloves, a mask, a syringe (one category in every line, optional) | «Витратні матеріали»; the amount is «на партію» («2 пар» over «на партію» on the brewing checklist, «Порція на партію» in the form); its cost is shared by the pieces of the batch | «Інструменти», «Розхідні матеріали», «на одну штуку» |
+| What else goes into a bar of soap, counted in pieces: a luffa (soap only, optional, several) | «Додаткові матеріали»; hint «Люфа… Можна кілька.»; the brewing picture's caption is «Додаткові матеріали на місці» | — |
 | A pair (gloves) | «пар» is the unit label after any number and everywhere, like «шт» (it is never declined: «2 пар», «Ціна за пар»); the brewing picture's caption is «Витратні матеріали напоготові» | «пари», «пара» |
 | Colour ingredients (every line) | «Барвник» | «Колір» (that word is only the picture colour: «Колір на картинці») |
 | Essential oils | «Ефірна олія», «Ефірні олії» | «Ефірне масло» |
@@ -68,7 +69,7 @@ Never hard-code them: they come from `Categories.Lines` (`LineWords`, `Measure`)
 | Recipe measure | «Вага 1 шт» (г) | «Вага 1 шт» (г) | «Об’єм 1 шт» (мл) |
 
 Lines, in display order: Свічки, Мило, Парфуми. Categories, in order: candles — Ємність, Ґніт, Віск, Барвник, Запашка, Декор,
-Пакування, Витратні матеріали; soap — Форма, Основа, Барвник, Екстракт, Запашка, Ефірна олія, Пакування, Витратні матеріали; perfume — Флакон, Основа, Запашка, Витратні матеріали.
+Пакування, Витратні матеріали; soap — Форма, Основа, Барвник, Екстракт, Запашка, Ефірна олія, Додаткові матеріали, Пакування, Витратні матеріали; perfume — Флакон, Основа, Запашка, Витратні матеріали.
 Inside a sentence the label is lower case («Ще барвник», «Не обрано: екстракт»).
 
 ## Actions

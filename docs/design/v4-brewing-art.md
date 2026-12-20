@@ -29,7 +29,7 @@ never looks at the line, only at roles and at the line's **shape**.
 | Inclusion | specks in the fill | Extract | | |
 | Decor | dried flowers on the surface of the fill | | | Decor |
 | Wrap | packaging | Packaging | | Packaging |
-| None | nothing is drawn | Tools | Tools | Tools |
+| None | nothing is drawn | AdditionalMaterials, Tools | Tools | Tools |
 
 The order of `ArtRole` sets the order of the `data-on` tokens; the order of the elements in each SVG decides the stacking.
 
