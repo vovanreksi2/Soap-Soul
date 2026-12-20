@@ -1066,3 +1066,13 @@ The owner's decisions (`docs/design/v4-picker.md` «Tag filters»): filters are 
 - **Vocabulary**: the tags and the row names («Відтінок», «Матеріал», «Розмір», assistive technology only) are in `docs/design/vocabulary.md`; «Колір» stays the picture colour.
 - **Tests**: `IngredientTagsTests` (names, band edges, custom and no colour, which categories have filters) and six in `PickerTests` (chips only for dye and mold categories, none for wax and a perfume base, OR within a row, AND across rows, with the search, paging reset, a picked item stays, a marked row keeps its group).
 
+
+## Candle amounts typed by hand: no portion field (20 Dec 2026, #34)
+
+The owner's decisions: the amount of candle wax, dye, fragrance («Запашка») and decor is typed in each recipe, so their ingredient form has no portion field; wick, packaging and consumables keep it.
+
+- **Data**: `CategoryDefinition.AmountByHand` on `Wax`, `Dye`, `CandleFragrance` and `Decor` (shared keys keep the same value in every line; none of them has a capacity). No migration; a stored `TypicalAmount` stays as it is and is simply unused.
+- **Rules**: `ByHandAmountRule` (after `BaseFollowsCapacityRule`, before `DefaultAmountRule`): a new item starts at 0; wax still takes the container capacity. `IngredientValidator` accepts a portion of 0 for these categories, a negative one gives «Порція не може бути від’ємною.» (API and MCP too); other categories still need more than zero.
+- **UI**: `IngredientSheet` hides the portion for them (the hidden value is not touched, so opening and closing never asks «Зберегти зміни?»); the picker meta is «5,80 грн / г» without «· порція …»; the amount panel does not offer the stored portion under «Швидко:».
+- **MCP**: `list_categories` has `amountByHand`; the tool descriptions name those categories through the `{byhand}` token of `[LinesDescription]`.
+- **Not done**: the percentage of the wax (Later); the draft notice of `RecipeDraftApplier` is unchanged.

@@ -8,7 +8,7 @@ call them. This page is the detail behind the rules in [`CLAUDE.md`](../../CLAUD
 
 - `Catalog/Categories.cs`: one `LineDefinition` per line in `Categories.Lines` (slug, label, icon, base, capacity unit,
   per-line words such as «Зварити»/«Змішати»/«Виготовити» and the make icon (`LineWords.MakeIcon`), the line's hue (`Hue`), what the recipe weight is called (`Measure`: «Вага»/«Об’єм», as in «Вага 1 шт»), categories) — never branch on a line ("soap, otherwise perfume");
-  categories carry flags `Single`, `HasCapacity`, `Amortized`, `Required`, `PerBatch`, `AmountByHand`. `Categories.SlotOrder` is the recipe screen's slot order (rows and landscape tiles):
+  categories carry flags `Single`, `HasCapacity`, `Amortized`, `Required`, `PerBatch`, `AmountByHand` (the amount is typed in each recipe: candle wax, dye, fragrance and decor; the ingredient form has no portion, `ByHandAmountRule` starts a new item at 0 unless the container sets the wax, `IngredientValidator` accepts a stored `TypicalAmount` of 0 but not a negative one, `Amounts.Presets` ignores the stored portion, the picker meta has no «· порція …»; the stored value is kept as is). `Categories.SlotOrder` is the recipe screen's slot order (rows and landscape tiles):
   required categories in line order, then optional ones that hold something in the order their first item was added, then the empty optional ones. Lines, in display order: candles («Свічки»,
   slug `candle`; container → wick → wax → dye → candle fragrance → decor → packaging), soap, perfume. The `CosmeticLine` enum keeps
   its own order (Soap, Perfume, Candle), which is not the display order: always list lines from `Categories.Lines`. A new user
