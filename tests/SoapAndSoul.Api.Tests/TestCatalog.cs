@@ -36,13 +36,13 @@ public static class TestCatalog
     public static IngredientDto Container(string name = "Склянка", decimal grams = 170) =>
         new(Guid.CreateVersion7(), CategoryKey.Container, name, MeasureUnit.Piece, 1, Packs(1, 38), grams, 1, null);
 
-    public static IngredientDto CandleMold(string name = "Форма для свічки", decimal grams = 120) =>
-        new(Guid.CreateVersion7(), CategoryKey.CandleMold, name, MeasureUnit.Piece, 1, Packs(1, 300), grams, 1, null);
+    public static IngredientDto CandleMold(string name = "Форма для свічки", decimal grams = 120, decimal price = 300, int uses = Categories.DefaultMoldUses) =>
+        new(Guid.CreateVersion7(), CategoryKey.CandleMold, name, MeasureUnit.Piece, 1, Packs(1, price), grams, uses, null);
 
     public static IngredientDto Wax(string name = "Віск", decimal pricePerKg = 390) =>
         new(Guid.CreateVersion7(), CategoryKey.Wax, name, MeasureUnit.Gram, 100, Packs(1000, pricePerKg), null, 1, null);
 
-    /// <summary>A candle ingredient of any category except the container (which needs a capacity).</summary>
+    /// <summary>A candle ingredient of any category except the container and the mold (which need a capacity).</summary>
     public static IngredientDto CandleItem(CategoryKey category, string name, MeasureUnit unit, decimal typical = 1) =>
         new(Guid.CreateVersion7(), category, name, unit, typical, Packs(100, 100), null, 1, null);
 

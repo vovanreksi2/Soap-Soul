@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Api.Tests;
@@ -168,6 +169,22 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var waxItem = view.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("category").GetString() == "Wax");
         Assert.Equal(170, waxItem.GetProperty("amount").GetDecimal());
         Assert.Contains("Ґніт", view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
+    }
+
+    [Fact]
+    public async Task When_a_candle_has_a_mold_Then_its_cost_is_spread_over_its_uses()
+    {
+        var http = factory.CreateClient();
+        var mold = await http.SaveAsync(TestCatalog.CandleMold(TestCatalog.Unique("Форма MCP"), price: 300));
+        var wax = await http.SaveAsync(TestCatalog.Wax(TestCatalog.Unique("Віск MCP")));
+        var recipe = await http.SaveAsync(TestCatalog.Recipe(CosmeticLine.Candle, TestCatalog.Unique("Свічка у формі MCP"), new(mold.Id, 1), new(wax.Id, 120)));
+        await using var mcp = await ConnectAsync(http);
+
+        var view = await Call(mcp, "get_recipe", new() { ["id"] = recipe.Id.ToString() });
+
+        Assert.Equal(Categories.DefaultMoldUses, mold.UsesPerItem);
+        var moldItem = view.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("category").GetString() == "CandleMold");
+        Assert.Equal(3, moldItem.GetProperty("cost").GetDecimal()); // 300 грн / 100 uses
     }
 
     [Fact]
