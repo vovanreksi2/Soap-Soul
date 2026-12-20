@@ -587,11 +587,11 @@ round-trip, a container without capacity is rejected, MCP `list_categories` for 
 descriptions from the line definitions. UI: a candle batch from the list to «Свічка готова», «Готово» and «Виготовляли сьогодні · N шт»;
 no wick, no flame; with reduced motion a lit candle has no flicker; the phone header test covers all three lines and the size of the line buttons (at least 44×40 px).
 
-### Open question for the owner
+### Owner decision: later with percentages
 
 The container capacity sets both the candle weight and the wax amount, and the required fragrance (grams) goes on top: 170 g of
 wax plus 14 g of fragrance in a 170 g container, so «Разом» understates what is poured. This matches soap (the mold sets the
-base, drops go on top). The rules were not changed.
+base, drops go on top). The rules were not changed: the owner postponed it to the percentages work (#41, `docs/changes/ingredients-rework.md` decision 16).
 
 ## Brewing picture, stage 3 — ingredient colour
 
