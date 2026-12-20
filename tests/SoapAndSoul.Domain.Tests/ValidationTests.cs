@@ -93,6 +93,22 @@ public class ValidationTests
         Assert.Equal(valid, !errors.ContainsKey(nameof(IngredientDto.Unit)));
     }
 
+    [Theory]
+    [InlineData(CategoryKey.Wax, MeasureUnit.Gram)]
+    [InlineData(CategoryKey.Dye, MeasureUnit.Gram)]
+    [InlineData(CategoryKey.CandleFragrance, MeasureUnit.Gram)]
+    [InlineData(CategoryKey.Decor, MeasureUnit.Piece)]
+    public void When_the_amount_is_typed_by_hand_Then_a_zero_portion_is_valid_and_a_negative_one_is_not(CategoryKey key, MeasureUnit unit)
+    {
+        Assert.DoesNotContain(nameof(IngredientDto.TypicalAmount), IngredientValidator.Validate(Ing(key, unit, typical: 0, qty: 100, price: 250)).Keys);
+        var errors = IngredientValidator.Validate(Ing(key, unit, typical: -1, qty: 100, price: 250));
+        Assert.Equal("Порція не може бути від’ємною.", Assert.Single(errors[nameof(IngredientDto.TypicalAmount)]));
+    }
+
+    [Fact]
+    public void When_a_soap_pigment_has_a_zero_portion_Then_it_is_still_invalid() =>
+        Assert.Contains(nameof(IngredientDto.TypicalAmount), IngredientValidator.Validate(Ing(CategoryKey.Pigment, MeasureUnit.Gram, typical: 0, qty: 100, price: 250)).Keys);
+
     [Fact]
     public void When_a_pair_is_the_unit_of_a_pigment_Then_it_is_invalid() =>
         Assert.Contains(nameof(IngredientDto.Unit), IngredientValidator.Validate(Ing(CategoryKey.Pigment, MeasureUnit.Pair)).Keys);
