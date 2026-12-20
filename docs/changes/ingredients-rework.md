@@ -14,7 +14,8 @@ earlier documents ([carried over](#to-do--carried-over-from-earlier-documents)).
   category chips, paging, the stock mark and «+ Новий»; the `ToOrder` state with its migration; the paged
   `GET /api/ingredients` (parameters in [`docs/architecture/server.md`](../architecture/server.md#ingredient-query)); the shopping sheet is gone.
 - **#75**: follow-up to #74 (paging fixes: one row in one group, windows that follow rows that left, refresh).
-- Still open: units and «one of» groups, vessel sizes in the recipe item, new categories, blocking brewing, the
+- **#77** (category units) and **#82** («Додаткові матеріали»): done, details [below](#issues-77-and-82-status).
+- Still open: «one of» groups, vessel sizes in the recipe item, the candle mold, blocking brewing, the
   picker redesign (N10 below), consumables (#35). Merging duplicates (#86) is Later.
 
 ## Issue #32: status
@@ -49,6 +50,25 @@ fail on the new unit value: devices are reloaded after the deploy (as D2).
 Existing soap «Інструменти» rows were counted per piece and are now per batch (the owner chose no data migration): a
 soap recipe that holds gloves or other consumables keeps its amount, which now means the amount for the whole batch, so
 its cost per piece drops by the batch size. Re-check such recipes.
+
+## Issues #77 and #82: status
+
+Done in one change (decision 19, as the owner settled it while it was built):
+
+- **Units**: soap `Extract` is optional, in мл or г (мл first); `Fragrance` (soap and perfume, one definition) and
+  `EssentialOil` in краплі or мл (краплі first, the default); candle `Dye` in г only. Every other category is unchanged.
+- **Data step** (`CategoryUnits`, both providers, data only): extract rows in краплі become мл and candle dye rows in
+  краплі become г (÷20; 1 мл ≈ 1 г for the dye), with the amounts of their recipe items; the ingredients and the recipes
+  that hold them get a new `Version` (a device with an older copy gets a `409` and the converted one); deleted rows too.
+  Packs are not touched (a drop was bought in мл, so the quantity, the cost and a site pack's source stay). Soap pigments
+  and fragrances in краплі stay in краплі. The seven CO2 extracts of the frozen catalog are converted on load by
+  `CatalogSeed` (3 крап → 0,15 мл) and read in мл by the site reader.
+- **«Додаткові матеріали»** (`AdditionalMaterials`, #82): soap only, optional, шт, several, after «Ефірна олія» and before
+  «Пакування», hint «Люфа… Можна кілька.», nothing drawn on the brewing picture (caption «Додаткові матеріали на місці»).
+  Counted per piece (not per batch).
+- Devices are reloaded after the deploy (as D2): an app that was not reloaded does not know the new category.
+- **Follow-ups** (not built): showing a fragrance kept in краплі in мл in perfume (decision 7); converting the recipe
+  amounts when an ingredient is switched between краплі and мл in the form.
 
 ## Owner decisions
 
@@ -150,17 +170,18 @@ a material lands in its category and is offered in the recipes of that category'
 
 ### Soap
 
-- `Extract` is required and measured in мл/краплі → optional, мл/г. **Open**: #77 (decision 19).
+- `Extract` is required and measured in мл/краплі → optional, мл/г. **Done** in #77 (decision 19).
 - `Fragrance`, `EssentialOil` are drops only → drops or мл (as «Unit choice», decision 3); neither is required → one of
-  the two is. **Open**: units #77 (decision 19), «one of» #78.
-- No «Додаткові матеріали». **Open**: #82.
+  the two is. Units **Done** in #77 (decision 19); «one of» **Open**: #78.
+- No «Додаткові матеріали». **Done** in #82.
 - «Інструменти» → «Витратні матеріали». **Done** in #35 (owner's decision: the name «Витратні
   матеріали», unit «пар», cost per batch, one shared optional category in all lines; the earlier «Розхідні
   матеріали» / «пари» are superseded). «Інструменти» is a retired word in `vocabulary.md` since #35.
 
 ### Perfume
 
-- Fragrance is in drops → мл. **Open**: #77 (decision 19).
+- Fragrance is in drops → мл. **Done** in #77 as drops or мл, the one definition shared with soap (decision 19); a row
+  keeps its stored unit, and showing it in мл is a follow-up.
 - The base takes the whole bottle volume (`CapacityRule`), so base + fragrance exceeds the bottle; there is no
   check that the total fits the bottle. **Later**: #43, #41 (decision 16).
 - No consumables category. **Done** in #35.
@@ -170,7 +191,7 @@ a material lands in its category and is offered in the recipes of that category'
 - Container capacity is in г (the line's capacity unit) → мл; the sizes are packs; the wax is not computed from the volume (decision 17). **Open**: #33.
 - No candle mold as an alternative to the container. **Open**: #79 (after #78).
 - Wax is `Single` → several kinds; the amounts are typed by hand (decision 8). **Later** (decision 23): nothing built for it now.
-- Dye is г/краплі → г/мл. **Open**: #77.
+- Dye is г/краплі → г/мл. **Done** in #77 as г only (owner, decision 19); rows in краплі became г.
 - `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture). **Open**: #80.
 - No consumables category. **Done** in #35.
 - The recipe always has «Вага 1 шт» → hidden for the whole line, value null (decision 18). **Open**: #80.
@@ -270,7 +291,8 @@ Approved by the owner to be created (titles and numbering stay stable); each is 
   soap `Extract` optional in мл or г; soap `Fragrance` and `EssentialOil` in краплі or мл; perfume `Fragrance` in мл;
   candle dye in г or мл. A shared category keeps one definition across lines (`LineTests`): a fragrance kept in краплі
   is shown in мл in perfume by conversion (decision 7), not given different units per line. Existing rows and recipe
-  amounts need a data step in both providers, and a PWA that was not reloaded breaks, as in #32.
+  amounts need a data step in both providers, and a PWA that was not reloaded breaks, as in #32. **Done** (decision 19
+  settled the units: candle dye in г only, fragrances in краплі or мл; [status](#issues-77-and-82-status)).
 - **#78: «one of» required groups.** `Required` is a per-category flag, so «fragrance or essential oil» (soap) and
   «container or mold» (candles) cannot be expressed. Add a group concept to `Categories` that
   `Categories.MissingRequired` and `Categories.SlotOrder` read (so the «Не обрано: …» warning and the slot order
@@ -282,7 +304,7 @@ Approved by the owner to be created (titles and numbering stay stable); each is 
 - **#81: the recipe item keeps the vessel size (soap mold, perfume bottle).** Decision 10: `RecipeItemDto` is only
   ingredient and amount, so the pack used cannot be remembered per recipe. Costing and the base amount read the size
   from the item. Candles are covered by #33 (volume in мл); the size is only the capacity (decision 12), no diameter.
-- **#82: «Додаткові матеріали» for soap.** A new optional category (шт), e.g. luffa (decision 11), soap only.
+- **#82: «Додаткові матеріали» for soap.** A new optional category (шт), e.g. luffa (decision 11), soap only. **Done**.
 - **#83: one product in мл and in г.** *Not doing (decision 20).* Packs share one unit, so such a product is two ingredients (`packs.md`, rule 6); the owner kept two ingredients.
 - **#84: supplier catalog for candles.** *Later (decision 21).* `AromasoapReader` seeds and refreshes only soap materials; decide whether a
   candle catalog is wanted and from which site.

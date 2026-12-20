@@ -23,6 +23,7 @@ the system), tests, updated documentation, a section in this file, and the owner
 | — | Ingredient packs («Фасовка») and «Ціни з сайтів» | Done |
 | — | UI polish, line colours on every screen, ingredients shared across lines | Done |
 | — | «Комора» in three groups, the picker in its look, tag filters (#42) | Merged (PR #88, #89) |
+| — | Category units per specification, «Додаткові матеріали» (#77, #82) | Done |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
@@ -1066,3 +1067,45 @@ The owner's decisions (`docs/design/v4-picker.md` «Tag filters»): filters are 
 - **Vocabulary**: the tags and the row names («Відтінок», «Матеріал», «Розмір», assistive technology only) are in `docs/design/vocabulary.md`; «Колір» stays the picture colour.
 - **Tests**: `IngredientTagsTests` (names, band edges, custom and no colour, which categories have filters) and six in `PickerTests` (chips only for dye and mold categories, none for wax and a perfume base, OR within a row, AND across rows, with the search, paging reset, a picked item stays, a marked row keeps its group).
 
+## Category units and «Додаткові матеріали» (20 Dec 2026, #77, #82)
+
+Spec: [`ingredients-rework.md`](ingredients-rework.md) (decisions 11 and 19; status in «Issues #77 and #82: status»).
+
+### Owner decisions
+
+- The candle dye is in г only (not г or мл); rows in краплі become г (÷20, 1 мл ≈ 1 г) in the same data step as the extracts.
+- The extract is optional, in мл or г; rows in краплі become мл (÷20).
+- Fragrances (soap and perfume, one definition) and essential oils are in краплі or мл, краплі first. A perfume row keeps its stored
+  unit; showing it in мл, and converting recipe amounts when an ingredient is switched between краплі and мл, are follow-up issues.
+- The catalog's CO2 extracts become 0,15 мл (3 крап); the frozen `aromasoap.json`, `CatalogSeed.IdFor` and the backfills are not edited.
+- «Додаткові матеріали» (luffa): soap only, optional, шт, after «Ефірна олія» and before «Пакування», icon `ph-puzzle-piece`, nothing drawn.
+- Devices are reloaded after the deploy (D2): a stale app does not know the new category.
+
+### What was done
+
+- **Domain**: the units in `Categories`; `CategoryKey.AdditionalMaterials` right after `EssentialOil` (the unpaged ingredient list sorts
+  by the enum; enums are stored as strings, so no schema change). The validator's unit check now refuses an extract or a candle dye in
+  краплі, so the stored ones had to be converted.
+- **Data**: the migration `CategoryUnits` in both providers (data only, the model snapshot unchanged): recipe item amounts ÷20, then a new
+  `Version` (a constant) for the recipes that hold them, then the ingredients' unit, portion ÷20 and `Version`; deleted rows included,
+  packs untouched. SQLite keeps decimals as text, so it divides `CAST(… AS REAL)` and stores the version in upper case, as EF writes a Guid.
+  `Down` is a no-op (lossy, and the converted units are valid in the older code too).
+- **Catalog and site**: `CatalogSeed.InAllowedUnit` converts an entry whose unit its category no longer allows to the first unit
+  `Units.Convert` reaches (and throws if none does); `AromasoapReader` reads CO2 extracts in мл with 0,15 мл.
+- **Docs**: `README.md` (soap required slots, fragrance units), `domain.md` and `server.md` (narrowing a category's units needs a data
+  step; the seed converts frozen entries), `vocabulary.md` (the new concept and the soap category order), `v4-brewing-art.md` (`None`).
+
+### Tests
+
+Domain: the units of every category, the new category's place and flags, the validator (an extract or a candle dye in краплі refused,
+a fragrance in мл valid in soap and perfume, the new category only in soap and without a colour), the cost unchanged when краплі become
+мл or г; the slot orders and «Не обрано» without the extract. API: the migration from a database before it (extract and candle dye in
+краплі converted with their recipe amounts, a deleted row, an extract already in мл, a pigment and a fragrance in краплі unchanged, a site
+pack's source kept, new versions, a stale copy gets a conflict and the new version saves), the CO2 extracts seeded in мл, the reader in мл,
+MCP `list_categories`. UI: «Додаткові матеріали» on the recipe screen (шт, saved) and on the brewing checklist (per piece, nothing drawn),
+the fragrance form offering краплі and мл, and the updated slot and chip counts.
+
+### Not verified here
+
+The SQL Server migration was not run against SQL Server (no server here); its SQL is the SQLite one without the `REAL` cast. The deploy
+step (reloading devices) is for the owner.
