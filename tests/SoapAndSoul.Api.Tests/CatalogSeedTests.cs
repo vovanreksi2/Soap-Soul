@@ -28,6 +28,40 @@ public class CatalogSeedTests
     }
 
     [Fact]
+    public async Task When_the_catalog_is_seeded_Then_CO2_extracts_are_in_millilitres()
+    {
+        // aromasoap.json is frozen with the CO2 extracts in drops (3 крап, a 5 г pack); the seed converts them on load.
+        var co2 = CatalogSeed.Entries.Where(e => e.Category == CategoryKey.Extract && e.Name.Contains("CO2", StringComparison.Ordinal)).ToList();
+        Assert.Equal(7, co2.Count);
+        Assert.All(co2, e => Assert.Equal((MeasureUnit.Milliliter, 0.15m, 5m), (e.Unit, e.TypicalAmount, e.PurchaseQuantity)));
+        Assert.All(CatalogSeed.Entries, e => Assert.Contains(e.Unit, Categories.Definition(e.Category)!.Units));
+        Assert.Equal(CatalogSeed.IdFor(co2[0].Source), co2[0].Id); // the id still derives from the product url
+
+        await using var factory = new ApiFactory { SeedCatalog = true };
+        var stored = await factory.WithDbAsync(db => db.Ingredients.Where(i => i.Category == CategoryKey.Extract).ToListAsync());
+        Assert.All(co2, e =>
+        {
+            var row = stored.Single(i => i.Id == e.Id);
+            Assert.Equal((MeasureUnit.Milliliter, 0.15m), (row.Unit, row.TypicalAmount));
+            Assert.Equal((5m, CatalogSeed.Site, e.Source), (row.Packs.Single().Quantity, row.Packs.Single().Site, row.Packs.Single().SourceUrl));
+        });
+        Assert.DoesNotContain(stored, i => i.Unit == MeasureUnit.Drop);
+    }
+
+    [Fact]
+    public void When_a_catalog_entry_is_in_a_unit_its_category_allows_Then_it_is_kept_as_it_is_and_otherwise_converted()
+    {
+        var pigment = new CatalogSeed.Entry(CategoryKey.Pigment, "Барвник", MeasureUnit.Drop, 3, 10, 90, null, 1, null, "https://www.aromasoap.com.ua/ua/a.html");
+        var extract = pigment with { Category = CategoryKey.Extract, Name = "CO2 екстракт" };
+        var dye = pigment with { Category = CategoryKey.Dye, Name = "Барвник для свічок" };
+
+        Assert.Same(pigment, CatalogSeed.InAllowedUnit(pigment));
+        Assert.Equal(extract with { Unit = MeasureUnit.Milliliter, TypicalAmount = 0.15m }, CatalogSeed.InAllowedUnit(extract));
+        // No conversion reaches grams from drops: a candle dye in drops is not a catalog entry the seed can store.
+        Assert.Throws<InvalidOperationException>(() => CatalogSeed.InAllowedUnit(dye));
+    }
+
+    [Fact]
     public void When_the_catalog_is_loaded_Then_every_scraped_category_is_covered()
     {
         var categories = CatalogSeed.Entries.Select(e => e.Category).ToHashSet();

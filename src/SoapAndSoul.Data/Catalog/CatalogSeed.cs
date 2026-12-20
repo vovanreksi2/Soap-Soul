@@ -70,7 +70,27 @@ public static class CatalogSeed
         using var stream = typeof(CatalogSeed).Assembly.GetManifestResourceStream("SoapAndSoul.Data.Catalog.aromasoap.json")
             ?? throw new InvalidOperationException("Embedded catalog aromasoap.json is missing.");
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-        return JsonSerializer.Deserialize<List<Entry>>(stream, options) ?? [];
+        return [.. (JsonSerializer.Deserialize<List<Entry>>(stream, options) ?? []).Select(InAllowedUnit)];
+    }
+
+    /// <summary>
+    /// The entry in a unit its category allows. The file is frozen, so an entry in a unit the category no longer allows (the
+    /// CO2 extracts, kept in drops) is converted to the first allowed unit <see cref="Units.Convert"/> reaches (3 крап → 0,15 мл);
+    /// the pack's quantity is in the purchase unit, which converts the same way (ml stays ml). The migration that narrowed the
+    /// units converted the rows already stored. Unlike that migration (candle dye in drops → г, 1 мл ≈ 1 г), this throws when no
+    /// conversion reaches an allowed unit: the catalog has no candle dye, so the difference never shows.
+    /// </summary>
+    public static Entry InAllowedUnit(Entry entry)
+    {
+        var units = Categories.Definition(entry.Category)?.Units ?? [];
+        if (units.Contains(entry.Unit)) return entry;
+        foreach (var unit in units)
+        {
+            if (Units.Convert(entry.TypicalAmount, entry.Unit, unit) is not { } typical
+                || Units.Convert(entry.PurchaseQuantity, entry.Unit.PurchaseUnit(), unit.PurchaseUnit()) is not { } quantity) continue;
+            return entry with { Unit = unit, TypicalAmount = typical, PurchaseQuantity = quantity };
+        }
+        throw new InvalidOperationException($"Catalog entry «{entry.Name}» is in {entry.Unit}, which {entry.Category} no longer allows.");
     }
 
     /// <summary>

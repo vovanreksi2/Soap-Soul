@@ -15,6 +15,22 @@ public class CostCalculatorTests
     public void When_measured_in_drops_Then_the_cost_uses_millilitres_at_20_drops_per_ml() =>
         Assert.Equal(1.05m, CostCalculator.UnitPrice(MeasureUnit.Drop, 10, 210));
 
+    [Theory]
+    [InlineData(CategoryKey.Extract, MeasureUnit.Milliliter)] // a CO2 extract: 5 г sold for 150 грн, 1 г ≈ 1 мл
+    [InlineData(CategoryKey.Dye, MeasureUnit.Gram)] // a liquid candle dye: 10 мл sold for 85 грн, 1 мл ≈ 1 г
+    public void When_drops_become_millilitres_Then_the_item_cost_stays(CategoryKey category, MeasureUnit unit)
+    {
+        // The CategoryUnits migration: the amount and the portion ÷ 20, the pack as it was (drops were bought in ml).
+        var before = Ing(category, MeasureUnit.Drop, typical: 3, qty: 5, price: 150);
+        var after = before with { Unit = unit, TypicalAmount = 0.15m };
+        var line = Categories.LinesOf(category)[0];
+        RecipeDto Recipe(IngredientDto i, decimal amount) => new(Guid.NewGuid(), line, "R", "", 100, 0, 1, null, [new(i.Id, amount)]);
+
+        Assert.Equal(4.5m, CostCalculator.RecipeCost(Recipe(before, 3), Lookup(before))); // 150 грн / (5 мл × 20 крап) × 3
+        Assert.Equal(4.5m, CostCalculator.RecipeCost(Recipe(after, 0.15m), Lookup(after))); // 150 грн / 5 × 0,15
+        Assert.Equal(CostCalculator.PurchaseCost(before, before.TypicalAmount), CostCalculator.PurchaseCost(after, after.TypicalAmount));
+    }
+
     [Fact]
     public void When_a_mold_is_reusable_Then_its_cost_is_amortized_over_its_uses() =>
         Assert.Equal(1.8m, CostCalculator.UnitPrice(MeasureUnit.Piece, 1, 180, usesPerItem: 100));

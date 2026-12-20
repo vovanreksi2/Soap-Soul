@@ -311,9 +311,9 @@ public sealed partial class AromasoapReader(HttpClient http) : ISiteReader
         var variants = Sized(card);
         if (variants.Count == 0) return null;
         var chosen = variants.MinBy(Order)!;
-        // CO2 extracts are dosed in drops; glycolic ones by volume (1 г ≈ 1 мл).
+        // Extracts are in ml (1 г ≈ 1 мл): a CO2 extract is dosed by the drop, so its portion is 0.15 мл (3 drops); a glycolic one 3 мл.
         return Co2().IsMatch(card.Name)
-            ? FromVariants(card, CategoryKey.Extract, MeasureUnit.Drop, 3, chosen, variants)
+            ? FromVariants(card, CategoryKey.Extract, MeasureUnit.Milliliter, 0.15m, chosen, variants)
             : FromVariants(card, CategoryKey.Extract, MeasureUnit.Milliliter, 3, chosen, variants);
     }
 

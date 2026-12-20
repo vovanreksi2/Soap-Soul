@@ -17,17 +17,19 @@ public static class Categories
         },
         new(CategoryKey.SoapBase, CosmeticLine.Soap, "Основа", "ph-cube", [Gram], Required: true,
             "Кількість = об’єм обраної форми.", ArtRole.Fill, "Основу залито", Single: true),
-        new(CategoryKey.Pigment, CosmeticLine.Soap, "Барвник", "ph-palette", [Drop, Gram], Required: true,
+        new(CategoryKey.Pigment, CosmeticLine.Soap, "Барвник", "ph-palette", [Drop, Milliliter, Gram], Required: true,
             "Можна кілька відтінків.", ArtRole.Tint, "Додано барвник")
         {
             TagFilters = [TagFilter.Color],
         },
-        new(CategoryKey.Extract, CosmeticLine.Soap, "Екстракт", "ph-test-tube", [Milliliter, Drop], Required: true,
+        new(CategoryKey.Extract, CosmeticLine.Soap, "Екстракт", "ph-test-tube", [Milliliter, Gram], Required: false,
             "Можна кілька.", ArtRole.Inclusion, "Додано екстракт"),
-        new(CategoryKey.Fragrance, CosmeticLine.Soap, "Запашка", "ph-drop", [Drop], Required: false,
+        new(CategoryKey.Fragrance, CosmeticLine.Soap, "Запашка", "ph-drop", [Drop, Milliliter], Required: false,
             "Можна кілька. Не поєднуються з ефірними оліями.", ArtRole.Scent, "Додано запашку"),
-        new(CategoryKey.EssentialOil, CosmeticLine.Soap, "Ефірна олія", "ph-leaf", [Drop], Required: false,
+        new(CategoryKey.EssentialOil, CosmeticLine.Soap, "Ефірна олія", "ph-leaf", [Drop, Milliliter], Required: false,
             "Не поєднуються із запашками — вибір прибере їх.", ArtRole.Scent, "Додано ефірну олію"),
+        new(CategoryKey.AdditionalMaterials, CosmeticLine.Soap, "Додаткові матеріали", "ph-puzzle-piece", [Piece], Required: false,
+            "Люфа… Можна кілька.", ArtRole.None, "Додаткові матеріали на місці"),
         new(CategoryKey.Packaging, CosmeticLine.Soap, "Пакування", "ph-package", [Piece], Required: true,
             "Коробка, етикетка, стрічка…", ArtRole.Wrap, "Пакування готове"),
         Consumables(CosmeticLine.Soap),
@@ -39,7 +41,7 @@ public static class Categories
             "Один флакон. Основа підлаштується під його об’єм.", ArtRole.Vessel, "Флакон на місці", Single: true, HasCapacity: true),
         new(CategoryKey.PerfumeBase, CosmeticLine.Perfume, "Основа", "ph-drop-half", [Milliliter], Required: true,
             "Кількість = об’єм обраного флакона.", ArtRole.Fill, "Основу налито", Single: true),
-        new(CategoryKey.Fragrance, CosmeticLine.Perfume, "Запашка", "ph-drop", [Drop], Required: true,
+        new(CategoryKey.Fragrance, CosmeticLine.Perfume, "Запашка", "ph-drop", [Drop, Milliliter], Required: true,
             "Можна кілька.", ArtRole.Scent, "Додано запашку"),
         Consumables(CosmeticLine.Perfume),
     ];
@@ -52,7 +54,7 @@ public static class Categories
             "Ґніт із тримачем; на широку ємність — два.", ArtRole.Wick, "Ґніт закріплено"),
         new(CategoryKey.Wax, CosmeticLine.Candle, "Віск", "ph-drop-half-bottom", [Gram], Required: true,
             "Кількість = об’єм обраної ємності.", ArtRole.Fill, "Віск залито", Single: true, AmountByHand: true),
-        new(CategoryKey.Dye, CosmeticLine.Candle, "Барвник", "ph-palette", [Gram, Drop], Required: false,
+        new(CategoryKey.Dye, CosmeticLine.Candle, "Барвник", "ph-palette", [Gram], Required: false,
             "Можна кілька відтінків.", ArtRole.Tint, "Віск забарвлено", AmountByHand: true)
         {
             TagFilters = [TagFilter.Color],

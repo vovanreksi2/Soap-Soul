@@ -120,7 +120,7 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
         Assert.True(await more.CountAsync() >= 1, "The «Ще …» button must be in the DOM for the hidden check to mean anything.");
         await Expect(more.First).ToBeHiddenAsync();
         var chips = Page.Locator(".chips-add .chip-add");
-        await Expect(chips).ToHaveCountAsync(6);
+        await Expect(chips).ToHaveCountAsync(7); // the soap categories that take several: pigment … additional materials, packaging, consumables
         await Expect(Page.Locator(".chips-add .extras-label")).ToHaveTextAsync("Додати");
         await Expect(Page.Locator(".chips-add .swap, .extras .swap")).ToHaveCountAsync(0); // ⇄ is only «Замінити» on single items
 

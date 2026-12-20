@@ -18,6 +18,9 @@ public class AromasoapReaderTests
     private static readonly Lazy<JsonElement> Expected = new(() =>
         JsonDocument.Parse(File.ReadAllText(FakeSite.FixturePath("expected.json"))).RootElement);
 
+    private static readonly JsonSerializerOptions EntryOptions =
+        new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+
     private static AromasoapReader Reader(FakeSite site) => new(new HttpClient(site) { BaseAddress = new Uri(AromasoapReader.BaseUrl) });
 
     private static Task<IReadOnlyList<SiteProduct>> ReadAsync(FakeSite site, Func<string, bool>? isNew = null, ISet<string>? noExtraInfo = null) =>
@@ -66,17 +69,18 @@ public class AromasoapReaderTests
                     continue;
                 }
                 Assert.NotNull(product);
-                var e = item.GetProperty("entry");
-                Assert.Equal(e.GetProperty("name").GetString(), product.Name);
-                Assert.Equal(Enum.Parse<CategoryKey>(e.GetProperty("category").GetString()!), product.Category);
-                Assert.Equal(Enum.Parse<MeasureUnit>(e.GetProperty("unit").GetString()!), product.Unit);
-                Assert.Equal(e.GetProperty("typicalAmount").GetDecimal(), product.TypicalAmount);
-                Assert.Equal(e.GetProperty("usesPerItem").GetInt32(), product.UsesPerItem);
-                Assert.Equal(e.GetProperty("photoUrl").GetString(), product.PhotoUrl);
-                Assert.Equal(e.GetProperty("capacity").ValueKind == JsonValueKind.Null ? null : e.GetProperty("capacity").GetDecimal(), product.Capacity);
-                Assert.Equal(e.GetProperty("purchaseQuantity").GetDecimal(), product.ChosenQuantity);
-                Assert.Equal(e.GetProperty("purchasePrice").GetDecimal(), product.Packs.Single(p => p.Quantity == product.ChosenQuantity).Price);
-                Assert.Equal(e.TryGetProperty("color", out var color) ? color.GetString() : null, NameColors.For(product.Category, product.Name));
+                // The scraper's entry in the unit its category allows now, as the catalog seed converts it (#77: CO2 extracts in ml).
+                var e = CatalogSeed.InAllowedUnit(item.GetProperty("entry").Deserialize<CatalogSeed.Entry>(EntryOptions)!);
+                Assert.Equal(e.Name, product.Name);
+                Assert.Equal(e.Category, product.Category);
+                Assert.Equal(e.Unit, product.Unit);
+                Assert.Equal(e.TypicalAmount, product.TypicalAmount);
+                Assert.Equal(e.UsesPerItem, product.UsesPerItem);
+                Assert.Equal(e.PhotoUrl, product.PhotoUrl);
+                Assert.Equal(e.Capacity, product.Capacity);
+                Assert.Equal(e.PurchaseQuantity, product.ChosenQuantity);
+                Assert.Equal(e.PurchasePrice, product.Packs.Single(p => p.Quantity == product.ChosenQuantity).Price);
+                Assert.Equal(e.Color, NameColors.For(product.Category, product.Name));
                 checkedEntries++;
             }
         Assert.Equal(products.Count, checkedEntries);
@@ -105,7 +109,8 @@ public class AromasoapReaderTests
         Assert.Equal((MeasureUnit.Drop, 10m), (blue.Unit, blue.ChosenQuantity));
         Assert.Equal(MeasureUnit.Drop, Get("Барвник рідкий рожевий").Unit); // liquid by name, sold by weight
         Assert.Equal([(5m, 150m), (10m, 270m)], Get("CO2 екстракт ромашки").Packs.Select(p => (p.Quantity, p.Price)));
-        Assert.Equal(MeasureUnit.Drop, Get("CO2 екстракт ромашки").Unit);
+        Assert.Equal((MeasureUnit.Milliliter, 0.15m), (Get("CO2 екстракт ромашки").Unit, Get("CO2 екстракт ромашки").TypicalAmount)); // 3 drops
+        Assert.Equal(5m, Get("CO2 екстракт ромашки").ChosenQuantity);
         Assert.Equal(MeasureUnit.Milliliter, Get("Екстракт лаванди").Unit);
         Assert.DoesNotContain(products, p => p.Name == "Пігмент зелений"); // the smallest size has no price: not a product to buy
     }
