@@ -260,10 +260,10 @@ public class CandleBrewArtTests
             Ing(CategoryKey.Wax, MeasureUnit.Gram),
             Ing(CategoryKey.Dye, MeasureUnit.Gram),
             Ing(CategoryKey.CandleFragrance, MeasureUnit.Gram),
-            Ing(CategoryKey.Decor, MeasureUnit.Gram),
             Ing(CategoryKey.Packaging, MeasureUnit.Piece),
+            Ing(CategoryKey.Tools, MeasureUnit.Piece),
         ];
-        var recipe = new RecipeDto(Guid.NewGuid(), line, "Свічка", "", 170, 0, 4, null,
+        var recipe = new RecipeDto(Guid.NewGuid(), line, "Свічка", "", null, 0, 4, null,
             [.. all.Select(i => new RecipeItemDto(i.Id, 1))]);
         return (BrewPlan.For(recipe, Lookup(all)), all);
     }
@@ -279,7 +279,7 @@ public class CandleBrewArtTests
 
         Assert.Equal(ArtShape.Jar, art.Shape);
         Assert.Equal(
-            [ArtRole.Vessel, ArtRole.Vessel, ArtRole.Wick, ArtRole.Fill, ArtRole.Tint, ArtRole.Scent, ArtRole.Decor, ArtRole.Wrap, ArtRole.None],
+            [ArtRole.Vessel, ArtRole.Vessel, ArtRole.Wick, ArtRole.Fill, ArtRole.Tint, ArtRole.Scent, ArtRole.Wrap, ArtRole.None],
             Categories.For(CosmeticLine.Candle).Select(c => c.Art));
     }
 
@@ -300,17 +300,17 @@ public class CandleBrewArtTests
     }
 
     [Fact]
-    public void When_the_wick_and_decor_are_ticked_without_wax_Then_their_layers_are_on_and_the_fill_is_not()
+    public void When_the_wick_and_dye_are_ticked_without_wax_Then_their_layers_are_on_and_the_fill_is_not()
     {
         var (plan, all) = Plan();
-        var ticked = new HashSet<Guid> { IdOf(all, CategoryKey.Wick), IdOf(all, CategoryKey.Decor) };
+        var ticked = new HashSet<Guid> { IdOf(all, CategoryKey.Wick), IdOf(all, CategoryKey.Dye) };
 
-        var art = BrewArt.For(CosmeticLine.Candle, plan, ticked, IdOf(all, CategoryKey.Decor));
+        var art = BrewArt.For(CosmeticLine.Candle, plan, ticked, IdOf(all, CategoryKey.Wick));
 
         Assert.True(art.Layer(ArtRole.Wick).On);
-        Assert.True(art.Layer(ArtRole.Decor).On);
+        Assert.True(art.Layer(ArtRole.Tint).On);
         Assert.False(art.Layer(ArtRole.Fill).On);
-        Assert.Equal("Декор на поверхні", art.Title);
+        Assert.Equal("Ґніт закріплено", art.Title);
     }
 
     [Fact]

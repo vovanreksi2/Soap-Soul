@@ -27,7 +27,6 @@ never looks at the line, only at roles and at the line's **shape**.
 | Tint | colour | Pigment | | Dye |
 | Scent | wisps; on the bottle also a tint | Fragrance, EssentialOil | Fragrance | CandleFragrance |
 | Inclusion | specks in the fill | Extract | | |
-| Decor | dried flowers on the surface of the fill | | | Decor |
 | Wrap | packaging | Packaging | | Packaging |
 | None | nothing is drawn | AdditionalMaterials, Tools | Tools | Tools |
 
@@ -36,8 +35,8 @@ The order of `ArtRole` sets the order of the `data-on` tokens; the order of the 
 ## Colour
 
 An ingredient can carry a colour, which the picture uses instead of its neutral default. Only categories whose art role is
-drawn with colour have one: **Fill, Tint, Inclusion, Decor** (`Palette.UsesColor`), that is SoapBase, Pigment, Extract,
-PerfumeBase, Wax, Dye and Decor. Scent, Vessel, Wick, Wrap and None never do (a perfume's fragrance tint keeps its default).
+drawn with colour have one: **Fill, Tint, Inclusion** (`Palette.UsesColor`), that is SoapBase, Pigment, Extract,
+PerfumeBase, Wax and Dye. Scent, Vessel, Wick, Wrap and None never do (a perfume's fragrance tint keeps its default).
 
 - **Format**: `IngredientDto.Color` is `#RRGGBB`, stored upper case, `null` = «Без кольору». `Palette.IsValid` is the one
   check: length 7, a leading `#`, six ASCII hex digits, nothing else (no regular expression: `\d` matches other scripts'
@@ -48,8 +47,7 @@ PerfumeBase, Wax, Dye and Decor. Scent, Vessel, Wick, Wrap and None never do (a 
 - **In the picture**: `BrewArt.For` puts a colour in `ArtLayer.Colors` only when it passes `Palette.IsValid`.
   `BrewPicture` re-checks and sets custom properties on its root `style`: `--art-fill` (first Fill with a colour),
   `--art-tint-1` / `--art-tint-2` (the first two Tint marks; soap's two swirls), `--art-speck` (first Inclusion),
-  `--art-tint` (the first Tint with a colour: the jar's single tint area), `--art-petal-1`, `--art-petal-2` and `--art-bud`
-  (first Decor). They override the default tokens of the same name,
+  `--art-tint` (the first Tint with a colour: the jar's single tint area). They override the default tokens of the same name,
   so an ingredient without a colour looks as before. Colours appear with the layer, i.e. when ticked.
 - **Never** put a colour in a `style` attribute (or `MarkupString`) without `Palette.IsValid`; the swatches do the same.
 - **Catalog**: `aromasoap.json` has `color` for SoapBase, Pigment and Extract entries, from a keyword map in
@@ -74,32 +72,31 @@ Soap's two swirls are the first two marks of the Tint layer.
 
 ## The jar and candles
 
-The «Свічки» line (slug `candle`, icon `ph-fire`, base Wax, capacity in grams: «Вага свічки (г)») was appended after soap and
+The «Свічки» line (slug `candle`, icon `ph-fire`, base Wax, capacity in grams: «Місткість (г)», «Вага свічки (г)» before #80) was appended after soap and
 perfume in the `CosmeticLine` enum; since the UI polish (Dec 2026) it is shown first (`Categories.Lines`: candles, soap, perfume). Categories in order: Container (Vessel, Single, HasCapacity),
 CandleMold («Форма», Vessel, Single, HasCapacity, Amortized; one of Container/CandleMold is needed and they exclude each other), Wick (Required), Wax (Fill, Single, Required), Dye (Tint), CandleFragrance (key `CandleFragrance`, label «Запашка», Scent, Required; «Зазвичай 6–10 % від ваги
-воску» is a hint only, there is no rule), Decor, Packaging (Wrap, Required), Tools («Витратні матеріали», None, per batch). Words: «Виготовити», «Виготовлення»,
+воску» is a hint only, there is no rule), Packaging (Wrap, Required), Tools («Витратні матеріали», None, per batch). Words: «Виготовити», «Виготовлення»,
 «Виготовляли», «Партію виготовлено», finished «Свічка готова».
 
-- The candle mold is amortized (100 uses, like the soap mold): it is reusable, not on the checklist, and the jar is drawn as for a container (a mold silhouette would be a new visual pattern, a separate design task). Its capacity sets the weight and the wax like the container's.
+- The candle mold is amortized (100 uses, like the soap mold): it is reusable, not on the checklist, and the jar is drawn as for a container (a mold silhouette would be a new visual pattern, a separate design task). Its capacity sets the wax like the container's (a candle has no weight, #80).
 - The container is **not** amortized: one glass or tin is used per candle, so it is on the checklist and the jar appears
-  when it is ticked (until then a dashed outline). Its capacity sets the candle weight and the wax amount through the
-  existing selection rules, like the soap mold.
+  when it is ticked (until then a dashed outline). Its capacity sets the wax amount through the existing selection rules,
+  like the soap mold; a candle has no weight (#80, decision 18), so it sets none.
 - The jar draws, bottom to top: the glass; the wick with its holder; the wax scaling up from the bottom, clipped to the jar;
-  the dye as a tint of the wax (a drop at the bottom with no wax); the decor on the wax surface (at the bottom with no wax);
-  glass highlights; the kraft label (Wrap); the scent wisps.
+  the dye as a tint of the wax (a drop at the bottom with no wax); glass highlights; the kraft label (Wrap); the scent wisps.
 - **Finished:** the wax surface glows and the candle lights: a flame with a glow and a flicker (stopped by
   `prefers-reduced-motion`). All plan layers are on when finished, so the flame appears only if the recipe has a wick: no
   wick, no flame.
-- Colours are named tokens scoped to `.brew-art` (wax, warm surface, wick, petals, flame, glow); ingredient colours come in
+- Colours are named tokens scoped to `.brew-art` (wax, warm surface, wick, flame, glow); ingredient colours come in
   stage 3.
 - **No database migration:** enums are stored as strings (up to 32 characters), without check constraints.
 - The phone header holds three lines: below 720 px only the selected line keeps its label, the others keep it as
   `aria-label`.
 - MCP tool descriptions name the lines and vessels from `Categories.Lines` (`[LinesDescription]`), not «Soap or Perfume».
-- Sample candles (development seed): two containers (170 and 85 g), wicks, waxes, dyes, fragrances, decor, a label; the
+- Sample candles (development seed): two containers (170 and 85 g), wicks, waxes, dyes, fragrances, dried flowers (a consumable since #80), a label; the
   recipes «Лавандова свічка у склянці» (two batches) and «Медова жерстянка» (a draft).
 - Out of scope: a fragrance-percentage rule, a supplier catalog for candles.
-- **Owner decision (#41): later, with percentages:** the container capacity sets both the candle weight and the wax amount, and the required
+- **Owner decision (#41): later, with percentages:** the container capacity sets the wax amount (it also set the candle weight until #80), and the required
   fragrance (grams) goes on top: 170 g of wax plus 14 g of fragrance in a 170 g container, so «Разом» understates what is
   poured. This matches soap (the mold sets the base, drops go on top). The rules are unchanged; a fragrance share or a wax
   correction would be a separate decision (`docs/changes/ingredients-rework.md`, decision 16).
@@ -139,14 +136,15 @@ holds the picture and the count, the checklist is on the right. The SVGs are `ar
 ## Stages
 
 1. Engine, soap mold and perfume bottle. No database change.
-2. Candles: the «Свічки» line and the jar (container, wick, wax, dye, fragrance, decor, packaging). No database change.
+2. Candles: the «Свічки» line and the jar (container, wick, wax, dye, fragrance, decor, packaging). No database change. The
+   decor (dried flowers and glitter on the wax) was removed in #80.
 3. Ingredient colour: a palette of 12 colours in the ingredient form; colours reach the picture only through a
    strict format check (see «Colour»). Adds the `Ingredient.Color` column (one migration per provider).
 
 ## In the code
 
 - `IngredientSheet` shows the «Колір на картинці» swatches for colour categories; `BrewPicture` sets `--art-fill`, `--art-tint-1/2`, `--art-speck`
-  `--art-tint` (first dye with a colour, for the jar) and the petal/bud tokens on its root only for colours that pass `Palette.IsValid`.
+  `--art-tint` (first dye with a colour, for the jar) on its root only for colours that pass `Palette.IsValid`.
 - Brewing page:
   `Components/BrewPicture` draws the picture: one inline SVG per `ArtShape`, switched by `data-on`/`data-finished` in CSS
   (`app.css`, «Brewing picture», which has its own named colour tokens scoped to `.brew-art`; add a shape there and in the component, not a line). The picture shows the finished piece as soon as everything is ticked (unticking returns it). «Партію …» records the

@@ -677,8 +677,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   /* Pinned to the root lavender: what must never follow the line (the brewing picture's defaults). */
   --app-accent-100: var(--color-accent-100);
   --app-accent-400: var(--color-accent-400);
-  --app-accent-500: var(--color-accent-500);
-  --app-accent-600: var(--color-accent-600);
   --app-rose: var(--color-rose);
 }
 /* The look tokens are declared here and in .line-tone alike: a custom property resolves var() where it is declared,
@@ -913,11 +911,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   --art-wick: oklch(0.9 0.03 85);          /* candle wick, its holder and the burnt tip */
   --art-wick-tab: oklch(0.72 0.03 270);
   --art-wick-char: oklch(0.32 0.02 320);
-  --art-petal-1: var(--app-accent-600);    /* dried flowers on the wax */
-  --art-petal-2: var(--app-accent-500);
-  --art-bud: var(--app-rose);
-  --art-leaf: oklch(0.7 0.08 130);
-  --art-glint: oklch(0.9 0.08 95);
   --art-flame-1: oklch(0.72 0.17 50);      /* the flame, from its base to its tip, its core and its glow */
   --art-flame-2: oklch(0.85 0.13 85);
   --art-flame-3: oklch(0.96 0.07 95);
@@ -925,7 +918,7 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
   --art-glow: oklch(0.85 0.13 80);
   --art-fill: var(--art-cream);
   /* An ingredient's own colour: BrewPicture sets --art-fill, --art-tint-1/2 (soap's swirls), --art-tint (the first dye that
-     has a colour, for the jar), --art-speck, --art-petal-1/2 and --art-bud inline on this element, only for colours
+     has a colour, for the jar) and --art-speck inline on this element, only for colours
      that passed Palette.IsValid. The tokens above are the defaults. */
   flex: none; display: flex; align-items: center; gap: 16px; margin: 0 var(--page-x) 8px; padding: 8px 16px; height: 160px; box-sizing: border-box;
   border-radius: var(--radius-lg); overflow: hidden;
@@ -959,11 +952,6 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .brew-art .f-tab { fill: var(--art-wick-tab); }
 .brew-art .s-wick { stroke: var(--art-wick); }
 .brew-art .s-char { stroke: var(--art-wick-char); }
-.brew-art .f-petal1 { fill: var(--art-petal-1); }
-.brew-art .f-petal2 { fill: var(--art-petal-2); }
-.brew-art .f-bud { fill: var(--art-bud); }
-.brew-art .f-leaf { fill: var(--art-leaf); }
-.brew-art .f-glint { fill: var(--art-glint); }
 .brew-art .f-core { fill: var(--art-flame-core); }
 .brew-art .s-ink { stroke: var(--art-kraft-ink); }
 .brew-art .art-wax-tint { fill: var(--art-tint, var(--art-tint-1)); }
@@ -988,11 +976,11 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 /* Layers: off until the role is in data-on, whatever the order they were ticked in. */
 .brew-art .art-vessel, .brew-art .art-drop, .brew-art .art-scent, .brew-art .art-finish, .brew-art .art-wrap, .brew-art .art-swirl,
 .brew-art .art-specks, .brew-art .art-fin-shadow, .brew-art .art-cap-on, .brew-art .art-liquid-tint, .brew-art .art-ghost, .brew-art .art-bar,
-.brew-art .art-wick, .brew-art .art-decor, .brew-art .art-wax-tint, .brew-art .art-warm, .brew-art .art-light {
+.brew-art .art-wick, .brew-art .art-wax-tint, .brew-art .art-warm, .brew-art .art-light {
   transition: opacity .6s ease, transform .9s cubic-bezier(.2, .8, .2, 1); }
 .brew-art .art-vessel, .brew-art .art-drop, .brew-art .art-scent, .brew-art .art-finish, .brew-art .art-wrap, .brew-art .art-swirl,
 .brew-art .art-specks, .brew-art .art-fin-shadow, .brew-art .art-cap-on, .brew-art .art-liquid-tint,
-.brew-art .art-wick, .brew-art .art-decor, .brew-art .art-wax-tint, .brew-art .art-warm, .brew-art .art-light { opacity: 0; }
+.brew-art .art-wick, .brew-art .art-wax-tint, .brew-art .art-warm, .brew-art .art-light { opacity: 0; }
 .brew-art .art-fill { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); transition: transform 1.1s cubic-bezier(.2, .8, .2, 1); }
 .brew-art[data-on~="vessel"] .art-vessel { opacity: 1; }
 .brew-art[data-on~="vessel"] .art-ghost { opacity: 0; }
@@ -1004,10 +992,9 @@ button.thumb { border: 0; padding: 0; cursor: zoom-in; }
 .brew-art[data-on~="wrap"] .art-wrap, .brew-art[data-on~="scent"] .art-scent { opacity: 1; }
 .brew-art[data-on~="scent"] .art-liquid-tint, .brew-art[data-on~="tint"] .art-liquid-tint { opacity: .45; }
 
-/* Jar: the wick, the dye in the wax, the decor on its surface (at the bottom while there is no wax) and the label. */
-.brew-art[data-on~="wick"] .art-wick, .brew-art[data-on~="decor"] .art-decor { opacity: 1; }
+/* Jar: the wick, the dye in the wax and the label. */
+.brew-art[data-on~="wick"] .art-wick { opacity: 1; }
 .brew-art[data-on~="tint"] .art-wax-tint { opacity: .9; }
-.brew-art[data-shape="jar"]:not([data-on~="fill"]) .art-decor { transform: translateY(118px); }
 .brew-art[data-shape="jar"] .art-wrap { transform: translateY(10px); }
 .brew-art[data-shape="jar"][data-on~="wrap"] .art-wrap { transform: none; }
 

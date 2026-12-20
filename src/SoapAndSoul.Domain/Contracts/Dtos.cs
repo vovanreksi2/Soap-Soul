@@ -73,7 +73,8 @@ public sealed record PriceRefreshDto(Guid Id, int Changed, IReadOnlyList<string>
 public sealed record RecipeItemDto(Guid IngredientId, decimal Amount);
 
 /// <summary>A recipe saved as one document: metadata and its full composition.</summary>
-/// <param name="Weight">Weight of one piece (г for soap, мл for perfume).</param>
+/// <param name="Weight">Weight of one piece (г for soap, мл for perfume); null in a line without one (candles,
+/// <see cref="LineDefinition.HasWeight"/>): the server stores null there whatever is sent.</param>
 /// <param name="BatchSize">Pieces of the first batch; later batches start from the last one's count.</param>
 /// <param name="Version">Optimistic-concurrency token; null when the recipe is new.</param>
 /// <param name="CreatedAt">Set by the server; ignored on input.</param>
@@ -84,7 +85,7 @@ public sealed record RecipeDto(
     CosmeticLine Line,
     string Name,
     string Description,
-    decimal Weight,
+    decimal? Weight,
     int TimeMinutes,
     int BatchSize,
     string? PhotoUrl,
@@ -112,7 +113,8 @@ public sealed record RecipeBatchDto(Guid Id, DateTimeOffset BrewedAt, int Pieces
 
 /// <summary>Records a batch; the batch id is in the path, so a retried request records it once.</summary>
 /// <param name="Minutes">The measured time of the batch; becomes the recipe's <c>TimeMinutes</c>. Null: not measured, the recipe's time stays.</param>
-/// <param name="PieceWeight">The weight of one piece as made; becomes the recipe's <c>Weight</c>. Null: the recipe's weight stays.</param>
+/// <param name="PieceWeight">The weight of one piece as made; becomes the recipe's <c>Weight</c>. Null: the recipe's weight stays.
+/// Ignored in a line without a weight (candles).</param>
 public sealed record BatchRequest(int Pieces, int? Minutes = null, decimal? PieceWeight = null)
 {
     public const int MinPieces = 1;

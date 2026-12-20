@@ -200,7 +200,7 @@ namespace SoapAndSoul.Data.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("Weight")
+                    b.Property<decimal?>("Weight")
                         .HasPrecision(18, 4)
                         .HasColumnType("TEXT");
 

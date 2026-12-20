@@ -17,6 +17,7 @@ earlier documents ([carried over](#to-do--carried-over-from-earlier-documents)).
 - **#77** (category units) and **#82** («Додаткові матеріали»): done, details [below](#issues-77-and-82-status).
 - **#78** («one of» groups): done (soap: fragrance or essential oil; candles: container or mold with #79, `LineDefinition.OneOf`). Details in [`v4-renewal.md`](v4-renewal.md#one-of-groups-fragrance-or-essential-oil-20-dec-2026-78).
 - **#79** (candle mold «Форма»): done (the container / mold group, the two exclude each other). Details in [`v4-renewal.md`](v4-renewal.md#candle-mold-форма-20-dec-2026-79).
+- **#80** (candles: no «Декор», no weight): done, details [below](#issue-80-status).
 - Still open: vessel sizes in the recipe item, blocking brewing, the
   picker redesign (N10 below), consumables (#35). Merging duplicates (#86) is Later.
 
@@ -39,7 +40,7 @@ category is offered in the recipes of all of them. Adjusted while building, by t
   «Видалено: …» toast are to say which lines use it. **Open**: #73 (the wording and the display).
 
 Not done in #32 (stay open below): vessel sizes as packs (decision 2, 10), units, «one of» groups, the brewing block
-(decision 4), new categories, removing `Decor`, the stock counts, percentages, the merge tool (#86). The management screen was built later, in #74/#75 (`PantryPage.razor`).
+(decision 4), new categories, removing `Decor` (done in #80), the stock counts, percentages, the merge tool (#86). The management screen was built later, in #74/#75 (`PantryPage.razor`).
 
 ## Issue #35: status
 
@@ -71,6 +72,24 @@ Done in one change (decision 19, as the owner settled it while it was built):
 - Devices are reloaded after the deploy (as D2): an app that was not reloaded does not know the new category.
 - **Follow-ups** (not built): showing a fragrance kept in краплі in мл in perfume (decision 7); converting the recipe
   amounts when an ingredient is switched between краплі and мл in the form.
+
+## Issue #80: status
+
+Done (decisions 18 and 23; the owner's D1 for the data):
+
+- **«Декор»** is gone from the candle line (its art role, the dried flowers on the jar and their colour tokens too).
+  `CategoryKey.Decor` stays, obsolete, so a stored value still reads. The data step (`CandleWeightAndDecor`, both providers)
+  moved every Decor row, deleted ones too, to «Витратні матеріали» (`Tools`) in шт: the numbers are kept (1,5 г → 1,5 шт, a
+  pack of 50 г → 50 шт), the colour is cleared, a portion of 0 becomes 1, and the amount now counts per batch. The recipes
+  that hold them get a new `Version`. The amounts are **not** scaled by the batch size (owner, on PR #106): the same number now
+  covers the whole batch, so the cost per candle drops; Оленка re-checks the candle recipes that held decor.
+- **Shared category**: «Витратні матеріали» is one category used by every line, so the moved decor (the seed «Сухоцвіти
+  лаванди», glitter) now also shows in the soap and perfume pantries and pickers, not only in candles.
+- **Weight**: «Вага 1 шт» is hidden for the whole line (recipe screen and brewing finish) and the recipe's `Weight` is null
+  (`LineDefinition.HasWeight`); the data step cleared it on every candle recipe. A container or a mold (#79) sets the wax only;
+  its capacity field is «Місткість (г)».
+- **Several waxes**: not built (decision 23): `Wax` stays `Single`.
+- Devices are reloaded after the deploy (as D2).
 
 ## Owner decisions
 
@@ -194,11 +213,11 @@ a material lands in its category and is offered in the recipes of that category'
 - Container capacity is in г (the line's capacity unit) → мл; the sizes are packs; the wax is not computed from the volume (decision 17). **Open**: #33.
 - No candle mold as an alternative to the container. **Done** in #79 (`CandleMold`, «Форма»; в г until #33).
 - Wax is `Single` → several kinds; the amounts are typed by hand (decision 8). **Later** (decision 23): nothing built for it now.
-- The portion field is hidden for wax, dye, candle fragrance and decor (`AmountByHand`; the amount is typed in each recipe, a new item starts at 0 unless the container sets it); wick, packaging and consumables keep it. **Done** in #34 (the «% від воску» part is Later: no percentage rule).
+- The portion field is hidden for wax, dye and candle fragrance (decor until #80; `AmountByHand`; the amount is typed in each recipe, a new item starts at 0 unless the container sets it); wick, packaging and consumables keep it. **Done** in #34 (the «% від воску» part is Later: no percentage rule).
 - Dye is г/краплі → г/мл. **Done** in #77 as г only (owner, decision 19); rows in краплі became г.
-- `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture). **Open**: #80.
+- `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture). **Done** in #80 (its rows became consumables).
 - No consumables category. **Done** in #35.
-- The recipe always has «Вага 1 шт» → hidden for the whole line, value null (decision 18). **Open**: #80.
+- The recipe always has «Вага 1 шт» → hidden for the whole line, value null (decision 18). **Done** in #80.
 
 ### Management
 
@@ -304,7 +323,7 @@ Approved by the owner to be created (titles and numbering stay stable); each is 
   line. `RecipeValidator` is not the place: it does not require categories. **Done** (soap in #78; the candle group in #79).
 - **#79: candle mold.** A candle mold (key `CandleMold`, label «Форма»; мл after #33, г until then) as an alternative to the container; depends on #78. **Done** (container and mold exclude each other; [`v4-renewal.md`](v4-renewal.md)).
 - **#80: candles, the rest.** Several waxes in one container are **not built** here (decision 23; wax stays `Single`). Remove `Decor` (art role and colour tokens included, with a data step for existing items), and hide «Вага 1
-  шт» for the whole line (null, decision 18) are the scope of #80. Independent of #79.
+  шт» for the whole line (null, decision 18) are the scope of #80. Independent of #79. **Done** ([status](#issue-80-status)).
 - **#81: the recipe item keeps the vessel size (soap mold, perfume bottle).** Decision 10: `RecipeItemDto` is only
   ingredient and amount, so the pack used cannot be remembered per recipe. Costing and the base amount read the size
   from the item. Candles are covered by #33 (volume in мл); the size is only the capacity (decision 12), no diameter.

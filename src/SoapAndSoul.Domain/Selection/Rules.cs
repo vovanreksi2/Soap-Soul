@@ -40,7 +40,7 @@ public sealed class ExclusiveRule : ISelectionRule
     }
 }
 
-/// <summary>A mold/bottle is one piece; its capacity becomes the recipe weight and the base amount.</summary>
+/// <summary>A mold/bottle is one piece; its capacity becomes the base amount and, in a line with a weight, the recipe weight.</summary>
 public sealed class CapacityRule : ISelectionRule
 {
     public void Apply(SelectionContext ctx)
@@ -48,7 +48,7 @@ public sealed class CapacityRule : ISelectionRule
         if (!ctx.Category.HasCapacity) return;
         ctx.Amount ??= 1;
         if (ctx.Ingredient.Capacity is not { } capacity || capacity <= 0) return;
-        ctx.Weight = capacity;
+        ctx.Weight = Categories.Line(ctx.Line).WeightOf(capacity);
         foreach (var baseItem in ctx.ItemsIn(Categories.BaseOf(ctx.Line)).ToList())
             ctx.SetAmount(baseItem.IngredientId, capacity);
     }
@@ -68,7 +68,7 @@ public sealed class BaseFollowsCapacityRule : ISelectionRule
     }
 }
 
-/// <summary>An amount typed in each recipe (wax, dye, fragrance, decor) starts at 0 unless the vessel already set it.</summary>
+/// <summary>An amount typed in each recipe (wax, dye, candle fragrance) starts at 0 unless the vessel already set it.</summary>
 public sealed class ByHandAmountRule : ISelectionRule
 {
     public void Apply(SelectionContext ctx)

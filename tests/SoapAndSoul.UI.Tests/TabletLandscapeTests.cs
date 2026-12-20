@@ -90,23 +90,23 @@ public class TabletLandscapeTests(AppFixture app) : UiTest(app)
     public async Task When_an_optional_ingredient_was_added_before_required_ones_Then_its_tile_comes_after_them()
     {
         var jar = await Api.SaveAsync(Container(Unique("Склянка")));
-        var decor = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Сухоцвіти"), MeasureUnit.Gram));
+        var dye = await Api.SaveAsync(CandleItem(CategoryKey.Dye, Unique("Барвник"), MeasureUnit.Gram, 0.5m));
         var wick = await Api.SaveAsync(CandleItem(CategoryKey.Wick, Unique("Ґніт"), MeasureUnit.Piece));
         var wax = await Api.SaveAsync(Wax(Unique("Віск")));
         var scent = await Api.SaveAsync(CandleItem(CategoryKey.CandleFragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
         var label = await Api.SaveAsync(CandleItem(CategoryKey.Packaging, Unique("Етикетка"), MeasureUnit.Piece));
-        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Порядок"), new RecipeItemDto(jar.Id, 1), new RecipeItemDto(decor.Id, 1),
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Порядок"), new RecipeItemDto(jar.Id, 1), new RecipeItemDto(dye.Id, 0.5m),
             new RecipeItemDto(wick.Id, 1), new RecipeItemDto(wax.Id, 170), new RecipeItemDto(scent.Id, 14), new RecipeItemDto(label.Id, 1)));
         await Page.SetViewportSizeAsync(1280, 800);
         await OpenAsync($"/candle/recipes/{recipe.Id}");
         await Expect(Page.Locator(".title-btn")).ToHaveTextAsync(recipe.Name);
 
         var tiles = new List<(string Name, LocatorBoundingBoxResult Box)>();
-        foreach (var ingredient in new[] { decor, jar, wick, wax, scent, label })
+        foreach (var ingredient in new[] { dye, jar, wick, wax, scent, label })
             tiles.Add((ingredient.Name, (await Item(ingredient.Name).BoundingBoxAsync())!));
         var reading = tiles.OrderBy(t => Math.Round(t.Box.Y)).ThenBy(t => t.Box.X).Select(t => t.Name).ToList();
 
-        string[] expected = [jar.Name, wick.Name, wax.Name, scent.Name, label.Name, decor.Name];
+        string[] expected = [jar.Name, wick.Name, wax.Name, scent.Name, label.Name, dye.Name];
         Assert.Equal(expected, reading);
     }
 

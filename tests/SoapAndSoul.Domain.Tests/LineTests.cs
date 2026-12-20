@@ -33,18 +33,49 @@ public class LineTests
     public void When_line_words_are_read_Then_a_candle_is_made()
     {
         Assert.Equal(new LineWords("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова", "ph-flame"), Categories.Line(CosmeticLine.Candle).Words);
-        Assert.Equal(("candle", "Свічки", "ph-fire", CategoryKey.Wax, MeasureUnit.Gram, "Вага свічки (г)", ArtShape.Jar),
+        Assert.Equal(("candle", "Свічки", "ph-fire", CategoryKey.Wax, MeasureUnit.Gram, "Місткість (г)", ArtShape.Jar),
             (Categories.Line(CosmeticLine.Candle).Slug, Categories.Line(CosmeticLine.Candle).Label, Categories.Line(CosmeticLine.Candle).Icon,
                 Categories.Line(CosmeticLine.Candle).Base, Categories.Line(CosmeticLine.Candle).CapacityUnit,
                 Categories.Line(CosmeticLine.Candle).CapacityLabel, Categories.Line(CosmeticLine.Candle).Shape));
     }
 
     [Fact]
+    public void When_lines_are_read_Then_only_candles_have_no_weight_of_a_piece()
+    {
+        var candle = Categories.Line(CosmeticLine.Candle);
+        Assert.Equal((false, null), (candle.HasWeight, candle.Measure));
+        Assert.Equal((true, "Вага"), (Categories.Line(CosmeticLine.Soap).HasWeight, Categories.Line(CosmeticLine.Soap).Measure));
+        Assert.Equal((true, "Об’єм"), (Categories.Line(CosmeticLine.Perfume).HasWeight, Categories.Line(CosmeticLine.Perfume).Measure));
+    }
+
+    [Fact]
+    public void When_a_line_has_no_weight_Then_none_of_its_vessels_speaks_of_a_weight()
+    {
+        // Every vessel (container and mold alike) of a weightless line: its hint and the form's capacity label.
+        var weightless = Categories.Lines.Where(l => !l.HasWeight).ToList();
+        var vessels = weightless.SelectMany(l => l.Categories.Where(c => c.HasCapacity)).ToList();
+
+        Assert.Equal([CosmeticLine.Candle], weightless.Select(l => l.Line));
+        Assert.Equal([CategoryKey.Container, CategoryKey.CandleMold], vessels.Select(c => c.Key));
+        Assert.All(vessels, c => Assert.DoesNotContain("ваг", c.Hint, StringComparison.OrdinalIgnoreCase));
+        Assert.All(weightless, l => Assert.DoesNotContain("ваг", l.CapacityLabel, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData(CosmeticLine.Candle, 170, null)]
+    [InlineData(CosmeticLine.Candle, null, null)]
+    [InlineData(CosmeticLine.Soap, 71, 71)]
+    [InlineData(CosmeticLine.Soap, null, 0)]
+    [InlineData(CosmeticLine.Perfume, 30, 30)]
+    public void When_a_weight_is_kept_for_a_line_Then_a_candle_keeps_none_and_the_others_keep_it_or_zero(CosmeticLine line, int? given, int? kept) =>
+        Assert.Equal(kept, Categories.Line(line).WeightOf(given));
+
+    [Fact]
     public void When_lines_are_listed_Then_candles_come_first_then_soap_then_perfume()
     {
         Assert.Equal([CosmeticLine.Candle, CosmeticLine.Soap, CosmeticLine.Perfume], Categories.Lines.Select(l => l.Line));
         Assert.Equal(
-            [CategoryKey.Container, CategoryKey.CandleMold, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.CandleFragrance, CategoryKey.Decor, CategoryKey.Packaging, CategoryKey.Tools],
+            [CategoryKey.Container, CategoryKey.CandleMold, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Tools],
             Categories.For(CosmeticLine.Candle).Select(c => c.Key));
     }
 
@@ -63,18 +94,31 @@ public class LineTests
     [Fact]
     public void When_every_category_is_looked_up_Then_each_is_used_by_a_line_and_an_undefined_key_by_none()
     {
-        Assert.All(Enum.GetValues<CategoryKey>(), k => Assert.NotEmpty(Categories.LinesOf(k)));
+        Assert.All(CurrentKeys(), k => Assert.NotEmpty(Categories.LinesOf(k)));
         Assert.Null(Categories.Definition((CategoryKey)999));
         Assert.Empty(Categories.LinesOf((CategoryKey)999));
     }
 
     [Fact]
-    public void When_categories_are_listed_Then_exactly_wax_dye_candle_fragrance_and_decor_are_typed_by_hand_and_none_has_a_capacity()
+    public void When_the_removed_decor_is_looked_up_Then_it_is_the_only_obsolete_key_and_no_line_defines_it()
+    {
+#pragma warning disable CS0618 // the removed category is what is checked
+        const CategoryKey decor = CategoryKey.Decor;
+#pragma warning restore CS0618
+
+        Assert.Equal([decor], Enum.GetValues<CategoryKey>().Where(IsObsolete));
+        Assert.Null(Categories.Definition(decor));
+        Assert.Empty(Categories.LinesOf(decor));
+        Assert.All(Categories.Lines, l => Assert.Null(Categories.Find(l.Line, decor)));
+    }
+
+    [Fact]
+    public void When_categories_are_listed_Then_exactly_wax_dye_and_candle_fragrance_are_typed_by_hand_and_none_has_a_capacity()
     {
         var byHand = Categories.Lines.SelectMany(l => l.Categories).Where(c => c.AmountByHand).ToList();
 
         Assert.Equal(
-            new[] { CategoryKey.CandleFragrance, CategoryKey.Decor, CategoryKey.Dye, CategoryKey.Wax }.Order(),
+            new[] { CategoryKey.CandleFragrance, CategoryKey.Dye, CategoryKey.Wax }.Order(),
             byHand.Select(c => c.Key).Distinct().Order());
         Assert.DoesNotContain(byHand, c => c.HasCapacity);
     }
@@ -203,10 +247,10 @@ public class LineTests
             CategoryKey.AdditionalMaterials, CategoryKey.Extract, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Perfume, new[] { CategoryKey.Fragrance, CategoryKey.Bottle },
         new[] { CategoryKey.Bottle, CategoryKey.PerfumeBase, CategoryKey.Fragrance, CategoryKey.Tools })]
-    [InlineData(CosmeticLine.Candle, new[] { CategoryKey.Container, CategoryKey.Decor, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Decor },
-        new[] { CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Decor, CategoryKey.Dye, CategoryKey.CandleMold, CategoryKey.Tools })]
+    [InlineData(CosmeticLine.Candle, new[] { CategoryKey.Container, CategoryKey.Tools, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Tools },
+        new[] { CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Tools, CategoryKey.Dye, CategoryKey.CandleMold })]
     [InlineData(CosmeticLine.Candle, new[] { CategoryKey.CandleMold, CategoryKey.Dye },
-        new[] { CategoryKey.CandleMold, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Dye, CategoryKey.Container, CategoryKey.Decor, CategoryKey.Tools })]
+        new[] { CategoryKey.CandleMold, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Dye, CategoryKey.Container, CategoryKey.Tools })]
     public void When_slots_are_ordered_Then_required_come_first_and_optional_ones_follow_in_the_order_they_were_added(
         CosmeticLine line, CategoryKey[] added, CategoryKey[] expected)
     {
@@ -327,10 +371,9 @@ public class LineTests
             [CategoryKey.Wax] = [MeasureUnit.Gram],
             [CategoryKey.Dye] = [MeasureUnit.Gram],
             [CategoryKey.CandleFragrance] = [MeasureUnit.Gram],
-            [CategoryKey.Decor] = [MeasureUnit.Gram, MeasureUnit.Piece],
         };
 
-        Assert.Equal(Enum.GetValues<CategoryKey>().Order(), expected.Keys.Order());
+        Assert.Equal(CurrentKeys().Order(), expected.Keys.Order());
         // Every line that lists a category gives it the same units (the first one is the form's default).
         Assert.All(Categories.Lines.SelectMany(l => l.Categories), c => Assert.Equal(expected[c.Key], c.Units));
         Assert.Equal(MeasureUnit.Drop, Categories.Get(CosmeticLine.Perfume, CategoryKey.Fragrance).DefaultUnit);

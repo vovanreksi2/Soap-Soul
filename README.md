@@ -134,19 +134,19 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   editing its quantity or price makes it your own ([`packs.md`](docs/design/packs.md)).
 - **Unit cost**: the chosen pack's price ÷ its quantity. Drops are bought in ml: 1 ml = 20 drops.
   A **mold** is reusable: its price is additionally divided by "uses per mold" (100 by default).
-- **Mold / bottle / container** — one per recipe; its capacity becomes the recipe weight and the amount of base.
+- **Mold / bottle / container** — one per recipe; its capacity becomes the amount of base and, for soap and perfume, the recipe weight (a candle has no weight).
 - **Base** — one per recipe; when selected, it takes the mold capacity (or the default portion if there is no mold).
 - **Essential oils and fragrances** cannot be combined in soap: selecting one removes the other.
 - New ingredients are added with their default portion.
-- **Colour**: base, pigment, extract, wax, dye and decor ingredients can have a colour (`#RRGGBB`, a palette of 12 in the form,
+- **Colour**: base, pigment, extract, wax and dye ingredients can have a colour (`#RRGGBB`, a palette of 12 in the form,
   or none), which the brewing picture uses. Over MCP: `color` on `create_ingredient` / `update_ingredient` (`"none"` clears it).
 - Required slots: soap — Mold, Base, Color, Packaging; perfume — Bottle, Base, Fragrance;
-  candles — Container, Wick, Wax, candle fragrance (its own category, in grams), Packaging (dye and decor are optional).
+  candles — Container, Wick, Wax, candle fragrance (its own category, in grams), Packaging (dye is optional).
 - **Shared ingredients**: an ingredient belongs to its category, and every line that uses the category offers it: fragrances are shared by soap and perfume, packaging by candles and soap (a fragrance is kept in drops or ml, the same choice in soap and perfume). Over MCP `list_categories` and `list_ingredients` name the `lines` of each.
 - **Lines** (shown in the order candles, soap, perfume; the app opens on soap) are defined in one place, `Categories.Lines`: URL, label, icon, base, capacity unit,
   categories, a colour hue (candles yellow, soap blue, perfume pink; it tints the list, recipe and brewing screens and the
-  card's «Зварити») and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували», candles «Виготовити / Виготовляли»). A candle's container sets the weight
-  of the candle and the amount of wax; unlike the soap mold it is used up, so it is ticked off while making a batch.
+  card's «Зварити») and the words for making a batch (soap «Зварити / Варили», perfume «Змішати / Змішували», candles «Виготовити / Виготовляли»). A candle's container sets the
+  amount of wax (a candle has no weight: no «Вага 1 шт» on its recipe or at the end of making it); unlike the soap mold it is used up, so it is ticked off while making a batch.
 - **Stock**: three states per ingredient, set in the ingredient form («Наявність: Треба замовити | В наявності | Можна замовити»)
   and by the labelled pill of a row or tile in «Комора»: «Закінчилось: …» (to «Треба замовити»), «Куплено: …» (to «В наявності»),
   «Треба замовити: …» (from «Можна замовити»), «Прибрано: …» (the «Прибрати» pill on a «Треба замовити» row, back to «Можна замовити»), each
@@ -166,7 +166,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   grabber closes it. Closing a changed ingredient form asks «Зберегти зміни?».
 - **Recipe screen**: «⋯» offers the same «Дублювати» and «Видалити» (back to the list, undo from the toast). A draft says
   «Чернетка до першої партії».
-  The required slots come first; optional ones (soap: extract, fragrance, essential oil, additional materials; candles: dye, decor; «Витратні матеріали» in every line) follow in the order they were added.
+  The required slots come first; optional ones (soap: extract, fragrance, essential oil, additional materials; candles: dye; «Витратні матеріали» in every line) follow in the order they were added.
   The cost bar names the empty required slots («Не обрано: …»). A new recipe left untouched (still «Новий рецепт»,
   nothing added or filled in) is discarded on leaving. Deleting an ingredient needs no confirmation: it is a soft delete that hides it from recipes, and the toast «Видалено: <назва>» offers «Повернути».
 - **Brewing** («Зварити», perfume «Змішати», candles «Виготовити») from the card or the cost bar opens `/{line}/recipes/{id}/brew`: the
@@ -176,7 +176,7 @@ The brewing picture is described in [`v4-brewing-art.md`](docs/design/v4-brewing
   same batch id, so it is recorded once. A picture of the product (soap mold, perfume bottle, candle jar) builds up as ingredients are
   ticked and shows the finished piece as soon as the last one is ticked (the candle lights). A timer starts at the first tick
   and pauses while the screen is closed or the app is hidden. When everything is ticked, «Час» (the measured minutes as in the title,
-  editable) and «Вага 1 шт» appear next to the count; the time is recorded whenever the timer ran (at least a minute), the weight only when everything is ticked. «Партію зварено» records the batch with its time, writes the time and
+  editable) and «Вага 1 шт» (not for candles) appear next to the count; the time is recorded whenever the timer ran (at least a minute), the weight only when everything is ticked. «Партію зварено» records the batch with its time, writes the time and
   weight into the recipe, closes the screen and shows the toast «Партію записано: N шт» with «Повернути», which takes the
   batch back, restores the recipe's previous time and weight and brings the ticked session back. The count, ticks and timer are
   kept per recipe on this device (localStorage, 12 h) until the batch is recorded, so «Вийти» and a reload lose nothing. The screen stays on while brewing.

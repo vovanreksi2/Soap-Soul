@@ -121,11 +121,11 @@ public sealed class IngredientService(SoapAndSoulDbContext db)
     /// Undoes a delete: the ingredient is back with its places in recipes. A place that would now break the recipe (another
     /// mold or base was chosen meanwhile, or an aroma that excludes it) is dropped. Not deleted: returned as it is.
     /// </summary>
-    /// <returns>Null when the ingredient never existed.</returns>
+    /// <returns>Null when the ingredient never existed or its category is used by no line any more (it cannot come back).</returns>
     public async Task<IngredientDto?> RestoreAsync(Guid id, CancellationToken ct)
     {
         var entity = await db.Ingredients.IgnoreQueryFilters().FirstOrDefaultAsync(i => i.Id == id, ct);
-        if (entity is null) return null;
+        if (entity is null || Categories.Definition(entity.Category) is null) return null;
         if (!entity.IsDeleted) return entity.ToDto();
 
         var now = DateTimeOffset.UtcNow;

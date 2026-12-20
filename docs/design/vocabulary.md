@@ -59,7 +59,7 @@ Section «Retired words» is checked by `VocabularyTests` (Domain tests): a reti
 
 ## Per-line words
 
-Never hard-code them: they come from `Categories.Lines` (`LineWords`, `Measure`).
+Never hard-code them: they come from `Categories.Lines` (`LineWords`, `Measure`, `CapacityLabel`).
 
 | | Свічки | Мило | Парфуми |
 |---|---|---|---|
@@ -68,10 +68,11 @@ Never hard-code them: they come from `Categories.Lines` (`LineWords`, `Measure`)
 | Last batch | «Виготовляли …» | «Варили 5 дн. тому · 6 шт» | «Змішували …» |
 | Finish button | «Партію виготовлено» | «Партію зварено» | «Партію змішано» |
 | Finished picture | «Свічка готова» | «Мило готове» | «Парфуми готові» |
-| Recipe measure | «Вага 1 шт» (г) | «Вага 1 шт» (г) | «Об’єм 1 шт» (мл) |
+| Recipe measure | — (a candle has no weight, decision 18) | «Вага 1 шт» (г) | «Об’єм 1 шт» (мл) |
+| Capacity field of the vessel (ingredient form) | «Місткість (г)» (container and mold; it sets only the wax: «Віск підлаштується під її/його об’єм.») | «Вага мила (г)» | «Об’єм флакона (мл)» |
 
-Lines, in display order: Свічки, Мило, Парфуми. Categories, in order: candles — Ємність або Форма (key `CandleMold`, an alternative to the container), Ґніт, Віск, Барвник, Запашка, Декор,
-Пакування, Витратні матеріали; soap — Форма, Основа, Барвник, Екстракт, Запашка, Ефірна олія, Додаткові матеріали, Пакування, Витратні матеріали; perfume — Флакон, Основа, Запашка, Витратні матеріали.
+Lines, in display order: Свічки, Мило, Парфуми. Categories, in order: candles — Ємність або Форма (key `CandleMold`, an alternative to the container), Ґніт, Віск, Барвник, Запашка,
+Пакування, Витратні матеріали (no «Декор» since #80); soap — Форма, Основа, Барвник, Екстракт, Запашка, Ефірна олія, Додаткові матеріали, Пакування, Витратні матеріали; perfume — Флакон, Основа, Запашка, Витратні матеріали.
 Inside a sentence the label is lower case («Ще барвник», «Не обрано: екстракт»).
 
 ## Actions
@@ -165,4 +166,5 @@ Never shown in the app. Each «…» below is checked as a substring of `src/` c
 - «Спершу немає», «З довідника», «ні в коморі», «Що купити, покаже» → the three groups «Треба замовити», «В наявності», «Можна замовити» (no sort button, no «З довідника»)
 - «Інструмент», «інструмент», «Розхідні матеріали» → «Витратні матеріали»
 - «пари» → «пар» (the unit label; it is never declined)
+- «Вага свічки» → «Місткість (г)» (the candle container's and mold's capacity; a candle has no weight)
 <!-- retired:end -->

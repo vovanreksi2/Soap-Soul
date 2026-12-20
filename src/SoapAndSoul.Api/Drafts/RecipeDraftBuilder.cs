@@ -50,7 +50,9 @@ public sealed class RecipeDraftBuilder(ILlmClient llm, IngredientService ingredi
     {
         var line = request.Line;
         var sb = new StringBuilder();
-        sb.AppendLine($"Product line: {line} ({Categories.LineLabel(line)}). Weight is in {Categories.CapacityUnit(line)}.");
+        sb.AppendLine(Categories.Line(line).HasWeight
+            ? $"Product line: {line} ({Categories.LineLabel(line)}). Weight is in {Categories.CapacityUnit(line)}."
+            : $"Product line: {line} ({Categories.LineLabel(line)}). A piece of this line has no weight: leave weight null.");
         sb.AppendLine();
         sb.AppendLine("Categories (key: label — hint):");
         foreach (var c in Categories.For(line))
@@ -120,7 +122,7 @@ public sealed class RecipeDraftBuilder(ILlmClient llm, IngredientService ingredi
         return new RecipeDraftDto(
             Clip(raw.Name, RecipeValidator.MaxNameLength),
             Clip(raw.Description, RecipeValidator.MaxDescriptionLength),
-            raw.Weight is > 0 ? raw.Weight : null,
+            raw.Weight is > 0 && Categories.Line(line).HasWeight ? raw.Weight : null,
             raw.TimeMinutes is >= 0 ? raw.TimeMinutes : null,
             items,
             (raw.Notes ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToList());

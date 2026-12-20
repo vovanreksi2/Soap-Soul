@@ -78,13 +78,14 @@ public static class SeedData
         I("cd2", Dye, "Медовий барвник для свічок", Gram, 0.4m, 10, 85, color: "#E7B765");
         I("cf1", CandleFragrance, "Лаванда й ваніль для свічок", Gram, 14, 100, 240);
         I("cf2", CandleFragrance, "Сандал і кедр для свічок", Gram, 7, 100, 260, inStock: false);
-        I("cdc1", Decor, "Сухоцвіти лаванди", Gram, 1, 50, 180, color: "#8E6AD8");
+        I("cdc1", Tools, "Сухоцвіти лаванди", Piece, 1, 50, 180); // the candle «Декор» became a consumable in #80
         I("co1", Packaging, "Етикетка кругла", Piece, 1, 100, 250);
 
         DateTimeOffset DaysAgo(double days) => now.AddDays(-days);
 
         // created: days ago. batches: (days ago, pieces); none makes a draft. Distinct times keep «Нещодавні» stable.
-        Recipe R(CosmeticLine line, string name, string desc, decimal weight, int time, double created, (double Days, int Pieces)[] batches,
+        // weight: null for a candle, which has none.
+        Recipe R(CosmeticLine line, string name, string desc, decimal? weight, int time, double created, (double Days, int Pieces)[] batches,
             params (string Key, decimal Amount)[] items)
         {
             var r = new Recipe
@@ -123,9 +124,9 @@ public static class SeedData
                 60, [(9, 4)], ("v1", 1), ("pb1", 30), ("pf1", 40), ("pf4", 15)),
             R(P, "Бергамот і кедр", "Свіжий деревний роллер на жожобі.", 10, 15,
                 4, [], ("v2", 1), ("pb2", 10), ("pf2", 12), ("pf3", 8)),
-            R(K, "Лавандова свічка у склянці", "Соєва бузкова свічка з лавандою й ваніллю, сухоцвіти зверху.", 170, 25,
+            R(K, "Лавандова свічка у склянці", "Соєва бузкова свічка з лавандою й ваніллю, сухоцвіти зверху.", null, 25,
                 30, [(3, 4), (17, 4)], ("cc1", 1), ("cw1", 1), ("cx1", 170), ("cd1", 0.5m), ("cf1", 14), ("cdc1", 1), ("co1", 1)),
-            R(K, "Медова жерстянка", "Тепла медова свічка в жерстянці з кришкою — у подарунок.", 85, 20,
+            R(K, "Медова жерстянка", "Тепла медова свічка в жерстянці з кришкою — у подарунок.", null, 20,
                 2, [], ("cc2", 1), ("cw1", 1), ("cx1", 85), ("cd2", 0.4m), ("cf2", 7), ("co1", 1)));
         await db.SaveChangesAsync(ct);
     }

@@ -29,6 +29,19 @@ public class RecipeDraftApplierTests
     }
 
     [Fact]
+    public void When_a_candle_draft_gives_a_weight_and_a_container_Then_the_wax_follows_the_container_and_no_weight_is_kept()
+    {
+        var jar = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170);
+        var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram);
+        var candle = Recipe() with { Line = CosmeticLine.Candle, Weight = null };
+
+        var result = RecipeDraftApplier.Apply(candle, Draft(Item(jar), Item(wax)) with { Weight = 200 }, Lookup(jar, wax));
+
+        Assert.Null(result.Recipe.Weight);
+        Assert.Equal([new RecipeItemDto(jar.Id, 1), new RecipeItemDto(wax.Id, 170)], result.Recipe.Items);
+    }
+
+    [Fact]
     public void When_a_draft_for_perfume_names_a_soap_fragrance_Then_it_is_applied_and_a_candle_fragrance_is_unmatched()
     {
         var fragrance = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 10);

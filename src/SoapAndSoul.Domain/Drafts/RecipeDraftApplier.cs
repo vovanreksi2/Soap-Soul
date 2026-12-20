@@ -23,7 +23,7 @@ public static class RecipeDraftApplier
         var notices = new List<string>();
         var unmatched = new List<string>();
         var items = recipe.Items;
-        var weight = draft.Weight is > 0 and var w ? w : recipe.Weight;
+        var weight = Categories.Line(recipe.Line).WeightOf(draft.Weight is > 0 and var w ? w : recipe.Weight);
 
         foreach (var d in draft.Items)
         {

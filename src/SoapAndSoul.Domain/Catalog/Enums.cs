@@ -51,6 +51,12 @@ public enum CategoryKey
     Wax,
     Dye,
     CandleFragrance,
+
+    /// <summary>
+    /// The candle «Декор», removed in #80: no line lists it, and the data step moved its rows to <see cref="Tools"/>. Kept
+    /// only so a stored or sent value still reads (and is refused as an unknown category); never use it in new code.
+    /// </summary>
+    [Obsolete("No line uses Decor since #80; its rows are consumables now.")]
     Decor,
 }
 
@@ -78,9 +84,6 @@ public enum ArtRole
 
     /// <summary>Specks inside the fill.</summary>
     Inclusion,
-
-    /// <summary>Dried flowers or glitter on the surface of the fill.</summary>
-    Decor,
 
     /// <summary>Packaging around the finished piece.</summary>
     Wrap,

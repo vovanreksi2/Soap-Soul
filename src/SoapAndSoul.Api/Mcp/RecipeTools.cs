@@ -50,10 +50,10 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         [Description("Preparation steps or notes.")] string? description = null,
         [Description("Time of making one batch, minutes.")] int? timeMinutes = null,
         [Description("Pieces of the first batch (default 1); later batches start from the last one's count.")] int? batchSize = null,
-        [LinesDescription("Weight of one piece, in the unit of the capacity ({capacities}); a {vessels} sets it automatically.")] decimal? weight = null,
+        [LinesDescription("Weight of one piece, in the unit of the capacity ({capacities}). {weightless} have none: it is ignored there. In the other lines the vessel sets it automatically.")] decimal? weight = null,
         CancellationToken ct = default)
     {
-        var dto = new RecipeDto(Guid.CreateVersion7(), line, name, description ?? "", weight ?? 0, timeMinutes ?? 0,
+        var dto = new RecipeDto(Guid.CreateVersion7(), line, name, description ?? "", Categories.Line(line).WeightOf(weight), timeMinutes ?? 0,
             batchSize ?? 1, PhotoUrl: null, Items: []);
         var saved = (await recipes.SaveAsync(dto, ct)).Unwrap("recipe");
         return saved.ToView(await LookupAsync(line, ct), (await settings.GetAsync(ct)).HourlyRate);
@@ -65,7 +65,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         [Description("Recipe id.")] Guid id,
         [Description("New name.")] string? name = null,
         [Description("New description (replaces the old one).")] string? description = null,
-        [Description("Weight of one piece.")] decimal? weight = null,
+        [LinesDescription("Weight of one piece; {weightless} have none: ignored there.")] decimal? weight = null,
         [Description("Time of making one batch, minutes.")] int? timeMinutes = null,
         CancellationToken ct = default) =>
         await EditAsync(id, (r, _) => (r with
@@ -78,8 +78,8 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
 
     [McpServerTool(Name = "add_recipe_ingredient")]
     [LinesDescription("Adds a catalog ingredient to a recipe using the app's rules: a new {vessels} or base replaces the old one, " +
-                 "the {vessels} capacity becomes the recipe weight and the base amount, and categories that exclude each other " +
-                 "({exclusive}) replace each other. " +
+                 "the {vessels} capacity becomes the base amount and the recipe weight (not in {weightless}, which have none), and categories " +
+                 "that exclude each other ({exclusive}) replace each other. " +
                  "The amount defaults to the ingredient's typical portion; {byhand} start at 0 unless the vessel sets it. " +
                  "If the ingredient is already in the recipe, only its amount is changed. The result lists what the rules changed.")]
     public async Task<RecipeView> AddRecipeIngredient(

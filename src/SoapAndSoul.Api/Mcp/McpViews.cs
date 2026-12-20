@@ -35,15 +35,16 @@ public sealed record PackView(Guid Id, decimal Quantity, decimal Price, bool Cho
 /// <param name="TimeMinutes">The time of making one batch.</param>
 /// <param name="BatchSize">Pieces the next batch starts with (the last batch's count, otherwise the recipe's).</param>
 /// <param name="CostPerPiece">Materials plus labour (hourly rate × time ÷ pieces); equal to the materials while no rate is set.</param>
+/// <param name="Weight">Weight of one piece; null in a line without one (candles).</param>
 /// <param name="IsDraft">Never made yet.</param>
 public sealed record RecipeSummary(
-    Guid Id, string Name, decimal Weight, int TimeMinutes, int BatchSize, int ItemCount, decimal CostPerPiece, decimal MaterialsPerPiece,
+    Guid Id, string Name, decimal? Weight, int TimeMinutes, int BatchSize, int ItemCount, decimal CostPerPiece, decimal MaterialsPerPiece,
     decimal LabourPerPiece, DateTimeOffset? UpdatedAt, bool IsDraft, DateTimeOffset? LastBrewedAt, int? LastBatchPieces);
 
 /// <param name="Cost">The item's share of one piece's cost (an item of a per-batch category is divided by the batch size).</param>
 public sealed record RecipeItemView(Guid IngredientId, string Name, CategoryKey Category, decimal Amount, MeasureUnit Unit, decimal Cost);
 
-/// <param name="Weight">Weight of one piece, in <see cref="WeightUnit"/>.</param>
+/// <param name="Weight">Weight of one piece, in <see cref="WeightUnit"/>; both null in a line without a weight (candles).</param>
 /// <param name="MissingRequired">What the recipe still needs: the label of a required category with no ingredient yet, and
 /// a «one of» group with none as «Запашка або ефірна олія».</param>
 /// <param name="BatchSize">Pieces the next batch starts with (the last batch's count, otherwise the recipe's).</param>
@@ -52,7 +53,7 @@ public sealed record RecipeItemView(Guid IngredientId, string Name, CategoryKey 
 /// <param name="IsDraft">Never made yet.</param>
 /// <param name="Notices">What the selection rules changed while applying the last edit.</param>
 public sealed record RecipeView(
-    Guid Id, CosmeticLine Line, string Name, string Description, decimal Weight, MeasureUnit WeightUnit,
+    Guid Id, CosmeticLine Line, string Name, string Description, decimal? Weight, MeasureUnit? WeightUnit,
     int TimeMinutes, int BatchSize, decimal CostPerPiece, decimal MaterialsPerPiece, decimal LabourPerPiece, decimal CostPerBatch,
     bool IsDraft, DateTimeOffset? LastBrewedAt, int? LastBatchPieces,
     IReadOnlyList<RecipeItemView> Items, IReadOnlyList<string> MissingRequired, IReadOnlyList<string> Notices);
@@ -84,7 +85,7 @@ internal static class McpViews
             .ToList();
         var missing = Categories.MissingRequired(r, lookup).Select(Formatting.RequirementLabel).ToList();
         var cost = CostCalculator.PieceCost(r, lookup, hourlyRate);
-        return new RecipeView(r.Id, r.Line, r.Name, r.Description, r.Weight, Categories.CapacityUnit(r.Line),
+        return new RecipeView(r.Id, r.Line, r.Name, r.Description, r.Weight, Categories.Line(r.Line).HasWeight ? Categories.CapacityUnit(r.Line) : null,
             r.TimeMinutes, r.NextBatchSize(), Money(cost.Total), Money(cost.Materials), Money(cost.Labour), Money(cost.Total * r.NextBatchSize()),
             r.IsDraft, r.LastBatch?.BrewedAt, r.LastBatch?.Pieces, items, missing, notices ?? []);
     }

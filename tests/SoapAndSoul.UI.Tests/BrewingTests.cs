@@ -379,7 +379,7 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Caption).ToContainTextAsync("Парфуми готові");
     }
 
-    /// <summary>A candle with every kind of ingredient: container, wick, wax, dye, fragrance, decor and a label.</summary>
+    /// <summary>A candle with every kind of ingredient: container, wick, wax, dye, fragrance, gloves and a label.</summary>
     private async Task<(IngredientDto[] Items, RecipeDto Recipe)> FullCandleAsync(string name, bool withWick = true)
     {
         var jar = await Api.SaveAsync(Container(Unique("Склянка"), grams: 170));
@@ -387,9 +387,9 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         var wax = await Api.SaveAsync(Wax(Unique("Віск")));
         var dye = await Api.SaveAsync(CandleItem(CategoryKey.Dye, Unique("Барвник"), MeasureUnit.Gram, 0.5m));
         var scent = await Api.SaveAsync(CandleItem(CategoryKey.CandleFragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
-        var decor = await Api.SaveAsync(CandleItem(CategoryKey.Decor, Unique("Сухоцвіти"), MeasureUnit.Gram));
+        var gloves = await Api.SaveAsync(CandleItem(CategoryKey.Tools, Unique("Рукавички"), MeasureUnit.Pair));
         var label = await Api.SaveAsync(CandleItem(CategoryKey.Packaging, Unique("Етикетка"), MeasureUnit.Piece));
-        IngredientDto[] all = withWick ? [jar, wick, wax, dye, scent, decor, label] : [jar, wax, dye, scent, decor, label];
+        IngredientDto[] all = withWick ? [jar, wick, wax, dye, scent, gloves, label] : [jar, wax, dye, scent, gloves, label];
         var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique(name),
             [.. all.Select(i => new RecipeItemDto(i.Id, i.Category == CategoryKey.Wax ? 170 : i.TypicalAmount))]));
         return (all, recipe);
@@ -417,8 +417,8 @@ public class BrewingTests(AppFixture app) : UiTest(app)
             [CategoryKey.Wax] = ("vessel wick fill", "Віск залито"),
             [CategoryKey.Dye] = ("vessel wick fill tint", "Віск забарвлено"),
             [CategoryKey.CandleFragrance] = ("vessel wick fill tint scent", "Додано запашку"),
-            [CategoryKey.Decor] = ("vessel wick fill tint scent decor", "Декор на поверхні"),
-            [CategoryKey.Packaging] = ("vessel wick fill tint scent decor wrap", "Пакування готове"),
+            [CategoryKey.Tools] = ("vessel wick fill tint scent", "Витратні матеріали напоготові"), // nothing drawn
+            [CategoryKey.Packaging] = ("vessel wick fill tint scent wrap", "Пакування готове"),
         };
         foreach (var item in all[..^1])
         {
@@ -434,13 +434,19 @@ public class BrewingTests(AppFixture app) : UiTest(app)
         await Expect(Art).ToHaveAttributeAsync("data-finished", "true");
         await Expect(Caption).ToContainTextAsync("Свічка готова");
         await Expect(Page.Locator(".brew-art .art-light")).ToHaveCSSAsync("opacity", "1");
+        // A candle has no weight (decision 18): the finish asks only for the time, and there is no «Разом».
+        await Expect(Page.GetByLabel("Час партії", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Page.GetByLabel("Вага 1 шт")).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".brew-count .totals")).ToHaveTextAsync(new Regex("^Собівартість партії"));
 
         await Finish.ClickAsync();
 
         await Expect(Page).ToHaveURLAsync(new Regex("/candle$"));
         await Expect(Toast("Партію записано: 1 шт")).ToBeVisibleAsync();
         await Expect(Row(recipe.Name).Locator(".row-desc")).ToHaveTextAsync("Виготовляли сьогодні · 1 шт");
-        Assert.Equal(1, (await GetAsync(recipe.Id))!.LastBatch?.Pieces);
+        var made = (await GetAsync(recipe.Id))!;
+        Assert.Equal(1, made.LastBatch?.Pieces);
+        Assert.Null(made.Weight);
     }
 
     [Fact]

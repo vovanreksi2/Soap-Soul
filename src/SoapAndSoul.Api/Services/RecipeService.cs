@@ -94,7 +94,7 @@ public sealed class RecipeService(SoapAndSoulDbContext db)
     /// batch once (and sets its count again); a batch that was undone stays undone. A batch with only a count never
     /// touches the recipe row. One that carries minutes or weight also writes them into the recipe (<c>TimeMinutes</c>,
     /// <c>Weight</c>) and, when that changes anything, bumps its <c>Version</c>; the values it replaced are kept on the
-    /// batch, so undo can restore them.
+    /// batch, so undo can restore them. In a line without a weight (candles) the weight of a piece is ignored.
     /// </summary>
     public async Task<SaveOutcome<RecipeDto>> RecordBatchAsync(Guid recipeId, Guid batchId, BatchRequest request, CancellationToken ct)
     {
@@ -129,18 +129,19 @@ public sealed class RecipeService(SoapAndSoulDbContext db)
         else if (batch.RecipeId != recipeId) return OtherRecipe();
         else if (batch.IsDeleted) return await CurrentAsync(); // a late retry must not revive an undone batch
 
+        var pieceWeight = Categories.Line(recipe.Line).HasWeight ? request.PieceWeight : null;
         batch.Pieces = request.Pieces;
         // What the recipe held is kept once, by the first request that brings the value, so a retry never overwrites it.
         if (request.Minutes is not null && batch.Minutes is null) batch.PreviousMinutes = recipe.TimeMinutes;
-        if (request.PieceWeight is not null && batch.PieceWeight is null) batch.PreviousWeight = recipe.Weight;
+        if (pieceWeight is not null && batch.PieceWeight is null) batch.PreviousWeight = recipe.Weight;
         batch.Minutes = request.Minutes;
-        batch.PieceWeight = request.PieceWeight;
+        batch.PieceWeight = pieceWeight;
         batch.UpdatedAt = now;
         batch.Version = Guid.NewGuid();
 
         var changed = false;
         if (request.Minutes is { } minutes && recipe.TimeMinutes != minutes) (recipe.TimeMinutes, changed) = (minutes, true);
-        if (request.PieceWeight is { } weight && recipe.Weight != weight) (recipe.Weight, changed) = (weight, true);
+        if (pieceWeight is { } weight && recipe.Weight != weight) (recipe.Weight, changed) = (weight, true);
         if (changed)
         {
             recipe.UpdatedAt = now;

@@ -11,4 +11,11 @@ internal static class TestData
 
     public static Func<Guid, IngredientDto?> Lookup(params IngredientDto[] all) =>
         id => all.FirstOrDefault(i => i.Id == id);
+
+    /// <summary>The category keys in use: every one but those marked obsolete (the removed candle «Декор»).</summary>
+    public static IReadOnlyList<CategoryKey> CurrentKeys() =>
+        [.. Enum.GetValues<CategoryKey>().Where(k => !IsObsolete(k))];
+
+    public static bool IsObsolete(CategoryKey key) =>
+        typeof(CategoryKey).GetField(key.ToString())!.IsDefined(typeof(ObsoleteAttribute), inherit: false);
 }

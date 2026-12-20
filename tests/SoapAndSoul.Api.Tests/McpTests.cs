@@ -44,6 +44,24 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_tools_are_listed_Then_no_category_enum_offers_an_obsolete_key()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var tools = await mcp.ListToolsAsync();
+        var create = tools.Single(t => t.Name == "create_ingredient").JsonSchema.GetProperty("properties").GetProperty("category").GetRawText();
+        var filter = tools.Single(t => t.Name == "list_ingredients").JsonSchema.GetProperty("properties").GetProperty("category").GetRawText();
+
+        foreach (var schema in new[] { create, filter })
+        {
+            Assert.Contains("\"CandleMold\"", schema);
+            Assert.Contains("\"Tools\"", schema);
+            Assert.DoesNotContain("\"Decor\"", schema);
+        }
+        Assert.Contains("\"Candle\"", tools.Single(t => t.Name == "list_categories").JsonSchema.GetProperty("properties").GetProperty("line").GetRawText());
+    }
+
+    [Fact]
     public async Task When_tools_are_described_Then_the_lines_and_vessels_come_from_the_line_definitions()
     {
         await using var mcp = await ConnectAsync();
@@ -56,6 +74,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("Product line: Candle, Soap or Perfume.", line);
         Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", capacity);
         Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", weight);
+        Assert.Contains("Candle recipes have none: it is ignored there. In the other lines the vessel sets it automatically.", weight);
         Assert.Contains("Container/CandleMold/Mold/Bottle", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
         Assert.Contains("(Container and CandleMold in Candle; Fragrance and EssentialOil in Soap) replace each other",
             tools.Single(t => t.Name == "add_recipe_ingredient").Description);
@@ -70,7 +89,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Candle" })).EnumerateArray().ToList();
 
-        Assert.Equal(["Container", "CandleMold", "Wick", "Wax", "Dye", "CandleFragrance", "Decor", "Packaging", "Tools"],
+        Assert.Equal(["Container", "CandleMold", "Wick", "Wax", "Dye", "CandleFragrance", "Packaging", "Tools"],
             categories.Select(c => c.GetProperty("key").GetString()));
         var container = categories[0];
         Assert.True(container.GetProperty("hasCapacity").GetBoolean());
@@ -90,7 +109,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Candle" })).EnumerateArray().ToList();
         Assert.Equal(
-            ["Wax", "Dye", "CandleFragrance", "Decor"],
+            ["Wax", "Dye", "CandleFragrance"],
             categories.Where(c => c.GetProperty("amountByHand").GetBoolean()).Select(c => c.GetProperty("key").GetString()));
         Assert.False(categories.Single(c => c.GetProperty("key").GetString() == "Wick").GetProperty("amountByHand").GetBoolean());
         Assert.Contains("amountByHand", (await mcp.ListToolsAsync()).Single(t => t.Name == "list_categories").Description);
@@ -147,7 +166,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task When_a_candle_is_built_through_mcp_Then_the_container_sets_the_weight_and_the_wax_amount()
+    public async Task When_a_candle_is_built_through_mcp_Then_the_container_sets_the_wax_amount_and_the_candle_has_no_weight()
     {
         await using var mcp = await ConnectAsync();
         var jar = await Call(mcp, "create_ingredient", new()
@@ -159,13 +178,15 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         {
             ["line"] = "Candle", ["category"] = "Wax", ["name"] = "Віск MCP", ["purchasePrice"] = 390, ["purchaseQuantity"] = 1000, ["typicalAmount"] = 100,
         });
-        var recipe = await Call(mcp, "create_recipe", new() { ["line"] = "Candle", ["name"] = "Свічка MCP" });
+        var recipe = await Call(mcp, "create_recipe", new() { ["line"] = "Candle", ["name"] = "Свічка MCP", ["weight"] = 200 });
         var id = recipe.GetProperty("id").GetString();
+        Assert.Equal(JsonValueKind.Null, recipe.GetProperty("weight").ValueKind);
 
         await Call(mcp, "add_recipe_ingredient", new() { ["recipeId"] = id, ["ingredientId"] = wax.GetProperty("id").GetString() });
         var view = await Call(mcp, "add_recipe_ingredient", new() { ["recipeId"] = id, ["ingredientId"] = jar.GetProperty("id").GetString() });
 
-        Assert.Equal(170, view.GetProperty("weight").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, view.GetProperty("weight").ValueKind); // a candle has no weight (decision 18)
+        Assert.Equal(JsonValueKind.Null, view.GetProperty("weightUnit").ValueKind);
         var waxItem = view.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("category").GetString() == "Wax");
         Assert.Equal(170, waxItem.GetProperty("amount").GetDecimal());
         Assert.Contains("Ґніт", view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));

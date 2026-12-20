@@ -25,6 +25,7 @@ the system), tests, updated documentation, a section in this file, and the owner
 | — | «Комора» in three groups, the picker in its look, tag filters (#42) | Merged (PR #88, #89) |
 | — | Category units per specification, «Додаткові матеріали» (#77, #82) | Done |
 | — | «One of» groups: soap's fragrance or essential oil (#78) | Done |
+| — | Candles without «Декор» and without a weight (#80) | Done |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
@@ -760,7 +761,7 @@ moves to «Додати за бажанням». The candle container or mold gr
 ## Candle mold «Форма» (20 Dec 2026, #79)
 
 The owner's decisions: a candle is poured into a container or a mold (one of the two, the «one of» group of #78); the
-mold uses the line's capacity unit (г) for now, with the form label «Вага свічки (г)» like the container, until #33 moves
+mold uses the line's capacity unit (г) for now, with the form label «Вага свічки (г)» like the container («Місткість (г)» since #80), until #33 moves
 both to мл; picking one replaces the other, with «Замінено: A → B» and «Повернути».
 
 - **Data**: `CategoryKey.CandleMold` (a new enum value, no migration), label «Форма», `ph-shapes`, `[Piece]`, `Single`,
@@ -776,3 +777,41 @@ both to мл; picking one replaces the other, with «Замінено: A → B»
   separate design task. Same-name categories («Форма» in soap and candles) are told apart by the pantry chips as before.
 - **MCP**: `list_categories` lists `CandleMold`; the `{vessels}`/`{capacities}`/`{reused}` descriptions name it, and a new
   `{exclusive}` token lists the `ExclusiveWith` pairs by line for `add_recipe_ingredient`.
+
+## Candles without «Декор» and without a weight (20 Dec 2026, #80)
+
+The owner's decisions (`ingredients-rework.md`, decisions 18 and 23, and D1 for this change): the candle «Декор» goes, and its
+existing rows become «Витратні матеріали»; a candle has no weight («Вага 1 шт» is hidden for the whole line, its value null);
+several waxes are not built (`Wax` stays `Single`). The GitHub issue's body predates decisions 18 and 23: they win over it.
+
+- **Domain**: the candle line no longer lists `Decor`; `CategoryKey.Decor` stays, `[Obsolete]`, so a stored or sent value still
+  reads (no line defines it, so `IngredientValidator` refuses it, «Невідома категорія.»). `ArtRole.Decor` is gone (`Palette.UsesColor`
+  is Fill, Tint, Inclusion). `LineDefinition.Measure` is null for candles (`HasWeight`), and `WeightOf` is how every write of a
+  recipe weight keeps it: null for a candle, the value (or 0) otherwise. Neither the container nor the candle mold (#79) sets a weight
+  (`CapacityRule`), only the wax; their hints name only the wax («Віск підлаштується під її/його об’єм.»). `RecipeDto.Weight` is `decimal?`.
+- **Data**: two migrations per provider: `RecipeWeightNullable` (the column; on SQLite it rebuilds the `Recipes` table at the
+  end of the migration, after any SQL written in it, so the data step is the next migration) and `CandleWeightAndDecor` (hand-written
+  SQL with constants): the recipes that hold a Decor row get a new `Version` and `UpdatedAt`, every candle recipe (deleted ones
+  too) drops its weight with a new version, and the Decor rows (deleted ones too) become `Tools` in pieces: the colour is
+  cleared (consumables are not drawn), a portion of 0 becomes 1 (consumables are not typed by hand), and the numbers stay as
+  they are — a recipe amount of 1,5 г of dried flowers is now 1,5 шт, a pack of 50 г for 180 грн is 50 шт for 180 грн, and the
+  amount is per batch now (`PerBatch`), so its cost per piece drops by the batch size. The amounts are deliberately not
+  scaled by the batch size (owner, on PR #106): Оленка re-checks the candle recipes that held decor.
+  «Витратні матеріали» is shared by every line, so the moved decor (the seed «Сухоцвіти лаванди», glitter) also shows in the
+  soap and perfume pantries and pickers.
+  A device holding an older copy gets a `409` with the new one. The seed «Сухоцвіти лаванди» is a consumable and the sample
+  candles keep no weight.
+- **Server**: `Mapping.Apply` stores the line's `WeightOf`; a batch of a line without a weight ignores `PieceWeight` (nothing
+  written, nothing to undo); restoring an ingredient whose category no line defines answers 404. The voice prompt says a candle
+  has no weight and the draft drops one. MCP: `weight` and `weightUnit` are null for candles; `create_recipe` and `update_recipe`
+  ignore a candle weight (the `{weightless}` token of `[LinesDescription]` names those lines); `{byhand}` and the candle categories lose Decor, and the tools' category enums skip `[Obsolete]` keys (`McpSetup.WithoutObsoleteKeys`).
+- **Client**: the recipe screen shows no weight tile for a line without a weight (only «Час партії»), and the brewing finish
+  no «Вага 1 шт» field and no «Разом»; a candle batch records no weight. A new recipe starts with its line's weight. The jar
+  loses the dried flowers and glitter (`.art-decor`, the `--art-petal-1/2`, `--art-bud`, `--art-leaf`, `--art-glint` tokens and
+  the `--app-accent-500/600` pins only they used).
+- **Devices are reloaded after the deploy** (as D2 of #32): an app that was not reloaded breaks on a recipe whose weight is null
+  and still offers «Декор» (its save is refused).
+- **SQL Server**: the migrations were not run against a server here (none available); the SQL is the SQLite one without the casts.
+- **Merged with #78 and #79**: the candle mold, like the container, sets only the wax; its weight is null like the whole line's.
+- **Capacity label** (owner, on PR #106): the candle container's and mold's capacity field is «Місткість (г)», no longer
+  «Вага свічки (г)» (`LineDefinition.CapacityLabel`; «Вага свічки» is a retired word). The unit stays г until #33 moves it to мл.
