@@ -132,9 +132,9 @@ No dyes in perfume.
 | Ємність | мл (capacity), шт | one of container / mold | sizes are packs (decision 2); no diameter (decision 12) |
 | Форма (свічки) | мл (capacity) | one of container / mold | new; sizes are packs (decision 2) |
 | Ґніт | шт | yes | several |
-| Віск | г | yes | **several** kinds |
+| Віск | г | yes | one (`Single`); several kinds are not built (decision 23) |
 | Запашка | г | yes | candle fragrances are their own category, not shared with soap/perfume |
-| Барвник | тверді г, рідкі мл | no | own category, not shared with soap |
+| Барвник | г | no | own category, not shared with soap; г only (decision 19) |
 | Витратні матеріали | пар | no | the shared category (#35) |
 | Пакування | шт | yes | shared with soap |
 | ~~Декор~~ | | | removed |
@@ -143,8 +143,8 @@ A candle needs no finished weight, in a jar or in a mold (decision 18).
 
 ### Units
 
-г — wax, soap base, solid dyes, candle fragrances, soap mold capacity · мл — perfume base and fragrances, liquid dyes,
-candle container/mold volume, perfume bottle volume · краплі — soap dyes, fragrances, essential oils · шт — bottles,
+г — wax, soap base, candle dyes (decision 19), solid soap dyes, candle fragrances, soap mold capacity · мл — perfume base
+and fragrances, liquid soap dyes, candle container/mold volume (#33), perfume bottle volume · краплі — soap dyes, fragrances, essential oils · шт — bottles,
 containers, molds, wicks, packaging · **пар** — consumables (new unit, #35; the earlier «пари» is superseded).
 The table rows with units «шт / пари» and the name «Розхідні матеріали» in earlier drafts are superseded by #35.
 
