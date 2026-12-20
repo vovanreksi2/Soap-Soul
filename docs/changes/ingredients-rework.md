@@ -69,6 +69,13 @@ its cost per piece drops by the batch size. Re-check such recipes.
 | 13 | Picker filters (#42) | Derived automatically, shown as chips: colour (from `Color`), material (from the names) and size (capacity bands); theme later. |
 | 14 | Picker groups | «Треба замовити» is its own group, after «В наявності» (the picker follows «Комора»). |
 | 15 | Not doing | An untouched copy of a recipe stays in the list (deliberate, `RecipeActions.cs`). `GET /api/recipes` without `?line=` stays a 500 page in development (400 in production). |
+| 16 | Candle fragrance on top of the vessel (#41), the «Разом» warning (#43) | Not now. The fragrance rule comes with percentages (see [Later](#later)); the warning that the total exceeds the vessel is deferred with it (with the base following the capacity, any fragrance would trigger it in perfume). |
+| 17 | Candle wax is typed by hand | No wax amount is computed from the container volume, so no g↔мл conversion and no wax density (#33 does not wait for one). Several kinds of wax stay (decision 8). |
+| 18 | Candle weight | Not a relevant characteristic of a candle: «Вага 1 шт» is hidden for the whole line, jar and mold, and its value is null (#80, #33). |
+| 19 | Perfume fragrance unit (#77) | A perfume row keeps the stored unit (a fragrance in краплі stays so) and is shown in мл by conversion (decision 7). Existing extract rows in краплі become мл (÷20, `DropsPerMilliliter`). |
+| 20 | One product in мл and in г (#83) | Not doing: two ingredients. The wax density question that would have driven it is gone (decision 17). |
+| 21 | Supplier catalog for candles (#84) | Deferred until the candle categories settle (#33, #79, #80); the site reader is not verified outside fixtures (#48) and is blocked by Cloudflare (#93). |
+| 22 | Merging duplicates (#86) | Postponed by the owner; not built now. |
 
 ## The specification, per line
 
@@ -154,18 +161,18 @@ a material lands in its category and is offered in the recipes of that category'
 
 - Fragrance is in drops → мл. **Open**: #77.
 - The base takes the whole bottle volume (`CapacityRule`), so base + fragrance exceeds the bottle; there is no
-  check that the total fits the bottle. **Open**: #43, #41.
+  check that the total fits the bottle. **Later**: #43, #41 (decision 16).
 - No consumables category. **Done** in #35.
 
 ### Candles
 
-- Container capacity is in г (the line's capacity unit) → мл. **Open**: #33.
+- Container capacity is in г (the line's capacity unit) → мл; the sizes are packs; the wax is not computed from the volume (decision 17). **Open**: #33.
 - No candle mold as an alternative to the container. **Open**: #79 (after #78).
 - Wax is `Single` → several kinds; the amounts are typed by hand (decision 8). **Open**: #80.
 - Dye is г/краплі → г/мл. **Open**: #77.
 - `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture). **Open**: #80.
 - No consumables category. **Done** in #35.
-- The recipe always has «Вага 1 шт» → not needed for a jar. **Open**: #80.
+- The recipe always has «Вага 1 шт» → hidden for the whole line, value null (decision 18). **Open**: #80.
 
 ### Management
 
@@ -190,10 +197,10 @@ Items still open in `docs/` (checked against the code as of this change); the so
 
 - **Candle fragrance on top of the wax**: the container size sets both the candle weight and the wax amount, and the
   fragrance (г) goes on top — 170 г of wax + 14 г of fragrance in a 170 г container, so «Разом» understates what is
-  poured. Soap works the same (the mold sets the base, drops go on top). Ties in with percentages and several waxes. **Open**: #41, with the percentages.
+  poured. Soap works the same (the mold sets the base, drops go on top). Ties in with percentages and several waxes. **Later**: #41, with the percentages (decision 16).
   ([`v4-brewing-art.md`](../design/v4-brewing-art.md), [`v4-renewal.md`](v4-renewal.md) «Brewing picture, stage 2»)
 - **No warning when the amounts exceed the vessel**: «Разом» and the weight are the mold capacity × pieces; when the
-  items add up to more than the mold nothing says so (the perfume bottle check above is the same question). **Open**: #43.
+  items add up to more than the mold nothing says so (the perfume bottle check above is the same question). **Later**: #43, with #41 (decision 16).
   ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
 - **A batch with rows unticked**: «Партію …» records a batch with some rows unticked (the time only); decision 4 blocks a
   missing required category, not unticked rows. **Open**: #44. ([`v4-renewal.md`](v4-renewal.md) «Stage 6»)
@@ -202,9 +209,9 @@ Items still open in `docs/` (checked against the code as of this change); the so
 - **Picker filters**: decided (decision 13): chips derived automatically, colour (from `Color`), material (from the
   names) and size (capacity bands); theme later. **Open**: #42 (to build; the design belongs to N10).
   ([`v4-picker.md`](../design/v4-picker.md) «Open questions»)
-- **One product in мл and in г**: packs of an ingredient share one unit, so such a product is two ingredients today. **Open**: no issue yet, see #83 below.
+- **One product in мл and in г**: packs of an ingredient share one unit, so such a product is two ingredients. **Not doing** (owner, decision 20): #83.
   ([`packs.md`](../design/packs.md), rule 6)
-- **Supplier catalog for candles**: the site catalog seeds only soap materials. **Open**: no issue yet, see #84 below.
+- **Supplier catalog for candles**: the site catalog seeds only soap materials. **Later**: #84 (decision 21).
   ([`v4-brewing-art.md`](../design/v4-brewing-art.md), out of scope of stage 2)
 
 ### Known issues
@@ -276,13 +283,13 @@ Approved by the owner to be created (titles and numbering stay stable); each is 
   ingredient and amount, so the pack used cannot be remembered per recipe. Costing and the base amount read the size
   from the item. Candles are covered by #33 (volume in мл); the size is only the capacity (decision 12), no diameter.
 - **#82: «Додаткові матеріали» for soap.** A new optional category (шт), e.g. luffa (decision 11), soap only.
-- **#83: one product in мл and in г.** Packs share one unit, so such a product is two ingredients (`packs.md`, rule 6).
+- **#83: one product in мл and in г.** *Not doing (decision 20).* Packs share one unit, so such a product is two ingredients (`packs.md`, rule 6).
   Decide whether to allow packs in two units or keep two ingredients.
-- **#84: supplier catalog for candles.** `AromasoapReader` seeds and refreshes only soap materials; decide whether a
+- **#84: supplier catalog for candles.** *Deferred (decision 21).* `AromasoapReader` seeds and refreshes only soap materials; decide whether a
   candle catalog is wanted and from which site.
 - **#85: UI test for the undo of a voice draft.** Voice is off in tests, so the undo has no UI test; add one with a
   fake recognizer or draft service. (N8b, if wanted: long ingredient names wrapping on a 320 px phone.)
-- **#86: merge tool for duplicate ingredients.** The soap and perfume duplicates of the same fragrance (D3/D5) are not
+- **#86: merge tool for duplicate ingredients.** *Postponed (decision 22).* The soap and perfume duplicates of the same fragrance (D3/D5) are not
   merged; add a tool that merges two ingredients (recipe items, packs, stock state). Not covered by the closed #30.
 - **N10: picker redesign.** One shared list component for «Комора» and the picker: the same groups («Треба замовити»
   as its own group after «В наявності», decision 14), a labelled pill stock button, the derived filter chips
