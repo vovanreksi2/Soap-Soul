@@ -37,8 +37,8 @@
         var cost = Catalog.BatchCost(recipe, n);
         var art = BrewArt.For(line, plan, session.Added, session.LastTicked);
         var now = DateTimeOffset.UtcNow;
-        var weightEach = session.PieceWeight ?? recipe.Weight;
-        var measure = Categories.Line(line).Measure;
+        var measure = Categories.Line(line).Measure; // null: the line has no weight, so neither the field nor «Разом» (candles)
+        var weightEach = measure is null ? 0 : session.PieceWeight ?? recipe.Weight ?? 0;
 
         <div class="brew-top">
             <button type="button" class="btn btn-ghost brew-exit" @onclick="() => LeaveAsync(recipe)"><i class="ph ph-x"></i>Вийти</button>
@@ -67,16 +67,19 @@
                                     <span class="unit">хв</span>
                                 </span>
                             </label>
-                            <label class="measure">
-                                <span class="label">@measure 1 шт</span>
-                                <span class="field">
-                                    <input type="number" inputmode="decimal" aria-label="@($"{measure} 1 шт")" disabled="@_finishing"
-                                           value="@(session.PieceWeight is { } w ? (w > 0 ? Formatting.Input(w) : "") : (recipe.Weight > 0 ? Formatting.Input(recipe.Weight) : ""))"
-                                           @oninput="e => session.PieceWeight = Math.Clamp(Parse.Decimal(e.Value) ?? 0, 0, BatchRequest.MaxPieceWeight)"
-                                           @onchange="_ => { if (session.PieceWeight is not > 0) session.PieceWeight = null; }" />
-                                    <span class="unit">@Categories.CapacityUnit(line).Label()</span>
-                                </span>
-                            </label>
+                            @if (measure is not null)
+                            {
+                                <label class="measure">
+                                    <span class="label">@measure 1 шт</span>
+                                    <span class="field">
+                                        <input type="number" inputmode="decimal" aria-label="@($"{measure} 1 шт")" disabled="@_finishing"
+                                               value="@(session.PieceWeight is { } w ? (w > 0 ? Formatting.Input(w) : "") : (recipe.Weight is > 0 and var rw ? Formatting.Input(rw) : ""))"
+                                               @oninput="e => session.PieceWeight = Math.Clamp(Parse.Decimal(e.Value) ?? 0, 0, BatchRequest.MaxPieceWeight)"
+                                               @onchange="_ => { if (session.PieceWeight is not > 0) session.PieceWeight = null; }" />
+                                        <span class="unit">@Categories.CapacityUnit(line).Label()</span>
+                                    </span>
+                                </label>
+                            }
                         </div>
                     }
                     <div class="totals">
@@ -280,7 +283,8 @@
         if (allTicked || session.TimerStarted)
         {
             var minutes = allTicked && session.Minutes is > 0 ? session.Minutes.Value : Math.Max(BatchRequest.MinMinutes, session.MeasuredMinutes(DateTimeOffset.UtcNow));
-            var weight = !allTicked ? null : session.PieceWeight is > 0 ? session.PieceWeight : recipe.Weight > 0 ? recipe.Weight : (decimal?)null;
+            var weight = !allTicked || !Categories.Line(recipe.Line).HasWeight ? null
+                : session.PieceWeight is > 0 ? session.PieceWeight : recipe.Weight is > 0 ? recipe.Weight : null;
             measured = (minutes, weight);
         }
         var outcome = await Brewing.RecordAsync(recipe, session, measured);

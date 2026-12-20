@@ -33,7 +33,7 @@ public sealed class RecipeActions(CatalogState catalog, IRecipeStore store, Toas
     /// <returns>False when it could not be created.</returns>
     public async Task<bool> CreateAsync(CosmeticLine line)
     {
-        var recipe = new RecipeDto(Guid.CreateVersion7(), line, NewName, "", 0, 0, 1, null, []);
+        var recipe = new RecipeDto(Guid.CreateVersion7(), line, NewName, "", Categories.Line(line).WeightOf(null), 0, 1, null, []);
         if (await catalog.SaveRecipeAsync(recipe) is not SaveResult<RecipeDto>.Saved)
         {
             toasts.Show("Не вдалося створити рецепт", ToastKind.Error);
@@ -70,7 +70,7 @@ public sealed class RecipeActions(CatalogState catalog, IRecipeStore store, Toas
     private static bool IsUntouched(RecipeDto r) =>
         (string.IsNullOrWhiteSpace(r.Name) || r.Name.Trim() == NewName)
         && r.Items.Count == 0 && string.IsNullOrWhiteSpace(r.Description) && r.PhotoUrl is null && r.LastBatch is null
-        && r.Weight == 0 && r.TimeMinutes == 0;
+        && r.Weight is null or 0 && r.TimeMinutes == 0;
 
     /// <summary>«Дублювати»: a draft copy without the photo and the batch history; opens it with the name ready to change.</summary>
     public async Task DuplicateAsync(RecipeDto source)

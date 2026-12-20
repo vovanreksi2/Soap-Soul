@@ -142,16 +142,6 @@
                     <ellipse cx="120" cy="248" rx="24" ry="3.5" />
                     <path d="M120 214 C126 223 128 229 124 233 C122 235 118 235 116 233 C112 229 114 223 120 214 Z" />
                 </g>
-                <g class="art-decor">
-                    <ellipse class="f-petal1" cx="86" cy="127" rx="6" ry="2.6" transform="rotate(-20 86 127)" />
-                    <ellipse class="f-petal2" cx="96" cy="131" rx="5" ry="2.2" transform="rotate(25 96 131)" />
-                    <circle class="f-bud" cx="104" cy="126" r="2.3" />
-                    <ellipse class="f-leaf" cx="139" cy="129" rx="6" ry="2.4" transform="rotate(15 139 129)" />
-                    <ellipse class="f-petal1" cx="150" cy="126" rx="5" ry="2.2" transform="rotate(-30 150 126)" />
-                    <circle class="f-bud" cx="158" cy="131" r="2.1" />
-                    <circle class="f-glint" cx="92" cy="134" r="1.6" />
-                    <circle class="f-glint" cx="146" cy="134" r="1.6" />
-                </g>
                 <g class="art-vessel art-outline">
                     <path d="M60 98 V238 Q60 256 78 256 H162 Q180 256 180 238 V98" />
                     <ellipse cx="120" cy="98" rx="60" ry="8" />
@@ -206,10 +196,6 @@
             Set("--art-tint-2", tints.Count > 1 ? tints[1] : null);
             Set("--art-speck", FirstColor(ArtRole.Inclusion));
             Set("--art-tint", tints.FirstOrDefault(c => Palette.IsValid(c)));
-            var decor = FirstColor(ArtRole.Decor);
-            Set("--art-petal-1", decor);
-            Set("--art-petal-2", decor);
-            Set("--art-bud", decor);
             return style.Length == 0 ? null : style.ToString();
         }
     }
