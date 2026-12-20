@@ -46,7 +46,19 @@ public class LineTests
         Assert.Equal((false, null), (candle.HasWeight, candle.Measure));
         Assert.Equal((true, "Вага"), (Categories.Line(CosmeticLine.Soap).HasWeight, Categories.Line(CosmeticLine.Soap).Measure));
         Assert.Equal((true, "Об’єм"), (Categories.Line(CosmeticLine.Perfume).HasWeight, Categories.Line(CosmeticLine.Perfume).Measure));
-        Assert.DoesNotContain("вага", Categories.Get(CosmeticLine.Candle, CategoryKey.Container).Hint, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void When_a_line_has_no_weight_Then_none_of_its_vessels_speaks_of_a_weight()
+    {
+        // Every vessel (container and mold alike) of a weightless line: its hint and the form's capacity label.
+        var weightless = Categories.Lines.Where(l => !l.HasWeight).ToList();
+        var vessels = weightless.SelectMany(l => l.Categories.Where(c => c.HasCapacity)).ToList();
+
+        Assert.Equal([CosmeticLine.Candle], weightless.Select(l => l.Line));
+        Assert.Equal([CategoryKey.Container, CategoryKey.CandleMold], vessels.Select(c => c.Key));
+        Assert.All(vessels, c => Assert.DoesNotContain("ваг", c.Hint, StringComparison.OrdinalIgnoreCase));
+        Assert.All(weightless, l => Assert.DoesNotContain("ваг", l.CapacityLabel, StringComparison.OrdinalIgnoreCase));
     }
 
     [Theory]
