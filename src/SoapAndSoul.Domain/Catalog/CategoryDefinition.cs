@@ -30,4 +30,7 @@ public sealed record CategoryDefinition(
     public IReadOnlyList<TagFilter> TagFilters { get; init; } = [];
 
     public MeasureUnit DefaultUnit => Units[0];
+
+    /// <summary>The typical amount of an ingredient of this category: an amount typed by hand has none, whatever is stored.</summary>
+    public decimal TypicalOf(decimal storedTypicalAmount) => AmountByHand ? 0 : storedTypicalAmount;
 }

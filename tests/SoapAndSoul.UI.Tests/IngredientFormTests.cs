@@ -518,24 +518,32 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
             "The consumable was not saved in pairs.");
     }
 
-    private async Task<(ILocator Picker, RecipeDto Recipe)> OpenCandlePickerAsync(IngredientDto? inRecipe, string category)
+    private async Task<ILocator> OpenCandleSlotPickerAsync(string category)
     {
-        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Свічка"), inRecipe is null ? [] : [new RecipeItemDto(inRecipe.Id, 5)]) with { Weight = 0 });
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Свічка"), []) with { Weight = 0 });
         await Page.SetViewportSizeAsync(390, 844);
         await OpenAsync($"/candle/recipes/{recipe.Id}");
-        if (inRecipe is null) await Page.Locator(".slot-empty, .extra", new() { HasText = category }).First.ClickAsync();
-        else await Page.Locator(".slots .item", new() { HasText = inRecipe.Name }).Locator(".item-main").ClickAsync();
+        await Page.Locator(".slot-empty, .extra", new() { HasText = category }).First.ClickAsync();
+        return Dialog(category);
+    }
+
+    private async Task<ILocator> OpenCandleItemPickerAsync(IngredientDto inRecipe, string category)
+    {
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Свічка"), [new RecipeItemDto(inRecipe.Id, 5)]) with { Weight = 0 });
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsync($"/candle/recipes/{recipe.Id}");
+        await Page.Locator(".slots .item", new() { HasText = inRecipe.Name }).Locator(".item-main").ClickAsync();
         var picker = Dialog(category);
         var search = picker.GetByPlaceholder("Пошук");
-        if (await search.CountAsync() > 0 && inRecipe is not null) await search.FillAsync(inRecipe.Name);
-        return (picker, recipe);
+        if (await search.CountAsync() > 0) await search.FillAsync(inRecipe.Name);
+        return picker;
     }
 
     [Fact]
     public async Task When_a_candle_fragrance_is_made_Then_the_form_has_no_portion_and_the_ingredient_is_saved_at_zero()
     {
         var name = Unique("Запашка свічки");
-        var (picker, _) = await OpenCandlePickerAsync(null, "Запашка");
+        var picker = await OpenCandleSlotPickerAsync("Запашка");
         await picker.GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
         var form = Dialog("Новий інгредієнт · Запашка");
 
@@ -555,7 +563,7 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
     public async Task When_a_candle_ingredient_with_a_stored_portion_is_opened_and_closed_Then_nothing_is_asked_and_the_portion_is_kept()
     {
         var scent = await Api.SaveAsync(CandleItem(CategoryKey.CandleFragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
-        var (picker, _) = await OpenCandlePickerAsync(scent, "Запашка");
+        var picker = await OpenCandleItemPickerAsync(scent, "Запашка");
         await picker.Locator(".pf-item", new() { HasText = scent.Name }).GetByRole(AriaRole.Button, new() { Name = "Редагувати" }).ClickAsync();
         var form = Dialog("· Запашка");
         await Expect(form).ToBeVisibleAsync();
@@ -572,7 +580,7 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
     [Fact]
     public async Task When_candle_packaging_is_made_Then_the_form_still_has_the_portion()
     {
-        var (picker, _) = await OpenCandlePickerAsync(null, "Пакування");
+        var picker = await OpenCandleSlotPickerAsync("Пакування");
         await picker.GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
 
         await Expect(Dialog("Новий інгредієнт · Пакування").GetByLabel("Порція на 1 шт")).ToBeVisibleAsync();

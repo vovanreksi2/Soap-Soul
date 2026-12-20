@@ -699,13 +699,14 @@ public class PantryTests(AppFixture app) : UiTest(app)
         var chooser = Dialog("Новий інгредієнт");
         await Expect(chooser).ToBeVisibleAsync();
         var fragrances = chooser.GetByRole(AriaRole.Button, new() { Name = "Запашка" });
+        var candleFragrance = fragrances.Filter(new() { HasText = "Свічки" });
         await Expect(fragrances).ToHaveCountAsync(2);
-        await Expect(fragrances.Nth(0)).ToContainTextAsync("Свічки");
-        await Expect(fragrances.Nth(1)).ToContainTextAsync("Мило, Парфуми");
+        await Expect(candleFragrance).ToHaveCountAsync(1);
+        await Expect(fragrances.Filter(new() { HasText = "Мило, Парфуми" })).ToHaveCountAsync(1);
         await Expect(chooser.GetByRole(AriaRole.Button, new() { Name = "Ґніт" })).ToHaveCountAsync(1);
         await Expect(chooser.GetByRole(AriaRole.Button, new() { Name = "Ґніт" })).Not.ToContainTextAsync("Свічки");
 
-        await fragrances.Nth(0).ClickAsync();
+        await candleFragrance.ClickAsync();
 
         await Expect(Dialog("Новий інгредієнт · Запашка")).ToBeVisibleAsync();
         await Expect(Dialog("Новий інгредієнт · Запашка").GetByLabel("Порція на 1 шт")).ToHaveCountAsync(0);
@@ -716,7 +717,7 @@ public class PantryTests(AppFixture app) : UiTest(app)
     {
         await OpenAsync("/pantry");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
-        await Dialog("Новий інгредієнт").GetByRole(AriaRole.Button, new() { Name = "Запашка" }).Nth(1).ClickAsync();
+        await Dialog("Новий інгредієнт").GetByRole(AriaRole.Button, new() { Name = "Запашка" }).Filter(new() { HasText = "Мило, Парфуми" }).ClickAsync();
 
         await Expect(Dialog("Новий інгредієнт · Запашка").GetByLabel("Порція на 1 шт")).ToBeVisibleAsync();
     }

@@ -53,7 +53,7 @@
         </div>
     }
 
-    @if (Category.HasCapacity || !Category.AmountByHand)
+    @if (!Category.AmountByHand)
     {
     <div class="field">
         <label for="ing-portion">@PortionLabel</label>

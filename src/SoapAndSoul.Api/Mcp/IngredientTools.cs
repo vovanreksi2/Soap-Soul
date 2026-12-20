@@ -82,7 +82,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         [Description("Price of the chosen pack, UAH.")] decimal? purchasePrice = null,
         [Description("Quantity of the chosen pack (ml for drops).")] decimal? purchaseQuantity = null,
         [Description("Unit used in recipes.")] MeasureUnit? unit = null,
-        [Description("Default amount added to a recipe.")] decimal? typicalAmount = null,
+        [LinesDescription("Default amount added to a recipe. Unused for {byhand} (their amount is typed in each recipe).")] decimal? typicalAmount = null,
         [LinesDescription("Capacity of the vessel: {capacities}.")] decimal? capacity = null,
         [Description("How many recipes one purchased item serves.")] int? usesPerItem = null,
         [Description("Stock state: ToOrder, InStock or Orderable; omitted keeps it.")] StockState? stock = null,

@@ -69,7 +69,7 @@ public static class Amounts
     public static IReadOnlyList<decimal> Presets(IngredientDto ingredient, IEnumerable<RecipeDto> lineRecipes, Guid currentRecipeId)
     {
         // An amount typed by hand has no typical portion: the stored value is not a chip.
-        var typical = Categories.Definition(ingredient.Category) is { AmountByHand: true } ? 0 : ingredient.TypicalAmount;
+        var typical = Categories.Definition(ingredient.Category)?.TypicalOf(ingredient.TypicalAmount) ?? ingredient.TypicalAmount;
         var others = lineRecipes
             .Where(r => r.Id != currentRecipeId)
             .SelectMany(r => r.Items.Where(i => i.IngredientId == ingredient.Id && i.Amount > 0).Select(i => i.Amount))
