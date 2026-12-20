@@ -12,7 +12,7 @@ namespace SoapAndSoul.Api.Mcp;
 
 public sealed record CategoryView(
     CategoryKey Key, IReadOnlyList<CosmeticLine> Lines, string Label, string Hint, IReadOnlyList<MeasureUnit> Units,
-    bool Required, bool Single, bool HasCapacity, bool Amortized, bool PerBatch, bool HasColor);
+    bool Required, bool Single, bool HasCapacity, bool Amortized, bool PerBatch, bool AmountByHand, bool HasColor);
 
 /// <param name="Lines">The lines it can be used in: those that use its category.</param>
 /// <param name="Packs">The sizes it is sold in; the chosen one is what is bought and what <paramref name="UnitPrice"/> uses.</param>
@@ -55,7 +55,7 @@ public sealed record RecipeView(
 internal static class McpViews
 {
     public static CategoryView ToView(this CategoryDefinition c) =>
-        new(c.Key, Categories.LinesOf(c.Key), c.Label, c.Hint, c.Units, c.Required, c.Single, c.HasCapacity, c.Amortized, c.PerBatch, Palette.UsesColor(c.Art));
+        new(c.Key, Categories.LinesOf(c.Key), c.Label, c.Hint, c.Units, c.Required, c.Single, c.HasCapacity, c.Amortized, c.PerBatch, c.AmountByHand, Palette.UsesColor(c.Art));
 
     public static IngredientView ToView(this IngredientDto i) =>
         new(i.Id, Categories.LinesOf(i.Category), i.Category, i.Name, i.Unit, i.TypicalAmount,

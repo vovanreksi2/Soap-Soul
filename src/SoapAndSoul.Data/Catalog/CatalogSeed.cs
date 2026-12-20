@@ -77,7 +77,8 @@ public static class CatalogSeed
     /// The entry in a unit its category allows. The file is frozen, so an entry in a unit the category no longer allows (the
     /// CO2 extracts, kept in drops) is converted to the first allowed unit <see cref="Units.Convert"/> reaches (3 крап → 0,15 мл);
     /// the pack's quantity is in the purchase unit, which converts the same way (ml stays ml). The migration that narrowed the
-    /// units converted the rows already stored.
+    /// units converted the rows already stored. Unlike that migration (candle dye in drops → г, 1 мл ≈ 1 г), this throws when no
+    /// conversion reaches an allowed unit: the catalog has no candle dye, so the difference never shows.
     /// </summary>
     public static Entry InAllowedUnit(Entry entry)
     {

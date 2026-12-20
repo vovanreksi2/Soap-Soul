@@ -69,6 +69,17 @@ public class LineTests
     }
 
     [Fact]
+    public void When_categories_are_listed_Then_exactly_wax_dye_candle_fragrance_and_decor_are_typed_by_hand_and_none_has_a_capacity()
+    {
+        var byHand = Categories.Lines.SelectMany(l => l.Categories).Where(c => c.AmountByHand).ToList();
+
+        Assert.Equal(
+            new[] { CategoryKey.CandleFragrance, CategoryKey.Decor, CategoryKey.Dye, CategoryKey.Wax }.Order(),
+            byHand.Select(c => c.Key).Distinct().Order());
+        Assert.DoesNotContain(byHand, c => c.HasCapacity);
+    }
+
+    [Fact]
     public void When_a_category_is_shared_by_lines_Then_it_means_the_same_thing_in_each()
     {
         var shared = Categories.Lines.SelectMany(l => l.Categories).GroupBy(c => c.Key).Where(g => g.Count() > 1).ToList();
@@ -85,6 +96,7 @@ public class LineTests
                 Assert.Equal(first.HasCapacity, c.HasCapacity);
                 Assert.Equal(first.Amortized, c.Amortized);
                 Assert.Equal(first.PerBatch, c.PerBatch);
+                Assert.Equal(first.AmountByHand, c.AmountByHand);
                 Assert.Equal(first.Single, c.Single);
                 Assert.Equal(Palette.UsesColor(first.Art), Palette.UsesColor(c.Art));
             });

@@ -19,11 +19,12 @@ namespace SoapAndSoul.Data.Migrations
             // a pack's site, url and date stay too. Running it again changes nothing (nothing is left in drops).
             // SQLite keeps decimals as TEXT: CAST to REAL, or the division is an integer one.
             const string inDrops = "SELECT Id FROM Ingredients WHERE Category IN ('Extract', 'Dye') AND Unit = 'Drop'";
+            const string now = "strftime('%Y-%m-%d %H:%M:%S', 'now') || '+00:00'"; // as EF writes a DateTimeOffset; the client orders copies by UpdatedAt
             const string version = "'CA7E0077-0000-4000-8000-000000000077'"; // upper case, as EF writes a Guid
             migrationBuilder.Sql($"UPDATE RecipeItems SET Amount = ROUND(CAST(Amount AS REAL) / 20.0, 4) WHERE IngredientId IN ({inDrops})");
-            migrationBuilder.Sql($"UPDATE Recipes SET Version = {version} WHERE Id IN (SELECT RecipeId FROM RecipeItems WHERE IngredientId IN ({inDrops}))");
+            migrationBuilder.Sql($"UPDATE Recipes SET Version = {version}, UpdatedAt = {now} WHERE Id IN (SELECT RecipeId FROM RecipeItems WHERE IngredientId IN ({inDrops}))");
             migrationBuilder.Sql("UPDATE Ingredients SET Unit = CASE Category WHEN 'Extract' THEN 'Milliliter' ELSE 'Gram' END, " +
-                $"TypicalAmount = ROUND(CAST(TypicalAmount AS REAL) / 20.0, 4), Version = {version} " +
+                $"TypicalAmount = ROUND(CAST(TypicalAmount AS REAL) / 20.0, 4), Version = {version}, UpdatedAt = {now} " +
                 "WHERE Category IN ('Extract', 'Dye') AND Unit = 'Drop'");
         }
 

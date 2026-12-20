@@ -586,4 +586,29 @@ public class PickerTests(AppFixture app) : UiTest(app)
         await Expect(perfumeBase.Locator(".pf-item").First).ToBeVisibleAsync();
         await Expect(perfumeBase.Locator(".pf-chips")).ToHaveCountAsync(0);
     }
+
+    [Fact]
+    public async Task When_the_amount_is_typed_by_hand_Then_the_row_meta_has_no_portion_and_another_candle_category_keeps_it()
+    {
+        var scent = await Api.SaveAsync(CandleItem(CategoryKey.CandleFragrance, Unique("Запашка"), MeasureUnit.Gram, 14));
+        var label = await Api.SaveAsync(CandleItem(CategoryKey.Packaging, Unique("Етикетка"), MeasureUnit.Piece, 2));
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Свічка"), new RecipeItemDto(scent.Id, 5), new RecipeItemDto(label.Id, 2)) with { Weight = 0 });
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsync($"/candle/recipes/{recipe.Id}");
+
+        await Page.Locator(".slots .item", new() { HasText = scent.Name }).Locator(".item-main").ClickAsync();
+        var scents = Dialog("Запашка");
+        await scents.GetByPlaceholder("Пошук").FillAsync(scent.Name);
+        var meta = scents.Locator(".pf-item", new() { HasText = scent.Name }).Locator(".pf-meta");
+        await Expect(meta).ToContainTextAsync("/ г");
+        await Expect(meta).Not.ToContainTextAsync("порція");
+        await Page.Keyboard.PressAsync("Escape"); // the first Escape clears the search
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(scents).ToHaveCountAsync(0);
+
+        await Page.Locator(".slots .item", new() { HasText = label.Name }).Locator(".item-main").ClickAsync();
+        var packs = Dialog("Пакування");
+        await packs.GetByPlaceholder("Пошук").FillAsync(label.Name);
+        await Expect(packs.Locator(".pf-item", new() { HasText = label.Name }).Locator(".pf-meta")).ToContainTextAsync("порція 2 шт");
+    }
 }

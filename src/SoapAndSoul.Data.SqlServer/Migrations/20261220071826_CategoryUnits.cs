@@ -18,11 +18,12 @@ namespace SoapAndSoul.Data.SqlServer.Migrations
             // in ml, so the quantity already is in ml (or in grams for the dye, 1 ml ≈ 1 g) and the cost stays the same;
             // a pack's site, url and date stay too. Running it again changes nothing (nothing is left in drops).
             const string inDrops = "SELECT Id FROM Ingredients WHERE Category IN ('Extract', 'Dye') AND Unit = 'Drop'";
+            const string now = "SYSDATETIMEOFFSET()"; // the client orders copies by UpdatedAt
             const string version = "'CA7E0077-0000-4000-8000-000000000077'";
             migrationBuilder.Sql($"UPDATE RecipeItems SET Amount = ROUND(Amount / 20.0, 4) WHERE IngredientId IN ({inDrops})");
-            migrationBuilder.Sql($"UPDATE Recipes SET Version = {version} WHERE Id IN (SELECT RecipeId FROM RecipeItems WHERE IngredientId IN ({inDrops}))");
+            migrationBuilder.Sql($"UPDATE Recipes SET Version = {version}, UpdatedAt = {now} WHERE Id IN (SELECT RecipeId FROM RecipeItems WHERE IngredientId IN ({inDrops}))");
             migrationBuilder.Sql("UPDATE Ingredients SET Unit = CASE Category WHEN 'Extract' THEN 'Milliliter' ELSE 'Gram' END, " +
-                $"TypicalAmount = ROUND(TypicalAmount / 20.0, 4), Version = {version} " +
+                $"TypicalAmount = ROUND(TypicalAmount / 20.0, 4), Version = {version}, UpdatedAt = {now} " +
                 "WHERE Category IN ('Extract', 'Dye') AND Unit = 'Drop'");
         }
 

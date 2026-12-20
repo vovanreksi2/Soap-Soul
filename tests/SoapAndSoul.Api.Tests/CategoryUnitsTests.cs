@@ -104,6 +104,11 @@ public class CategoryUnitsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.NotEqual(candle.Version, versions[candle.Id]);
         Assert.NotEqual(gone.Version, versions[gone.Id]);
         Assert.Equal(perfume.Version, versions[perfume.Id]);
+        // The client orders copies by UpdatedAt: every converted recipe and ingredient is newer than the old copy.
+        var old = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        Assert.All(new[] { soap.Id, candle.Id, gone.Id }, id => Assert.True(db.Recipes.IgnoreQueryFilters().AsNoTracking().Single(r => r.Id == id).UpdatedAt > old));
+        Assert.All(new[] { extract.Id, dye.Id, deleted.Id }, id => Assert.True(stored[id].UpdatedAt > old));
+        Assert.Equal(old, db.Recipes.IgnoreQueryFilters().AsNoTracking().Single(r => r.Id == perfume.Id).UpdatedAt);
 
         // The cost stays: 7 drops of a dye bought 10 ml for 150 грн cost what 0.35 г of 10 г for 150 грн does.
         var recipes = new RecipeService(db);

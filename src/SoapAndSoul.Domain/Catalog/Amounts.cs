@@ -68,6 +68,8 @@ public static class Amounts
     /// </summary>
     public static IReadOnlyList<decimal> Presets(IngredientDto ingredient, IEnumerable<RecipeDto> lineRecipes, Guid currentRecipeId)
     {
+        // An amount typed by hand has no typical portion: the stored value is not a chip.
+        var typical = Categories.Definition(ingredient.Category)?.TypicalOf(ingredient.TypicalAmount) ?? ingredient.TypicalAmount;
         var others = lineRecipes
             .Where(r => r.Id != currentRecipeId)
             .SelectMany(r => r.Items.Where(i => i.IngredientId == ingredient.Id && i.Amount > 0).Select(i => i.Amount))
@@ -75,10 +77,10 @@ public static class Amounts
             .OrderByDescending(g => g.Count())
             .ThenBy(g => g.Key)
             .Select(g => g.Key)
-            .Where(a => a != ingredient.TypicalAmount)
+            .Where(a => a != typical)
             .ToList();
         var chips = new List<decimal>();
-        if (ingredient.TypicalAmount > 0) chips.Add(ingredient.TypicalAmount);
+        if (typical > 0) chips.Add(typical);
         chips.AddRange(others.Take(MaxPresets - chips.Count));
         chips.Sort();
         return chips;

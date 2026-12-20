@@ -106,6 +106,16 @@ public class AmountsTests
         Assert.Equal(presets.Order(), presets);
     }
 
+    [Fact]
+    public void When_the_amount_is_typed_by_hand_Then_the_stored_portion_is_not_a_preset()
+    {
+        var fragrance = Ing(CategoryKey.CandleFragrance, MeasureUnit.Gram, typical: 14);
+        var current = Recipe(fragrance, 99);
+
+        Assert.Equal([8m], Amounts.Presets(fragrance, [current, Recipe(fragrance, 8)], current.Id));
+        Assert.Empty(Amounts.Presets(fragrance, [current], current.Id));
+    }
+
     private static RecipeDto Recipe(IngredientDto ingredient, decimal amount) =>
         new(Guid.NewGuid(), CosmeticLine.Soap, "R", "", 0, 0, 1, null, [new RecipeItemDto(ingredient.Id, amount)]);
 

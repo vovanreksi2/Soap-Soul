@@ -53,16 +53,16 @@ public static class Categories
         new(CategoryKey.Wick, CosmeticLine.Candle, "Ґніт", "ph-line-vertical", [Piece], Required: true,
             "Ґніт із тримачем; на широку ємність — два.", ArtRole.Wick, "Ґніт закріплено"),
         new(CategoryKey.Wax, CosmeticLine.Candle, "Віск", "ph-drop-half-bottom", [Gram], Required: true,
-            "Кількість = об’єм обраної ємності.", ArtRole.Fill, "Віск залито", Single: true),
+            "Кількість = об’єм обраної ємності.", ArtRole.Fill, "Віск залито", Single: true, AmountByHand: true),
         new(CategoryKey.Dye, CosmeticLine.Candle, "Барвник", "ph-palette", [Gram], Required: false,
-            "Можна кілька відтінків.", ArtRole.Tint, "Віск забарвлено")
+            "Можна кілька відтінків.", ArtRole.Tint, "Віск забарвлено", AmountByHand: true)
         {
             TagFilters = [TagFilter.Color],
         },
         new(CategoryKey.CandleFragrance, CosmeticLine.Candle, "Запашка", "ph-drop", [Gram], Required: true,
-            "Зазвичай 6–10 % від ваги воску.", ArtRole.Scent, "Додано запашку"),
+            "Зазвичай 6–10 % від ваги воску.", ArtRole.Scent, "Додано запашку", AmountByHand: true),
         new(CategoryKey.Decor, CosmeticLine.Candle, "Декор", "ph-flower-lotus", [Gram, Piece], Required: false,
-            "Сухоцвіти, блискітки на поверхні.", ArtRole.Decor, "Декор на поверхні"),
+            "Сухоцвіти, блискітки на поверхні.", ArtRole.Decor, "Декор на поверхні", AmountByHand: true),
         new(CategoryKey.Packaging, CosmeticLine.Candle, "Пакування", "ph-package", [Piece], Required: true,
             "Кришка, етикетка, коробка…", ArtRole.Wrap, "Пакування готове"),
         Consumables(CosmeticLine.Candle),
