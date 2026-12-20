@@ -50,7 +50,7 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
         [Description("Preparation steps or notes.")] string? description = null,
         [Description("Time of making one batch, minutes.")] int? timeMinutes = null,
         [Description("Pieces of the first batch (default 1); later batches start from the last one's count.")] int? batchSize = null,
-        [LinesDescription("Weight of one piece, in the unit of the capacity ({capacities}); a {vessels} sets it automatically. {weightless} have none: ignored there.")] decimal? weight = null,
+        [LinesDescription("Weight of one piece, in the unit of the capacity ({capacities}). {weightless} have none: it is ignored there. In the other lines the vessel sets it automatically.")] decimal? weight = null,
         CancellationToken ct = default)
     {
         var dto = new RecipeDto(Guid.CreateVersion7(), line, name, description ?? "", Categories.Line(line).WeightOf(weight), timeMinutes ?? 0,

@@ -1,8 +1,12 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ModelContextProtocol;
+using ModelContextProtocol.Server;
+using SoapAndSoul.Domain.Catalog;
 
 namespace SoapAndSoul.Api.Mcp;
 
@@ -37,6 +41,39 @@ public static class McpSetup
             .WithHttpTransport(o => o.Stateless = true)
             .WithTools<IngredientTools>(json)
             .WithTools<RecipeTools>(json);
+        builder.Services.PostConfigure<McpServerOptions>(o =>
+        {
+            foreach (var tool in o.ToolCollection ?? [])
+                tool.ProtocolTool.InputSchema = WithoutObsoleteKeys(tool.ProtocolTool.InputSchema);
+        });
+    }
+
+    /// <summary>The <see cref="CategoryKey"/> values marked <see cref="ObsoleteAttribute"/> (no line uses them; they only still read).</summary>
+    private static readonly HashSet<string> ObsoleteKeys = [.. typeof(CategoryKey).GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Where(f => f.IsDefined(typeof(ObsoleteAttribute))).Select(f => f.Name)];
+
+    private static readonly HashSet<string> Keys = [.. Enum.GetNames<CategoryKey>()];
+
+    /// <summary>
+    /// A tool's input schema without the obsolete category keys in its category enums, so an assistant is not offered a key
+    /// no line uses (the server would refuse it anyway). Other enums are left as they are.
+    /// </summary>
+    internal static JsonElement WithoutObsoleteKeys(JsonElement schema)
+    {
+        var node = JsonNode.Parse(schema.GetRawText());
+        Strip(node);
+        return JsonSerializer.SerializeToElement(node);
+
+        static void Strip(JsonNode? node)
+        {
+            if (node is JsonArray array)
+                foreach (var item in array) Strip(item);
+            if (node is not JsonObject obj) return;
+            if (obj["enum"] is JsonArray values && values.All(v => v is null || (v.GetValueKind() == JsonValueKind.String && Keys.Contains(v.GetValue<string>()))))
+                foreach (var obsolete in values.Where(v => v is not null && ObsoleteKeys.Contains(v.GetValue<string>())).ToList())
+                    values.Remove(obsolete);
+            foreach (var (_, child) in obj.ToList()) Strip(child);
+        }
     }
 
     public static void MapSoapAndSoulMcp(this WebApplication app)

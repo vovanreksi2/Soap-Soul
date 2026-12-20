@@ -29,7 +29,7 @@ supplier sites («Ціни з сайтів») are in [`../design/packs.md`](../d
 - `Mcp/`: MCP server at `/mcp` (Streamable HTTP, stateless; `Mcp:ApiKey` bearer, or `Mcp:AllowAnonymous` in
   development; neither → off). Tools edit whole
   documents through the services and `SelectionEngine`; errors are `McpException`s with readable messages; `update_ingredient`'s `color`: omitted keeps, `"none"` clears.
-  Line-dependent words in tool descriptions come from `Categories.Lines` through `[LinesDescription("…{lines}…")]`, never hard-coded.
+  Line-dependent words in tool descriptions come from `Categories.Lines` through `[LinesDescription("…{lines}…")]`, never hard-coded. An `[Obsolete]` `CategoryKey` (`Decor`) is left out of the tools' category enums (`McpSetup.WithoutObsoleteKeys`), so an assistant is not offered a key no line uses.
 - `Llm/`: `ILlmClient` (JSON-schema structured output), provider by `Llm:Provider` (`None`, `Anthropic` via the
   official SDK, `claude-opus-5-5`, `fallbacks: "default"`). Add providers there, not in features.
 - `Drafts/RecipeDraftBuilder.cs` + `POST /api/recipe-drafts`: dictated text + catalog → `RecipeDraftDto`;

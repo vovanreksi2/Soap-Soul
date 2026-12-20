@@ -801,7 +801,7 @@ several waxes are not built (`Wax` stays `Single`). The GitHub issue's body pred
 - **Server**: `Mapping.Apply` stores the line's `WeightOf`; a batch of a line without a weight ignores `PieceWeight` (nothing
   written, nothing to undo); restoring an ingredient whose category no line defines answers 404. The voice prompt says a candle
   has no weight and the draft drops one. MCP: `weight` and `weightUnit` are null for candles; `create_recipe` and `update_recipe`
-  ignore a candle weight (the `{weightless}` token of `[LinesDescription]` names those lines); `{byhand}` and the candle categories lose Decor.
+  ignore a candle weight (the `{weightless}` token of `[LinesDescription]` names those lines); `{byhand}` and the candle categories lose Decor, and the tools' category enums skip `[Obsolete]` keys (`McpSetup.WithoutObsoleteKeys`).
 - **Client**: the recipe screen shows no weight tile for a line without a weight (only «Час партії»), and the brewing finish
   no «Вага 1 шт» field and no «Разом»; a candle batch records no weight. A new recipe starts with its line's weight. The jar
   loses the dried flowers and glitter (`.art-decor`, the `--art-petal-1/2`, `--art-bud`, `--art-leaf`, `--art-glint` tokens and

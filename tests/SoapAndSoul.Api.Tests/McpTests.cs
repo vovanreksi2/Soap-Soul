@@ -44,6 +44,24 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_tools_are_listed_Then_no_category_enum_offers_an_obsolete_key()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var tools = await mcp.ListToolsAsync();
+        var create = tools.Single(t => t.Name == "create_ingredient").JsonSchema.GetProperty("properties").GetProperty("category").GetRawText();
+        var filter = tools.Single(t => t.Name == "list_ingredients").JsonSchema.GetProperty("properties").GetProperty("category").GetRawText();
+
+        foreach (var schema in new[] { create, filter })
+        {
+            Assert.Contains("\"CandleMold\"", schema);
+            Assert.Contains("\"Tools\"", schema);
+            Assert.DoesNotContain("\"Decor\"", schema);
+        }
+        Assert.Contains("\"Candle\"", tools.Single(t => t.Name == "list_categories").JsonSchema.GetProperty("properties").GetProperty("line").GetRawText());
+    }
+
+    [Fact]
     public async Task When_tools_are_described_Then_the_lines_and_vessels_come_from_the_line_definitions()
     {
         await using var mcp = await ConnectAsync();
@@ -56,7 +74,7 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("Product line: Candle, Soap or Perfume.", line);
         Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", capacity);
         Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", weight);
-        Assert.Contains("Candle recipes have none", weight);
+        Assert.Contains("Candle recipes have none: it is ignored there. In the other lines the vessel sets it automatically.", weight);
         Assert.Contains("Container/CandleMold/Mold/Bottle", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
         Assert.Contains("(Container and CandleMold in Candle; Fragrance and EssentialOil in Soap) replace each other",
             tools.Single(t => t.Name == "add_recipe_ingredient").Description);
