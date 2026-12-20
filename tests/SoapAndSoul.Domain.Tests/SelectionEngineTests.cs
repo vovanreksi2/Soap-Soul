@@ -167,4 +167,32 @@ public class SelectionEngineTests
         var items = SelectionEngine.SetAmount([new(id, 3)], id, -5);
         Assert.Equal(0, items[0].Amount);
     }
+
+    [Theory]
+    [InlineData(CategoryKey.Container, CategoryKey.CandleMold)]
+    [InlineData(CategoryKey.CandleMold, CategoryKey.Container)]
+    public void When_a_container_or_a_mold_is_picked_Then_the_other_is_removed_without_an_aroma_notice(CategoryKey picked, CategoryKey present)
+    {
+        var old = Ing(present, MeasureUnit.Piece, capacity: 100);
+        var added = Ing(picked, MeasureUnit.Piece, capacity: 170);
+        var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram);
+
+        var result = _engine.Toggle(CosmeticLine.Candle, [new(old.Id, 1), new(wax.Id, 100)], 100, added, Lookup(old, added, wax));
+
+        Assert.Equal([new RecipeItemDto(wax.Id, 170), new RecipeItemDto(added.Id, 1)], result.Items);
+        Assert.Equal(170, result.Weight);
+        Assert.Empty(result.Notices);
+    }
+
+    [Fact]
+    public void When_a_mold_replaces_a_mold_Then_the_new_one_sets_the_capacity()
+    {
+        var oldMold = Ing(CategoryKey.CandleMold, MeasureUnit.Piece, capacity: 100);
+        var newMold = Ing(CategoryKey.CandleMold, MeasureUnit.Piece, capacity: 150);
+
+        var result = _engine.Toggle(CosmeticLine.Candle, [new(oldMold.Id, 1)], 100, newMold, Lookup(oldMold, newMold));
+
+        Assert.Equal([new RecipeItemDto(newMold.Id, 1)], result.Items);
+        Assert.Equal(150, result.Weight);
+    }
 }

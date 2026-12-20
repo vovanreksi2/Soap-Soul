@@ -36,6 +36,9 @@ public static class TestCatalog
     public static IngredientDto Container(string name = "Склянка", decimal grams = 170) =>
         new(Guid.CreateVersion7(), CategoryKey.Container, name, MeasureUnit.Piece, 1, Packs(1, 38), grams, 1, null);
 
+    public static IngredientDto CandleMold(string name = "Форма для свічки", decimal grams = 120) =>
+        new(Guid.CreateVersion7(), CategoryKey.CandleMold, name, MeasureUnit.Piece, 1, Packs(1, 300), grams, 1, null);
+
     public static IngredientDto Wax(string name = "Віск", decimal pricePerKg = 390) =>
         new(Guid.CreateVersion7(), CategoryKey.Wax, name, MeasureUnit.Gram, 100, Packs(1000, pricePerKg), null, 1, null);
 

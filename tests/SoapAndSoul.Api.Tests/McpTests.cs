@@ -53,9 +53,9 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var weight = tools.Single(t => t.Name == "create_recipe").JsonSchema.GetProperty("properties").GetProperty("weight").GetProperty("description").GetString();
 
         Assert.Equal("Product line: Candle, Soap or Perfume.", line);
-        Assert.Contains("Container (g), Mold (g) or Bottle (ml)", capacity);
-        Assert.Contains("Container (g), Mold (g) or Bottle (ml)", weight);
-        Assert.Contains("Container/Mold/Bottle", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
+        Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", capacity);
+        Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", weight);
+        Assert.Contains("Container/CandleMold/Mold/Bottle", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
         Assert.Contains("perBatch", tools.Single(t => t.Name == "list_categories").Description);
         Assert.Contains("whole batch in Tools", tools.Single(t => t.Name == "set_recipe_ingredient_amount").Description);
     }
@@ -67,13 +67,17 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Candle" })).EnumerateArray().ToList();
 
-        Assert.Equal(["Container", "Wick", "Wax", "Dye", "CandleFragrance", "Decor", "Packaging", "Tools"],
+        Assert.Equal(["Container", "CandleMold", "Wick", "Wax", "Dye", "CandleFragrance", "Decor", "Packaging", "Tools"],
             categories.Select(c => c.GetProperty("key").GetString()));
         var container = categories[0];
         Assert.True(container.GetProperty("hasCapacity").GetBoolean());
         Assert.True(container.GetProperty("single").GetBoolean());
         Assert.False(container.GetProperty("amortized").GetBoolean());
-        Assert.Equal(["Gram"], categories[2].GetProperty("units").EnumerateArray().Select(u => u.GetString()).Take(1));
+        var mold = categories[1];
+        Assert.Equal("Форма", mold.GetProperty("label").GetString());
+        Assert.True(mold.GetProperty("hasCapacity").GetBoolean());
+        Assert.True(mold.GetProperty("amortized").GetBoolean());
+        Assert.Equal(["Gram"], categories[3].GetProperty("units").EnumerateArray().Select(u => u.GetString()).Take(1));
     }
 
     [Fact]

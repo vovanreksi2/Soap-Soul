@@ -486,6 +486,54 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_a_candle_has_neither_a_container_nor_a_mold_Then_both_are_empty_slots_and_one_of_them_is_missing()
+    {
+        var mold = await Api.SaveAsync(CandleMold(Unique("Форма"), grams: 120));
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Свічка")));
+        await OpenAsync($"/candle/recipes/{recipe.Id}");
+        var extras = Page.Locator(".recipe-parts > .extras .extra");
+
+        await Expect(EmptySlot("Ємність")).ToBeVisibleAsync();
+        await Expect(EmptySlot("Форма")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".costbar .missing")).ToContainTextAsync("ємність або форма");
+
+        await EmptySlot("Форма").ClickAsync();
+        await Dialog("Форма").Locator(".pf-item", new() { HasText = mold.Name }).ClickAsync();
+        await Dialog("Форма").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+        await Expect(Item(mold.Name)).ToHaveCountAsync(1);
+        await Expect(EmptySlot("Ємність")).ToHaveCountAsync(0);
+        await Expect(extras.Filter(new() { HasText = "Ємність" })).ToBeVisibleAsync();
+        await Expect(Page.Locator(".costbar .missing")).Not.ToContainTextAsync("ємність");
+        await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == mold.Id) && r.Weight == 120);
+    }
+
+    [Fact]
+    public async Task When_a_mold_is_picked_in_a_candle_with_a_container_Then_it_replaces_the_container_and_the_toast_brings_it_back()
+    {
+        var jar = await Api.SaveAsync(Container(Unique("Склянка"), grams: 170));
+        var mold = await Api.SaveAsync(CandleMold(Unique("Форма"), grams: 120));
+        var wax = await Api.SaveAsync(Wax(Unique("Віск")));
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Заміна ємності"), new RecipeItemDto(jar.Id, 1), new RecipeItemDto(wax.Id, 170)) with { Weight = 170 });
+        await OpenAsync($"/candle/recipes/{recipe.Id}");
+
+        await Page.Locator(".recipe-parts > .extras .extra", new() { HasText = "Форма" }).ClickAsync();
+        await Dialog("Форма").Locator(".pf-item", new() { HasText = mold.Name }).ClickAsync();
+
+        await Expect(Toast($"Замінено: {jar.Name} → {mold.Name}")).ToBeVisibleAsync();
+        await Expect(Item(jar.Name)).ToHaveCountAsync(0);
+        await Expect(Item(mold.Name)).ToHaveCountAsync(1);
+        await SavedRecipeAsync(recipe.Id, r => r.Items.All(i => i.IngredientId != jar.Id) && r.Weight == 120);
+
+        await Toast($"Замінено: {jar.Name} → {mold.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
+
+        await Expect(Item(jar.Name)).ToHaveCountAsync(1);
+        await Expect(Item(mold.Name)).ToHaveCountAsync(0);
+        var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == jar.Id));
+        Assert.Equal(170, saved.Weight);
+    }
+
+    [Fact]
     public async Task When_a_soap_has_no_aroma_Then_both_are_empty_slots_and_after_an_essential_oil_the_fragrance_is_offered_as_optional()
     {
         var oil = await Api.SaveAsync(EssentialOil(Unique("Розмарин")));
