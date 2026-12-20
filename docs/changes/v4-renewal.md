@@ -795,7 +795,8 @@ several waxes are not built (`Wax` stays `Single`). The GitHub issue's body pred
   too) drops its weight with a new version, and the Decor rows (deleted ones too) become `Tools` in pieces: the colour is
   cleared (consumables are not drawn), a portion of 0 becomes 1 (consumables are not typed by hand), and the numbers stay as
   they are — a recipe amount of 1,5 г of dried flowers is now 1,5 шт, a pack of 50 г for 180 грн is 50 шт for 180 грн, and the
-  amount is per batch now (`PerBatch`), so its cost per piece drops by the batch size. Re-check candle recipes that held decor.
+  amount is per batch now (`PerBatch`), so its cost per piece drops by the batch size. The amounts are deliberately not
+  scaled by the batch size (owner, on PR #106): Оленка re-checks the candle recipes that held decor.
   A device holding an older copy gets a `409` with the new one. The seed «Сухоцвіти лаванди» is a consumable and the sample
   candles keep no weight.
 - **Server**: `Mapping.Apply` stores the line's `WeightOf`; a batch of a line without a weight ignores `PieceWeight` (nothing

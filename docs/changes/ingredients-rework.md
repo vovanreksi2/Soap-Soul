@@ -81,9 +81,11 @@ Done (decisions 18 and 23; the owner's D1 for the data):
   `CategoryKey.Decor` stays, obsolete, so a stored value still reads. The data step (`CandleWeightAndDecor`, both providers)
   moved every Decor row, deleted ones too, to «Витратні матеріали» (`Tools`) in шт: the numbers are kept (1,5 г → 1,5 шт, a
   pack of 50 г → 50 шт), the colour is cleared, a portion of 0 becomes 1, and the amount now counts per batch. The recipes
-  that hold them get a new `Version`. Re-check candle recipes that held decor.
+  that hold them get a new `Version`. The amounts are **not** scaled by the batch size (owner, on PR #106): the same number now
+  covers the whole batch, so the cost per candle drops; Оленка re-checks the candle recipes that held decor.
 - **Weight**: «Вага 1 шт» is hidden for the whole line (recipe screen and brewing finish) and the recipe's `Weight` is null
-  (`LineDefinition.HasWeight`); the data step cleared it on every candle recipe. A container sets the wax only.
+  (`LineDefinition.HasWeight`); the data step cleared it on every candle recipe. A container or a mold (#79) sets the wax only;
+  its capacity field is «Місткість (г)».
 - **Several waxes**: not built (decision 23): `Wax` stays `Single`.
 - Devices are reloaded after the deploy (as D2).
 
