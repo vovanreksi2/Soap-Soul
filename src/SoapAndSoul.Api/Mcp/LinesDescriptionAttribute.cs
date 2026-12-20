@@ -8,7 +8,8 @@ namespace SoapAndSoul.Api.Mcp;
 /// line shows up in the tool descriptions without editing them. Tokens: <c>{lines}</c> (Candle, Soap or Perfume),
 /// <c>{vessels}</c> (Container, Mold, Bottle), <c>{capacities}</c> (Container (g), Mold (g), ...) and
 /// <c>{reused}</c> (the categories whose price is spread over many recipes: Mold) and
-/// <c>{perbatch}</c> (the categories whose amount is for the whole batch: Tools).
+/// <c>{perbatch}</c> (the categories whose amount is for the whole batch: Tools) and
+/// <c>{byhand}</c> (the categories whose amount is typed in each recipe: Wax/Dye/CandleFragrance/Decor).
 /// </summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Parameter)]
 public sealed class LinesDescriptionAttribute(string template) : DescriptionAttribute
@@ -24,6 +25,7 @@ public sealed class LinesDescriptionAttribute(string template) : DescriptionAttr
         .Replace("{colored}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => Palette.UsesColor(c.Art)).Select(c => c.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal)
         .Replace("{palette}", string.Join(", ", Palette.Colors.Select(c => $"{c.Name} {c.Hex}")), StringComparison.Ordinal)
         .Replace("{perbatch}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => c.PerBatch).Select(c => c.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal)
+        .Replace("{byhand}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => c.AmountByHand).Select(c => c.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal)
         .Replace("{reused}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => c.Amortized).Select(c => c.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal);
 
     private static IEnumerable<(LineDefinition Line, CategoryDefinition Category)> Vessels() =>

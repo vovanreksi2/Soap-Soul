@@ -8,7 +8,7 @@ call them. This page is the detail behind the rules in [`CLAUDE.md`](../../CLAUD
 
 - `Catalog/Categories.cs`: one `LineDefinition` per line in `Categories.Lines` (slug, label, icon, base, capacity unit,
   per-line words such as «Зварити»/«Змішати»/«Виготовити» and the make icon (`LineWords.MakeIcon`), the line's hue (`Hue`), what the recipe weight is called (`Measure`: «Вага»/«Об’єм», as in «Вага 1 шт»), categories) — never branch on a line ("soap, otherwise perfume");
-  categories carry flags `Single`, `HasCapacity`, `Amortized`, `Required`. `Categories.SlotOrder` is the recipe screen's slot order (rows and landscape tiles):
+  categories carry flags `Single`, `HasCapacity`, `Amortized`, `Required`, `PerBatch`, `AmountByHand` (the amount is typed in each recipe: candle wax, dye, fragrance and decor; the ingredient form has no portion, `ByHandAmountRule` starts a new item at 0 unless the container sets the wax, `IngredientValidator` accepts a stored `TypicalAmount` of 0 but not a negative one, `Amounts.Presets` ignores the stored portion, the picker meta has no «· порція …»; the stored value is kept as is). `Categories.SlotOrder` is the recipe screen's slot order (rows and landscape tiles):
   required categories in line order, then optional ones that hold something in the order their first item was added, then the empty optional ones. Lines, in display order: candles («Свічки»,
   slug `candle`; container → wick → wax → dye → candle fragrance → decor → packaging), soap, perfume. The `CosmeticLine` enum keeps
   its own order (Soap, Perfume, Candle), which is not the display order: always list lines from `Categories.Lines`. A new user
@@ -24,7 +24,7 @@ call them. This page is the detail behind the rules in [`CLAUDE.md`](../../CLAUD
 - `Shopping/ShoppingList.cs`: `OutOfStock`, the recipe's «Немає: …» derived from `InStock`.
 - `Shopping/Stock.cs`: `StockState` (`ToOrder`, `InStock`, `Orderable`: the order of «Комора»'s groups, sent as `stock=toorder|instock|orderable`), `Stock.Title`/`Stock.After` (the group names; the state a pill leads to), `Stock.Of(dto)` (in stock wins over `ToOrder`; neither is «Можна замовити»), `With` and `Toggled` (the recipe screen's and brewing's stock button: leaving «В наявності» always means «Треба замовити»; `After` is a row pill's target, which from «Можна замовити» is «Треба замовити» too). The model keeps `InStock` and adds `ToOrder` (stored as `ToOrder && !InStock` by `Mapping.Apply`); no membership rule, a recipe's use does not matter. `PagedIds` is the paging of a list that keeps its order while the server's moves (`Track` follows a row that moves between lists, see `PantryPage`).
 - `Selection/`: rule chain run when an ingredient is added (`SingleInCategoryRule` → `ExclusiveAromaRule` →
-  `CapacityRule` → `BaseFollowsCapacityRule` → `DefaultAmountRule`). Add behavior as a new `ISelectionRule`.
+  `CapacityRule` → `BaseFollowsCapacityRule` → `ByHandAmountRule` → `DefaultAmountRule`). Add behavior as a new `ISelectionRule`.
 - `Catalog/Palette.cs`: ingredient colours for the brewing picture. Only categories whose art role is Fill, Tint, Inclusion or
   Decor have one (`UsesColor`; the validator rejects others). `IsValid` is the only check (a leading `#` and six ASCII hex digits;
   no regex): a colour reaches a `style` attribute or the picture only after it, never via `MarkupString`.

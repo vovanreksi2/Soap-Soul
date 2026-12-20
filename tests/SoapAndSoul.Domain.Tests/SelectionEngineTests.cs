@@ -73,6 +73,36 @@ public class SelectionEngineTests
     }
 
     [Fact]
+    public void When_a_candle_fragrance_is_picked_Then_it_starts_at_zero_not_at_its_stored_portion()
+    {
+        var fragrance = Ing(CategoryKey.CandleFragrance, MeasureUnit.Gram, typical: 14);
+
+        var result = _engine.Toggle(CosmeticLine.Candle, [], 0, fragrance, Lookup(fragrance));
+
+        Assert.Equal([new RecipeItemDto(fragrance.Id, 0)], result.Items);
+    }
+
+    [Fact]
+    public void When_wax_is_picked_without_a_container_Then_it_starts_at_zero()
+    {
+        var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram, typical: 100);
+
+        var result = _engine.Toggle(CosmeticLine.Candle, [], 0, wax, Lookup(wax));
+
+        Assert.Equal([new RecipeItemDto(wax.Id, 0)], result.Items);
+    }
+
+    [Fact]
+    public void When_candle_packaging_is_picked_Then_it_starts_at_its_typical_portion()
+    {
+        var box = Ing(CategoryKey.Packaging, MeasureUnit.Piece, typical: 2);
+
+        var result = _engine.Toggle(CosmeticLine.Candle, [], 0, box, Lookup(box));
+
+        Assert.Equal([new RecipeItemDto(box.Id, 2)], result.Items);
+    }
+
+    [Fact]
     public void When_a_base_is_picked_with_a_mold_Then_it_fills_the_mold()
     {
         var mold = Ing(CategoryKey.Mold, MeasureUnit.Piece, capacity: 90);

@@ -699,15 +699,26 @@ public class PantryTests(AppFixture app) : UiTest(app)
         var chooser = Dialog("Новий інгредієнт");
         await Expect(chooser).ToBeVisibleAsync();
         var fragrances = chooser.GetByRole(AriaRole.Button, new() { Name = "Запашка" });
+        var candleFragrance = fragrances.Filter(new() { HasText = "Свічки" });
         await Expect(fragrances).ToHaveCountAsync(2);
-        await Expect(fragrances.Nth(0)).ToContainTextAsync("Свічки");
-        await Expect(fragrances.Nth(1)).ToContainTextAsync("Мило, Парфуми");
+        await Expect(candleFragrance).ToHaveCountAsync(1);
+        await Expect(fragrances.Filter(new() { HasText = "Мило, Парфуми" })).ToHaveCountAsync(1);
         await Expect(chooser.GetByRole(AriaRole.Button, new() { Name = "Ґніт" })).ToHaveCountAsync(1);
         await Expect(chooser.GetByRole(AriaRole.Button, new() { Name = "Ґніт" })).Not.ToContainTextAsync("Свічки");
 
-        await fragrances.Nth(0).ClickAsync();
+        await candleFragrance.ClickAsync();
 
         await Expect(Dialog("Новий інгредієнт · Запашка")).ToBeVisibleAsync();
+        await Expect(Dialog("Новий інгредієнт · Запашка").GetByLabel("Порція на 1 шт")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_the_shared_fragrance_is_made_for_soap_and_perfume_Then_its_form_still_has_the_portion()
+    {
+        await OpenAsync("/pantry");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
+        await Dialog("Новий інгредієнт").GetByRole(AriaRole.Button, new() { Name = "Запашка" }).Filter(new() { HasText = "Мило, Парфуми" }).ClickAsync();
+
         await Expect(Dialog("Новий інгредієнт · Запашка").GetByLabel("Порція на 1 шт")).ToBeVisibleAsync();
     }
 

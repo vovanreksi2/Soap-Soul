@@ -53,6 +53,8 @@
         </div>
     }
 
+    @if (!Category.AmountByHand)
+    {
     <div class="field">
         <label for="ing-portion">@PortionLabel</label>
         <div class="suffixed">
@@ -61,6 +63,7 @@
         </div>
         <FieldError Errors="_errors" Field="@(Category.HasCapacity ? nameof(IngredientDto.Capacity) : nameof(IngredientDto.TypicalAmount))" />
     </div>
+    }
 
     <div class="field">
         <label id="ing-packs-label">Фасовка</label>

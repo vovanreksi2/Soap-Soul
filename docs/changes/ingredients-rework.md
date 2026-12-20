@@ -170,6 +170,7 @@ a material lands in its category and is offered in the recipes of that category'
 - Container capacity is in г (the line's capacity unit) → мл; the sizes are packs; the wax is not computed from the volume (decision 17). **Open**: #33.
 - No candle mold as an alternative to the container. **Open**: #79 (after #78).
 - Wax is `Single` → several kinds; the amounts are typed by hand (decision 8). **Later** (decision 23): nothing built for it now.
+- The portion field is hidden for wax, dye, candle fragrance and decor (`AmountByHand`; the amount is typed in each recipe, a new item starts at 0 unless the container sets it); wick, packaging and consumables keep it. **Done** in #34 (the «% від воску» part is Later: no percentage rule).
 - Dye is г/краплі → г/мл. **Open**: #77.
 - `Decor` is to be removed (it also has an art role and colour tokens in the brewing picture). **Open**: #80.
 - No consumables category. **Done** in #35.

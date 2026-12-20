@@ -55,6 +55,15 @@ public sealed class BaseFollowsCapacityRule : ISelectionRule
     }
 }
 
+/// <summary>An amount typed in each recipe (wax, dye, fragrance, decor) starts at 0 unless the vessel already set it.</summary>
+public sealed class ByHandAmountRule : ISelectionRule
+{
+    public void Apply(SelectionContext ctx)
+    {
+        if (ctx.Category.AmountByHand) ctx.Amount ??= 0;
+    }
+}
+
 /// <summary>Everything else starts at the ingredient's typical portion.</summary>
 public sealed class DefaultAmountRule : ISelectionRule
 {
