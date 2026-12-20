@@ -500,7 +500,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
 
         await EmptySlot("Форма").ClickAsync();
         await Dialog("Форма").Locator(".pf-item", new() { HasText = mold.Name }).ClickAsync();
-        await Dialog("Форма").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+        await Expect(Dialog("Форма")).ToHaveCountAsync(0);
 
         await Expect(Item(mold.Name)).ToHaveCountAsync(1);
         await Expect(EmptySlot("Ємність")).ToHaveCountAsync(0);
