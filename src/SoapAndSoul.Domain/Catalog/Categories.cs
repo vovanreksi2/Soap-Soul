@@ -91,8 +91,9 @@ public static class Categories
     /// <summary>Every line, in display order. Adding a line means one more entry here and one more <see cref="CosmeticLine"/>.</summary>
     public static readonly IReadOnlyList<LineDefinition> Lines =
     [
-        // A candle has no weight of its own (decision 18): no «Вага 1 шт», and its recipes keep none.
-        new(CosmeticLine.Candle, "candle", "Свічки", "ph-fire", CategoryKey.Wax, Gram, "Вага свічки (г)", Measure: null, "ph-scales",
+        // A candle has no weight of its own (decision 18): no «Вага 1 шт», its recipes keep none, and the container or mold
+        // has a «Місткість», not a candle weight.
+        new(CosmeticLine.Candle, "candle", "Свічки", "ph-fire", CategoryKey.Wax, Gram, "Місткість (г)", Measure: null, "ph-scales",
             new("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова", "ph-flame"), ArtShape.Jar, 70, Candle)
         {
             OneOf = [[CategoryKey.Container, CategoryKey.CandleMold]],

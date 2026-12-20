@@ -761,7 +761,7 @@ moves to «Додати за бажанням». The candle container or mold gr
 ## Candle mold «Форма» (20 Dec 2026, #79)
 
 The owner's decisions: a candle is poured into a container or a mold (one of the two, the «one of» group of #78); the
-mold uses the line's capacity unit (г) for now, with the form label «Вага свічки (г)» like the container, until #33 moves
+mold uses the line's capacity unit (г) for now, with the form label «Вага свічки (г)» like the container («Місткість (г)» since #80), until #33 moves
 both to мл; picking one replaces the other, with «Замінено: A → B» and «Повернути».
 
 - **Data**: `CategoryKey.CandleMold` (a new enum value, no migration), label «Форма», `ph-shapes`, `[Piece]`, `Single`,
@@ -810,3 +810,5 @@ several waxes are not built (`Wax` stays `Single`). The GitHub issue's body pred
   and still offers «Декор» (its save is refused).
 - **SQL Server**: the migrations were not run against a server here (none available); the SQL is the SQLite one without the casts.
 - **Merged with #78 and #79**: the candle mold, like the container, sets only the wax; its weight is null like the whole line's.
+- **Capacity label** (owner, on PR #106): the candle container's and mold's capacity field is «Місткість (г)», no longer
+  «Вага свічки (г)» (`LineDefinition.CapacityLabel`; «Вага свічки» is a retired word). The unit stays г until #33 moves it to мл.

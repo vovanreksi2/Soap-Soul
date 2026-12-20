@@ -604,6 +604,19 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         Assert.Equal(14, stored.TypicalAmount);
     }
 
+    [Theory]
+    [InlineData("Ємність")]
+    [InlineData("Форма")]
+    public async Task When_a_candle_vessel_is_made_Then_its_capacity_field_names_no_candle_weight(string category)
+    {
+        var picker = await OpenCandleSlotPickerAsync(category);
+        await picker.GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
+        var form = Dialog($"Новий інгредієнт · {category}");
+
+        await Expect(form.GetByLabel("Місткість (г)")).ToBeVisibleAsync();
+        await Expect(form.GetByText("Вага свічки")).ToHaveCountAsync(0);
+    }
+
     [Fact]
     public async Task When_candle_packaging_is_made_Then_the_form_still_has_the_portion()
     {
