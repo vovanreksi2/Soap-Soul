@@ -29,7 +29,7 @@ markup and CSS); they differ only in content. See [`ingredients-screen.md`](ingr
   adds 60 more; the other groups show everything. A selected ingredient is always shown, even beyond the page, and one that was selected when the list was drawn stays when it is unticked (until the query changes).
   An ingredient created while the picker is open is placed in the group it is in, once.
 - **Rows below 720 px, tiles from 720 px**, the same markup: a 48 px thumb (tiles: photo 4:3), the name (at most 2 lines on a tile), the meta
-  «5,80 грн / г · порція 1 г» (molds and bottles keep their capacity-based meta), the pencil «Редагувати», the stock pill. The dialog from
+  «5,80 грн / г · порція 1 г» (molds and bottles keep their capacity-based meta; a category whose amount is typed by hand, `AmountByHand`, has no «· порція …»), the pencil «Редагувати», the stock pill. The dialog from
   720 px is up to 1180 px wide and full height: 4 columns at 820 px, 5 from 1100 px.
 - **Selection**: the row's stretched `<button role="checkbox">` (`aria-checked` as a string) covers the whole row, photo included; Space and Enter
   toggle it. A selected row has the soft gradient and an accent edge, and a check badge on the photo (not colour alone). The pencil and the
@@ -58,7 +58,7 @@ markup and CSS); they differ only in content. See [`ingredients-screen.md`](ingr
   camera/gallery chooser.
 - The empty state says «Сфотографуйте інгредієнт», with «Фото стане обкладинкою у виборі» on a smaller second line.
 - The fields are the same as today (name, unit, typical portion, «Використань однієї форми», packs («Фасовка», see `packs.md`), availability,
-  price hint, actions). For molds and bottles the capacity replaces the typical portion. The availability wording
+  price hint, actions). For molds and bottles the capacity replaces the typical portion; for the candle wax, dyes, fragrance and decor (`AmountByHand`) the portion field is hidden (the amount is typed in each recipe). The availability wording
   has three states: «Треба замовити» | «В наявності» | «Можна замовити» («Немає» is no longer a form option; it stays only for the recipe's stock line, see `vocabulary.md`).
 - Cost on a phone: the form is about 150 px longer, so «Додати» needs a scroll.
 

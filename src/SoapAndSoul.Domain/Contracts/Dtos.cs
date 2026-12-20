@@ -10,7 +10,7 @@ namespace SoapAndSoul.Domain.Contracts;
 /// The sizes it is sold in (1–30): exactly one is chosen, the one bought and the one the cost uses.
 /// Their unit is <see cref="Catalog.Units.PurchaseUnit"/> of <see cref="Unit"/>.
 /// </param>
-/// <param name="TypicalAmount">Default amount added to a recipe; 1 for mold/bottle.</param>
+/// <param name="TypicalAmount">Default amount added to a recipe; 1 for mold/bottle. Unused (stored as is, may be 0) for categories with <c>AmountByHand</c>.</param>
 /// <param name="Capacity">Mold weight (г) or bottle volume (мл); only for categories with capacity.</param>
 /// <param name="UsesPerItem">How many recipes one purchased item serves (molds are reused); 1 otherwise.</param>
 /// <param name="InStock">Whether the user has it; supplier-catalog entries start as reference only.</param>
