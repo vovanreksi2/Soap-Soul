@@ -9,7 +9,7 @@ public sealed class SelectionEngine(IReadOnlyList<ISelectionRule> rules)
     public static SelectionEngine Default { get; } = new(
     [
         new SingleInCategoryRule(),
-        new ExclusiveAromaRule(),
+        new ExclusiveRule(),
         new CapacityRule(),
         new BaseFollowsCapacityRule(),
         new ByHandAmountRule(),

@@ -475,10 +475,16 @@
 
     /// <summary>The item a new one of the same single-item category pushed out (mold, base, bottle, wax, container).</summary>
     private IngredientDto? ReplacedSingle(RecipeDto before, IngredientDto added) =>
-        Categories.Get(before.Line, added.Category).Single
-            ? before.Items.Select(i => Catalog.Ingredient(i.IngredientId))
-                .FirstOrDefault(i => i is not null && i.Category == added.Category && i.Id != added.Id)
-            : null;
+        before.Items.Select(i => Catalog.Ingredient(i.IngredientId))
+            .FirstOrDefault(i => i is not null && i.Id != added.Id && Replaces(before.Line, added.Category, i.Category));
+
+    /// <summary>A new item of <paramref name="added"/> pushes out a single item of its own category or of the category it excludes.</summary>
+    private static bool Replaces(CosmeticLine line, CategoryKey added, CategoryKey existing)
+    {
+        var other = Categories.ExclusiveWith(line, added);
+        return existing == added && Categories.Get(line, added).Single
+            || existing == other && other is { } o && Categories.Get(line, o).Single;
+    }
 
     private void RemoveItem(IngredientDto ingredient)
     {

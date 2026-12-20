@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Api.Tests;
@@ -53,9 +54,11 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var weight = tools.Single(t => t.Name == "create_recipe").JsonSchema.GetProperty("properties").GetProperty("weight").GetProperty("description").GetString();
 
         Assert.Equal("Product line: Candle, Soap or Perfume.", line);
-        Assert.Contains("Container (g), Mold (g) or Bottle (ml)", capacity);
-        Assert.Contains("Container (g), Mold (g) or Bottle (ml)", weight);
-        Assert.Contains("Container/Mold/Bottle", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
+        Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", capacity);
+        Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", weight);
+        Assert.Contains("Container/CandleMold/Mold/Bottle", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
+        Assert.Contains("(Container and CandleMold in Candle; Fragrance and EssentialOil in Soap) replace each other",
+            tools.Single(t => t.Name == "add_recipe_ingredient").Description);
         Assert.Contains("perBatch", tools.Single(t => t.Name == "list_categories").Description);
         Assert.Contains("whole batch in Tools", tools.Single(t => t.Name == "set_recipe_ingredient_amount").Description);
     }
@@ -67,13 +70,17 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Candle" })).EnumerateArray().ToList();
 
-        Assert.Equal(["Container", "Wick", "Wax", "Dye", "CandleFragrance", "Decor", "Packaging", "Tools"],
+        Assert.Equal(["Container", "CandleMold", "Wick", "Wax", "Dye", "CandleFragrance", "Decor", "Packaging", "Tools"],
             categories.Select(c => c.GetProperty("key").GetString()));
         var container = categories[0];
         Assert.True(container.GetProperty("hasCapacity").GetBoolean());
         Assert.True(container.GetProperty("single").GetBoolean());
         Assert.False(container.GetProperty("amortized").GetBoolean());
-        Assert.Equal(["Gram"], categories[2].GetProperty("units").EnumerateArray().Select(u => u.GetString()).Take(1));
+        var mold = categories[1];
+        Assert.Equal("Форма", mold.GetProperty("label").GetString());
+        Assert.True(mold.GetProperty("hasCapacity").GetBoolean());
+        Assert.True(mold.GetProperty("amortized").GetBoolean());
+        Assert.Equal(["Gram"], categories[3].GetProperty("units").EnumerateArray().Select(u => u.GetString()).Take(1));
     }
 
     [Fact]
@@ -162,6 +169,22 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var waxItem = view.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("category").GetString() == "Wax");
         Assert.Equal(170, waxItem.GetProperty("amount").GetDecimal());
         Assert.Contains("Ґніт", view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
+    }
+
+    [Fact]
+    public async Task When_a_candle_has_a_mold_Then_its_cost_is_spread_over_its_uses()
+    {
+        var http = factory.CreateClient();
+        var mold = await http.SaveAsync(TestCatalog.CandleMold(TestCatalog.Unique("Форма MCP"), price: 300));
+        var wax = await http.SaveAsync(TestCatalog.Wax(TestCatalog.Unique("Віск MCP")));
+        var recipe = await http.SaveAsync(TestCatalog.Recipe(CosmeticLine.Candle, TestCatalog.Unique("Свічка у формі MCP"), new(mold.Id, 1), new(wax.Id, 120)));
+        await using var mcp = await ConnectAsync(http);
+
+        var view = await Call(mcp, "get_recipe", new() { ["id"] = recipe.Id.ToString() });
+
+        Assert.Equal(Categories.DefaultMoldUses, mold.UsesPerItem);
+        var moldItem = view.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("category").GetString() == "CandleMold");
+        Assert.Equal(3, moldItem.GetProperty("cost").GetDecimal()); // 300 грн / 100 uses
     }
 
     [Fact]

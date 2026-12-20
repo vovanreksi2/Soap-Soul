@@ -102,7 +102,7 @@ public class IngredientTagsTests
                  {
                      CategoryKey.SoapBase, CategoryKey.Extract, CategoryKey.Decor, CategoryKey.Wax, CategoryKey.PerfumeBase, // drawn with a colour, but not dyes
                      CategoryKey.Fragrance, CategoryKey.CandleFragrance, CategoryKey.EssentialOil, CategoryKey.Packaging, CategoryKey.Tools,
-                     CategoryKey.Bottle, CategoryKey.Container, CategoryKey.Wick,
+                     CategoryKey.Bottle, CategoryKey.Container, CategoryKey.CandleMold, CategoryKey.Wick,
                  })
             Assert.Empty(Categories.Definition(key)!.TagFilters);
     }

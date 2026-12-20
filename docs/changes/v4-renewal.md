@@ -756,3 +756,23 @@ moves to «Додати за бажанням». The candle container or mold gr
   names a group «Запашка або ефірна олія»; `list_categories` has `oneOf` (the group's keys, empty for none).
 - **Note**: a soap recipe with no aroma now shows the warning (for example the seeded «Ромашка для малюків», made «Без запашки»); it is only a
   warning, nothing blocks it until #44.
+
+## Candle mold «Форма» (20 Dec 2026, #79)
+
+The owner's decisions: a candle is poured into a container or a mold (one of the two, the «one of» group of #78); the
+mold uses the line's capacity unit (г) for now, with the form label «Вага свічки (г)» like the container, until #33 moves
+both to мл; picking one replaces the other, with «Замінено: A → B» and «Повернути».
+
+- **Data**: `CategoryKey.CandleMold` (a new enum value, no migration), label «Форма», `ph-shapes`, `[Piece]`, `Single`,
+  `HasCapacity`, `Amortized` (100 uses), `ArtRole.Vessel`, caption «Форма на місці». The candle line gets
+  `OneOf = [[Container, CandleMold]]`; `Container` is no longer `Required`. Exclusivity is now data:
+  `CategoryDefinition.ExclusiveWith` on both sides (soap aromas unchanged); `Categories.ExclusiveWith` keeps its signature.
+  Stale PWAs fail on the new `CandleMold` value: devices are reloaded after the deploy (as #35).
+- **Rules**: `ExclusiveAromaRule` is now `ExclusiveRule`; it gives a notice only when the removed category is not `Single`
+  (soap's «Запашки прибрано» / «Ефірні олії прибрано»; another category would name its items, «Прибрано: …»);
+  `RecipeValidator` says ««Ємність» і «Форма» не поєднуються.» for the candle pair (soap text unchanged); the client's
+  `ReplacedSingle` also reports the excluded single item, so the toast is «Замінено: Склянка → Форма».
+- **UI**: the mold is on the reusable list (not the checklist) and the picture draws the line's jar; a mold silhouette is a
+  separate design task. Same-name categories («Форма» in soap and candles) are told apart by the pantry chips as before.
+- **MCP**: `list_categories` lists `CandleMold`; the `{vessels}`/`{capacities}`/`{reused}` descriptions name it, and a new
+  `{exclusive}` token lists the `ExclusiveWith` pairs by line for `add_recipe_ingredient`.

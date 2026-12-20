@@ -44,7 +44,7 @@ public class LineTests
     {
         Assert.Equal([CosmeticLine.Candle, CosmeticLine.Soap, CosmeticLine.Perfume], Categories.Lines.Select(l => l.Line));
         Assert.Equal(
-            [CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.CandleFragrance, CategoryKey.Decor, CategoryKey.Packaging, CategoryKey.Tools],
+            [CategoryKey.Container, CategoryKey.CandleMold, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.CandleFragrance, CategoryKey.Decor, CategoryKey.Packaging, CategoryKey.Tools],
             Categories.For(CosmeticLine.Candle).Select(c => c.Key));
     }
 
@@ -171,7 +171,8 @@ public class LineTests
 
         var missing = Categories.MissingRequired(recipe, Lookup());
 
-        Assert.Equal([CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging], missing.Select(r => Assert.Single(r.Categories).Key));
+        Assert.Equal([[CategoryKey.Container, CategoryKey.CandleMold], [CategoryKey.Wick], [CategoryKey.Wax], [CategoryKey.CandleFragrance], [CategoryKey.Packaging]],
+            missing.Select(r => r.Categories.Select(c => c.Key).ToArray()));
     }
 
     [Fact]
@@ -203,7 +204,9 @@ public class LineTests
     [InlineData(CosmeticLine.Perfume, new[] { CategoryKey.Fragrance, CategoryKey.Bottle },
         new[] { CategoryKey.Bottle, CategoryKey.PerfumeBase, CategoryKey.Fragrance, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Candle, new[] { CategoryKey.Container, CategoryKey.Decor, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Decor },
-        new[] { CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Decor, CategoryKey.Dye, CategoryKey.Tools })]
+        new[] { CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Decor, CategoryKey.Dye, CategoryKey.CandleMold, CategoryKey.Tools })]
+    [InlineData(CosmeticLine.Candle, new[] { CategoryKey.CandleMold, CategoryKey.Dye },
+        new[] { CategoryKey.CandleMold, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging, CategoryKey.Dye, CategoryKey.Container, CategoryKey.Decor, CategoryKey.Tools })]
     public void When_slots_are_ordered_Then_required_come_first_and_optional_ones_follow_in_the_order_they_were_added(
         CosmeticLine line, CategoryKey[] added, CategoryKey[] expected)
     {
@@ -241,7 +244,7 @@ public class LineTests
         // A shared key is grouped per line: perfume's fragrance is simply required.
         Assert.Null(Categories.GroupOf(CosmeticLine.Perfume, CategoryKey.Fragrance));
         Assert.True(Categories.Get(CosmeticLine.Perfume, CategoryKey.Fragrance).Required);
-        Assert.All(Categories.Lines.Where(l => l.Line != CosmeticLine.Soap), l => Assert.Empty(l.OneOf));
+        Assert.All(Categories.Lines.Where(l => l.Line is CosmeticLine.Perfume), l => Assert.Empty(l.OneOf));
     }
 
     [Fact]
@@ -319,6 +322,7 @@ public class LineTests
             [CategoryKey.Bottle] = [MeasureUnit.Piece],
             [CategoryKey.PerfumeBase] = [MeasureUnit.Milliliter],
             [CategoryKey.Container] = [MeasureUnit.Piece],
+            [CategoryKey.CandleMold] = [MeasureUnit.Piece],
             [CategoryKey.Wick] = [MeasureUnit.Piece],
             [CategoryKey.Wax] = [MeasureUnit.Gram],
             [CategoryKey.Dye] = [MeasureUnit.Gram],
@@ -354,5 +358,61 @@ public class LineTests
         Assert.Equal(ArtRole.None, materials.Art);
         Assert.Empty(materials.TagFilters);
         Assert.Null(Categories.ExclusiveWith(CosmeticLine.Soap, CategoryKey.AdditionalMaterials));
+    }
+
+    [Fact]
+    public void When_the_candle_mold_is_read_Then_it_is_an_optional_amortized_single_vessel_that_excludes_the_container()
+    {
+        var mold = Categories.Get(CosmeticLine.Candle, CategoryKey.CandleMold);
+
+        Assert.Equal(("Форма", "ph-shapes", false, true, true, true, ArtRole.Vessel), (mold.Label, mold.Icon, mold.Required, mold.Single, mold.HasCapacity, mold.Amortized, mold.Art));
+        Assert.Equal([MeasureUnit.Piece], mold.Units);
+        Assert.Equal([[CategoryKey.Container, CategoryKey.CandleMold]], Categories.Line(CosmeticLine.Candle).OneOf);
+        Assert.False(Categories.Get(CosmeticLine.Candle, CategoryKey.Container).Required);
+        Assert.Equal(CategoryKey.Container, Categories.ExclusiveWith(CosmeticLine.Candle, CategoryKey.CandleMold));
+        Assert.Equal(CategoryKey.CandleMold, Categories.ExclusiveWith(CosmeticLine.Candle, CategoryKey.Container));
+    }
+
+    [Fact]
+    public void When_a_candle_vessel_hint_is_read_Then_it_follows_the_wax_and_never_a_candle_weight()
+    {
+        // A candle has no weight (decision 18): the vessel's capacity sets only the wax.
+        var vessels = Categories.For(CosmeticLine.Candle).Where(c => c.HasCapacity).ToList();
+
+        Assert.Equal([CategoryKey.Container, CategoryKey.CandleMold], vessels.Select(c => c.Key));
+        Assert.All(vessels, c =>
+        {
+            Assert.Contains("Віск підлаштується", c.Hint);
+            Assert.DoesNotContain("ваг", c.Hint, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    [Fact]
+    public void When_exclusivity_is_read_Then_it_is_symmetric_within_a_line_and_soap_keeps_the_aromas()
+    {
+        Assert.All(Categories.Lines.SelectMany(l => l.Categories), c =>
+        {
+            if (c.ExclusiveWith is not { } other) return;
+            Assert.Equal(c.Key, Categories.Find(c.Line, other)?.ExclusiveWith);
+        });
+        Assert.Equal(CategoryKey.EssentialOil, Categories.ExclusiveWith(CosmeticLine.Soap, CategoryKey.Fragrance));
+        Assert.Equal(CategoryKey.Fragrance, Categories.ExclusiveWith(CosmeticLine.Soap, CategoryKey.EssentialOil));
+        Assert.Null(Categories.ExclusiveWith(CosmeticLine.Perfume, CategoryKey.Fragrance));
+    }
+
+    [Theory]
+    [InlineData(CategoryKey.Container)]
+    [InlineData(CategoryKey.CandleMold)]
+    public void When_a_candle_has_a_container_or_a_mold_Then_the_group_is_not_missing_and_the_other_goes_to_extras(CategoryKey vessel)
+    {
+        var item = Ing(vessel, MeasureUnit.Piece, capacity: 100);
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Candle, "Свічка", "", 100, 0, 1, null, [new(item.Id, 1)]);
+
+        var missing = Categories.MissingRequired(recipe, Lookup(item));
+        var slots = Categories.SlotOrder(recipe, Lookup(item));
+
+        Assert.DoesNotContain(missing, r => r.Categories.Any(c => c.Key == vessel));
+        Assert.Equal(vessel, slots[0].Category.Key);
+        Assert.DoesNotContain(slots.Where(s => s.Needed), s => s.Category.Key is CategoryKey.Container or CategoryKey.CandleMold);
     }
 }

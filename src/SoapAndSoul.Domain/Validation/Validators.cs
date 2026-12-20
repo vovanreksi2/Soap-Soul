@@ -125,7 +125,9 @@ public static class RecipeValidator
                 e.Add(nameof(r.Items), $"«{cat.Label}» може бути лише одна.");
             if (Categories.ExclusiveWith(r.Line, cat.Key) is { } other && cat.Key < other
                 && categories.Contains(cat.Key) && categories.Contains(other))
-                e.Add(nameof(r.Items), "Запашки й ефірні олії не поєднуються.");
+                e.Add(nameof(r.Items), cat.Key == CategoryKey.Fragrance && other == CategoryKey.EssentialOil
+                    ? "Запашки й ефірні олії не поєднуються."
+                    : $"«{cat.Label}» і «{Categories.Get(r.Line, other).Label}» не поєднуються.");
         }
         return e;
     }

@@ -78,8 +78,9 @@ public sealed class RecipeTools(RecipeService recipes, IngredientService ingredi
 
     [McpServerTool(Name = "add_recipe_ingredient")]
     [LinesDescription("Adds a catalog ingredient to a recipe using the app's rules: a new {vessels} or base replaces the old one, " +
-                 "the {vessels} capacity becomes the recipe weight and the base amount, and in soap fragrances and essential " +
-                 "oils exclude each other. The amount defaults to the ingredient's typical portion; {byhand} start at 0 unless the vessel sets it. " +
+                 "the {vessels} capacity becomes the recipe weight and the base amount, and categories that exclude each other " +
+                 "({exclusive}) replace each other. " +
+                 "The amount defaults to the ingredient's typical portion; {byhand} start at 0 unless the vessel sets it. " +
                  "If the ingredient is already in the recipe, only its amount is changed. The result lists what the rules changed.")]
     public async Task<RecipeView> AddRecipeIngredient(
         [Description("Recipe id.")] Guid recipeId,
