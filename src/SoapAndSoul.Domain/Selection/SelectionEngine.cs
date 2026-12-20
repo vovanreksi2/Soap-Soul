@@ -18,7 +18,7 @@ public sealed class SelectionEngine(IReadOnlyList<ISelectionRule> rules)
 
     /// <summary>Removes the ingredient if it is in the recipe, otherwise adds it by the rules.</summary>
     public SelectionResult Toggle(
-        CosmeticLine line, IReadOnlyList<RecipeItemDto> items, decimal weight, IngredientDto ingredient, Func<Guid, IngredientDto?> lookup)
+        CosmeticLine line, IReadOnlyList<RecipeItemDto> items, decimal? weight, IngredientDto ingredient, Func<Guid, IngredientDto?> lookup)
     {
         if (items.Any(i => i.IngredientId == ingredient.Id))
             return new SelectionResult(Remove(items, ingredient.Id), weight, Added: false, []);

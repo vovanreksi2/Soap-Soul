@@ -49,7 +49,7 @@ public static class Categories
     private static readonly IReadOnlyList<CategoryDefinition> Candle =
     [
         new(CategoryKey.Container, CosmeticLine.Candle, "Ємність", "ph-cylinder", [Piece], Required: true,
-            "Одна ємність. Віск і вага свічки підлаштуються під її об’єм.", ArtRole.Vessel, "Ємність на місці", Single: true, HasCapacity: true),
+            "Одна ємність. Віск підлаштується під її об’єм.", ArtRole.Vessel, "Ємність на місці", Single: true, HasCapacity: true),
         new(CategoryKey.Wick, CosmeticLine.Candle, "Ґніт", "ph-line-vertical", [Piece], Required: true,
             "Ґніт із тримачем; на широку ємність — два.", ArtRole.Wick, "Ґніт закріплено"),
         new(CategoryKey.Wax, CosmeticLine.Candle, "Віск", "ph-drop-half-bottom", [Gram], Required: true,
@@ -61,8 +61,6 @@ public static class Categories
         },
         new(CategoryKey.CandleFragrance, CosmeticLine.Candle, "Запашка", "ph-drop", [Gram], Required: true,
             "Зазвичай 6–10 % від ваги воску.", ArtRole.Scent, "Додано запашку", AmountByHand: true),
-        new(CategoryKey.Decor, CosmeticLine.Candle, "Декор", "ph-flower-lotus", [Gram, Piece], Required: false,
-            "Сухоцвіти, блискітки на поверхні.", ArtRole.Decor, "Декор на поверхні", AmountByHand: true),
         new(CategoryKey.Packaging, CosmeticLine.Candle, "Пакування", "ph-package", [Piece], Required: true,
             "Кришка, етикетка, коробка…", ArtRole.Wrap, "Пакування готове"),
         Consumables(CosmeticLine.Candle),
@@ -79,7 +77,8 @@ public static class Categories
     /// <summary>Every line, in display order. Adding a line means one more entry here and one more <see cref="CosmeticLine"/>.</summary>
     public static readonly IReadOnlyList<LineDefinition> Lines =
     [
-        new(CosmeticLine.Candle, "candle", "Свічки", "ph-fire", CategoryKey.Wax, Gram, "Вага свічки (г)", "Вага", "ph-scales",
+        // A candle has no weight of its own (decision 18): no «Вага 1 шт», and its recipes keep none.
+        new(CosmeticLine.Candle, "candle", "Свічки", "ph-fire", CategoryKey.Wax, Gram, "Вага свічки (г)", Measure: null, "ph-scales",
             new("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова", "ph-flame"), ArtShape.Jar, 70, Candle),
         new(CosmeticLine.Soap, "soap", "Мило", "ph-hand-soap", CategoryKey.SoapBase, Gram, "Вага мила (г)", "Вага", "ph-scales",
             new("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове", "ph-cooking-pot"), ArtShape.Mold, 200, Soap),

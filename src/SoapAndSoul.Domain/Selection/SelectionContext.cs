@@ -7,7 +7,7 @@ namespace SoapAndSoul.Domain.Selection;
 public sealed class SelectionContext
 {
     internal SelectionContext(
-        CosmeticLine line, IngredientDto ingredient, List<RecipeItemDto> items, decimal weight, Func<Guid, IngredientDto?> lookup)
+        CosmeticLine line, IngredientDto ingredient, List<RecipeItemDto> items, decimal? weight, Func<Guid, IngredientDto?> lookup)
     {
         Line = line;
         Ingredient = ingredient;
@@ -25,7 +25,8 @@ public sealed class SelectionContext
     /// <summary>The recipe's composition, without the ingredient being added.</summary>
     public List<RecipeItemDto> Items { get; }
 
-    public decimal Weight { get; set; }
+    /// <summary>The recipe weight; null in a line without one.</summary>
+    public decimal? Weight { get; set; }
 
     /// <summary>Amount for the added ingredient; the first rule that sets it wins.</summary>
     public decimal? Amount { get; set; }
@@ -47,7 +48,7 @@ public sealed class SelectionContext
 
 public sealed record SelectionResult(
     IReadOnlyList<RecipeItemDto> Items,
-    decimal Weight,
+    decimal? Weight,
     bool Added,
     IReadOnlyList<string> Notices)
 {

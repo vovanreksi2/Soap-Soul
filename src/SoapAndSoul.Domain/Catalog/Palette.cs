@@ -29,7 +29,7 @@ public static class Palette
     ];
 
     /// <summary>Whether a category with this art role takes a colour: the roles that are drawn with one.</summary>
-    public static bool UsesColor(ArtRole role) => role is ArtRole.Fill or ArtRole.Tint or ArtRole.Inclusion or ArtRole.Decor;
+    public static bool UsesColor(ArtRole role) => role is ArtRole.Fill or ArtRole.Tint or ArtRole.Inclusion;
 
     /// <summary>
     /// Strict: a leading <c>#</c> and exactly six ASCII hex digits, nothing else. Deliberately not a regular

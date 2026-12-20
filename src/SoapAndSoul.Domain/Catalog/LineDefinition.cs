@@ -5,7 +5,8 @@ namespace SoapAndSoul.Domain.Catalog;
 /// <param name="Base">The base category, whose amount follows the mold, bottle or container.</param>
 /// <param name="CapacityUnit">Unit of the recipe weight and of the capacity of the mold, bottle or container.</param>
 /// <param name="CapacityLabel">Label of the capacity field (mold, bottle or container) in the ingredient form.</param>
-/// <param name="Measure">What the recipe weight is called: «Вага» or «Об’єм» (as in «Вага 1 шт»).</param>
+/// <param name="Measure">What the recipe weight is called: «Вага» or «Об’єм» (as in «Вага 1 шт»). Null for a line whose
+/// products have no weight (candles): its recipes keep none and no screen asks for it (<see cref="HasWeight"/>).</param>
 /// <param name="MeasureIcon">Icon shown with it.</param>
 /// <param name="Shape">Silhouette of the brewing picture (it decides how the batch looks when finished).</param>
 /// <param name="Hue">The line's colour, an OKLCH hue in degrees (candles honey, soap aqua, perfume orchid). Inside the line's
@@ -21,12 +22,22 @@ public sealed record LineDefinition(
     CategoryKey Base,
     MeasureUnit CapacityUnit,
     string CapacityLabel,
-    string Measure,
+    string? Measure,
     string MeasureIcon,
     LineWords Words,
     ArtShape Shape,
     int Hue,
-    IReadOnlyList<CategoryDefinition> Categories);
+    IReadOnlyList<CategoryDefinition> Categories)
+{
+    /// <summary>Whether a recipe of this line has a weight (or volume) of one piece.</summary>
+    public bool HasWeight => Measure is not null;
+
+    /// <summary>
+    /// The weight a recipe of this line keeps: none for a line without one, whatever was given, otherwise the value (0 when
+    /// none was given). Every write of a recipe's weight goes through it.
+    /// </summary>
+    public decimal? WeightOf(decimal? weight) => HasWeight ? weight ?? 0 : null;
+}
 
 /// <summary>How making a batch is called: soap is boiled, perfume is mixed, a candle is made.</summary>
 /// <param name="Make">Button: «Зварити».</param>

@@ -1,4 +1,5 @@
 using SoapAndSoul.Data.Entities;
+using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
 using SoapAndSoul.Domain.Validation;
 
@@ -97,7 +98,7 @@ public static class Mapping
     {
         e.Name = d.Name.Trim();
         e.Description = d.Description;
-        e.Weight = d.Weight;
+        e.Weight = Categories.Line(e.Line).WeightOf(d.Weight);
         e.TimeMinutes = d.TimeMinutes;
         e.BatchSize = d.BatchSize;
         e.PhotoUrl = d.PhotoUrl;

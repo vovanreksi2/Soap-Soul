@@ -61,7 +61,8 @@ public class Recipe : TrackedEntity
     public CosmeticLine Line { get; set; }
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
-    public decimal Weight { get; set; }
+    /// <summary>Weight of one piece; null in a line without one (candles).</summary>
+    public decimal? Weight { get; set; }
     public int TimeMinutes { get; set; }
     /// <summary>Pieces of the first batch; later batches start from the last one's count.</summary>
     public int BatchSize { get; set; } = 1;
