@@ -15,8 +15,7 @@ earlier documents ([carried over](#to-do--carried-over-from-earlier-documents)).
   `GET /api/ingredients` (parameters in [`docs/architecture/server.md`](../architecture/server.md#ingredient-query)); the shopping sheet is gone.
 - **#75**: follow-up to #74 (paging fixes: one row in one group, windows that follow rows that left, refresh).
 - **#77** (category units) and **#82** («Додаткові матеріали»): done, details [below](#issues-77-and-82-status).
-- **#78** («one of» groups): done for soap (fragrance or essential oil, `LineDefinition.OneOf`); the candle container or
-  mold group comes with #79. Details in [`v4-renewal.md`](v4-renewal.md#one-of-groups-fragrance-or-essential-oil-20-dec-2026-78).
+- **#78** («one of» groups): done (soap: fragrance or essential oil; candles: container or mold with #79, `LineDefinition.OneOf`). Details in [`v4-renewal.md`](v4-renewal.md#one-of-groups-fragrance-or-essential-oil-20-dec-2026-78).
 - Still open: vessel sizes in the recipe item, the candle mold, blocking brewing, the
   picker redesign (N10 below), consumables (#35). Merging duplicates (#86) is Later.
 
@@ -192,7 +191,7 @@ a material lands in its category and is offered in the recipes of that category'
 ### Candles
 
 - Container capacity is in г (the line's capacity unit) → мл; the sizes are packs; the wax is not computed from the volume (decision 17). **Open**: #33.
-- No candle mold as an alternative to the container. **Open**: #79 (after #78).
+- No candle mold as an alternative to the container. **Done** in #79 (`CandleMold`, «Форма»; в г until #33).
 - Wax is `Single` → several kinds; the amounts are typed by hand (decision 8). **Later** (decision 23): nothing built for it now.
 - The portion field is hidden for wax, dye, candle fragrance and decor (`AmountByHand`; the amount is typed in each recipe, a new item starts at 0 unless the container sets it); wick, packaging and consumables keep it. **Done** in #34 (the «% від воску» part is Later: no percentage rule).
 - Dye is г/краплі → г/мл. **Done** in #77 as г only (owner, decision 19); rows in краплі became г.
@@ -302,7 +301,7 @@ Approved by the owner to be created (titles and numbering stay stable); each is 
   `Categories.MissingRequired` and `Categories.SlotOrder` read (so the «Не обрано: …» warning and the slot order
   follow it) and that the brewing block (#44, decision 4: it blocks brewing, not saving) uses, without branching on a
   line. `RecipeValidator` is not the place: it does not require categories. **Done** (soap; the candle group comes with #79).
-- **#79: candle mold.** A candle mold (key `CandleMold`, label «Форма»; мл after #33, г until then) as an alternative to the container; depends on #78.
+- **#79: candle mold.** A candle mold (key `CandleMold`, label «Форма»; мл after #33, г until then) as an alternative to the container; depends on #78. **Done** (container and mold exclude each other; [`v4-renewal.md`](v4-renewal.md)).
 - **#80: candles, the rest.** Several waxes in one container are **not built** here (decision 23; wax stays `Single`). Remove `Decor` (art role and colour tokens included, with a data step for existing items), and hide «Вага 1
   шт» for the whole line (null, decision 18) are the scope of #80. Independent of #79.
 - **#81: the recipe item keeps the vessel size (soap mold, perfume bottle).** Decision 10: `RecipeItemDto` is only

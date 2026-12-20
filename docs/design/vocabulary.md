@@ -69,7 +69,7 @@ Never hard-code them: they come from `Categories.Lines` (`LineWords`, `Measure`)
 | Finished picture | «Свічка готова» | «Мило готове» | «Парфуми готові» |
 | Recipe measure | «Вага 1 шт» (г) | «Вага 1 шт» (г) | «Об’єм 1 шт» (мл) |
 
-Lines, in display order: Свічки, Мило, Парфуми. Categories, in order: candles — Ємність, Ґніт, Віск, Барвник, Запашка, Декор,
+Lines, in display order: Свічки, Мило, Парфуми. Categories, in order: candles — Ємність або Форма (key `CandleMold`, an alternative to the container), Ґніт, Віск, Барвник, Запашка, Декор,
 Пакування, Витратні матеріали; soap — Форма, Основа, Барвник, Екстракт, Запашка, Ефірна олія, Додаткові матеріали, Пакування, Витратні матеріали; perfume — Флакон, Основа, Запашка, Витратні матеріали.
 Inside a sentence the label is lower case («Ще барвник», «Не обрано: екстракт»).
 
