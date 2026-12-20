@@ -374,6 +374,20 @@ public class LineTests
     }
 
     [Fact]
+    public void When_a_candle_vessel_hint_is_read_Then_it_follows_the_wax_and_never_a_candle_weight()
+    {
+        // A candle has no weight (decision 18): the vessel's capacity sets only the wax.
+        var vessels = Categories.For(CosmeticLine.Candle).Where(c => c.HasCapacity).ToList();
+
+        Assert.Equal([CategoryKey.Container, CategoryKey.CandleMold], vessels.Select(c => c.Key));
+        Assert.All(vessels, c =>
+        {
+            Assert.Contains("Віск підлаштується", c.Hint);
+            Assert.DoesNotContain("ваг", c.Hint, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    [Fact]
     public void When_exclusivity_is_read_Then_it_is_symmetric_within_a_line_and_soap_keeps_the_aromas()
     {
         Assert.All(Categories.Lines.SelectMany(l => l.Categories), c =>

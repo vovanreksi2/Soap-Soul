@@ -55,12 +55,12 @@ public static class Categories
     private static readonly IReadOnlyList<CategoryDefinition> Candle =
     [
         new(CategoryKey.Container, CosmeticLine.Candle, "Ємність", "ph-cylinder", [Piece], Required: false,
-            "Одна ємність. Віск і вага свічки підлаштуються під її об’єм. Не поєднується з формою.", ArtRole.Vessel, "Ємність на місці", Single: true, HasCapacity: true)
+            "Одна ємність. Віск підлаштується під її об’єм. Не поєднується з формою.", ArtRole.Vessel, "Ємність на місці", Single: true, HasCapacity: true)
         {
             ExclusiveWith = CategoryKey.CandleMold,
         },
         new(CategoryKey.CandleMold, CosmeticLine.Candle, "Форма", "ph-shapes", [Piece], Required: false,
-            "Одна форма. Віск і вага свічки підлаштуються під її об’єм. Не поєднується з ємністю.", ArtRole.Vessel, "Форма на місці", Single: true, HasCapacity: true, Amortized: true)
+            "Одна форма. Віск підлаштується під її об’єм. Не поєднується з ємністю.", ArtRole.Vessel, "Форма на місці", Single: true, HasCapacity: true, Amortized: true)
         {
             ExclusiveWith = CategoryKey.Container,
         },
