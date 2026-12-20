@@ -83,6 +83,8 @@ Done (decisions 18 and 23; the owner's D1 for the data):
   pack of 50 г → 50 шт), the colour is cleared, a portion of 0 becomes 1, and the amount now counts per batch. The recipes
   that hold them get a new `Version`. The amounts are **not** scaled by the batch size (owner, on PR #106): the same number now
   covers the whole batch, so the cost per candle drops; Оленка re-checks the candle recipes that held decor.
+- **Shared category**: «Витратні матеріали» is one category used by every line, so the moved decor (the seed «Сухоцвіти
+  лаванди», glitter) now also shows in the soap and perfume pantries and pickers, not only in candles.
 - **Weight**: «Вага 1 шт» is hidden for the whole line (recipe screen and brewing finish) and the recipe's `Weight` is null
   (`LineDefinition.HasWeight`); the data step cleared it on every candle recipe. A container or a mold (#79) sets the wax only;
   its capacity field is «Місткість (г)».

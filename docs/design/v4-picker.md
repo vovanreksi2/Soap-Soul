@@ -58,7 +58,7 @@ markup and CSS); they differ only in content. See [`ingredients-screen.md`](ingr
   camera/gallery chooser.
 - The empty state says «Сфотографуйте інгредієнт», with «Фото стане обкладинкою у виборі» on a smaller second line.
 - The fields are the same as today (name, unit, typical portion, «Використань однієї форми», packs («Фасовка», see `packs.md`), availability,
-  price hint, actions). For molds and bottles the capacity replaces the typical portion; for the candle wax, dyes, fragrance and decor (`AmountByHand`) the portion field is hidden (the amount is typed in each recipe). The availability wording
+  price hint, actions). For molds and bottles the capacity replaces the typical portion; for the candle wax, dyes and fragrance (`AmountByHand`) the portion field is hidden (the amount is typed in each recipe). The availability wording
   has three states: «Треба замовити» | «В наявності» | «Можна замовити» («Немає» is no longer a form option; it stays only for the recipe's stock line, see `vocabulary.md`).
 - Cost on a phone: the form is about 150 px longer, so «Додати» needs a scroll.
 
@@ -68,7 +68,7 @@ The owner's decision: the picker can be narrowed by tags that are **derived** fr
 
 - **Colour** for the dyes only («Барвник» in every line that has one), from the stored
   `Color`: the palette names, «Свій колір» (a valid `#RRGGBB` outside the palette) and «Без кольору» (none, or not passing `Palette.IsValid`).
-  Bases, wax, extracts and decor are drawn with a colour but get no colour chips (owner's decision on PR #89).
+  Bases, wax and extracts are drawn with a colour but get no colour chips (owner's decision on PR #89).
 - **Material** for molds, from the name (`силікон|еліт` → «Силікон», `пластик` → «Пластик», `дерев` → «Дерево», the rest «Інший»; silicone is first, so «Силіконова пластина» is silicone, and «пластин» is no rule: a plate is a shape, not a material; stems at the start of a word, first rule wins;
   the 1 897 seeded molds give 1 143 silicone, 643 plastic, 3 wood and 108 other). **Size** for molds, from the capacity: «До 50 г», «50–100 г», «100–150 г», «Від 150 г» (built from one list of bounds; a value on a bound belongs to the band above;
   a mold with no capacity, or a zero one, has no size).
