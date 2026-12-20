@@ -193,6 +193,35 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_a_soap_has_no_aroma_Then_get_recipe_lists_the_fragrance_or_essential_oil_group_until_one_is_added()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Soap" })).EnumerateArray().ToList();
+        var oil = categories.Single(c => c.GetProperty("key").GetString() == "EssentialOil");
+        Assert.Equal(["Fragrance", "EssentialOil"], oil.GetProperty("oneOf").EnumerateArray().Select(k => k.GetString()));
+        Assert.False(oil.GetProperty("required").GetBoolean());
+        Assert.Empty(categories.Single(c => c.GetProperty("key").GetString() == "Mold").GetProperty("oneOf").EnumerateArray());
+        var perfume = (await Call(mcp, "list_categories", new() { ["line"] = "Perfume" })).EnumerateArray().ToList();
+        Assert.Empty(perfume.Single(c => c.GetProperty("key").GetString() == "Fragrance").GetProperty("oneOf").EnumerateArray());
+        Assert.Contains("oneOf", (await mcp.ListToolsAsync()).Single(t => t.Name == "list_categories").Description);
+
+        var recipe = await Call(mcp, "create_recipe", new() { ["line"] = "Soap", ["name"] = "Без запаху MCP" });
+        var id = recipe.GetProperty("id").GetString();
+        var view = await Call(mcp, "get_recipe", new() { ["id"] = id });
+        Assert.Equal(["Форма", "Основа", "Барвник", "Запашка або ефірна олія", "Пакування"],
+            view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
+
+        var mint = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Soap", ["category"] = "EssentialOil", ["name"] = "М’ята MCP", ["purchasePrice"] = 120, ["purchaseQuantity"] = 10, ["typicalAmount"] = 5,
+        });
+        view = await Call(mcp, "add_recipe_ingredient", new() { ["recipeId"] = id, ["ingredientId"] = mint.GetProperty("id").GetString() });
+
+        Assert.Equal(["Форма", "Основа", "Барвник", "Пакування"], view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
+    }
+
+    [Fact]
     public async Task When_an_hourly_rate_is_set_Then_mcp_costs_include_labour()
     {
         var http = factory.CreateClient();

@@ -16,7 +16,7 @@ public class SharedIngredientTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".screen")).ToBeVisibleAsync();
     }
 
-    /// <summary>Soap's fragrance is optional (an «Додати за бажанням» chip until one is added); perfume's is a required slot.</summary>
+    /// <summary>An empty soap recipe shows its fragrance as an empty slot (fragrance or essential oil is a «one of» group); perfume's is a required slot.</summary>
     private async Task<ILocator> OpenFragrancePickerAsync(string slot)
     {
         await Page.Locator(slot, new() { HasText = "Запашка" }).ClickAsync();
@@ -34,7 +34,7 @@ public class SharedIngredientTests(AppFixture app) : UiTest(app)
         // Perfume is loaded first, so the new fragrance has to reach its list from the soap screen.
         await OpenAsync($"/perfume/recipes/{perfume.Id}");
         await GoAsync($"/soap/recipes/{soap.Id}");
-        var picker = await OpenFragrancePickerAsync(".extra:not(.chip-add)");
+        var picker = await OpenFragrancePickerAsync(".slot-empty");
         await picker.GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
         var form = Dialog("Новий інгредієнт · Запашка");
         await form.GetByLabel("Назва").FillAsync(name);

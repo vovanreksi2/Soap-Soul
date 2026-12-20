@@ -526,7 +526,7 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
         await Page.SetViewportSizeAsync(390, 844);
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
-        await Page.Locator(".extra:not(.chip-add)", new() { HasText = "Запашка" }).ClickAsync();
+        await Page.Locator(".slot-empty", new() { HasText = "Запашка" }).ClickAsync(); // an empty slot while no aroma is chosen
         await Dialog("Запашка").GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
         var form = Dialog("Новий інгредієнт · Запашка");
         var units = form.Locator(".units:not(.stock-seg) .seg-btn");

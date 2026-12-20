@@ -146,17 +146,18 @@ public class LineTests
 
         var missing = Categories.MissingRequired(recipe, Lookup(mold, fragrance));
 
-        Assert.Equal([CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging], missing.Select(c => c.Key));
+        // The fragrance fills the «one of» group, so only single required categories are missing.
+        Assert.Equal([CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging], missing.Select(r => Assert.Single(r.Categories).Key));
     }
 
     [Theory]
     [InlineData(CosmeticLine.Soap)]
     [InlineData(CosmeticLine.Perfume)]
     [InlineData(CosmeticLine.Candle)]
-    public void When_a_recipe_has_every_required_category_Then_nothing_is_missing(CosmeticLine line)
+    public void When_a_recipe_has_every_required_category_and_one_of_each_group_Then_nothing_is_missing(CosmeticLine line)
     {
-        var items = Categories.For(line).Where(c => c.Required)
-            .Select(c => Ing(c.Key, c.DefaultUnit)).ToArray();
+        var items = Categories.Requirements(line)
+            .Select(r => Ing(r.Categories[0].Key, r.Categories[0].DefaultUnit)).ToArray();
         var recipe = new RecipeDto(Guid.NewGuid(), line, "Рецепт", "", 30, 0, 1, null,
             [.. items.Select(i => new RecipeItemDto(i.Id, 1))]);
 
@@ -170,7 +171,7 @@ public class LineTests
 
         var missing = Categories.MissingRequired(recipe, Lookup());
 
-        Assert.Equal([CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging], missing.Select(c => c.Key));
+        Assert.Equal([CategoryKey.Container, CategoryKey.Wick, CategoryKey.Wax, CategoryKey.CandleFragrance, CategoryKey.Packaging], missing.Select(r => Assert.Single(r.Categories).Key));
     }
 
     [Fact]
@@ -185,18 +186,20 @@ public class LineTests
     }
 
     [Theory]
+    // Soap's fragrance and essential oil are a «one of» group: both sit with the required slots while neither is chosen; the
+    // chosen one keeps its place and the other becomes an empty optional slot.
     [InlineData(CosmeticLine.Soap, new CategoryKey[0],
-        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging,
-            CategoryKey.Extract, CategoryKey.Fragrance, CategoryKey.EssentialOil, CategoryKey.AdditionalMaterials, CategoryKey.Tools })]
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Fragrance, CategoryKey.EssentialOil, CategoryKey.Packaging,
+            CategoryKey.Extract, CategoryKey.AdditionalMaterials, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Soap, new[] { CategoryKey.Mold, CategoryKey.Fragrance, CategoryKey.SoapBase, CategoryKey.Packaging },
-        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging,
-            CategoryKey.Fragrance, CategoryKey.Extract, CategoryKey.EssentialOil, CategoryKey.AdditionalMaterials, CategoryKey.Tools })]
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Fragrance, CategoryKey.Packaging,
+            CategoryKey.Extract, CategoryKey.EssentialOil, CategoryKey.AdditionalMaterials, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Soap, new[] { CategoryKey.Tools, CategoryKey.Pigment, CategoryKey.EssentialOil, CategoryKey.Tools },
-        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging,
-            CategoryKey.Tools, CategoryKey.EssentialOil, CategoryKey.Extract, CategoryKey.Fragrance, CategoryKey.AdditionalMaterials })]
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.EssentialOil, CategoryKey.Packaging,
+            CategoryKey.Tools, CategoryKey.Extract, CategoryKey.Fragrance, CategoryKey.AdditionalMaterials })]
     [InlineData(CosmeticLine.Soap, new[] { CategoryKey.AdditionalMaterials, CategoryKey.Extract },
-        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging,
-            CategoryKey.AdditionalMaterials, CategoryKey.Extract, CategoryKey.Fragrance, CategoryKey.EssentialOil, CategoryKey.Tools })]
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Fragrance, CategoryKey.EssentialOil, CategoryKey.Packaging,
+            CategoryKey.AdditionalMaterials, CategoryKey.Extract, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Perfume, new[] { CategoryKey.Fragrance, CategoryKey.Bottle },
         new[] { CategoryKey.Bottle, CategoryKey.PerfumeBase, CategoryKey.Fragrance, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Candle, new[] { CategoryKey.Container, CategoryKey.Decor, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Decor },
@@ -208,7 +211,80 @@ public class LineTests
         var recipe = new RecipeDto(Guid.NewGuid(), line, "Рецепт", "", 100, 0, 1, null,
             [new(Guid.NewGuid(), 1), .. items.Select(i => new RecipeItemDto(i.Id, 1))]); // the first one is unknown
 
-        Assert.Equal(expected, Categories.SlotOrder(recipe, Lookup(items)).Select(c => c.Key));
+        Assert.Equal(expected, Categories.SlotOrder(recipe, Lookup(items)).Select(s => s.Category.Key));
+    }
+
+    [Fact]
+    public void When_groups_are_defined_Then_each_has_two_or_more_members_of_its_line_none_required_and_a_key_is_in_one_group()
+    {
+        Assert.All(Categories.Lines, l =>
+        {
+            Assert.All(l.OneOf, group =>
+            {
+                Assert.True(group.Count >= 2, $"A group of {l.Line} has fewer than two members.");
+                Assert.Equal(group.Count, group.Distinct().Count());
+                Assert.All(group, key => Assert.False(Assert.Single(l.Categories, c => c.Key == key).Required, $"{key} is required on its own."));
+            });
+            var keys = l.OneOf.SelectMany(g => g).ToList();
+            Assert.Equal(keys.Count, keys.Distinct().Count());
+        });
+    }
+
+    [Fact]
+    public void When_the_soap_requirements_are_read_Then_fragrance_or_essential_oil_is_one_group_in_line_order()
+    {
+        Assert.Equal([[CategoryKey.Fragrance, CategoryKey.EssentialOil]], Categories.Line(CosmeticLine.Soap).OneOf);
+        Assert.Equal(
+            [[CategoryKey.Mold], [CategoryKey.SoapBase], [CategoryKey.Pigment], [CategoryKey.Fragrance, CategoryKey.EssentialOil], [CategoryKey.Packaging]],
+            Categories.Requirements(CosmeticLine.Soap).Select(r => r.Categories.Select(c => c.Key).ToArray()));
+        Assert.Equal([CategoryKey.Fragrance, CategoryKey.EssentialOil], Categories.GroupOf(CosmeticLine.Soap, CategoryKey.EssentialOil));
+        // A shared key is grouped per line: perfume's fragrance is simply required.
+        Assert.Null(Categories.GroupOf(CosmeticLine.Perfume, CategoryKey.Fragrance));
+        Assert.True(Categories.Get(CosmeticLine.Perfume, CategoryKey.Fragrance).Required);
+        Assert.All(Categories.Lines.Where(l => l.Line != CosmeticLine.Soap), l => Assert.Empty(l.OneOf));
+    }
+
+    [Fact]
+    public void When_a_soap_has_neither_a_fragrance_nor_an_essential_oil_Then_the_group_is_one_missing_entry_named_with_або()
+    {
+        var items = Categories.For(CosmeticLine.Soap).Where(c => c.Required).Select(c => Ing(c.Key, c.DefaultUnit)).ToArray();
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "Мило", "", 100, 0, 1, null, [.. items.Select(i => new RecipeItemDto(i.Id, 1))]);
+
+        var missing = Assert.Single(Categories.MissingRequired(recipe, Lookup(items)));
+
+        Assert.True(missing.IsGroup);
+        Assert.Equal([CategoryKey.Fragrance, CategoryKey.EssentialOil], missing.Categories.Select(c => c.Key));
+    }
+
+    [Theory]
+    [InlineData(CategoryKey.Fragrance)]
+    [InlineData(CategoryKey.EssentialOil)]
+    public void When_a_soap_has_either_aroma_Then_the_group_is_not_missing(CategoryKey aroma)
+    {
+        var items = Categories.For(CosmeticLine.Soap).Where(c => c.Required).Append(Categories.Get(CosmeticLine.Soap, aroma))
+            .Select(c => Ing(c.Key, c.DefaultUnit)).ToArray();
+        var recipe = new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "Мило", "", 100, 0, 1, null, [.. items.Select(i => new RecipeItemDto(i.Id, 1))]);
+
+        Assert.Empty(Categories.MissingRequired(recipe, Lookup(items)));
+    }
+
+    [Fact]
+    public void When_the_aroma_group_is_empty_Then_both_members_are_needed_and_once_one_is_chosen_the_other_is_optional()
+    {
+        static Dictionary<CategoryKey, bool> NeededOf(params IngredientDto[] items) =>
+            Categories.SlotOrder(new RecipeDto(Guid.NewGuid(), CosmeticLine.Soap, "Мило", "", 100, 0, 1, null, [.. items.Select(i => new RecipeItemDto(i.Id, 1))]), Lookup(items))
+                .ToDictionary(s => s.Category.Key, s => s.Needed);
+
+        var empty = NeededOf();
+        Assert.True(empty[CategoryKey.Fragrance]);
+        Assert.True(empty[CategoryKey.EssentialOil]);
+        Assert.True(empty[CategoryKey.Mold]);
+        Assert.False(empty[CategoryKey.Extract]);
+
+        var withOil = NeededOf(Ing(CategoryKey.EssentialOil, MeasureUnit.Drop));
+        Assert.False(withOil[CategoryKey.Fragrance]);
+        Assert.False(withOil[CategoryKey.EssentialOil]); // filled: it shows because it holds something
+        Assert.True(withOil[CategoryKey.Mold]);
     }
 
     [Fact]
