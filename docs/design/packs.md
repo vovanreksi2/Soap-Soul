@@ -22,7 +22,7 @@ An ingredient is sold in one or more sizes, like shoe sizes in a shop. Each size
    ingredient (its `Id` is `CatalogSeed.IdFor(product URL)`) is still linked to its product by that id, so its site sizes come
    back as tiles (never chosen: its own chosen pack stays) and the product is not added a second time.
 6. Packs of one ingredient share one unit family (the ingredient's unit). One product sold in мл and in г is two
-   ingredients (a later stage).
+   ingredients (the owner kept it so, `docs/changes/ingredients-rework.md` decision 20).
 
 ## The form
 

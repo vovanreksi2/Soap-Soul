@@ -98,10 +98,10 @@ Required), Wick (Required), Wax (Fill, Single, Required), Dye (Tint), CandleFrag
 - Sample candles (development seed): two containers (170 and 85 g), wicks, waxes, dyes, fragrances, decor, a label; the
   recipes «Лавандова свічка у склянці» (two batches) and «Медова жерстянка» (a draft).
 - Out of scope: a fragrance-percentage rule, a supplier catalog for candles.
-- **Open question for the owner:** the container capacity sets both the candle weight and the wax amount, and the required
+- **Owner decision (#41): later, with percentages:** the container capacity sets both the candle weight and the wax amount, and the required
   fragrance (grams) goes on top: 170 g of wax plus 14 g of fragrance in a 170 g container, so «Разом» understates what is
   poured. This matches soap (the mold sets the base, drops go on top). The rules are unchanged; a fragrance share or a wax
-  correction would be a separate decision.
+  correction would be a separate decision (`docs/changes/ingredients-rework.md`, decision 16).
 
 ## Order independence
 
