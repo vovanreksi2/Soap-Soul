@@ -132,7 +132,7 @@ No dyes in perfume.
 | Category | Unit | Required | Notes |
 |---|---|---|---|
 | Ємність | мл (capacity), шт | one of container / mold | sizes are packs (decision 2); no diameter (decision 12) |
-| Форма | мл (capacity) | one of container / mold | new (#79, key `CandleMold`; the UI label is «Форма», as the soap mold); sizes are packs (decision 2); in г, the line's capacity unit, until #33 moves the candle vessels to мл |
+| Форма | г (capacity, until #33) | one of container / mold | new (#79, key `CandleMold`; the UI label is «Форма», as the soap mold); sizes are packs (decision 2); in г, the line's capacity unit, until #33 moves the candle vessels to мл |
 | Ґніт | шт | yes | several |
 | Віск | г | yes | one (`Single`): several waxes are not built (decision 23) |
 | Запашка | г | yes | candle fragrances are their own category, not shared with soap/perfume |

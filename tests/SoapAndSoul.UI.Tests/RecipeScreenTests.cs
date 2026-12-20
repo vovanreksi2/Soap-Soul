@@ -29,7 +29,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var mold = await Api.SaveAsync(Mold(Unique("Форма"), capacity: 110, price: 200));
         var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа"), pricePerKg: 400));
         var recipe = await OpenNewRecipeAsync();
-        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(6); // mold, base, pigment, fragrance or essential oil, packaging: the extract is optional
+        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(6); // mold, base, colour, fragrance, essential oil, packaging (both aromas are empty until one is chosen); the extract is optional
 
         await EmptySlot("Форма").ClickAsync();
         await Dialog("Форма").Locator(".pf-item", new() { HasText = mold.Name }).ClickAsync();
