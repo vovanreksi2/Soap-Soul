@@ -708,6 +708,16 @@ public class PantryTests(AppFixture app) : UiTest(app)
         await fragrances.Nth(0).ClickAsync();
 
         await Expect(Dialog("Новий інгредієнт · Запашка")).ToBeVisibleAsync();
+        await Expect(Dialog("Новий інгредієнт · Запашка").GetByLabel("Порція на 1 шт")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task When_the_shared_fragrance_is_made_for_soap_and_perfume_Then_its_form_still_has_the_portion()
+    {
+        await OpenAsync("/pantry");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
+        await Dialog("Новий інгредієнт").GetByRole(AriaRole.Button, new() { Name = "Запашка" }).Nth(1).ClickAsync();
+
         await Expect(Dialog("Новий інгредієнт · Запашка").GetByLabel("Порція на 1 шт")).ToBeVisibleAsync();
     }
 
