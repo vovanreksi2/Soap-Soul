@@ -221,7 +221,7 @@ public class LineTests
         {
             [CategoryKey.Mold] = [MeasureUnit.Piece],
             [CategoryKey.SoapBase] = [MeasureUnit.Gram],
-            [CategoryKey.Pigment] = [MeasureUnit.Drop, MeasureUnit.Gram],
+            [CategoryKey.Pigment] = [MeasureUnit.Drop, MeasureUnit.Milliliter, MeasureUnit.Gram],
             [CategoryKey.Extract] = [MeasureUnit.Milliliter, MeasureUnit.Gram],
             [CategoryKey.Fragrance] = [MeasureUnit.Drop, MeasureUnit.Milliliter],
             [CategoryKey.EssentialOil] = [MeasureUnit.Drop, MeasureUnit.Milliliter],

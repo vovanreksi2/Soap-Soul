@@ -17,7 +17,7 @@ public static class Categories
         },
         new(CategoryKey.SoapBase, CosmeticLine.Soap, "Основа", "ph-cube", [Gram], Required: true,
             "Кількість = об’єм обраної форми.", ArtRole.Fill, "Основу залито", Single: true),
-        new(CategoryKey.Pigment, CosmeticLine.Soap, "Барвник", "ph-palette", [Drop, Gram], Required: true,
+        new(CategoryKey.Pigment, CosmeticLine.Soap, "Барвник", "ph-palette", [Drop, Milliliter, Gram], Required: true,
             "Можна кілька відтінків.", ArtRole.Tint, "Додано барвник")
         {
             TagFilters = [TagFilter.Color],

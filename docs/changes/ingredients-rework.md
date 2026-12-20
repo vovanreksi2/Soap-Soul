@@ -61,7 +61,7 @@ Done in one change (decision 19, as the owner settled it while it was built):
   краплі become г (÷20; 1 мл ≈ 1 г for the dye), with the amounts of their recipe items; the ingredients and the recipes
   that hold them get a new `Version` (a device with an older copy gets a `409` and the converted one); deleted rows too.
   Packs are not touched (a drop was bought in мл, so the quantity, the cost and a site pack's source stay). Soap pigments
-  and fragrances in краплі stay in краплі. The seven CO2 extracts of the frozen catalog are converted on load by
+  gain мл (краплі, мл, г; the owner's word, no conversion of existing rows) and fragrances in краплі stay in краплі. The seven CO2 extracts of the frozen catalog are converted on load by
   `CatalogSeed` (3 крап → 0,15 мл) and read in мл by the site reader.
 - **«Додаткові матеріали»** (`AdditionalMaterials`, #82): soap only, optional, шт, several, after «Ефірна олія» and before
   «Пакування», hint «Люфа… Можна кілька.», nothing drawn on the brewing picture (caption «Додаткові матеріали на місці»).
