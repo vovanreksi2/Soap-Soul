@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using SoapAndSoul.Domain.Catalog;
 using SoapAndSoul.Domain.Contracts;
 
 namespace SoapAndSoul.Api.Tests;
@@ -53,10 +54,12 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var weight = tools.Single(t => t.Name == "create_recipe").JsonSchema.GetProperty("properties").GetProperty("weight").GetProperty("description").GetString();
 
         Assert.Equal("Product line: Candle, Soap or Perfume.", line);
-        Assert.Contains("Container (g), Mold (g) or Bottle (ml)", capacity);
-        Assert.Contains("Container (g), Mold (g) or Bottle (ml)", weight);
+        Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", capacity);
+        Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", weight);
         Assert.Contains("Candle recipes have none", weight);
-        Assert.Contains("Container/Mold/Bottle", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
+        Assert.Contains("Container/CandleMold/Mold/Bottle", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
+        Assert.Contains("(Container and CandleMold in Candle; Fragrance and EssentialOil in Soap) replace each other",
+            tools.Single(t => t.Name == "add_recipe_ingredient").Description);
         Assert.Contains("perBatch", tools.Single(t => t.Name == "list_categories").Description);
         Assert.Contains("whole batch in Tools", tools.Single(t => t.Name == "set_recipe_ingredient_amount").Description);
     }
@@ -68,13 +71,17 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Candle" })).EnumerateArray().ToList();
 
-        Assert.Equal(["Container", "Wick", "Wax", "Dye", "CandleFragrance", "Packaging", "Tools"],
+        Assert.Equal(["Container", "CandleMold", "Wick", "Wax", "Dye", "CandleFragrance", "Packaging", "Tools"],
             categories.Select(c => c.GetProperty("key").GetString()));
         var container = categories[0];
         Assert.True(container.GetProperty("hasCapacity").GetBoolean());
         Assert.True(container.GetProperty("single").GetBoolean());
         Assert.False(container.GetProperty("amortized").GetBoolean());
-        Assert.Equal(["Gram"], categories[2].GetProperty("units").EnumerateArray().Select(u => u.GetString()).Take(1));
+        var mold = categories[1];
+        Assert.Equal("Форма", mold.GetProperty("label").GetString());
+        Assert.True(mold.GetProperty("hasCapacity").GetBoolean());
+        Assert.True(mold.GetProperty("amortized").GetBoolean());
+        Assert.Equal(["Gram"], categories[3].GetProperty("units").EnumerateArray().Select(u => u.GetString()).Take(1));
     }
 
     [Fact]
@@ -168,6 +175,22 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_a_candle_has_a_mold_Then_its_cost_is_spread_over_its_uses()
+    {
+        var http = factory.CreateClient();
+        var mold = await http.SaveAsync(TestCatalog.CandleMold(TestCatalog.Unique("Форма MCP"), price: 300));
+        var wax = await http.SaveAsync(TestCatalog.Wax(TestCatalog.Unique("Віск MCP")));
+        var recipe = await http.SaveAsync(TestCatalog.Recipe(CosmeticLine.Candle, TestCatalog.Unique("Свічка у формі MCP"), new(mold.Id, 1), new(wax.Id, 120)));
+        await using var mcp = await ConnectAsync(http);
+
+        var view = await Call(mcp, "get_recipe", new() { ["id"] = recipe.Id.ToString() });
+
+        Assert.Equal(Categories.DefaultMoldUses, mold.UsesPerItem);
+        var moldItem = view.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("category").GetString() == "CandleMold");
+        Assert.Equal(3, moldItem.GetProperty("cost").GetDecimal()); // 300 грн / 100 uses
+    }
+
+    [Fact]
     public async Task When_a_recipe_is_built_through_mcp_Then_the_app_rules_apply()
     {
         await using var mcp = await ConnectAsync();
@@ -193,6 +216,35 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(110, baseItem.GetProperty("amount").GetDecimal());
         Assert.Equal(46, view.GetProperty("costPerPiece").GetDecimal()); // 110 г × 0,40 + 200 / 100
         Assert.Contains("Барвник", view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
+    }
+
+    [Fact]
+    public async Task When_a_soap_has_no_aroma_Then_get_recipe_lists_the_fragrance_or_essential_oil_group_until_one_is_added()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var categories = (await Call(mcp, "list_categories", new() { ["line"] = "Soap" })).EnumerateArray().ToList();
+        var oil = categories.Single(c => c.GetProperty("key").GetString() == "EssentialOil");
+        Assert.Equal(["Fragrance", "EssentialOil"], oil.GetProperty("oneOf").EnumerateArray().Select(k => k.GetString()));
+        Assert.False(oil.GetProperty("required").GetBoolean());
+        Assert.Empty(categories.Single(c => c.GetProperty("key").GetString() == "Mold").GetProperty("oneOf").EnumerateArray());
+        var perfume = (await Call(mcp, "list_categories", new() { ["line"] = "Perfume" })).EnumerateArray().ToList();
+        Assert.Empty(perfume.Single(c => c.GetProperty("key").GetString() == "Fragrance").GetProperty("oneOf").EnumerateArray());
+        Assert.Contains("oneOf", (await mcp.ListToolsAsync()).Single(t => t.Name == "list_categories").Description);
+
+        var recipe = await Call(mcp, "create_recipe", new() { ["line"] = "Soap", ["name"] = "Без запаху MCP" });
+        var id = recipe.GetProperty("id").GetString();
+        var view = await Call(mcp, "get_recipe", new() { ["id"] = id });
+        Assert.Equal(["Форма", "Основа", "Барвник", "Запашка або ефірна олія", "Пакування"],
+            view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
+
+        var mint = await Call(mcp, "create_ingredient", new()
+        {
+            ["line"] = "Soap", ["category"] = "EssentialOil", ["name"] = "М’ята MCP", ["purchasePrice"] = 120, ["purchaseQuantity"] = 10, ["typicalAmount"] = 5,
+        });
+        view = await Call(mcp, "add_recipe_ingredient", new() { ["recipeId"] = id, ["ingredientId"] = mint.GetProperty("id").GetString() });
+
+        Assert.Equal(["Форма", "Основа", "Барвник", "Пакування"], view.GetProperty("missingRequired").EnumerateArray().Select(e => e.GetString()));
     }
 
     [Fact]

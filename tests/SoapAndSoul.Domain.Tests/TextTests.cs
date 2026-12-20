@@ -32,6 +32,16 @@ public class TextTests
         Assert.Equal(expected, Formatting.Weight((decimal)value, line));
 
     [Fact]
+    public void When_what_is_not_chosen_is_written_Then_labels_are_lower_case_and_a_group_reads_with_або()
+    {
+        var requirements = Categories.Requirements(CosmeticLine.Soap);
+
+        Assert.Equal("Не обрано: основа, барвник, запашка або ефірна олія, пакування", Formatting.NotChosen(requirements.Skip(1)));
+        Assert.Equal("Запашка або ефірна олія", Formatting.RequirementLabel(requirements[3]));
+        Assert.Equal("Форма", Formatting.RequirementLabel(requirements[0]));
+    }
+
+    [Fact]
     public void When_ukrainian_words_are_sorted_Then_they_follow_the_alphabet()
     {
         string[] names = ["Їжак", "Яблуко", "Ірис", "Ґудзик", "Гарбуз", "Євкаліпт", "Жасмин"];

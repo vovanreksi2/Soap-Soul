@@ -24,6 +24,7 @@ the system), tests, updated documentation, a section in this file, and the owner
 | — | UI polish, line colours on every screen, ingredients shared across lines | Done |
 | — | «Комора» in three groups, the picker in its look, tag filters (#42) | Merged (PR #88, #89) |
 | — | Category units per specification, «Додаткові матеріали» (#77, #82) | Done |
+| — | «One of» groups: soap's fragrance or essential oil (#78) | Done |
 | — | Candles without «Декор» and without a weight (#80) | Done |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
@@ -736,6 +737,47 @@ The owner's decisions: the amount of candle wax, dye, fragrance («Запашк�
 - **MCP**: `list_categories` has `amountByHand`; the tool descriptions name those categories through the `{byhand}` token of `[LinesDescription]`.
 - **Not done**: the percentage of the wax (Later); the draft notice of `RecipeDraftApplier` is unchanged.
 
+## «One of» groups: fragrance or essential oil (20 Dec 2026, #78)
+
+The owner's decisions: a soap needs a fragrance or an essential oil (one of the two); while neither is chosen both show
+as empty slots, like the required ones, and «Не обрано: …» says «запашка або ефірна олія»; once one is chosen the other
+moves to «Додати за бажанням». The candle container or mold group comes with the mold (#79).
+
+- **Data**: `LineDefinition.OneOf` (soap: `[Fragrance, EssentialOil]`). The members stay `Required: false`; perfume's
+  `Fragrance` is still simply required (a group belongs to a line, not to the shared key). No migration.
+- **Rules**: `Categories.Requirements` (each required category and each group, in line order), `MissingRequired` (one
+  entry per missing category or group, now `Requirement`s), `GroupOf`, and `SlotOrder` (now `CategorySlot`s with
+  `Needed`). A chosen member keeps its place among the required slots rather than moving after them, so the slot does not
+  jump when it is filled (and a container stays first when #79 groups it with the mold). `Formatting.NotChosen` and
+  `RequirementLabel` write the «або» text. `RecipeValidator` and `ExclusiveWith` are unchanged: the group does not block
+  saving, and the brewing block (#44) is to read `MissingRequired`.
+- **UI**: `RecipePage` shows a slot when it is `Needed` or filled, and offers the other empty ones under «Додати за
+  бажанням».
+- **MCP**: `get_recipe`'s `missingRequired` comes from `Categories.MissingRequired` (it had its own copy of the rule) and
+  names a group «Запашка або ефірна олія»; `list_categories` has `oneOf` (the group's keys, empty for none).
+- **Note**: a soap recipe with no aroma now shows the warning (for example the seeded «Ромашка для малюків», made «Без запашки»); it is only a
+  warning, nothing blocks it until #44.
+
+## Candle mold «Форма» (20 Dec 2026, #79)
+
+The owner's decisions: a candle is poured into a container or a mold (one of the two, the «one of» group of #78); the
+mold uses the line's capacity unit (г) for now, with the form label «Вага свічки (г)» like the container, until #33 moves
+both to мл; picking one replaces the other, with «Замінено: A → B» and «Повернути».
+
+- **Data**: `CategoryKey.CandleMold` (a new enum value, no migration), label «Форма», `ph-shapes`, `[Piece]`, `Single`,
+  `HasCapacity`, `Amortized` (100 uses), `ArtRole.Vessel`, caption «Форма на місці». The candle line gets
+  `OneOf = [[Container, CandleMold]]`; `Container` is no longer `Required`. Exclusivity is now data:
+  `CategoryDefinition.ExclusiveWith` on both sides (soap aromas unchanged); `Categories.ExclusiveWith` keeps its signature.
+  Stale PWAs fail on the new `CandleMold` value: devices are reloaded after the deploy (as #35).
+- **Rules**: `ExclusiveAromaRule` is now `ExclusiveRule`; it gives a notice only when the removed category is not `Single`
+  (soap's «Запашки прибрано» / «Ефірні олії прибрано»; another category would name its items, «Прибрано: …»);
+  `RecipeValidator` says ««Ємність» і «Форма» не поєднуються.» for the candle pair (soap text unchanged); the client's
+  `ReplacedSingle` also reports the excluded single item, so the toast is «Замінено: Склянка → Форма».
+- **UI**: the mold is on the reusable list (not the checklist) and the picture draws the line's jar; a mold silhouette is a
+  separate design task. Same-name categories («Форма» in soap and candles) are told apart by the pantry chips as before.
+- **MCP**: `list_categories` lists `CandleMold`; the `{vessels}`/`{capacities}`/`{reused}` descriptions name it, and a new
+  `{exclusive}` token lists the `ExclusiveWith` pairs by line for `add_recipe_ingredient`.
+
 ## Candles without «Декор» and without a weight (20 Dec 2026, #80)
 
 The owner's decisions (`ingredients-rework.md`, decisions 18 and 23, and D1 for this change): the candle «Декор» goes, and its
@@ -745,8 +787,8 @@ several waxes are not built (`Wax` stays `Single`). The GitHub issue's body pred
 - **Domain**: the candle line no longer lists `Decor`; `CategoryKey.Decor` stays, `[Obsolete]`, so a stored or sent value still
   reads (no line defines it, so `IngredientValidator` refuses it, «Невідома категорія.»). `ArtRole.Decor` is gone (`Palette.UsesColor`
   is Fill, Tint, Inclusion). `LineDefinition.Measure` is null for candles (`HasWeight`), and `WeightOf` is how every write of a
-  recipe weight keeps it: null for a candle, the value (or 0) otherwise. The container no longer sets a weight (`CapacityRule`),
-  only the wax; its hint is «Одна ємність. Віск підлаштується під її об’єм.». `RecipeDto.Weight` is `decimal?`.
+  recipe weight keeps it: null for a candle, the value (or 0) otherwise. Neither the container nor the candle mold (#79) sets a weight
+  (`CapacityRule`), only the wax; their hints name only the wax («Віск підлаштується під її/його об’єм.»). `RecipeDto.Weight` is `decimal?`.
 - **Data**: two migrations per provider: `RecipeWeightNullable` (the column; on SQLite it rebuilds the `Recipes` table at the
   end of the migration, after any SQL written in it, so the data step is the next migration) and `CandleWeightAndDecor` (hand-written
   SQL with constants): the recipes that hold a Decor row get a new `Version` and `UpdatedAt`, every candle recipe (deleted ones
@@ -767,6 +809,4 @@ several waxes are not built (`Wax` stays `Single`). The GitHub issue's body pred
 - **Devices are reloaded after the deploy** (as D2 of #32): an app that was not reloaded breaks on a recipe whose weight is null
   and still offers «Декор» (its save is refused).
 - **SQL Server**: the migrations were not run against a server here (none available); the SQL is the SQLite one without the casts.
-- **Not done**: #78 («one of» groups) and #79 (the candle mold); the container's capacity label stays «Вага свічки (г)» until #33
-  moves it to мл.
-
+- **Merged with #78 and #79**: the candle mold, like the container, sets only the wax; its weight is null like the whole line's.

@@ -37,6 +37,14 @@ public sealed record LineDefinition(
     /// none was given). Every write of a recipe's weight goes through it.
     /// </summary>
     public decimal? WeightOf(decimal? weight) => HasWeight ? weight ?? 0 : null;
+
+    /// <summary>
+    /// «One of» groups of the line's categories: a recipe needs at least one category of each group (soap: a fragrance or an
+    /// essential oil). A member is not <see cref="CategoryDefinition.Required"/> on its own, a group has at least two members
+    /// and a key is in at most one group (a domain test keeps that). Read through <see cref="SoapAndSoul.Domain.Catalog.Categories.Requirements"/>.
+    /// Not the same rule as <see cref="SoapAndSoul.Domain.Catalog.Categories.ExclusiveWith"/>: a group says what is needed, not what cannot be combined.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<CategoryKey>> OneOf { get; init; } = [];
 }
 
 /// <summary>How making a batch is called: soap is boiled, perfume is mixed, a candle is made.</summary>

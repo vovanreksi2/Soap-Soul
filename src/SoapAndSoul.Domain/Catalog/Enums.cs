@@ -44,6 +44,9 @@ public enum CategoryKey
 
     // Candles (Packaging is shared with soap; the candle fragrance is its own category, in grams)
     Container,
+
+    /// <summary>«Форма» of a candle: a mold the candle is poured into and taken out of; it excludes the container.</summary>
+    CandleMold,
     Wick,
     Wax,
     Dye,

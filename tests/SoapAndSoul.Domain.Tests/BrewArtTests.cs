@@ -56,7 +56,9 @@ public class BrewArtTests
 
         var fill = Assert.Single(categories, c => c.Art == ArtRole.Fill);
         Assert.Equal(Categories.BaseOf(line), fill.Key);
-        Assert.True(categories.Count(c => c.Art == ArtRole.Vessel) <= 1);
+        var vessels = categories.Where(c => c.Art == ArtRole.Vessel).ToList();
+        // More than one vessel only when they exclude each other (a candle's container or mold).
+        Assert.True(vessels.Count <= 1 || vessels.All(v => vessels.Any(o => o.Key == v.ExclusiveWith)));
     }
 
     [Theory]
@@ -277,7 +279,7 @@ public class CandleBrewArtTests
 
         Assert.Equal(ArtShape.Jar, art.Shape);
         Assert.Equal(
-            [ArtRole.Vessel, ArtRole.Wick, ArtRole.Fill, ArtRole.Tint, ArtRole.Scent, ArtRole.Wrap, ArtRole.None],
+            [ArtRole.Vessel, ArtRole.Vessel, ArtRole.Wick, ArtRole.Fill, ArtRole.Tint, ArtRole.Scent, ArtRole.Wrap, ArtRole.None],
             Categories.For(CosmeticLine.Candle).Select(c => c.Art));
     }
 

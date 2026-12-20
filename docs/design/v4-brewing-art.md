@@ -21,7 +21,7 @@ never looks at the line, only at roles and at the line's **shape**.
 
 | Role | Meaning | Soap | Perfume | Candles |
 |---|---|---|---|---|
-| Vessel | the mold, bottle or container | Mold | Bottle | Container |
+| Vessel | the mold, bottle, container or candle mold | Mold | Bottle | Container, CandleMold |
 | Wick | the wick standing in the container | | | Wick |
 | Fill | the base that fills the vessel | SoapBase | PerfumeBase | Wax |
 | Tint | colour | Pigment | | Dye |
@@ -73,11 +73,12 @@ Soap's two swirls are the first two marks of the Tint layer.
 ## The jar and candles
 
 The «Свічки» line (slug `candle`, icon `ph-fire`, base Wax, capacity in grams: «Вага свічки (г)») was appended after soap and
-perfume in the `CosmeticLine` enum; since the UI polish (Dec 2026) it is shown first (`Categories.Lines`: candles, soap, perfume). Categories in order: Container (Vessel, Single, HasCapacity,
-Required), Wick (Required), Wax (Fill, Single, Required), Dye (Tint), CandleFragrance (key `CandleFragrance`, label «Запашка», Scent, Required; «Зазвичай 6–10 % від ваги
+perfume in the `CosmeticLine` enum; since the UI polish (Dec 2026) it is shown first (`Categories.Lines`: candles, soap, perfume). Categories in order: Container (Vessel, Single, HasCapacity),
+CandleMold («Форма», Vessel, Single, HasCapacity, Amortized; one of Container/CandleMold is needed and they exclude each other), Wick (Required), Wax (Fill, Single, Required), Dye (Tint), CandleFragrance (key `CandleFragrance`, label «Запашка», Scent, Required; «Зазвичай 6–10 % від ваги
 воску» is a hint only, there is no rule), Packaging (Wrap, Required), Tools («Витратні матеріали», None, per batch). Words: «Виготовити», «Виготовлення»,
 «Виготовляли», «Партію виготовлено», finished «Свічка готова».
 
+- The candle mold is amortized (100 uses, like the soap mold): it is reusable, not on the checklist, and the jar is drawn as for a container (a mold silhouette would be a new visual pattern, a separate design task). Its capacity sets the wax like the container's (a candle has no weight, #80).
 - The container is **not** amortized: one glass or tin is used per candle, so it is on the checklist and the jar appears
   when it is ticked (until then a dashed outline). Its capacity sets the wax amount through the existing selection rules,
   like the soap mold; a candle has no weight (#80, decision 18), so it sets none.

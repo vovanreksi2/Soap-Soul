@@ -91,6 +91,14 @@ public static class Formatting
         ? $"{Categories.Line(recipe.Line).Words.Past} {DaysAgo(last.BrewedAt, now, zone)} · {last.Pieces} шт"
         : null;
 
+    /// <summary>What a recipe needs, as a list names it: «Основа»; a «one of» group as «Запашка або ефірна олія».</summary>
+    public static string RequirementLabel(Requirement requirement) =>
+        string.Join(" або ", requirement.Categories.Select((c, i) => i == 0 ? c.Label : c.Label.ToLowerInvariant()));
+
+    /// <summary>«Не обрано: основа, барвник, запашка або ефірна олія, пакування»: the labels lower case, as inside a sentence.</summary>
+    public static string NotChosen(IEnumerable<Requirement> missing) =>
+        "Не обрано: " + string.Join(", ", missing.Select(r => RequirementLabel(r).ToLowerInvariant()));
+
     /// <summary>«1 рецепт», «3 рецепти», «5 рецептів», «11 рецептів», «21 рецепт».</summary>
     public static string Recipes(int count)
     {

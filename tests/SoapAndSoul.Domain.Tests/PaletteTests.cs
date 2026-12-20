@@ -75,6 +75,7 @@ public class PaletteTests
     [InlineData(CategoryKey.Bottle, CosmeticLine.Perfume)]
     [InlineData(CategoryKey.Fragrance, CosmeticLine.Perfume)]
     [InlineData(CategoryKey.Container, CosmeticLine.Candle)]
+    [InlineData(CategoryKey.CandleMold, CosmeticLine.Candle)]
     [InlineData(CategoryKey.Wick, CosmeticLine.Candle)]
     [InlineData(CategoryKey.CandleFragrance, CosmeticLine.Candle)]
     [InlineData(CategoryKey.Packaging, CosmeticLine.Candle)]

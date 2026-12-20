@@ -302,4 +302,36 @@ public class ValidationTests
     [InlineData(1_000_000, false)]
     public void When_the_hourly_rate_is_set_Then_it_is_bounded(double rate, bool valid) =>
         Assert.Equal(valid, SettingsValidator.Validate(new SettingsDto((decimal)rate)).IsValid);
+
+    [Fact]
+    public void When_a_candle_has_a_container_and_a_mold_Then_it_is_invalid_with_both_names()
+    {
+        var container = Ing(CategoryKey.Container, MeasureUnit.Piece, capacity: 170);
+        var mold = Ing(CategoryKey.CandleMold, MeasureUnit.Piece, capacity: 100);
+        var recipe = Recipe(new RecipeItemDto(container.Id, 1), new RecipeItemDto(mold.Id, 1)) with { Line = CosmeticLine.Candle };
+
+        var errors = RecipeValidator.Validate(recipe, Lookup(container, mold));
+
+        Assert.Equal("«Ємність» і «Форма» не поєднуються.", Assert.Single(errors[nameof(RecipeDto.Items)]));
+    }
+
+    [Fact]
+    public void When_a_candle_has_only_a_mold_Then_it_is_valid()
+    {
+        var mold = Ing(CategoryKey.CandleMold, MeasureUnit.Piece, capacity: 100);
+        var recipe = Recipe(new RecipeItemDto(mold.Id, 1)) with { Line = CosmeticLine.Candle };
+
+        Assert.True(RecipeValidator.Validate(recipe, Lookup(mold)).IsValid);
+    }
+
+    [Fact]
+    public void When_a_soap_has_mixed_aromas_Then_the_message_is_unchanged()
+    {
+        var f = Ing(CategoryKey.Fragrance, MeasureUnit.Drop);
+        var e = Ing(CategoryKey.EssentialOil, MeasureUnit.Drop);
+
+        var errors = RecipeValidator.Validate(Recipe(new(f.Id, 1), new(e.Id, 1)), Lookup(f, e));
+
+        Assert.Equal("Запашки й ефірні олії не поєднуються.", Assert.Single(errors[nameof(RecipeDto.Items)]));
+    }
 }

@@ -25,9 +25,15 @@ public static class Categories
         new(CategoryKey.Extract, CosmeticLine.Soap, "Екстракт", "ph-test-tube", [Milliliter, Gram], Required: false,
             "Можна кілька.", ArtRole.Inclusion, "Додано екстракт"),
         new(CategoryKey.Fragrance, CosmeticLine.Soap, "Запашка", "ph-drop", [Drop, Milliliter], Required: false,
-            "Можна кілька. Не поєднуються з ефірними оліями.", ArtRole.Scent, "Додано запашку"),
+            "Можна кілька. Не поєднуються з ефірними оліями.", ArtRole.Scent, "Додано запашку")
+        {
+            ExclusiveWith = CategoryKey.EssentialOil,
+        },
         new(CategoryKey.EssentialOil, CosmeticLine.Soap, "Ефірна олія", "ph-leaf", [Drop, Milliliter], Required: false,
-            "Не поєднуються із запашками — вибір прибере їх.", ArtRole.Scent, "Додано ефірну олію"),
+            "Не поєднуються із запашками — вибір прибере їх.", ArtRole.Scent, "Додано ефірну олію")
+        {
+            ExclusiveWith = CategoryKey.Fragrance,
+        },
         new(CategoryKey.AdditionalMaterials, CosmeticLine.Soap, "Додаткові матеріали", "ph-puzzle-piece", [Piece], Required: false,
             "Люфа… Можна кілька.", ArtRole.None, "Додаткові матеріали на місці"),
         new(CategoryKey.Packaging, CosmeticLine.Soap, "Пакування", "ph-package", [Piece], Required: true,
@@ -48,12 +54,20 @@ public static class Categories
 
     private static readonly IReadOnlyList<CategoryDefinition> Candle =
     [
-        new(CategoryKey.Container, CosmeticLine.Candle, "Ємність", "ph-cylinder", [Piece], Required: true,
-            "Одна ємність. Віск підлаштується під її об’єм.", ArtRole.Vessel, "Ємність на місці", Single: true, HasCapacity: true),
+        new(CategoryKey.Container, CosmeticLine.Candle, "Ємність", "ph-cylinder", [Piece], Required: false,
+            "Одна ємність. Віск підлаштується під її об’єм. Не поєднується з формою.", ArtRole.Vessel, "Ємність на місці", Single: true, HasCapacity: true)
+        {
+            ExclusiveWith = CategoryKey.CandleMold,
+        },
+        new(CategoryKey.CandleMold, CosmeticLine.Candle, "Форма", "ph-shapes", [Piece], Required: false,
+            "Одна форма. Віск підлаштується під її об’єм. Не поєднується з ємністю.", ArtRole.Vessel, "Форма на місці", Single: true, HasCapacity: true, Amortized: true)
+        {
+            ExclusiveWith = CategoryKey.Container,
+        },
         new(CategoryKey.Wick, CosmeticLine.Candle, "Ґніт", "ph-line-vertical", [Piece], Required: true,
             "Ґніт із тримачем; на широку ємність — два.", ArtRole.Wick, "Ґніт закріплено"),
         new(CategoryKey.Wax, CosmeticLine.Candle, "Віск", "ph-drop-half-bottom", [Gram], Required: true,
-            "Кількість = об’єм обраної ємності.", ArtRole.Fill, "Віск залито", Single: true, AmountByHand: true),
+            "Кількість = об’єм обраної ємності або форми.", ArtRole.Fill, "Віск залито", Single: true, AmountByHand: true),
         new(CategoryKey.Dye, CosmeticLine.Candle, "Барвник", "ph-palette", [Gram], Required: false,
             "Можна кілька відтінків.", ArtRole.Tint, "Віск забарвлено", AmountByHand: true)
         {
@@ -79,9 +93,15 @@ public static class Categories
     [
         // A candle has no weight of its own (decision 18): no «Вага 1 шт», and its recipes keep none.
         new(CosmeticLine.Candle, "candle", "Свічки", "ph-fire", CategoryKey.Wax, Gram, "Вага свічки (г)", Measure: null, "ph-scales",
-            new("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова", "ph-flame"), ArtShape.Jar, 70, Candle),
+            new("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова", "ph-flame"), ArtShape.Jar, 70, Candle)
+        {
+            OneOf = [[CategoryKey.Container, CategoryKey.CandleMold]],
+        },
         new(CosmeticLine.Soap, "soap", "Мило", "ph-hand-soap", CategoryKey.SoapBase, Gram, "Вага мила (г)", "Вага", "ph-scales",
-            new("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове", "ph-cooking-pot"), ArtShape.Mold, 200, Soap),
+            new("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове", "ph-cooking-pot"), ArtShape.Mold, 200, Soap)
+        {
+            OneOf = [[CategoryKey.Fragrance, CategoryKey.EssentialOil]],
+        },
         new(CosmeticLine.Perfume, "perfume", "Парфуми", "ph-sparkle", CategoryKey.PerfumeBase, Milliliter, "Об’єм флакона (мл)", "Об’єм", "ph-flask",
             new("Змішати", "Змішування", "Змішували", "Партію змішано", "Парфуми готові", "ph-eyedropper"), ArtShape.Bottle, 330, Perfume),
     ];
@@ -114,38 +134,68 @@ public static class Categories
     public static MeasureUnit CapacityUnit(CosmeticLine line) => Line(line).CapacityUnit;
 
     /// <summary>Categories that cannot be combined with <paramref name="key"/> in one recipe.</summary>
-    public static CategoryKey? ExclusiveWith(CosmeticLine line, CategoryKey key) => (line, key) switch
-    {
-        (CosmeticLine.Soap, CategoryKey.Fragrance) => CategoryKey.EssentialOil,
-        (CosmeticLine.Soap, CategoryKey.EssentialOil) => CategoryKey.Fragrance,
-        _ => null,
-    };
+    public static CategoryKey? ExclusiveWith(CosmeticLine line, CategoryKey key) => Find(line, key)?.ExclusiveWith;
 
-    /// <summary>Required categories the recipe has nothing in, in slot order («Не обрано: …»).</summary>
-    /// <param name="lookup">Resolves the recipe's ingredients; unknown ones count as nothing.</param>
-    public static IReadOnlyList<CategoryDefinition> MissingRequired(RecipeDto recipe, Func<Guid, IngredientDto?> lookup)
+    /// <summary>The «one of» group a category of the line belongs to (<see cref="LineDefinition.OneOf"/>), or null.</summary>
+    public static IReadOnlyList<CategoryKey>? GroupOf(CosmeticLine line, CategoryKey key) =>
+        Line(line).OneOf.FirstOrDefault(g => g.Contains(key));
+
+    /// <summary>
+    /// What a recipe of the line needs, in line order: each required category, and each «one of» group at the place of its
+    /// first member (its categories in line order).
+    /// </summary>
+    public static IReadOnlyList<Requirement> Requirements(CosmeticLine line)
     {
-        var filled = recipe.Items.Select(i => lookup(i.IngredientId)?.Category).OfType<CategoryKey>().ToHashSet();
-        return [.. For(recipe.Line).Where(c => c.Required && !filled.Contains(c.Key))];
+        var categories = For(line);
+        var result = new List<Requirement>();
+        foreach (var category in categories)
+        {
+            if (category.Required) result.Add(new([category]));
+            else if (GroupOf(line, category.Key) is { } group)
+            {
+                var members = categories.Where(c => group.Contains(c.Key)).ToList();
+                if (members[0] == category) result.Add(new(members));
+            }
+        }
+        return result;
     }
 
     /// <summary>
-    /// The recipe screen's slots in order: the required categories in line order, then the optional categories that hold
-    /// something, in the order their first item was added (so a new one goes to the end), then the empty optional ones in
-    /// line order. A second item of a category stays in its category's slot.
+    /// What the recipe still needs, in slot order («Не обрано: …», <see cref="SoapAndSoul.Domain.Text.Formatting.NotChosen"/>): each required
+    /// category it has nothing in, and each «one of» group none of whose categories it has.
     /// </summary>
     /// <param name="lookup">Resolves the recipe's ingredients; unknown ones count as nothing.</param>
-    public static IReadOnlyList<CategoryDefinition> SlotOrder(RecipeDto recipe, Func<Guid, IngredientDto?> lookup)
+    public static IReadOnlyList<Requirement> MissingRequired(RecipeDto recipe, Func<Guid, IngredientDto?> lookup)
+    {
+        var filled = Filled(recipe, lookup).ToHashSet();
+        return [.. Requirements(recipe.Line).Where(r => !r.Categories.Any(c => filled.Contains(c.Key)))];
+    }
+
+    /// <summary>
+    /// The recipe screen's slots in order: first, in line order, the required categories and the members of the «one of»
+    /// groups, except an empty member of a group another member fills; then the other categories that hold something, in the
+    /// order their first item was added (so a new one goes to the end); then the empty ones in line order. A second item of a
+    /// category stays in its category's slot. A group's member keeps its place when it is filled, as a required slot does.
+    /// </summary>
+    /// <param name="lookup">Resolves the recipe's ingredients; unknown ones count as nothing.</param>
+    public static IReadOnlyList<CategorySlot> SlotOrder(RecipeDto recipe, Func<Guid, IngredientDto?> lookup)
     {
         var categories = For(recipe.Line);
-        var added = recipe.Items.Select(i => lookup(i.IngredientId)?.Category).OfType<CategoryKey>().Distinct().ToList();
-        return
+        var added = Filled(recipe, lookup).Distinct().ToList();
+        bool Needed(CategoryDefinition c) => c.Required || GroupOf(recipe.Line, c.Key) is { } g && !g.Any(added.Contains);
+        bool InPlace(CategoryDefinition c) => Needed(c) || GroupOf(recipe.Line, c.Key) is not null && added.Contains(c.Key);
+        IEnumerable<CategoryDefinition> ordered =
         [
-            .. categories.Where(c => c.Required),
-            .. added.Select(key => categories.FirstOrDefault(c => c.Key == key)).OfType<CategoryDefinition>().Where(c => !c.Required),
-            .. categories.Where(c => !c.Required && !added.Contains(c.Key)),
+            .. categories.Where(InPlace),
+            .. added.Select(key => categories.FirstOrDefault(c => c.Key == key)).OfType<CategoryDefinition>().Where(c => !InPlace(c)),
+            .. categories.Where(c => !InPlace(c) && !added.Contains(c.Key)),
         ];
+        return [.. ordered.Select(c => new CategorySlot(c, Needed(c)))];
     }
+
+    /// <summary>The categories of the recipe's items, in item order (unknown ingredients count as nothing).</summary>
+    private static IEnumerable<CategoryKey> Filled(RecipeDto recipe, Func<Guid, IngredientDto?> lookup) =>
+        recipe.Items.Select(i => lookup(i.IngredientId)?.Category).OfType<CategoryKey>();
 
     public static string LineIcon(CosmeticLine line) => Line(line).Icon;
 
