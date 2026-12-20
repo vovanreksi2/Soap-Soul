@@ -29,7 +29,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var mold = await Api.SaveAsync(Mold(Unique("Форма"), capacity: 110, price: 200));
         var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа"), pricePerKg: 400));
         var recipe = await OpenNewRecipeAsync();
-        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(4); // mold, base, pigment, packaging: the extract is optional
+        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(6); // mold, base, pigment, fragrance or essential oil, packaging: the extract is optional
 
         await EmptySlot("Форма").ClickAsync();
         await Dialog("Форма").Locator(".pf-item", new() { HasText = mold.Name }).ClickAsync();
@@ -42,7 +42,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".metric").First.Locator(".metric-body > span")).ToHaveTextAsync("110 г");
         await Expect(Item(soapBase.Name).GetByLabel($"Кількість: {soapBase.Name}")).ToContainTextAsync("110");
         await Expect(Page.Locator(".costbar .cost b")).ToHaveTextAsync("46 грн");
-        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(2);
+        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(4);
 
 
         var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Count == 2);
@@ -480,9 +480,33 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var recipe = await Api.SaveAsync(Recipe(Unique("Неповний"), new RecipeItemDto(mold.Id, 1)));
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
-        await Expect(Page.Locator(".costbar .missing")).ToHaveTextAsync("Не обрано: основа, барвник, пакування");
+        await Expect(Page.Locator(".costbar .missing")).ToHaveTextAsync("Не обрано: основа, барвник, запашка або ефірна олія, пакування");
         await Expect(Item(mold.Name).Locator(".item-warn")).ToHaveTextAsync("Немає в наявності");
         await Expect(Page.Locator(".recipe-status.is-draft")).ToHaveTextAsync("Чернетка до першої партії");
+    }
+
+    [Fact]
+    public async Task When_a_soap_has_no_aroma_Then_both_are_empty_slots_and_after_an_essential_oil_the_fragrance_is_offered_as_optional()
+    {
+        var oil = await Api.SaveAsync(EssentialOil(Unique("Розмарин")));
+        var recipe = await OpenNewRecipeAsync();
+        var extras = Page.Locator(".recipe-parts > .extras .extra");
+
+        await Expect(EmptySlot("Запашка")).ToBeVisibleAsync();
+        await Expect(EmptySlot("Ефірна олія")).ToBeVisibleAsync();
+        await Expect(extras.Filter(new() { HasText = "Запашка" })).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".costbar .missing")).ToContainTextAsync("запашка або ефірна олія");
+
+        await EmptySlot("Ефірна олія").ClickAsync();
+        await Dialog("Ефірна олія").Locator(".pf-item", new() { HasText = oil.Name }).ClickAsync();
+        await Dialog("Ефірна олія").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+        await Expect(Item(oil.Name)).ToHaveCountAsync(1);
+        await Expect(Page.Locator(".slot-empty", new() { HasText = "Запашка" })).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".slot-empty", new() { HasText = "Ефірна олія" })).ToHaveCountAsync(0);
+        await Expect(extras.Filter(new() { HasText = "Запашка" })).ToBeVisibleAsync();
+        await Expect(Page.Locator(".costbar .missing")).Not.ToContainTextAsync("запашка");
+        await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == oil.Id));
     }
 
     [Fact]
