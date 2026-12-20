@@ -517,4 +517,31 @@ public class IngredientFormTests(AppFixture app) : UiTest(app)
             .Any(i => i.Name == name && i.Unit == SoapAndSoul.Domain.Catalog.MeasureUnit.Pair && i.TypicalAmount == 2),
             "The consumable was not saved in pairs.");
     }
+
+    [Fact]
+    public async Task When_a_fragrance_is_made_Then_the_form_offers_drops_and_millilitres_and_saves_millilitres()
+    {
+        var recipe = await Api.SaveAsync(Recipe(Unique("Мило")) with { Weight = 0 });
+        var name = Unique("Запашка в мл");
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Page.Locator(".extra:not(.chip-add)", new() { HasText = "Запашка" }).ClickAsync();
+        await Dialog("Запашка").GetByRole(AriaRole.Button, new() { Name = "Новий інгредієнт" }).ClickAsync();
+        var form = Dialog("Новий інгредієнт · Запашка");
+        var units = form.Locator(".units:not(.stock-seg) .seg-btn");
+        await Expect(units).ToHaveTextAsync(["крап", "мл"]);
+        await Expect(units.First).ToHaveClassAsync(new System.Text.RegularExpressions.Regex(@"\bon\b")); // drops are the default
+        await form.GetByLabel("Назва").FillAsync(name);
+        await units.Filter(new() { HasText = "мл" }).ClickAsync();
+        await form.GetByLabel("Порція на 1 шт").FillAsync("1.5");
+        await form.GetByLabel("Кількість", new() { Exact = true }).FillAsync("10");
+        await form.GetByLabel("Ціна").FillAsync("140");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Додати", Exact = true }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
+
+        await WaitAsync(async () => (await Api.GetFromJsonAsync<List<IngredientDto>>("/api/ingredients?line=Perfume"))!
+            .Any(i => i.Name == name && i.Unit == MeasureUnit.Milliliter && i.TypicalAmount == 1.5m),
+            "The fragrance was not saved in millilitres (or is not offered in perfume).");
+    }
 }

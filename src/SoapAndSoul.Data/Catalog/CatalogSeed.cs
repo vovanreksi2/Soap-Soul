@@ -79,7 +79,7 @@ public static class CatalogSeed
     /// the pack's quantity is in the purchase unit, which converts the same way (ml stays ml). The migration that narrowed the
     /// units converted the rows already stored.
     /// </summary>
-    private static Entry InAllowedUnit(Entry entry)
+    public static Entry InAllowedUnit(Entry entry)
     {
         var units = Categories.Definition(entry.Category)?.Units ?? [];
         if (units.Contains(entry.Unit)) return entry;

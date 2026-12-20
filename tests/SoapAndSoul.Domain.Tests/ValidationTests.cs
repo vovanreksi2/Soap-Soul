@@ -116,6 +116,58 @@ public class ValidationTests
         Assert.Contains(nameof(IngredientDto.Unit), errors.Keys);
     }
 
+    [Theory]
+    [InlineData(CategoryKey.Extract)]
+    [InlineData(CategoryKey.Dye)]
+    public void When_an_extract_or_candle_dye_is_in_drops_Then_the_unit_is_refused(CategoryKey category)
+    {
+        var errors = IngredientValidator.Validate(Ing(category, MeasureUnit.Drop, typical: 3, qty: 5, price: 150));
+
+        Assert.Equal("Ця одиниця не підходить для категорії.", Assert.Single(errors[nameof(IngredientDto.Unit)]));
+        Assert.Single(errors); // nothing else is wrong with it
+    }
+
+    [Theory]
+    [InlineData(CategoryKey.Extract, MeasureUnit.Milliliter)]
+    [InlineData(CategoryKey.Extract, MeasureUnit.Gram)]
+    [InlineData(CategoryKey.Dye, MeasureUnit.Gram)]
+    [InlineData(CategoryKey.Fragrance, MeasureUnit.Milliliter)]
+    [InlineData(CategoryKey.EssentialOil, MeasureUnit.Milliliter)]
+    [InlineData(CategoryKey.EssentialOil, MeasureUnit.Drop)]
+    [InlineData(CategoryKey.AdditionalMaterials, MeasureUnit.Piece)]
+    public void When_an_ingredient_is_in_a_unit_its_category_allows_Then_it_is_valid(CategoryKey category, MeasureUnit unit) =>
+        Assert.True(IngredientValidator.Validate(Ing(category, unit, typical: 0.5m, qty: 10, price: 90)).IsValid);
+
+    [Fact]
+    public void When_a_fragrance_is_in_millilitres_Then_it_is_valid()
+    {
+        var fragrance = Ing(CategoryKey.Fragrance, MeasureUnit.Milliliter, typical: 1.5m, qty: 10, price: 140);
+
+        Assert.True(IngredientValidator.Validate(fragrance).IsValid);
+        foreach (var line in Categories.LinesOf(CategoryKey.Fragrance)) // soap and perfume alike
+        {
+            var recipe = new RecipeDto(Guid.NewGuid(), line, "Рецепт", "", 30, 0, 1, null, [new(fragrance.Id, 1.5m)]);
+            Assert.True(RecipeValidator.Validate(recipe, Lookup(fragrance)).IsValid, line.ToString());
+        }
+    }
+
+    [Fact]
+    public void When_additional_materials_are_in_a_recipe_Then_soap_accepts_them_and_perfume_and_candles_do_not()
+    {
+        var luffa = Ing(CategoryKey.AdditionalMaterials, MeasureUnit.Piece);
+
+        foreach (var line in Categories.Lines.Select(l => l.Line))
+        {
+            var recipe = new RecipeDto(Guid.NewGuid(), line, "Рецепт", "", 30, 0, 1, null, [new(luffa.Id, 2)]);
+            Assert.Equal(line == CosmeticLine.Soap, RecipeValidator.Validate(recipe, Lookup(luffa)).IsValid);
+        }
+    }
+
+    [Fact]
+    public void When_additional_materials_get_a_colour_Then_it_is_refused_because_nothing_is_drawn() =>
+        Assert.Contains(nameof(IngredientDto.Color),
+            IngredientValidator.Validate(Ing(CategoryKey.AdditionalMaterials, MeasureUnit.Piece) with { Color = "#8E6AD8" }).Keys);
+
     [Fact]
     public void When_the_category_is_not_defined_by_any_line_Then_it_is_invalid()
     {

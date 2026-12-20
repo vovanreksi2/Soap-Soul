@@ -87,7 +87,7 @@ public class AmountsTests
     [Fact]
     public void When_presets_are_listed_Then_they_are_the_typical_portion_and_other_recipes_amounts_sorted_and_distinct()
     {
-        var ingredient = Ing(CategoryKey.Extract, MeasureUnit.Drop, typical: 10);
+        var ingredient = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 10);
         var current = Recipe(ingredient, 99);
         var presets = Amounts.Presets(ingredient, [current, Recipe(ingredient, 6), Recipe(ingredient, 15), Recipe(ingredient, 6), Recipe(ingredient, 10)], current.Id);
         Assert.Equal([6m, 10m, 15m], presets);
@@ -96,7 +96,7 @@ public class AmountsTests
     [Fact]
     public void When_there_are_more_than_five_amounts_Then_the_typical_portion_and_the_most_frequent_are_kept()
     {
-        var ingredient = Ing(CategoryKey.Extract, MeasureUnit.Drop, typical: 10);
+        var ingredient = Ing(CategoryKey.Fragrance, MeasureUnit.Drop, typical: 10);
         var recipes = new[] { 1, 2, 3, 4, 5, 5, 4, 4, 7 }.Select(a => Recipe(ingredient, a)).ToList();
         var presets = Amounts.Presets(ingredient, recipes, Guid.NewGuid());
         Assert.Equal(5, presets.Count);

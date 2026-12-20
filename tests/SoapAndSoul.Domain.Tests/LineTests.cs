@@ -56,6 +56,7 @@ public class LineTests
     [InlineData(CategoryKey.Bottle, new[] { CosmeticLine.Perfume })]
     [InlineData(CategoryKey.Wax, new[] { CosmeticLine.Candle })]
     [InlineData(CategoryKey.Tools, new[] { CosmeticLine.Candle, CosmeticLine.Soap, CosmeticLine.Perfume })]
+    [InlineData(CategoryKey.AdditionalMaterials, new[] { CosmeticLine.Soap })]
     public void When_the_lines_of_a_category_are_read_Then_they_follow_the_mapping_in_display_order(CategoryKey key, CosmeticLine[] lines) =>
         Assert.Equal(lines, Categories.LinesOf(key));
 
@@ -133,7 +134,7 @@ public class LineTests
 
         var missing = Categories.MissingRequired(recipe, Lookup(mold, fragrance));
 
-        Assert.Equal([CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.Packaging], missing.Select(c => c.Key));
+        Assert.Equal([CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging], missing.Select(c => c.Key));
     }
 
     [Theory]
@@ -173,11 +174,17 @@ public class LineTests
 
     [Theory]
     [InlineData(CosmeticLine.Soap, new CategoryKey[0],
-        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.Packaging, CategoryKey.Fragrance, CategoryKey.EssentialOil, CategoryKey.Tools })]
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging,
+            CategoryKey.Extract, CategoryKey.Fragrance, CategoryKey.EssentialOil, CategoryKey.AdditionalMaterials, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Soap, new[] { CategoryKey.Mold, CategoryKey.Fragrance, CategoryKey.SoapBase, CategoryKey.Packaging },
-        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.Packaging, CategoryKey.Fragrance, CategoryKey.EssentialOil, CategoryKey.Tools })]
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging,
+            CategoryKey.Fragrance, CategoryKey.Extract, CategoryKey.EssentialOil, CategoryKey.AdditionalMaterials, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Soap, new[] { CategoryKey.Tools, CategoryKey.Pigment, CategoryKey.EssentialOil, CategoryKey.Tools },
-        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Extract, CategoryKey.Packaging, CategoryKey.Tools, CategoryKey.EssentialOil, CategoryKey.Fragrance })]
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging,
+            CategoryKey.Tools, CategoryKey.EssentialOil, CategoryKey.Extract, CategoryKey.Fragrance, CategoryKey.AdditionalMaterials })]
+    [InlineData(CosmeticLine.Soap, new[] { CategoryKey.AdditionalMaterials, CategoryKey.Extract },
+        new[] { CategoryKey.Mold, CategoryKey.SoapBase, CategoryKey.Pigment, CategoryKey.Packaging,
+            CategoryKey.AdditionalMaterials, CategoryKey.Extract, CategoryKey.Fragrance, CategoryKey.EssentialOil, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Perfume, new[] { CategoryKey.Fragrance, CategoryKey.Bottle },
         new[] { CategoryKey.Bottle, CategoryKey.PerfumeBase, CategoryKey.Fragrance, CategoryKey.Tools })]
     [InlineData(CosmeticLine.Candle, new[] { CategoryKey.Container, CategoryKey.Decor, CategoryKey.Wax, CategoryKey.Dye, CategoryKey.Decor },
@@ -205,5 +212,59 @@ public class LineTests
             Assert.Equal([MeasureUnit.Piece, MeasureUnit.Pair], tools.Units);
             Assert.Contains("на партію", tools.Hint);
         });
+    }
+
+    [Fact]
+    public void When_category_units_are_read_Then_they_follow_the_specification()
+    {
+        var expected = new Dictionary<CategoryKey, MeasureUnit[]>
+        {
+            [CategoryKey.Mold] = [MeasureUnit.Piece],
+            [CategoryKey.SoapBase] = [MeasureUnit.Gram],
+            [CategoryKey.Pigment] = [MeasureUnit.Drop, MeasureUnit.Gram],
+            [CategoryKey.Extract] = [MeasureUnit.Milliliter, MeasureUnit.Gram],
+            [CategoryKey.Fragrance] = [MeasureUnit.Drop, MeasureUnit.Milliliter],
+            [CategoryKey.EssentialOil] = [MeasureUnit.Drop, MeasureUnit.Milliliter],
+            [CategoryKey.AdditionalMaterials] = [MeasureUnit.Piece],
+            [CategoryKey.Packaging] = [MeasureUnit.Piece],
+            [CategoryKey.Tools] = [MeasureUnit.Piece, MeasureUnit.Pair],
+            [CategoryKey.Bottle] = [MeasureUnit.Piece],
+            [CategoryKey.PerfumeBase] = [MeasureUnit.Milliliter],
+            [CategoryKey.Container] = [MeasureUnit.Piece],
+            [CategoryKey.Wick] = [MeasureUnit.Piece],
+            [CategoryKey.Wax] = [MeasureUnit.Gram],
+            [CategoryKey.Dye] = [MeasureUnit.Gram],
+            [CategoryKey.CandleFragrance] = [MeasureUnit.Gram],
+            [CategoryKey.Decor] = [MeasureUnit.Gram, MeasureUnit.Piece],
+        };
+
+        Assert.Equal(Enum.GetValues<CategoryKey>().Order(), expected.Keys.Order());
+        // Every line that lists a category gives it the same units (the first one is the form's default).
+        Assert.All(Categories.Lines.SelectMany(l => l.Categories), c => Assert.Equal(expected[c.Key], c.Units));
+        Assert.Equal(MeasureUnit.Drop, Categories.Get(CosmeticLine.Perfume, CategoryKey.Fragrance).DefaultUnit);
+        Assert.Equal(MeasureUnit.Milliliter, Categories.Get(CosmeticLine.Soap, CategoryKey.Extract).DefaultUnit);
+        Assert.False(Categories.Get(CosmeticLine.Soap, CategoryKey.Extract).Required);
+    }
+
+    [Fact]
+    public void When_additional_materials_are_looked_up_Then_soap_alone_has_them_optional_in_pieces_before_packaging()
+    {
+        var soap = Categories.For(CosmeticLine.Soap).Select(c => c.Key).ToList();
+        var materials = Categories.Get(CosmeticLine.Soap, CategoryKey.AdditionalMaterials);
+
+        Assert.Equal([CosmeticLine.Soap], Categories.LinesOf(CategoryKey.AdditionalMaterials));
+        Assert.Equal(soap.IndexOf(CategoryKey.EssentialOil) + 1, soap.IndexOf(CategoryKey.AdditionalMaterials));
+        Assert.Equal(soap.IndexOf(CategoryKey.Packaging) - 1, soap.IndexOf(CategoryKey.AdditionalMaterials));
+        Assert.Equal(("Додаткові матеріали", "ph-puzzle-piece", "Люфа… Можна кілька.", "Додаткові матеріали на місці"),
+            (materials.Label, materials.Icon, materials.Hint, materials.Caption));
+        Assert.Equal([MeasureUnit.Piece], materials.Units);
+        Assert.False(materials.Required);
+        Assert.False(materials.Single);
+        Assert.False(materials.PerBatch);
+        Assert.False(materials.HasCapacity);
+        Assert.False(materials.Amortized);
+        Assert.Equal(ArtRole.None, materials.Art);
+        Assert.Empty(materials.TagFilters);
+        Assert.Null(Categories.ExclusiveWith(CosmeticLine.Soap, CategoryKey.AdditionalMaterials));
     }
 }

@@ -58,6 +58,30 @@ public class BrewingTests(AppFixture app) : UiTest(app)
     }
 
     [Fact]
+    public async Task When_additional_materials_are_in_the_batch_Then_they_are_counted_per_piece_and_nothing_is_drawn()
+    {
+        var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа")));
+        var luffa = await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.AdditionalMaterials, Unique("Люфа"), MeasureUnit.Piece, 1, Packs(10, 150), null, 1, null));
+        var recipe = await Api.SaveAsync(Recipe(Unique("З люфою"), new RecipeItemDto(soapBase.Id, 100), new RecipeItemDto(luffa.Id, 1)) with { BatchSize = 4 });
+        await OpenAsync($"/soap/recipes/{recipe.Id}/brew");
+
+        var row = Page.Locator(".brew-row", new() { HasText = luffa.Name });
+        await Expect(row).ToContainTextAsync("4 шт");
+        await Expect(row).ToContainTextAsync("1 шт × 4");
+        await Expect(row).Not.ToContainTextAsync("на партію");
+        await Expect(Page.GetByText("Собівартість партії 220 грн").First).ToBeVisibleAsync(); // 4 × (40 + 15)
+
+        await Count.FillAsync("10");
+        await Count.PressAsync("Tab");
+        await Expect(row).ToContainTextAsync("1 шт × 10");
+        await Expect(Page.GetByText("Собівартість партії 550 грн").First).ToBeVisibleAsync();
+
+        await Check(luffa.Name).ClickAsync();
+        await Expect(Caption).ToContainTextAsync("Додаткові матеріали на місці");
+        await Expect(Art).ToHaveAttributeAsync("data-on", ""); // nothing is drawn for them
+    }
+
+    [Fact]
     public async Task When_a_consumable_is_in_the_batch_Then_it_is_one_row_per_batch_and_its_cost_does_not_grow_with_the_count()
     {
         var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа")));

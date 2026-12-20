@@ -29,7 +29,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var mold = await Api.SaveAsync(Mold(Unique("Форма"), capacity: 110, price: 200));
         var soapBase = await Api.SaveAsync(SoapBase(Unique("Основа"), pricePerKg: 400));
         var recipe = await OpenNewRecipeAsync();
-        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(5);
+        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(4); // mold, base, pigment, packaging: the extract is optional
 
         await EmptySlot("Форма").ClickAsync();
         await Dialog("Форма").Locator(".pf-item", new() { HasText = mold.Name }).ClickAsync();
@@ -42,7 +42,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(Page.Locator(".metric").First.Locator(".metric-body > span")).ToHaveTextAsync("110 г");
         await Expect(Item(soapBase.Name).GetByLabel($"Кількість: {soapBase.Name}")).ToContainTextAsync("110");
         await Expect(Page.Locator(".costbar .cost b")).ToHaveTextAsync("46 грн");
-        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(3);
+        await Expect(Page.Locator(".slot-empty")).ToHaveCountAsync(2);
 
 
         var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Count == 2);
@@ -480,7 +480,7 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         var recipe = await Api.SaveAsync(Recipe(Unique("Неповний"), new RecipeItemDto(mold.Id, 1)));
         await OpenAsync($"/soap/recipes/{recipe.Id}");
 
-        await Expect(Page.Locator(".costbar .missing")).ToHaveTextAsync("Не обрано: основа, барвник, екстракт, пакування");
+        await Expect(Page.Locator(".costbar .missing")).ToHaveTextAsync("Не обрано: основа, барвник, пакування");
         await Expect(Item(mold.Name).Locator(".item-warn")).ToHaveTextAsync("Немає в наявності");
         await Expect(Page.Locator(".recipe-status.is-draft")).ToHaveTextAsync("Чернетка до першої партії");
     }
@@ -615,6 +615,26 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Toast("Фото замінено").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
 
         await SavedRecipeAsync(recipe.Id, r => r.PhotoUrl == first);
+    }
+
+    [Fact]
+    public async Task When_additional_materials_are_added_Then_they_are_counted_in_pieces_and_saved()
+    {
+        var luffa = await Api.SaveAsync(new IngredientDto(Guid.CreateVersion7(), CategoryKey.AdditionalMaterials, Unique("Люфа"), MeasureUnit.Piece, 1, Packs(10, 150), null, 1, null));
+        var recipe = await Api.SaveAsync(Recipe(Unique("Мило з люфою")));
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsync($"/soap/recipes/{recipe.Id}");
+
+        await Page.Locator(".extra:not(.chip-add)", new() { HasText = "Додаткові матеріали" }).ClickAsync();
+        await Dialog("Додаткові матеріали").Locator(".pf-item", new() { HasText = luffa.Name }).ClickAsync();
+        await Dialog("Додаткові матеріали").GetByRole(AriaRole.Button, new() { Name = "Готово" }).ClickAsync();
+
+        var amount = Item(luffa.Name).GetByLabel($"Кількість: {luffa.Name}");
+        await Expect(amount).ToHaveTextAsync("1шт");
+        await Item(luffa.Name).GetByRole(AriaRole.Button, new() { Name = "Більше" }).ClickAsync();
+        await Expect(amount).ToHaveTextAsync("2шт");
+        await Expect(Page.Locator(".costbar .cost b")).ToHaveTextAsync("30 грн"); // 2 × 150 грн / 10 шт
+        await SavedRecipeAsync(recipe.Id, r => r.Items.SequenceEqual([new RecipeItemDto(luffa.Id, 2)]));
     }
 
     [Fact]
