@@ -15,7 +15,9 @@ earlier documents ([carried over](#to-do--carried-over-from-earlier-documents)).
   `GET /api/ingredients` (parameters in [`docs/architecture/server.md`](../architecture/server.md#ingredient-query)); the shopping sheet is gone.
 - **#75**: follow-up to #74 (paging fixes: one row in one group, windows that follow rows that left, refresh).
 - **#77** (category units) and **#82** («Додаткові матеріали»): done, details [below](#issues-77-and-82-status).
-- Still open: «one of» groups, vessel sizes in the recipe item, the candle mold, blocking brewing, the
+- **#78** («one of» groups): done for soap (fragrance or essential oil, `LineDefinition.OneOf`); the candle container or
+  mold group comes with #79. Details in [`v4-renewal.md`](v4-renewal.md#one-of-groups-fragrance-or-essential-oil-20-dec-2026-78).
+- Still open: vessel sizes in the recipe item, the candle mold, blocking brewing, the
   picker redesign (N10 below), consumables (#35). Merging duplicates (#86) is Later.
 
 ## Issue #32: status
@@ -165,14 +167,15 @@ a material lands in its category and is offered in the recipes of that category'
   ingredient's chosen pack). **Open**: #33 (candles: sizes as packs, volume in мл), #81 (the recipe item, soap mold and
   perfume bottle). #37 (sizes in cm) is **not doing** (owner, decision 12).
 - No «пар» unit. **Done** in #35. No container diameter: not asked (decision 12).
-- Required is a per-category flag; «one of» groups (fragrance / essential oil, container / candle mold) are not
-  expressible. **Open**: #78.
+- ~~Required is a per-category flag; «one of» groups (fragrance / essential oil, container / candle mold) are not
+  expressible.~~ **Done** in #78 (`LineDefinition.OneOf`, read by `Categories.MissingRequired` and `SlotOrder`); the
+  container / candle mold group is added with the mold in #79.
 
 ### Soap
 
 - `Extract` is required and measured in мл/краплі → optional, мл/г. **Done** in #77 (decision 19).
 - `Fragrance`, `EssentialOil` are drops only → drops or мл (as «Unit choice», decision 3); neither is required → one of
-  the two is. Units **Done** in #77 (decision 19); «one of» **Open**: #78.
+  the two is. Units **Done** in #77 (decision 19); «one of» **Done** in #78.
 - No «Додаткові матеріали». **Done** in #82.
 - «Інструменти» → «Витратні матеріали». **Done** in #35 (owner's decision: the name «Витратні
   матеріали», unit «пар», cost per batch, one shared optional category in all lines; the earlier «Розхідні
@@ -298,7 +301,7 @@ Approved by the owner to be created (titles and numbering stay stable); each is 
   «container or mold» (candles) cannot be expressed. Add a group concept to `Categories` that
   `Categories.MissingRequired` and `Categories.SlotOrder` read (so the «Не обрано: …» warning and the slot order
   follow it) and that the brewing block (#44, decision 4: it blocks brewing, not saving) uses, without branching on a
-  line. `RecipeValidator` is not the place: it does not require categories.
+  line. `RecipeValidator` is not the place: it does not require categories. **Done** (soap; the candle group comes with #79).
 - **#79: candle mold.** A candle mold (key `CandleMold`, label «Форма»; мл after #33, г until then) as an alternative to the container; depends on #78.
 - **#80: candles, the rest.** Several waxes in one container are **not built** here (decision 23; wax stays `Single`). Remove `Decor` (art role and colour tokens included, with a data step for existing items), and hide «Вага 1
   шт» for the whole line (null, decision 18) are the scope of #80. Independent of #79.

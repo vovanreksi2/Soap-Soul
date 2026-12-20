@@ -24,6 +24,7 @@ the system), tests, updated documentation, a section in this file, and the owner
 | — | UI polish, line colours on every screen, ingredients shared across lines | Done |
 | — | «Комора» in three groups, the picker in its look, tag filters (#42) | Merged (PR #88, #89) |
 | — | Category units per specification, «Додаткові матеріали» (#77, #82) | Done |
+| — | «One of» groups: soap's fragrance or essential oil (#78) | Done |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
@@ -734,3 +735,24 @@ The owner's decisions: the amount of candle wax, dye, fragrance («Запашк�
 - **UI**: `IngredientSheet` hides the portion for them (the hidden value is not touched, so opening and closing never asks «Зберегти зміни?»); the picker meta is «5,80 грн / г» without «· порція …»; the amount panel does not offer the stored portion under «Швидко:».
 - **MCP**: `list_categories` has `amountByHand`; the tool descriptions name those categories through the `{byhand}` token of `[LinesDescription]`.
 - **Not done**: the percentage of the wax (Later); the draft notice of `RecipeDraftApplier` is unchanged.
+
+## «One of» groups: fragrance or essential oil (20 Dec 2026, #78)
+
+The owner's decisions: a soap needs a fragrance or an essential oil (one of the two); while neither is chosen both show
+as empty slots, like the required ones, and «Не обрано: …» says «запашка або ефірна олія»; once one is chosen the other
+moves to «Додати за бажанням». The candle container or mold group comes with the mold (#79).
+
+- **Data**: `LineDefinition.OneOf` (soap: `[Fragrance, EssentialOil]`). The members stay `Required: false`; perfume's
+  `Fragrance` is still simply required (a group belongs to a line, not to the shared key). No migration.
+- **Rules**: `Categories.Requirements` (each required category and each group, in line order), `MissingRequired` (one
+  entry per missing category or group, now `Requirement`s), `GroupOf`, and `SlotOrder` (now `CategorySlot`s with
+  `Needed`). A chosen member keeps its place among the required slots rather than moving after them, so the slot does not
+  jump when it is filled (and a container stays first when #79 groups it with the mold). `Formatting.NotChosen` and
+  `RequirementLabel` write the «або» text. `RecipeValidator` and `ExclusiveWith` are unchanged: the group does not block
+  saving, and the brewing block (#44) is to read `MissingRequired`.
+- **UI**: `RecipePage` shows a slot when it is `Needed` or filled, and offers the other empty ones under «Додати за
+  бажанням».
+- **MCP**: `get_recipe`'s `missingRequired` comes from `Categories.MissingRequired` (it had its own copy of the rule) and
+  names a group «Запашка або ефірна олія»; `list_categories` has `oneOf` (the group's keys, empty for none).
+- **Note**: a soap recipe with no aroma now shows the warning (for example the seeded «Ромашка для малюків», made «Без запашки»); it is only a
+  warning, nothing blocks it until #44.

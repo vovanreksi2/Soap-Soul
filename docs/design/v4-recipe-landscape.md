@@ -30,7 +30,9 @@ One markup, CSS only: the same DOM serves every width, so focus, typed values an
 ## Ingredients: one grid of photo tiles
 
 - One grid in slot order (`Categories.SlotOrder`, the same order as the rows below 1024 px): the required categories in
-  line order (soap: mold, base, colour, extract, packaging; perfume: bottle, base, fragrance), then the optional
+  line order, with the members of a «one of» group among them (soap: mold, base, colour, fragrance, essential oil,
+  packaging; once one aroma is chosen it keeps its place and the other becomes a «Додати за бажанням» chip; perfume:
+  bottle, base, fragrance), then the optional
   categories that hold something, in the order their first item was added, so a new one lands at the end; a second item
   of a category stays with its category. `repeat(auto-fill, minmax(164px, 1fr))`, gap 12 px, so 4 tiles per row at 1280 px.
 - No category headings above the tiles. The category is recognised from the photo; an item without a photo shows
@@ -46,7 +48,7 @@ One markup, CSS only: the same DOM serves every width, so focus, typed values an
   name area opens the picker for that category (`OpenPicker`). The badge is a separate button that also opens the
   picker; never nest buttons. The picker keeps today's semantics: choosing in a `Single` category replaces the item
   and closes it (`SingleInCategoryRule`).
-- An empty required category is a dashed tile with the category icon, its name and «Обрати» («Обов’язково» was removed).
+- An empty required category, and each member of a «one of» group nothing fills yet, is a dashed tile with the category icon, its name and «Обрати» («Обов’язково» was removed).
   This is the only place where a category name appears in the grid.
 - Below the grid, «Додати»: always one «+ <Категорія>» chip per non-`Single` category of the line, even when that
   category also shows a dashed tile, so the row does not jump (soap: colour, extract, fragrance, essential oil,
