@@ -6,6 +6,7 @@ namespace SoapAndSoul.Domain.Catalog;
 /// <param name="HasCapacity">Mold / bottle / container: its capacity sets the recipe weight and the base amount.</param>
 /// <param name="Amortized">The item is reused: its price is spread over <c>UsesPerItem</c> recipes.</param>
 /// <param name="PerBatch">The amount is for the whole batch, not for one piece: its cost per piece is shared by the pieces of the batch, and it is ticked once on the checklist.</param>
+/// <param name="AmountByHand">The amount is typed in each recipe: the form has no portion, a new item starts at 0 unless the vessel sets it, the stored TypicalAmount is unused.</param>
 public sealed record CategoryDefinition(
     CategoryKey Key,
     CosmeticLine Line,
@@ -19,7 +20,8 @@ public sealed record CategoryDefinition(
     bool Single = false,
     bool HasCapacity = false,
     bool Amortized = false,
-    bool PerBatch = false)
+    bool PerBatch = false,
+    bool AmountByHand = false)
 {
     /// <summary>
     /// The tag filters the picker offers, one chip row each, in this order (see <see cref="IngredientTags"/>). Plain data of the category:

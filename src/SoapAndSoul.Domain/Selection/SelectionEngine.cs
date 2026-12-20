@@ -12,6 +12,7 @@ public sealed class SelectionEngine(IReadOnlyList<ISelectionRule> rules)
         new ExclusiveAromaRule(),
         new CapacityRule(),
         new BaseFollowsCapacityRule(),
+        new ByHandAmountRule(),
         new DefaultAmountRule(),
     ]);
 

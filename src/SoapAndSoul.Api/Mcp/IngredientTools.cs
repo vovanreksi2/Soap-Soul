@@ -17,7 +17,7 @@ public sealed class IngredientTools(IngredientService ingredients)
                  "allowed units (the first is the default), whether the category is required in a recipe, " +
                  "single (at most one per recipe), hasCapacity ({vessels} whose capacity sets the recipe weight) " +
                  "amortized (price spread over usesPerItem recipes), perBatch (the amount is for the whole batch, not for one piece: {perbatch}; " +
-                 "its cost per piece is shared by the pieces of the batch) and hasColor (the ingredient can have a colour on the brewing picture).")]
+                 "its cost per piece is shared by the pieces of the batch), amountByHand (the amount is typed in each recipe: {byhand}; the form has no portion) and hasColor (the ingredient can have a colour on the brewing picture).")]
     public static IReadOnlyList<CategoryView> ListCategories(
         [LinesDescription("Product line: {lines}.")] CosmeticLine line) =>
         Categories.For(line).Select(c => c.ToView()).ToList();
@@ -52,7 +52,7 @@ public sealed class IngredientTools(IngredientService ingredients)
         [Description("Price paid for purchaseQuantity, UAH.")] decimal purchasePrice,
         [LinesDescription("How much was bought (ml for drops, pieces for {vessels}, pairs for Pair).")] decimal purchaseQuantity,
         [Description("Unit used in recipes; defaults to the category's first unit.")] MeasureUnit? unit = null,
-        [LinesDescription("Default amount added to a recipe, in unit. Required except for {vessels}.")] decimal? typicalAmount = null,
+        [LinesDescription("Default amount added to a recipe, in unit. Required except for {vessels} and {byhand} (their amount is typed in each recipe).")] decimal? typicalAmount = null,
         [LinesDescription("Capacity of the vessel: {capacities}. Required for categories with capacity.")] decimal? capacity = null,
         [LinesDescription("How many recipes one purchased item serves. Categories reused across recipes ({reused}): default 100; 1 otherwise.")] int? usesPerItem = null,
         [Description("Stock state: ToOrder (has to be ordered), InStock (at home) or Orderable (just a catalog entry). Default InStock.")] StockState stock = StockState.InStock,
