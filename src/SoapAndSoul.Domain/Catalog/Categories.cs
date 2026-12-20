@@ -25,9 +25,15 @@ public static class Categories
         new(CategoryKey.Extract, CosmeticLine.Soap, "Екстракт", "ph-test-tube", [Milliliter, Gram], Required: false,
             "Можна кілька.", ArtRole.Inclusion, "Додано екстракт"),
         new(CategoryKey.Fragrance, CosmeticLine.Soap, "Запашка", "ph-drop", [Drop, Milliliter], Required: false,
-            "Можна кілька. Не поєднуються з ефірними оліями.", ArtRole.Scent, "Додано запашку"),
+            "Можна кілька. Не поєднуються з ефірними оліями.", ArtRole.Scent, "Додано запашку")
+        {
+            ExclusiveWith = CategoryKey.EssentialOil,
+        },
         new(CategoryKey.EssentialOil, CosmeticLine.Soap, "Ефірна олія", "ph-leaf", [Drop, Milliliter], Required: false,
-            "Не поєднуються із запашками — вибір прибере їх.", ArtRole.Scent, "Додано ефірну олію"),
+            "Не поєднуються із запашками — вибір прибере їх.", ArtRole.Scent, "Додано ефірну олію")
+        {
+            ExclusiveWith = CategoryKey.Fragrance,
+        },
         new(CategoryKey.AdditionalMaterials, CosmeticLine.Soap, "Додаткові матеріали", "ph-puzzle-piece", [Piece], Required: false,
             "Люфа… Можна кілька.", ArtRole.None, "Додаткові матеріали на місці"),
         new(CategoryKey.Packaging, CosmeticLine.Soap, "Пакування", "ph-package", [Piece], Required: true,
@@ -48,12 +54,20 @@ public static class Categories
 
     private static readonly IReadOnlyList<CategoryDefinition> Candle =
     [
-        new(CategoryKey.Container, CosmeticLine.Candle, "Ємність", "ph-cylinder", [Piece], Required: true,
-            "Одна ємність. Віск і вага свічки підлаштуються під її об’єм.", ArtRole.Vessel, "Ємність на місці", Single: true, HasCapacity: true),
+        new(CategoryKey.Container, CosmeticLine.Candle, "Ємність", "ph-cylinder", [Piece], Required: false,
+            "Одна ємність. Віск і вага свічки підлаштуються під її об’єм. Не поєднується з формою.", ArtRole.Vessel, "Ємність на місці", Single: true, HasCapacity: true)
+        {
+            ExclusiveWith = CategoryKey.CandleMold,
+        },
+        new(CategoryKey.CandleMold, CosmeticLine.Candle, "Форма", "ph-shapes", [Piece], Required: false,
+            "Одна форма. Віск і вага свічки підлаштуються під її об’єм. Не поєднується з ємністю.", ArtRole.Vessel, "Форма на місці", Single: true, HasCapacity: true, Amortized: true)
+        {
+            ExclusiveWith = CategoryKey.Container,
+        },
         new(CategoryKey.Wick, CosmeticLine.Candle, "Ґніт", "ph-line-vertical", [Piece], Required: true,
             "Ґніт із тримачем; на широку ємність — два.", ArtRole.Wick, "Ґніт закріплено"),
         new(CategoryKey.Wax, CosmeticLine.Candle, "Віск", "ph-drop-half-bottom", [Gram], Required: true,
-            "Кількість = об’єм обраної ємності.", ArtRole.Fill, "Віск залито", Single: true, AmountByHand: true),
+            "Кількість = об’єм обраної ємності або форми.", ArtRole.Fill, "Віск залито", Single: true, AmountByHand: true),
         new(CategoryKey.Dye, CosmeticLine.Candle, "Барвник", "ph-palette", [Gram], Required: false,
             "Можна кілька відтінків.", ArtRole.Tint, "Віск забарвлено", AmountByHand: true)
         {
@@ -80,7 +94,10 @@ public static class Categories
     public static readonly IReadOnlyList<LineDefinition> Lines =
     [
         new(CosmeticLine.Candle, "candle", "Свічки", "ph-fire", CategoryKey.Wax, Gram, "Вага свічки (г)", "Вага", "ph-scales",
-            new("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова", "ph-flame"), ArtShape.Jar, 70, Candle),
+            new("Виготовити", "Виготовлення", "Виготовляли", "Партію виготовлено", "Свічка готова", "ph-flame"), ArtShape.Jar, 70, Candle)
+        {
+            OneOf = [[CategoryKey.Container, CategoryKey.CandleMold]],
+        },
         new(CosmeticLine.Soap, "soap", "Мило", "ph-hand-soap", CategoryKey.SoapBase, Gram, "Вага мила (г)", "Вага", "ph-scales",
             new("Зварити", "Варіння", "Варили", "Партію зварено", "Мило готове", "ph-cooking-pot"), ArtShape.Mold, 200, Soap)
         {
@@ -118,12 +135,7 @@ public static class Categories
     public static MeasureUnit CapacityUnit(CosmeticLine line) => Line(line).CapacityUnit;
 
     /// <summary>Categories that cannot be combined with <paramref name="key"/> in one recipe.</summary>
-    public static CategoryKey? ExclusiveWith(CosmeticLine line, CategoryKey key) => (line, key) switch
-    {
-        (CosmeticLine.Soap, CategoryKey.Fragrance) => CategoryKey.EssentialOil,
-        (CosmeticLine.Soap, CategoryKey.EssentialOil) => CategoryKey.Fragrance,
-        _ => null,
-    };
+    public static CategoryKey? ExclusiveWith(CosmeticLine line, CategoryKey key) => Find(line, key)?.ExclusiveWith;
 
     /// <summary>The «one of» group a category of the line belongs to (<see cref="LineDefinition.OneOf"/>), or null.</summary>
     public static IReadOnlyList<CategoryKey>? GroupOf(CosmeticLine line, CategoryKey key) =>
