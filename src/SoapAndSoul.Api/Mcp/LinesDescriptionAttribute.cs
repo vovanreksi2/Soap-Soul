@@ -9,7 +9,8 @@ namespace SoapAndSoul.Api.Mcp;
 /// <c>{vessels}</c> (Container, CandleMold, Mold, Bottle), <c>{capacities}</c> (Container (g), CandleMold (g), ...) and
 /// <c>{reused}</c> (the categories whose price is spread over many recipes: CandleMold/Mold) and
 /// <c>{perbatch}</c> (the categories whose amount is for the whole batch: Tools) and
-/// <c>{byhand}</c> (the categories whose amount is typed in each recipe: Wax/Dye/CandleFragrance/Decor).
+/// <c>{byhand}</c> (the categories whose amount is typed in each recipe: Wax/Dye/CandleFragrance/Decor) and
+/// <c>{exclusive}</c> (the categories that exclude each other, by line: Container and CandleMold in Candle; ...).
 /// </summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Parameter)]
 public sealed class LinesDescriptionAttribute(string template) : DescriptionAttribute
@@ -26,7 +27,16 @@ public sealed class LinesDescriptionAttribute(string template) : DescriptionAttr
         .Replace("{palette}", string.Join(", ", Palette.Colors.Select(c => $"{c.Name} {c.Hex}")), StringComparison.Ordinal)
         .Replace("{perbatch}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => c.PerBatch).Select(c => c.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal)
         .Replace("{byhand}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => c.AmountByHand).Select(c => c.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal)
-        .Replace("{reused}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => c.Amortized).Select(c => c.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal);
+        .Replace("{reused}", Join(Categories.Lines.SelectMany(l => l.Categories).Where(c => c.Amortized).Select(c => c.Key.ToString()).Distinct(), "/"), StringComparison.Ordinal)
+        .Replace("{exclusive}", string.Join("; ", Exclusive()), StringComparison.Ordinal);
+
+    /// <summary>"A and B in Line" for each pair of <see cref="CategoryDefinition.ExclusiveWith"/>, in line and category order.</summary>
+    private static IEnumerable<string> Exclusive() =>
+        from l in Categories.Lines
+        let keys = l.Categories.Select(c => c.Key).ToList()
+        from c in l.Categories
+        where c.ExclusiveWith is { } other && keys.IndexOf(c.Key) < keys.IndexOf(other)
+        select $"{c.Key} and {c.ExclusiveWith} in {l.Line}";
 
     private static IEnumerable<(LineDefinition Line, CategoryDefinition Category)> Vessels() =>
         Categories.Lines.SelectMany(l => l.Categories.Where(c => c.HasCapacity).Select(c => (l, c)));

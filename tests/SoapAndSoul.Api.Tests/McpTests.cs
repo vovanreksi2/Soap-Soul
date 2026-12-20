@@ -56,6 +56,8 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", capacity);
         Assert.Contains("Container (g), CandleMold (g), Mold (g) or Bottle (ml)", weight);
         Assert.Contains("Container/CandleMold/Mold/Bottle", tools.Single(t => t.Name == "add_recipe_ingredient").Description);
+        Assert.Contains("(Container and CandleMold in Candle; Fragrance and EssentialOil in Soap) replace each other",
+            tools.Single(t => t.Name == "add_recipe_ingredient").Description);
         Assert.Contains("perBatch", tools.Single(t => t.Name == "list_categories").Description);
         Assert.Contains("whole batch in Tools", tools.Single(t => t.Name == "set_recipe_ingredient_amount").Description);
     }
