@@ -17,7 +17,7 @@ supplier sites («Ціни з сайтів») are in [`../design/packs.md`](../d
 - `SoapAndSoul.Api` — minimal APIs in `Features/`, thin over `Services/` (`IngredientService`, `RecipeService`
   return `SaveOutcome<T>`), which the MCP tools share. Upserts are `PUT /api/{ingredients|recipes}/{id}`;
   a stale `Version` returns `409` with the current copy. Deleting an ingredient is a soft delete that hides it (and its items) from recipes; `POST /api/ingredients/{id}/restore` brings it back with its places.
-  Batches: `PUT|DELETE /api/recipes/{id}/batches/{batchId}` (idempotent; a batch with only a count never touches the recipe's `Version`, one with minutes/weight writes `TimeMinutes`/`Weight` and bumps it, and undo restores them);
+  Batches: `PUT|DELETE /api/recipes/{id}/batches/{batchId}` (idempotent; a batch with only a count never touches the recipe's `Version`, one with minutes/weight writes `TimeMinutes`/`Weight` and bumps it, and undo restores them; a line without a weight (candles) ignores the weight and its recipes keep `Weight` null whatever a save sends);
   `POST /api/recipes/{id}/restore` undoes a delete.
 
 ## Ingredient query
