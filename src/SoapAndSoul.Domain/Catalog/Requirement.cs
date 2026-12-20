@@ -6,7 +6,7 @@ namespace SoapAndSoul.Domain.Catalog;
 /// </summary>
 public sealed record Requirement(IReadOnlyList<CategoryDefinition> Categories)
 {
-    /// <summary>A «one of» group rather than a single required category.</summary>
+    /// <summary>A «one of» group rather than a single required category. Not used yet; kept for #44.</summary>
     public bool IsGroup => Categories.Count > 1;
 }
 

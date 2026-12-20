@@ -45,7 +45,7 @@ assistant such as Claude can work with the same data as the app. Tools:
 |---|---|
 | `list_categories` | Categories of a line with their rules (units, required, single, capacity, amortized). |
 | `list_ingredients`, `create_ingredient`, `update_ingredient`, `delete_ingredient` | The ingredient catalog; results include the packs (the chosen one is bought) and the unit price. `purchasePrice`/`purchaseQuantity` set the chosen pack. |
-| `list_recipes`, `get_recipe` | Recipes with cost per piece and per batch, item costs, missing required categories, draft status and the last batch made. |
+| `list_recipes`, `get_recipe` | Recipes with cost per piece and per batch, item costs, missing required categories or groups («запашка або ефірна олія»), draft status and the last batch made. |
 | `create_recipe`, `update_recipe`, `delete_recipe` | Recipe fields. A new recipe is a draft until a batch is made in the app. |
 | `add_recipe_ingredient`, `set_recipe_ingredient_amount`, `remove_recipe_ingredient` | Composition, through the same selection rules as the app (one mold, base follows the mold, fragrances vs essential oils). |
 

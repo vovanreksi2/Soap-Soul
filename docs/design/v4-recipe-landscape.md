@@ -31,7 +31,7 @@ One markup, CSS only: the same DOM serves every width, so focus, typed values an
 
 - One grid in slot order (`Categories.SlotOrder`, the same order as the rows below 1024 px): the required categories in
   line order, with the members of a «one of» group among them (soap: mold, base, colour, fragrance, essential oil,
-  packaging; once one aroma is chosen it keeps its place and the other becomes a «Додати за бажанням» chip; perfume:
+  packaging; once one aroma is chosen it keeps its place and the other becomes a «Додати за бажанням» chip below 1024 px (at 1024 px and wider that row is hidden, so the other aroma is reached only through the always-shown «+ Запашка» / «+ Ефірна олія» chips); perfume:
   bottle, base, fragrance), then the optional
   categories that hold something, in the order their first item was added, so a new one lands at the end; a second item
   of a category stays with its category. `repeat(auto-fill, minmax(164px, 1fr))`, gap 12 px, so 4 tiles per row at 1280 px.
