@@ -6,8 +6,8 @@ namespace SoapAndSoul.Api.Mcp;
 /// <summary>
 /// A tool or parameter description whose line-dependent words come from <see cref="Categories.Lines"/>, so a new
 /// line shows up in the tool descriptions without editing them. Tokens: <c>{lines}</c> (Candle, Soap or Perfume),
-/// <c>{vessels}</c> (Container, Mold, Bottle), <c>{capacities}</c> (Container (g), Mold (g), ...) and
-/// <c>{reused}</c> (the categories whose price is spread over many recipes: Mold) and
+/// <c>{vessels}</c> (Container, CandleMold, Mold, Bottle), <c>{capacities}</c> (Container (g), CandleMold (g), ...) and
+/// <c>{reused}</c> (the categories whose price is spread over many recipes: CandleMold/Mold) and
 /// <c>{perbatch}</c> (the categories whose amount is for the whole batch: Tools) and
 /// <c>{byhand}</c> (the categories whose amount is typed in each recipe: Wax/Dye/CandleFragrance/Decor).
 /// </summary>
