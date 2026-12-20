@@ -18,16 +18,25 @@ public sealed class SingleInCategoryRule : ISelectionRule
 
 /// <summary>
 /// Categories that exclude each other (<see cref="CategoryDefinition.ExclusiveWith"/>): picking one removes the other. In soap, essential
-/// oils and fragrance oils do not mix; in candles, a container and a mold. A removed single item is shown by the client as a replacement.
+/// oils and fragrance oils do not mix; in candles, a container and a mold. A removed single item is shown by the client as a replacement;
+/// a removed category of several items gets a notice.
 /// </summary>
-public sealed class ExclusiveAromaRule : ISelectionRule
+public sealed class ExclusiveRule : ISelectionRule
 {
+    /// <summary>The notices that explain the rule for a whole category; any other removal names its items («Прибрано: Лаванда»).</summary>
+    private static readonly Dictionary<CategoryKey, string> CategoryNotices = new()
+    {
+        [CategoryKey.Fragrance] = "Запашки прибрано",
+        [CategoryKey.EssentialOil] = "Ефірні олії прибрано",
+    };
+
     public void Apply(SelectionContext ctx)
     {
         if (Categories.ExclusiveWith(ctx.Line, ctx.Category.Key) is not { } other) return;
+        var removed = ctx.ItemsIn(other).Select(i => ctx.Lookup(i.IngredientId)?.Name).OfType<string>().ToList();
         if (ctx.RemoveCategory(other) == 0) return;
         if (Categories.Get(ctx.Line, other).Single) return;
-        ctx.Notices.Add(other == CategoryKey.Fragrance ? "Запашки прибрано" : "Ефірні олії прибрано");
+        ctx.Notices.Add(CategoryNotices.TryGetValue(other, out var notice) ? notice : $"Прибрано: {string.Join(", ", removed)}");
     }
 }
 

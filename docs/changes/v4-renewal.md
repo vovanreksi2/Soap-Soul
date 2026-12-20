@@ -767,7 +767,8 @@ both to мл; picking one replaces the other, with «Замінено: A → B»
   `HasCapacity`, `Amortized` (100 uses), `ArtRole.Vessel`, caption «Форма на місці». The candle line gets
   `OneOf = [[Container, CandleMold]]`; `Container` is no longer `Required`. Exclusivity is now data:
   `CategoryDefinition.ExclusiveWith` on both sides (soap aromas unchanged); `Categories.ExclusiveWith` keeps its signature.
-- **Rules**: `ExclusiveAromaRule` gives the «Запашки прибрано» notice only when the removed category is not `Single`;
+- **Rules**: `ExclusiveAromaRule` is now `ExclusiveRule`; it gives a notice only when the removed category is not `Single`
+  (soap's «Запашки прибрано» / «Ефірні олії прибрано»; another category would name its items, «Прибрано: …»);
   `RecipeValidator` says ««Ємність» і «Форма» не поєднуються.» for the candle pair (soap text unchanged); the client's
   `ReplacedSingle` also reports the excluded single item, so the toast is «Замінено: Склянка → Форма».
 - **UI**: the mold is on the reusable list (not the checklist) and the picture draws the line's jar; a mold silhouette is a
