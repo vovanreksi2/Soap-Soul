@@ -179,20 +179,20 @@ public class SelectionEngineTests
 
         var result = _engine.Toggle(CosmeticLine.Candle, [new(old.Id, 1), new(wax.Id, 100)], 100, added, Lookup(old, added, wax));
 
+        // The wax follows the new vessel's capacity.
         Assert.Equal([new RecipeItemDto(wax.Id, 170), new RecipeItemDto(added.Id, 1)], result.Items);
-        Assert.Equal(170, result.Weight);
         Assert.Empty(result.Notices);
     }
 
     [Fact]
-    public void When_a_mold_replaces_a_mold_Then_the_new_one_sets_the_capacity()
+    public void When_a_mold_replaces_a_mold_Then_the_new_one_sets_the_wax()
     {
         var oldMold = Ing(CategoryKey.CandleMold, MeasureUnit.Piece, capacity: 100);
         var newMold = Ing(CategoryKey.CandleMold, MeasureUnit.Piece, capacity: 150);
+        var wax = Ing(CategoryKey.Wax, MeasureUnit.Gram);
 
-        var result = _engine.Toggle(CosmeticLine.Candle, [new(oldMold.Id, 1)], 100, newMold, Lookup(oldMold, newMold));
+        var result = _engine.Toggle(CosmeticLine.Candle, [new(oldMold.Id, 1), new(wax.Id, 100)], 100, newMold, Lookup(oldMold, newMold, wax));
 
-        Assert.Equal([new RecipeItemDto(newMold.Id, 1)], result.Items);
-        Assert.Equal(150, result.Weight);
+        Assert.Equal([new RecipeItemDto(wax.Id, 150), new RecipeItemDto(newMold.Id, 1)], result.Items);
     }
 }

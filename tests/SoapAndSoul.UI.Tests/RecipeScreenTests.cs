@@ -489,7 +489,8 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
     public async Task When_a_candle_has_neither_a_container_nor_a_mold_Then_both_are_empty_slots_and_one_of_them_is_missing()
     {
         var mold = await Api.SaveAsync(CandleMold(Unique("Форма"), grams: 120));
-        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Свічка")));
+        var wax = await Api.SaveAsync(Wax(Unique("Віск")));
+        var recipe = await Api.SaveAsync(Recipe(CosmeticLine.Candle, Unique("Свічка"), new RecipeItemDto(wax.Id, 100)));
         await OpenAsync($"/candle/recipes/{recipe.Id}");
         var extras = Page.Locator(".recipe-parts > .extras .extra");
 
@@ -505,7 +506,8 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(EmptySlot("Ємність")).ToHaveCountAsync(0);
         await Expect(extras.Filter(new() { HasText = "Ємність" })).ToBeVisibleAsync();
         await Expect(Page.Locator(".costbar .missing")).Not.ToContainTextAsync("ємність");
-        await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == mold.Id) && r.Weight == 120);
+        // The wax follows the mold's capacity.
+        await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == mold.Id) && r.Items.Contains(new(wax.Id, 120)));
     }
 
     [Fact]
@@ -523,14 +525,14 @@ public class RecipeScreenTests(AppFixture app) : UiTest(app)
         await Expect(Toast($"Замінено: {jar.Name} → {mold.Name}")).ToBeVisibleAsync();
         await Expect(Item(jar.Name)).ToHaveCountAsync(0);
         await Expect(Item(mold.Name)).ToHaveCountAsync(1);
-        await SavedRecipeAsync(recipe.Id, r => r.Items.All(i => i.IngredientId != jar.Id) && r.Weight == 120);
+        await SavedRecipeAsync(recipe.Id, r => r.Items.All(i => i.IngredientId != jar.Id) && r.Items.Contains(new(wax.Id, 120)));
 
         await Toast($"Замінено: {jar.Name} → {mold.Name}").GetByRole(AriaRole.Button, new() { Name = "Повернути" }).ClickAsync();
 
         await Expect(Item(jar.Name)).ToHaveCountAsync(1);
         await Expect(Item(mold.Name)).ToHaveCountAsync(0);
         var saved = await SavedRecipeAsync(recipe.Id, r => r.Items.Any(i => i.IngredientId == jar.Id));
-        Assert.Equal(170, saved.Weight);
+        Assert.Contains(new RecipeItemDto(wax.Id, 170), saved.Items);
     }
 
     [Fact]
