@@ -7,7 +7,7 @@ using SoapAndSoul.Data;
 
 namespace SoapAndSoul.Api.Tests;
 
-/// <summary>Runs the API against its own in-memory SQLite database and a throwaway image folder.</summary>
+/// <summary>Runs the API against its own throwaway SQLite database and a throwaway image folder.</summary>
 public class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly InMemoryDatabase _database = new();
@@ -33,8 +33,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         // Serves the Blazor client from its build output, as Development does.
         builder.UseStaticWebAssets();
-        builder.UseSetting("Database:Provider", "Sqlite");
-        builder.UseSetting("ConnectionStrings:Default", _database.ConnectionString);
+        builder.UseSetting("ConnectionStrings:Sqlite", _database.ConnectionString);
         builder.UseSetting("Database:SeedCatalog", SeedCatalog ? "true" : "false");
         builder.UseSetting("Database:SeedSampleData", SeedSampleData ? "true" : "false");
         builder.UseSetting("Images:Provider", "Local");

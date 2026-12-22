@@ -35,8 +35,7 @@ public static class CatalogSeed
     /// <summary>Adds catalog entries that were never stored; returns how many were added.</summary>
     public static async Task<int> SeedAsync(SoapAndSoulDbContext db, CancellationToken ct = default)
     {
-        // Every stored id (deleted ones too), compared in memory: an IN list of the whole catalog would exceed
-        // SQL Server's 2100-parameter limit.
+        // Every stored id (deleted ones too), compared in memory.
         var existing = await db.Ingredients.IgnoreQueryFilters().Select(i => i.Id).ToListAsync(ct);
         var missing = Entries.ExceptBy(existing, e => e.Id).ToList();
         if (missing.Count == 0) return 0;

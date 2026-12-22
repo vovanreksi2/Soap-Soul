@@ -96,12 +96,25 @@ jobs:
             --query properties.outputs --output json)
           echo "webAppName=$(jq -r .webAppName.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
 
+      - name: Stop app
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          WEB_APP: ${{ steps.infra.outputs.webAppName }}
+        run: az webapp stop --resource-group "$RESOURCE_GROUP" --name "$WEB_APP"
+
       - name: Deploy app
         id: deploy
         uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ steps.infra.outputs.webAppName }}
           package: app
+
+      - name: Start app
+        if: always() && steps.infra.outputs.webAppName != ''
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          WEB_APP: ${{ steps.infra.outputs.webAppName }}
+        run: az webapp start --resource-group "$RESOURCE_GROUP" --name "$WEB_APP"
 
       - name: Smoke test
         env:
