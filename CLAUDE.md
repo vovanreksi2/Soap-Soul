@@ -28,11 +28,11 @@ dotnet test                                    # Domain + API + UI tests (Playwr
 dotnet run --project src/SoapAndSoul.Api       # app at http://localhost:5068 (API + Blazor client)
 dotnet publish src/SoapAndSoul.Api -c Release -o out
 dotnet tool restore
-dotnet ef migrations add <Name> --project src/SoapAndSoul.Data             # SQLite (development)
-dotnet ef migrations add <Name> --project src/SoapAndSoul.Data.SqlServer   # Azure SQL (production)
+dotnet ef migrations add <Name> --project src/SoapAndSoul.Data
 ```
 
-- A model change needs a migration in both projects (`MigrationTests`). Migrations are applied at API startup.
+- The database is SQLite everywhere; production is one file on a network share: never WAL, never more than one instance (`docs/deploy/azure.md#the-sqlite-file`).
+- A model change needs a migration (`MigrationTests`). Migrations are applied at API startup.
 - Never edit the frozen seed data and backfills: `Data/Catalog/aromasoap.json`, `CatalogSeed.IdFor`, `Data/Migrations/IngredientColorBackfill.cs`, `IngredientPackSourceBackfill.cs` (`docs/architecture/server.md#seeding-and-migrations`).
 - Tests: `When_<condition>_Then_<outcome>`; `TestCatalog.Unique` names (a database per class); never reach the network (`FakeSite`). Details: `docs/testing.md`.
 

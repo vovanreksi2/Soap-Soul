@@ -95,9 +95,9 @@ Anthropic's recommended fallback model instead of failing.
 
 ## Deployment
 
-Production runs on Azure App Service with Azure SQL (the free offer) and Blob Storage, reached through a managed identity.
+Production runs on Azure App Service with a SQLite file on its persistent storage, and Blob Storage, reached through a managed identity.
 On every push to `main`, GitHub Actions (`.github/workflows/deploy.yml`) builds and tests the app, deploys the
-infrastructure from `infra/main.bicep`, then deploys the app onto it.
+infrastructure from `infra/main.bicep`, then deploys the app onto it (the app is stopped meanwhile).
 The Anthropic and MCP keys live in Key Vault and are set with `infra/set-secrets.sh`.
 One-time Azure and GitHub setup: [docs/deploy/azure.md](docs/deploy/azure.md).
 
@@ -111,10 +111,9 @@ to the screen and every hour, downloads it in the background, then shows «До�
 |---|---|
 | `SoapAndSoul.Domain` | Shared by client and server: categories, selection rules, costing, validation, search, formatting. No EF or UI. |
 | `SoapAndSoul.Data` | EF Core: entities, `SoapAndSoulDbContext`, SQLite migrations, supplier catalog, sample data. |
-| `SoapAndSoul.Data.SqlServer` | SQL Server (Azure SQL) setup and migrations, used in production. |
 | `SoapAndSoul.Api` | ASP.NET Core Minimal API (`/api/...`) and MCP server (`/mcp`); also serves the client. Photos go to local disk or Azure Blob Storage (`IImageStorage`); language models behind `ILlmClient`. |
 | `SoapAndSoul.Client` | Blazor WebAssembly PWA implementing the design in `docs/design/` (v4 prototype with the agreed changes from the UX review). |
-| `tests/*` | xUnit: rules and calculations (Domain), API integration tests on a throwaway SQLite file in WAL mode with the real migrations (Api), Playwright browser tests of the main flows (UI; `HEADED=1` shows the browser). |
+| `tests/*` | xUnit: rules and calculations (Domain), API integration tests on a throwaway SQLite file with the real migrations (Api), Playwright browser tests of the main flows (UI; `HEADED=1` shows the browser). |
 
 Documentation: all docs are indexed in [`docs/README.md`](docs/README.md).
 

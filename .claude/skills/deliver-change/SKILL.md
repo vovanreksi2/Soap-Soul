@@ -32,7 +32,7 @@ Small fixes (a typo, a broken link in docs) go through the reviewer only, on `op
 their risk.
 
 The architect's report names the implementer's model in «Implementation guidance»: `sonnet`, or `opus` with the
-reason when the work is subtle (for example a migration in both projects, or logic the report cannot specify step by
+reason when the work is subtle (for example a data migration, or logic the report cannot specify step by
 step). The coordinator applies it at the Gate (step 2).
 
 Lookup is for simple, mechanical tasks: finding files, listing the docs a change touches, grepping for a word or a

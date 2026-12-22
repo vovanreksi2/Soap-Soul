@@ -54,7 +54,7 @@ PerfumeBase, Wax and Dye. Scent, Vessel, Wick, Wrap and None never do (a perfume
   `Api/Sites/NameColors.cs` (it also colours products added by a price refresh; the JSON is frozen). Catalog rows are inserted without the API
   validator, so `CatalogSeedTests` checks that every catalog colour is valid, in the palette and on a colour category.
   New catalog entries are inserted with their colour. Rows that already exist get it from the `IngredientColor` migration
-  itself (a frozen list of ids and colours in `Data/Migrations/IngredientColorBackfill.cs`, applied by both providers' migration),
+  itself (a frozen list of ids and colours in `Data/Migrations/IngredientColorBackfill.cs`, applied by the migration),
   so the fill is atomic with the column, however the database is migrated; later catalog changes reach only new entries.
   After that a null colour is the user's choice and stays.
 - **MCP**: `create_ingredient` and `update_ingredient` take `color`; on update, omitted keeps it and `"none"` clears it.
