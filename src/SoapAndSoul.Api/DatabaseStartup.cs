@@ -7,7 +7,7 @@ namespace SoapAndSoul.Api;
 internal static class DatabaseStartup
 {
     public const string DotfileVfs = "unix-dotfile";
-    public static readonly TimeSpan StaleLockAge = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan StaleLockAge = TimeSpan.FromMinutes(3);
     public static readonly TimeSpan MigrationTimeout = TimeSpan.FromMinutes(2);
 
     public static async Task PrepareAsync(SoapAndSoulDbContext db, ILogger logger, TimeSpan? migrationTimeout = null)

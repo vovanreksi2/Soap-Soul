@@ -10,10 +10,11 @@ supplier sites («Ціни з сайтів») are in [`../design/packs.md`](../d
   soft delete via query filters. `Mapping.cs` maps entity ↔ DTO; recipes replace their item set from the DTO, ingredients their packs (`IngredientPack`, auto-included, no soft delete, ids never generated; the ingredient's `Version` covers them; a stored site pack keeps its source while its quantity and price are unchanged, an edited one becomes the owner's own, an own or new pack takes a valid incoming source).
   `RecipeBatch` rows record batches made; `RecipeDto.IsDraft`/`LastBatch`/`CreatedAt` are derived or server-owned
   (`Apply` never writes them), so load `Items` and `Batches` wherever a `RecipeDto` is built (`RecipeService.Documents()`).
-- Startup (`Api/DatabaseStartup.cs`), before the seeding: with `Vfs=unix-dotfile` (production) a lock folder older than 10 minutes is removed; the
+- Startup (`Api/DatabaseStartup.cs`), before the seeding: with `Vfs=unix-dotfile` (production) a lock folder older than 3 minutes is removed; the
   journal mode is set to `DELETE` and checked (EF Core would create the file in WAL mode, which production's network share cannot hold);
   migrations run only when some are pending, for at most 2 minutes (a killed migration leaves a lock row that EF waits on forever). Recovery: [`../deploy/azure.md`](../deploy/azure.md#recovery).
-- Every save runs in an explicit transaction (`AutoTransactionBehavior.Always` in `SoapAndSoulDbContext`). Without WAL a commit waits for open reads, and
+- Every save runs in an explicit transaction (`AutoTransactionBehavior.Always` in `SoapAndSoulDbContext`). Without WAL a commit waits for open reads (with the
+  default file locks of development and tests; `unix-dotfile` lets one connection in at a time), and
   Microsoft.Data.Sqlite retries a busy `COMMIT` but not the implicit commit of a single statement, which failed at once with «database is locked».
 
 ## API

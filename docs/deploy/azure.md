@@ -80,10 +80,16 @@ two things that are known to break, but it was not tested on App Service before 
 **One instance only.** Never scale the app out, and do not open the file from another program while the app runs. F1
 cannot scale out; on B1 and higher keep the instance count at 1 and autoscale off. This is also why a deployment stops
 the app first. App Service can still overlap two containers when it moves or restarts the app by itself; the lock
-folder covers that.
+folder covers that while both run; if the old one is killed while it holds the lock, see [Recovery](#recovery).
 
-After the first deployment, a green `/healthz` proves little (it does not touch the database): check the startup log for
+After the first deployment, a green `/healthz` shows only that the app started, so the file was created and written; it
+does not touch the database and says nothing about later locking. Check the startup log for
 errors, save a recipe, reload it, restart the app and check that the recipe is still there.
+
+**If the first deployment with SQLite fails, enter nothing until one is green.** The template step has already replaced the
+app settings, so the previous package, started again by the workflow, runs on a throwaway SQLite file under
+`/home/site/wwwroot` that the new version never reads. Stop the app. If the failure was the package step on a stopped app,
+remove the *Stop app* and *Start app* steps from `deploy.yml` and deploy again.
 
 ### Recovery
 
@@ -92,7 +98,8 @@ If the app does not start, read the log first ([Operations](#operations)). The c
 
 | Log | Cause | What to do |
 |---|---|---|
-| `database is locked` at startup | The app was killed while it held `soap.db.lock` | Nothing for the first 10 minutes: a start removes a lock older than that («Removed the stale database lock»). To go faster, stop the app, delete the folder `/home/data/soap.db.lock`, start it |
+| `database is locked` at startup | The app was killed while it held `soap.db.lock` | Nothing for the first 3 minutes: a start removes a lock older than that («Removed the stale database lock»). To go faster, stop the app, delete the folder `/home/data/soap.db.lock`, start it |
+| Requests answer 500 after about 30 s with `database is locked`, while `/healthz` stays green | A container was killed while it held `soap.db.lock` and the running one had already started: the lock is removed only at a start | Stop the app, delete the folder `/home/data/soap.db.lock`, start it (a restart at least 3 minutes after the lock was made also removes it) |
 | `Migrations did not finish in 120 s` | A killed migration left its row in `__EFMigrationsLock`, which EF waits on forever | Stop the app, run `DROP TABLE "__EFMigrationsLock";` on the file, start it. On the very first start, when there is no data yet, delete `soap.db` instead |
 | `unable to open database file` | The file is in WAL mode (for example an uploaded development copy), which `unix-dotfile` cannot open | Run `PRAGMA journal_mode=DELETE;` on the file on your computer and upload it again |
 
