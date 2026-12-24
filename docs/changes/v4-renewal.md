@@ -827,7 +827,8 @@ The free Azure SQL allowance ran out and the database is paused until 1 January,
   a stale lock. The first deployment is the first real test.
 - The existing SQLite migrations stay as they are; only the SQL Server project and its migrations are removed (last commit with them: `f144ffe`).
 - A deployment stops the app before the package is replaced and starts it after.
-- The daily backup is a separate pull request, before the import (proposal: `docs/deploy/azure.md`, «Backups»).
+- The daily backup is a separate pull request, before the import (proposal: `docs/deploy/azure.md`, «Backups»). The owner later
+  waived the order: the import (#111) does not wait for it.
 
 Found on the way: without WAL, a save of a single row failed at once with «database is locked» when it met a read, so every save
 now runs in an explicit transaction, whose commit waits (`docs/architecture/server.md`, «Data»).

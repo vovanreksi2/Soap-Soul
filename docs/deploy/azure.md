@@ -119,8 +119,11 @@ az webapp stop -g $RG -n $APP
 curl -fsS -H "Authorization: Bearer $TOKEN" $FILES/                                                   # list
 curl -fsS -H "Authorization: Bearer $TOKEN" $FILES/soap.db -o soap.db                                 # download
 curl -fsS -H "Authorization: Bearer $TOKEN" -H "If-Match: *" -T soap.db $FILES/soap.db                # upload
-az webapp start -g $RG -n $APP
+curl -fsS -H "Authorization: Bearer $TOKEN" $FILES/soap.db | cmp - soap.db && az webapp start -g $RG -n $APP   # read back, then start
 ```
+
+An upload overwrites the file in place, so a broken connection leaves a broken database: read the file back and start the app
+only when it is identical (after a download alone, just start it).
 
 If the list shows `soap.db-journal` after the stop, download it together with the file: the two belong together.
 Check a copy with `sqlite3 soap.db "PRAGMA quick_check;"`.
@@ -128,7 +131,7 @@ Check a copy with `sqlite3 soap.db "PRAGMA quick_check;"`.
 ### Backups (proposal, not built yet)
 
 **There is no automatic backup of the database yet**; until there is, copy the file by hand as above. The plan is a
-separate pull request, before the old data is imported:
+separate pull request (the import of the old data does not wait for it, the owner's decision in #111: the import script makes its own copies):
 
 - A hosted service in the app copies the database with SQLite's online backup API (`SqliteConnection.BackupDatabase`) to
   the container's local temp folder, checks the copy with `PRAGMA quick_check`, and uploads it to a new private `backups`
@@ -277,13 +280,13 @@ claude mcp add --transport http soap-and-soul https://<app>.azurewebsites.net/mc
 - **Backups**: the database has no automatic backup yet ([proposal](#backups-proposal-not-built-yet)); deleted blobs are kept for 7 days.
 - **Rollback**: re-run the deploy job of an earlier successful workflow run. Migrations are not rolled back.
   **Never re-run a run from before the move to SQLite (#107)**: it deploys the old template and code, which put the app
-  back on the paused Azure SQL database. To undo a later change, revert it in git instead.
+  back on the old Azure SQL database. To undo a later change, revert it in git instead.
 - **Querying the database yourself**: download a copy ([Copying the file](#copying-the-file)) and open that.
 
 ## The old Azure SQL database
 
 Until December 2026 production used Azure SQL (`sql-soapandsoul-<hash>` / `soapandsoul-db`, the free offer). It used up
-its monthly free allowance and is paused until 1 January 2027, so the app moved to SQLite with an empty database.
+its monthly free allowance and paused, so the app moved to SQLite with an empty database. Since 24 December it is active again.
 **The old database holds the only copy of the data from before the move. Do not delete it, its server or the resource
 group.** Deployments are incremental, so dropping it from the template leaves it in place.
 
