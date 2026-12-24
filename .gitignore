@@ -66,3 +66,6 @@ src/SoapAndSoul.Api/App_Data/*
 *.db-journal
 *.db.lock/
 
+
+# The data and reports of tools/import-azure-sql.sh
+tools/.import/
