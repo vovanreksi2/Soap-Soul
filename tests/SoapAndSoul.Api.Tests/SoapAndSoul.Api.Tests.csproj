@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\SoapAndSoul.Api\SoapAndSoul.Api.csproj" />
+    <ProjectReference Include="..\..\tools\SoapAndSoul.Import\SoapAndSoul.Import.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
