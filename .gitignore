@@ -63,4 +63,6 @@ src/SoapAndSoul.Api/App_Data/*
 *.db
 *.db-shm
 *.db-wal
+*.db-journal
+*.db.lock/
 

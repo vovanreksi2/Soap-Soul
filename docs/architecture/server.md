@@ -6,11 +6,16 @@ supplier sites («Ціни з сайтів») are in [`../design/packs.md`](../d
 
 ## Data
 
-- `SoapAndSoul.Data` — EF Core (ingredients have no `Line`: `GET /api/ingredients?line=` lists the ingredients of the line's categories); provider chosen by `Database:Provider` (`Sqlite` in development and tests,
-  `SqlServer` in production, migrations in `SoapAndSoul.Data.SqlServer`). Guid ids (client-generated, v7), `Version` concurrency token,
+- `SoapAndSoul.Data` — EF Core (ingredients have no `Line`: `GET /api/ingredients?line=` lists the ingredients of the line's categories), on SQLite in every environment (`ConnectionStrings:Sqlite`). Guid ids (client-generated, v7), `Version` concurrency token,
   soft delete via query filters. `Mapping.cs` maps entity ↔ DTO; recipes replace their item set from the DTO, ingredients their packs (`IngredientPack`, auto-included, no soft delete, ids never generated; the ingredient's `Version` covers them; a stored site pack keeps its source while its quantity and price are unchanged, an edited one becomes the owner's own, an own or new pack takes a valid incoming source).
   `RecipeBatch` rows record batches made; `RecipeDto.IsDraft`/`LastBatch`/`CreatedAt` are derived or server-owned
   (`Apply` never writes them), so load `Items` and `Batches` wherever a `RecipeDto` is built (`RecipeService.Documents()`).
+- Startup (`Api/DatabaseStartup.cs`), before the seeding: with `Vfs=unix-dotfile` (production) a lock folder older than 3 minutes is removed; the
+  journal mode is set to `DELETE` and checked (EF Core would create the file in WAL mode, which production's network share cannot hold);
+  migrations run only when some are pending, for at most 2 minutes (a killed migration leaves a lock row that EF waits on forever). Recovery: [`../deploy/azure.md`](../deploy/azure.md#recovery).
+- Every save runs in an explicit transaction (`AutoTransactionBehavior.Always` in `SoapAndSoulDbContext`). Without WAL a commit waits for open reads (with the
+  default file locks of development and tests; `unix-dotfile` lets one connection in at a time), and
+  Microsoft.Data.Sqlite retries a busy `COMMIT` but not the implicit commit of a single statement, which failed at once with «database is locked».
 
 ## API
 
@@ -46,8 +51,8 @@ Client files are served by `MapStaticAssets()`; do not re-add `UseBlazorFramewor
 Development seeds sample data into `src/SoapAndSoul.Api/App_Data/soapandsoul.db` (delete it to reset).
 All environments seed the supplier catalog (`Data/Catalog/CatalogSeed.cs` + embedded `aromasoap.json`, frozen: it only seeds fresh databases, `Database:SeedCatalog`;
 ids derive from the product URL, so only never-seen entries are inserted; new entries get their `color`, existing rows get it once,
-by the `IngredientColor` migration itself (the frozen list in `Data/Migrations/IngredientColorBackfill.cs`, both providers; never edit it), after which null means «Без кольору»;
+by the `IngredientColor` migration itself (the frozen list in `Data/Migrations/IngredientColorBackfill.cs`; never edit it), after which null means «Без кольору»;
 the colour rules are `Api/Sites/NameColors.cs`, which also colours products a refresh adds). Catalog entries are a reference
 (`InStock = false`, one chosen pack each with its source: site, product URL, `RefreshedAt` = the scrape date; the `IngredientPacks` migration attached sources to existing rows from the frozen `Data/Migrations/IngredientPackSourceBackfill.cs`, never edit it); the picker lists the groups «В наявності», «Треба замовити» and «Можна замовити» (stock is set by the row's pill, in the ingredient form and in «Комора»), user-created ingredients start in stock. «Комора» and «Довідник» are one list; the difference is the stock state («Треба замовити», «В наявності», «Можна замовити»). Later prices and products come from the sites (`Api/Sites/`: `design/packs.md` «In the code»); the Python scraper is gone.
-An entry whose unit its category no longer allows (the CO2 extracts, kept in drops in the file) is converted on load by `CatalogSeed` to the first allowed unit `Units.Convert` reaches (3 крап → 0,15 мл; the pack's quantity is already in the purchase unit), never by editing the file; the rows already stored are converted by the migration that narrowed the units (`CategoryUnits`, both providers; `domain.md`, «Adding a line or a category»).
+An entry whose unit its category no longer allows (the CO2 extracts, kept in drops in the file) is converted on load by `CatalogSeed` to the first allowed unit `Units.Convert` reaches (3 крап → 0,15 мл; the pack's quantity is already in the purchase unit), never by editing the file; the rows already stored are converted by the migration that narrowed the units (`CategoryUnits`; `domain.md`, «Adding a line or a category»).
 Migrations are applied at API startup.

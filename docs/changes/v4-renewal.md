@@ -26,6 +26,7 @@ the system), tests, updated documentation, a section in this file, and the owner
 | — | Category units per specification, «Додаткові матеріали» (#77, #82) | Done |
 | — | «One of» groups: soap's fragrance or essential oil (#78) | Done |
 | — | Candles without «Декор» and without a weight (#80) | Done |
+| — | Azure SQL → SQLite (#107) | Done |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
@@ -815,3 +816,18 @@ several waxes are not built (`Wax` stays `Single`). The GitHub issue's body pred
 - **Merged with #78 and #79**: the candle mold, like the container, sets only the wax; its weight is null like the whole line's.
 - **Capacity label** (owner, on PR #106): the candle container's and mold's capacity field is «Місткість (г)», no longer
   «Вага свічки (г)» (`LineDefinition.CapacityLabel`; «Вага свічки» is a retired word). The unit stays г until #33 moves it to мл.
+
+## Azure SQL → SQLite (22 Dec 2026, #107)
+
+The free Azure SQL allowance ran out and the database is paused until 1 January, so production was down. The owner's decisions:
+
+- Production moves to one SQLite file, `/home/data/soap.db`, on one App Service instance, without WAL. The old database is not
+  deleted, and its data is not moved without the owner's word (options: `docs/deploy/azure.md`, «Bringing the data over»).
+- SQLite on `/home` (a network share) is a known risk: the file uses `journal_mode=DELETE` and `Vfs=unix-dotfile`, and a start removes
+  a stale lock. The first deployment is the first real test.
+- The existing SQLite migrations stay as they are; only the SQL Server project and its migrations are removed (last commit with them: `f144ffe`).
+- A deployment stops the app before the package is replaced and starts it after.
+- The daily backup is a separate pull request, before the import (proposal: `docs/deploy/azure.md`, «Backups»).
+
+Found on the way: without WAL, a save of a single row failed at once with «database is locked» when it met a read, so every save
+now runs in an explicit transaction, whose commit waits (`docs/architecture/server.md`, «Data»).

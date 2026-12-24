@@ -19,6 +19,17 @@ public class HostTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task When_the_app_starts_Then_the_database_is_not_in_wal_mode()
+    {
+        factory.CreateClient();
+
+        var mode = await factory.WithDbAsync(async db =>
+            (await db.Database.SqlQueryRaw<string>("PRAGMA journal_mode").ToListAsync()).Single());
+
+        Assert.Equal("delete", mode);
+    }
+
+    [Fact]
     public async Task When_the_health_check_is_called_Then_it_answers_ok()
     {
         var res = await factory.CreateClient().GetAsync("/healthz");

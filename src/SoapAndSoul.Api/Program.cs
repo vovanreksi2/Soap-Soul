@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using SoapAndSoul.Api;
 using SoapAndSoul.Api.Drafts;
 using SoapAndSoul.Api.Features;
@@ -31,7 +30,7 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<SoapAndSoulDbContext>();
-    await db.Database.MigrateAsync();
+    await DatabaseStartup.PrepareAsync(db, app.Logger);
     if (app.Configuration.GetValue<bool>("Database:SeedCatalog"))
         await CatalogSeed.SeedAsync(db);
     if (app.Configuration.GetValue<bool>("Database:SeedSampleData"))

@@ -4,8 +4,11 @@ using SoapAndSoul.Domain.Validation;
 
 namespace SoapAndSoul.Data;
 
-public class SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options) : DbContext(options)
+public class SoapAndSoulDbContext : DbContext
 {
+    public SoapAndSoulDbContext(DbContextOptions<SoapAndSoulDbContext> options) : base(options) =>
+        Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
+
     public DbSet<Ingredient> Ingredients => Set<Ingredient>();
     public DbSet<IngredientPack> IngredientPacks => Set<IngredientPack>();
     public DbSet<Recipe> Recipes => Set<Recipe>();

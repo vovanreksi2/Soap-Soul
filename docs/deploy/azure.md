@@ -1,16 +1,19 @@
 # Deploying to Azure
 
-Production runs on Azure App Service with Azure SQL (free offer) and Blob Storage. Everything is described in
+Production runs on one Azure App Service instance with a SQLite file on its `/home` share, and Blob Storage for photos.
+Everything is described in
 [`infra/main.bicep`](../../infra/main.bicep) and deployed by
 [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml):
 
 - every push and pull request: restore → build → test → validate Bicep → publish;
 - push to `main` (or a manual run on `main`), in the `production` environment:
   1. deploy `infra/main.bicep` to the resource group (idempotent; unchanged resources are left alone);
-  2. deploy the app to the Web App from the template outputs;
-  3. poll `/healthz` until it answers.
+  2. stop the Web App, so that no old container holds the database file;
+  3. deploy the app to the Web App from the template outputs;
+  4. start the Web App (also when step 2 or 3 failed);
+  5. poll `/healthz` until it answers.
 
-GitHub signs in to Azure with OpenID Connect. The app signs in to SQL, Blob Storage and Key Vault with a managed
+GitHub signs in to Azure with OpenID Connect. The app signs in to Blob Storage and Key Vault with a managed
 identity. No passwords, connection secrets or storage keys exist anywhere. The only secrets are third-party API keys
 (Anthropic, the MCP key); they live in Key Vault and are set by hand, never by the template or the pipeline.
 
@@ -18,15 +21,16 @@ identity. No passwords, connection secrets or storage keys exist anywhere. The o
 
 | Resource | Name | Notes |
 |---|---|---|
-| User-assigned managed identity | `id-soapandsoul` | The app's identity for SQL and Blob Storage |
-| Azure SQL server + database | `sql-soapandsoul-<hash>` / `soapandsoul-db` | Entra-only auth, free offer (serverless General Purpose, auto-pause) |
+| User-assigned managed identity | `id-soapandsoul` | The app's identity for Blob Storage and Key Vault |
 | Storage account + `images` container | `stsoapandsoul<hash>` | No public access, shared keys disabled, 7-day soft delete |
 | App Service plan | `asp-soapandsoul` | Linux F1 (free); skipped when an existing plan is reused |
-| Web App | `app-soapandsoul-<hash>` | .NET 10, HTTPS only; Always On and health check `/healthz` only on B1 and higher |
+| Web App | `app-soapandsoul-<hash>` | .NET 10, HTTPS only; the database is `/home/data/soap.db`; Always On and health check `/healthz` only on B1 and higher |
 | Key Vault | `kvsoapandsoul<hash>` | RBAC only; the app identity has *Key Vault Secrets User* |
 
 `<hash>` is derived from the resource group id, so names are stable across deployments. The names and SKUs
 are parameters in `main.bicep`; set them in [`infra/main.bicepparam`](../../infra/main.bicepparam).
+The resource group also holds the old Azure SQL server, which the template no longer describes and never deletes
+([The old Azure SQL database](#the-old-azure-sql-database)).
 
 ### How the app uses them
 
@@ -34,25 +38,15 @@ The template writes these app settings; nothing is configured by hand:
 
 | Setting | Value |
 |---|---|
-| `Database__Provider` | `SqlServer` |
-| `ConnectionStrings__Default` | `Server=tcp:<server>.database.windows.net;…;Authentication=Active Directory Managed Identity;User Id=<identity client id>` |
+| `ConnectionStrings__Sqlite` | `Data Source=/home/data/soap.db;Vfs=unix-dotfile` |
 | `Images__Provider` | `AzureBlob` |
 | `Images__BlobServiceUri` / `Images__Container` | the storage account's blob endpoint / `images` |
 | `Images__ManagedIdentityClientId` | the identity's client id |
 | `KeyVault__Uri` / `KeyVault__ManagedIdentityClientId` | the vault's URI / the identity's client id |
 | `Llm__Provider` | `Anthropic` |
 
-- **SQL**: the app applies the SQL Server migrations (`src/SoapAndSoul.Data.SqlServer/Migrations`) at startup.
-  Connections retry on transient Azure SQL errors, which also covers the database resuming from auto-pause.
-- **Free limits**: the database uses the [Azure SQL free offer](https://learn.microsoft.com/azure/azure-sql/database/free-offer):
-  100,000 vCore seconds, 32 GB of data and 32 GB of backups per month, at no cost. It pauses after 60 minutes
-  without connections (the only delay the offer allows with auto-pause) and resumes on the next request, which then
-  takes up to about a minute. At the 0.5-vCore minimum the allowance is about 55 hours online a month, so roughly 50
-  separate sessions, since each one keeps the database online for an hour after it ends. `/healthz` does not touch
-  the database, but every app start wakes it to apply migrations. When the allowance is used
-  up, the database stays paused until the 1st of the next month and the app cannot load or save data; nothing is
-  billed. Watch the *Free amount remaining* metric on the database, or add an alert on it below 10,000 seconds.
-  The subscription must allow the offer (not *Azure for Students Starter*) and has at most 10 free databases.
+- **Database**: the app creates the file and its folder, and applies the migrations (`src/SoapAndSoul.Data/Migrations`) at
+  startup. Details and risks: [The SQLite file](#the-sqlite-file).
 - **Photos**: uploaded to the private `images` container. The app streams them to the browser at
   `/images/{name}`, so photo URLs stay the same as in development and the storage account stays private.
   The identity has *Storage Blob Data Contributor* on the `images` container only.
@@ -65,24 +59,95 @@ The template writes these app settings; nothing is configured by hand:
 
   Secrets are read once, so the app is restarted after a change (`infra/set-secrets.sh` does it).
 
-### Security trade-offs
+## The SQLite file
 
-- **The app identity is the SQL server's Entra admin.** Azure SQL has no declarative way to create a database
-  user for a managed identity; that needs T-SQL run by an admin, plus Microsoft Graph permissions for the
-  server. Making the app identity the admin keeps the whole setup in Bicep and lets the app run migrations.
-  The server hosts only this database. To move to least privilege later, make an Entra group the admin, create
-  a contained user for the identity (`CREATE USER [id-soapandsoul] FROM EXTERNAL PROVIDER`) with
-  `db_datareader`/`db_datawriter`/`db_ddladmin`, and remove the `administrators` block.
-- **SQL firewall allows Azure services** (`0.0.0.0` rule), because App Service outbound IPs are only known after
-  deployment. Every connection still needs an Entra token for the admin identity. Private endpoints would
-  close this completely but need a VNet and a higher App Service tier.
+`/home` is App Service's persistent storage: it survives deployments and restarts, and everything else in the container
+does not. The database is outside `/home/site/wwwroot`, so a deployment never touches it and the app never serves it.
+Never commit the file or upload it as a workflow artifact.
+
+**The risk: `/home` is a network share.** Microsoft's App Service on Linux FAQ advises against SQLite there because file
+locks may not work, and there are reports of a failing `COMMIT` on such a share even without WAL. This setup avoids the
+two things that are known to break, but it was not tested on App Service before the first deployment:
+
+- **No WAL** (`journal_mode=DELETE`): WAL needs shared memory, which a network share does not have. EF Core turns WAL on
+  when it creates a SQLite file, so the app creates the file itself, sets the mode at every start, and refuses to start
+  if SQLite answers anything but `delete`.
+- **`Vfs=unix-dotfile`**: the lock is a folder, `/home/data/soap.db.lock`, instead of a POSIX file lock. Every access,
+  reads included, takes turns; a request waits up to 30 seconds for its turn, asking every 150 ms (three parallel
+  «Комора» queries took about 0.3 s instead of 0.02 s on a local disk; `/home` was not measured). The VFS does not exist on Windows, so
+  `appsettings.json` (development) does not use it.
+
+**One instance only.** Never scale the app out, and do not open the file from another program while the app runs. F1
+cannot scale out; on B1 and higher keep the instance count at 1 and autoscale off. This is also why a deployment stops
+the app first. App Service can still overlap two containers when it moves or restarts the app by itself; the lock
+folder covers that while both run; if the old one is killed while it holds the lock, see [Recovery](#recovery).
+
+After the first deployment, a green `/healthz` shows only that the app started, so the file was created and written; it
+does not touch the database and says nothing about later locking. Check the startup log for
+errors, save a recipe, reload it, restart the app and check that the recipe is still there.
+
+**If the first deployment with SQLite fails, enter nothing until one is green.** The template step has already replaced the
+app settings, so the previous package, started again by the workflow, runs on a throwaway SQLite file under
+`/home/site/wwwroot` that the new version never reads. Stop the app. If the failure was the package step on a stopped app,
+remove the *Stop app* and *Start app* steps from `deploy.yml` and deploy again.
+
+### Recovery
+
+If the app does not start, read the log first ([Operations](#operations)). The commands to reach the file are in
+[Copying the file](#copying-the-file).
+
+| Log | Cause | What to do |
+|---|---|---|
+| `database is locked` at startup | The app was killed while it held `soap.db.lock` | Nothing for the first 3 minutes: a start removes a lock older than that («Removed the stale database lock»). To go faster, stop the app, delete the folder `/home/data/soap.db.lock`, start it |
+| Requests answer 500 after about 30 s with `database is locked`, while `/healthz` stays green | A container was killed while it held `soap.db.lock` and the running one had already started: the lock is removed only at a start | Stop the app, delete the folder `/home/data/soap.db.lock`, start it (a restart at least 3 minutes after the lock was made also removes it) |
+| `Migrations did not finish in 120 s` | A killed migration left its row in `__EFMigrationsLock`, which EF waits on forever | Stop the app, run `DROP TABLE "__EFMigrationsLock";` on the file, start it. On the very first start, when there is no data yet, delete `soap.db` instead |
+| `unable to open database file` | The file is in WAL mode (for example an uploaded development copy), which `unix-dotfile` cannot open | Run `PRAGMA journal_mode=DELETE;` on the file on your computer and upload it again |
+
+Never delete `soap.db-journal` on its own: after a crash SQLite needs it to undo the unfinished write.
+
+### Copying the file
+
+Stop the app first, so the copy is consistent. The deployment site (Kudu) accepts your Azure sign-in; its basic-auth
+credentials stay off. These commands have not been tried on this app yet:
+
+```bash
+APP=$(az webapp list -g $RG --query "[?starts_with(name, 'app-soapandsoul')].name | [0]" -o tsv)
+FILES=https://$APP.scm.azurewebsites.net/api/vfs/data
+TOKEN=$(az account get-access-token --query accessToken -o tsv)
+
+az webapp stop -g $RG -n $APP
+curl -fsS -H "Authorization: Bearer $TOKEN" $FILES/                                                   # list
+curl -fsS -H "Authorization: Bearer $TOKEN" $FILES/soap.db -o soap.db                                 # download
+curl -fsS -H "Authorization: Bearer $TOKEN" -H "If-Match: *" -T soap.db $FILES/soap.db                # upload
+az webapp start -g $RG -n $APP
+```
+
+If the list shows `soap.db-journal` after the stop, download it together with the file: the two belong together.
+Check a copy with `sqlite3 soap.db "PRAGMA quick_check;"`.
+
+### Backups (proposal, not built yet)
+
+**There is no automatic backup of the database yet**; until there is, copy the file by hand as above. The plan is a
+separate pull request, before the old data is imported:
+
+- A hosted service in the app copies the database with SQLite's online backup API (`SqliteConnection.BackupDatabase`) to
+  the container's local temp folder, checks the copy with `PRAGMA quick_check`, and uploads it to a new private `backups`
+  container of the existing storage account. A plain file copy of a running database could be torn; this one is not.
+- It uses the app's existing managed identity, with *Storage Blob Data Contributor* on that container too, so there is
+  no new secret.
+- It runs at startup if the last copy is older than 24 hours, then daily. F1 unloads an idle app, so a timer alone would
+  often miss its hour; on a day nobody opens the app there is nothing new to copy.
+- A lifecycle rule deletes copies after 30 days.
+
+To restore: stop the app, download the chosen copy, run `PRAGMA quick_check` on it, upload it as `/home/data/soap.db`,
+delete `soap.db-journal` and `soap.db.lock` if they are there (they belong to the replaced file), start the app.
 
 ### Free App Service plan (F1)
 
 The plan defaults to F1 (`appServicePlanSku`), which costs nothing but:
 
 - **Cold starts**: without Always On the app is unloaded after about 20 idle minutes. The next visit starts it again
-  (a few seconds), and its migrations then wake the database (up to a minute more if it was paused).
+  (a few seconds).
 - **60 CPU minutes a day**: when they are used up the app is stopped until the quota resets. A single user stays well
   below it; voice drafts and photo uploads cost the most.
 - **No custom domains**: the app is only reachable at `<name>.azurewebsites.net`.
@@ -165,8 +230,8 @@ and create it again with the command above.
    deployment branches to `main`.
 2. **Settings → Secrets and variables → Actions → Variables**: add the four values printed above.
    They are identifiers, not secrets.
-3. Push to `main` or run **Actions → Build and deploy → Run workflow**. The first run creates everything
-   (SQL takes a few minutes); later runs only update what changed.
+3. Push to `main` or run **Actions → Build and deploy → Run workflow**. The first run creates everything;
+   later runs only update what changed.
 
 ### 3. Secrets
 
@@ -209,39 +274,61 @@ claude mcp add --transport http soap-and-soul https://<app>.azurewebsites.net/mc
 ## Operations
 
 - **Logs**: `az webapp log tail -g $RG -n $APP` (enable with `az webapp log config -g $RG -n $APP --docker-container-logging filesystem`).
-- **Backups**: Azure SQL keeps point-in-time restore for 7 days (the free offer's limit); deleted blobs are kept for 7 days.
+- **Backups**: the database has no automatic backup yet ([proposal](#backups-proposal-not-built-yet)); deleted blobs are kept for 7 days.
 - **Rollback**: re-run the deploy job of an earlier successful workflow run. Migrations are not rolled back.
-- **Querying the database yourself**: only the app identity is admin. Temporarily make yourself admin and allow
-  your IP; the next deployment restores the app identity:
+  **Never re-run a run from before the move to SQLite (#107)**: it deploys the old template and code, which put the app
+  back on the paused Azure SQL database. To undo a later change, revert it in git instead.
+- **Querying the database yourself**: download a copy ([Copying the file](#copying-the-file)) and open that.
+
+## The old Azure SQL database
+
+Until December 2026 production used Azure SQL (`sql-soapandsoul-<hash>` / `soapandsoul-db`, the free offer). It used up
+its monthly free allowance and is paused until 1 January 2027, so the app moved to SQLite with an empty database.
+**The old database holds the only copy of the data from before the move. Do not delete it, its server or the resource
+group.** Deployments are incremental, so dropping it from the template leaves it in place.
+
+- Protect it from an accidental delete (by hand, once; needs Owner or User Access Administrator):
 
   ```bash
   SQL=$(az sql server list -g $RG --query "[0].name" -o tsv)
-  az sql server ad-admin create -g $RG -s $SQL --display-name "$(az ad signed-in-user show --query userPrincipalName -o tsv)" \
-    --object-id $(az ad signed-in-user show --query id -o tsv)
-  az sql server firewall-rule create -g $RG -s $SQL -n me --start-ip-address <your-ip> --end-ip-address <your-ip>
+  az lock create --name keep-old-database --lock-type CanNotDelete -g $RG \
+    --resource-type Microsoft.Sql/servers --resource-name $SQL
   ```
 
-  Remove the `me` firewall rule when you are done.
+- The server is still reachable from Azure services (its `0.0.0.0` firewall rule), with Entra sign-in only, and its only
+  admin is the app identity `id-soapandsoul`. The template no longer manages any of it. It goes away after the import,
+  when the owner says so.
+- An older Basic-tier database, `soapandsoul`, may still be on the same server: `az sql db list -g $RG -s $SQL -o table`.
+- The last commit with the SQL Server code and migrations is `f144ffe`.
 
-## Moving to the free database
+### Bringing the data over (options, nothing is done yet)
 
-An existing database cannot be converted to the free offer, so the template created a new `soapandsoul-db` next to
-the old Basic-tier `soapandsoul`, and a one-time import copied the data across. The move is confirmed and the import
-code is gone; the template no longer declares the old database. Deployments are incremental and never delete
-resources, so delete the old database by hand once:
+The import is a separate task and starts only on the owner's word. What is marked unverified comes from summaries of
+Microsoft Q&A threads, not from the documentation or a test.
 
-```bash
-SQL=$(az sql server list -g $RG --query "[0].name" -o tsv)
-az sql db delete -g $RG -s $SQL -n soapandsoul --yes
-```
+| Option | Assessment |
+|---|---|
+| **Wait for 1 January, then copy with a one-off tool** (recommended) | The free allowance renews and the database resumes, at no cost. The tool reads with the SQL Server provider and writes with the SQLite one, through the same entities. An earlier `DatabaseImport` did this between two SQL Server databases (removed in `f2a3068`) |
+| Continue now for additional charges (a setting of the database) | Costs money. Reportedly one-way: the database cannot go back to the free auto-pause. At least one user reports that it stayed inaccessible anyway (both unverified) |
+| Export a BACPAC, copy the database, or restore to a point in time | Unverified whether any of them works on a paused free database. A restore creates a new, paid database |
+
+Before the import, compare the old database's `__EFMigrationsHistory` with the last SQL Server migration in `f144ffe`,
+and have a backup of the SQLite file.
+
+How the two databases merge:
+
+- The old database is the base: its ids, versions, dates and soft-deleted rows are kept as they are.
+- From the new database only rows changed after the move are carried over.
+- Catalog ingredients have the same ids in both (derived from the product URL), so they collide and need this rule.
+- The settings are one row with id 1 in both.
+- A recipe typed in again by hand has a new id, so it would appear twice; the owner picks which one stays.
 
 ## Changing the data model
 
-Each provider has its own migrations. After changing the model, add a migration to both:
+After changing the model, add a migration; the app applies it at the next start:
 
 ```bash
-dotnet ef migrations add <Name> --project src/SoapAndSoul.Data              # SQLite (development)
-dotnet ef migrations add <Name> --project src/SoapAndSoul.Data.SqlServer    # Azure SQL (production)
+dotnet ef migrations add <Name> --project src/SoapAndSoul.Data
 ```
 
-`MigrationTests` fails if either set is behind the model.
+`MigrationTests` fails if the migrations are behind the model.

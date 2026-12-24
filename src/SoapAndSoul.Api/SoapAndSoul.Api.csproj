@@ -5,7 +5,6 @@
   <ItemGroup>
     <ProjectReference Include="..\SoapAndSoul.Domain\SoapAndSoul.Domain.csproj" />
     <ProjectReference Include="..\SoapAndSoul.Data\SoapAndSoul.Data.csproj" />
-    <ProjectReference Include="..\SoapAndSoul.Data.SqlServer\SoapAndSoul.Data.SqlServer.csproj" />
     <ProjectReference Include="..\SoapAndSoul.Client\SoapAndSoul.Client.csproj" />
   </ItemGroup>
   <ItemGroup>
