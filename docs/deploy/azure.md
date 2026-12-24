@@ -299,32 +299,99 @@ group.** Deployments are incremental, so dropping it from the template leaves it
   ```
 
 - The server is still reachable from Azure services (its `0.0.0.0` firewall rule), with Entra sign-in only, and its only
-  admin is the app identity `id-soapandsoul`. The template no longer manages any of it. It goes away after the import,
+  admin is the app identity `id-soapandsoul` (after the import: the owner). The template no longer manages any of it. It goes away after the import,
   when the owner says so.
 - An older Basic-tier database, `soapandsoul`, may still be on the same server: `az sql db list -g $RG -s $SQL -o table`.
 - The last commit with the SQL Server code and migrations is `f144ffe`.
 
-### Bringing the data over (options, nothing is done yet)
+### Bringing the data over
 
-The import is a separate task and starts only on the owner's word. What is marked unverified comes from summaries of
-Microsoft Q&A threads, not from the documentation or a test.
+A one-off script (#111), run by the owner on their own computer, brings the data of `soapandsoul-db` into `/home/data/soap.db`.
+The source is that database and not the older Basic one, `soapandsoul`, which holds nothing after 6 October. The script never
+ran against Azure before the owner's first run; it was rehearsed with stand-ins for `az`, the deployment site and Azure SQL.
 
-| Option | Assessment |
+What it does with the data:
+
+- **What was entered since the move stays.** Recipes and ingredients that exist only in the current database are not touched;
+  one that is in both stays as it is now and is listed in the report with its old values. Batches made before the move are
+  added to it.
+- **The supplier catalog is not doubled**: its entries have the same ids in both databases. An entry nobody touched since the
+  move takes its old state, sizes and prices.
+- Everything else comes over with its ids, dates and deleted rows (so old links keep working). The hourly rate
+  comes over unless it was changed since. Photos are in Blob Storage and need nothing.
+- Running it again adds only what is missing, and never brings back what was changed or deleted after the import.
+
+**Before you start** (bash; on Windows use Git Bash):
+
+- the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), signed in with `az login` as an Owner or
+  Contributor of the resource group; the [.NET 10 SDK](https://dotnet.microsoft.com/download); `curl`;
+- a checkout of the commit that production runs (the script stops if the migrations differ);
+- no VPN that sends the database traffic through another address than web traffic (or give that address with `--ip`).
+
+**1. Dry run.** It writes nothing to the app, which keeps running:
+
+```bash
+bash tools/import-azure-sql.sh <resource-group>
+```
+
+The first run changes two things on the old SQL server, because only its one administrator can sign in, and only from an
+allowed address:
+
+- you become its administrator instead of the app identity `id-soapandsoul`, **and stay it** (the owner's decision; the app no
+  longer uses this server). To put the identity back, see step 5;
+- a firewall rule `import-temp` for your address exists while the data is read (the address comes from `api.ipify.org`) and is
+  removed at the end. If the server has a delete lock, the rule cannot be deleted: the script closes it instead
+  (`0.0.0.0`, the same as the rule for Azure services that is already there).
+
+It then copies the old database into `tools/.import/old.db`. Later runs use that copy and do not touch Azure SQL;
+`--new-snapshot` reads it again. `old.db` is also a second copy of your data: keep it.
+
+**2. Read the report**, `tools/.import/report-<time>.txt` (the script prints its path):
+
+| Section | What to look at |
 |---|---|
-| **Wait for 1 January, then copy with a one-off tool** (recommended) | The free allowance renews and the database resumes, at no cost. The tool reads with the SQL Server provider and writes with the SQLite one, through the same entities. An earlier `DatabaseImport` did this between two SQL Server databases (removed in `f2a3068`) |
-| Continue now for additional charges (a setting of the database) | Costs money. Reportedly one-way: the database cannot go back to the free auto-pause. At least one user reports that it stayed inaccessible anyway (both unverified) |
-| Export a BACPAC, copy the database, or restore to a point in time | Unverified whether any of them works on a paused free database. A restore creates a new, paid database |
+| KEPT | Rows you entered or changed since the move, with the old values that were not imported. `CHECK the recipe …` marks an old recipe whose amount was in another unit, or whose ingredient is deleted on one side: correct it in the app after the import |
+| THE SAME NAME TWICE | The same thing entered again by hand. Both stay; delete the one you do not need in the app |
+| RECIPES ADDED, INGREDIENTS ADDED | Is everything you remember there? |
+| CATALOG ENTRIES THAT GET BACK WHAT YOU SET | The supplier entries that are in stock or to order again |
 
-Before the import, compare the old database's `__EFMigrationsHistory` with the last SQL Server migration in `f144ffe`,
-and have a backup of the SQLite file.
+**3. Import.** It shows the dry run once more and starts only after you type `IMPORT`. The app is stopped for a few minutes: do not
+use it, and do not push to `main` meanwhile, because a deployment starts the app.
 
-How the two databases merge:
+```bash
+bash tools/import-azure-sql.sh <resource-group> --apply
+```
 
-- The old database is the base: its ids, versions, dates and soft-deleted rows are kept as they are.
-- From the new database only rows changed after the move are carried over.
-- Catalog ingredients have the same ids in both (derived from the product URL), so they collide and need this rule.
-- The settings are one row with id 1 in both.
-- A recipe typed in again by hand has a new id, so it would appear twice; the owner picks which one stays.
+The script stops the app, waits until nobody holds the file, takes a fresh copy and merges into it. It keeps the database from
+before the import twice, as `soap-before-import-<time>.db` in `tools/.import` and in `/home/data`, then writes the new file,
+reads it back, compares the two and starts the app. If anything fails, it starts the app on the untouched database or puts the
+original back; if even that fails, it leaves the app stopped and prints the commands that put the original back.
+
+**4. Check.** Reload the app on every device. Look at a few recipes with their batches and photos, at «Комора» and at the hourly rate, then run
+«Ціни з сайтів»: the catalog came back with its old prices.
+
+To undo the import, paste the commands the script printed at the end. They put `soap-before-import-<time>.db` back; anything
+entered after the import is lost.
+
+**5. Later.** To make the app identity the SQL administrator again (the command with its values is also in
+`tools/.import/restore-sql-admin.txt`; the id is the identity's *client* id):
+
+```bash
+SQL=$(az sql server list -g $RG --query "[?starts_with(name, 'sql-soapandsoul')].name | [0]" -o tsv)
+az sql server ad-admin create -g $RG -s $SQL --display-name id-soapandsoul \
+  --object-id $(az identity show -g $RG -n id-soapandsoul --query clientId -o tsv)
+```
+
+`tools/.import` holds your data and is ignored by git. Do not publish it.
+
+| Message | What to do |
+|---|---|
+| `The free allowance of soapandsoul-db is used up` | Nothing was read. Wait for the first day of the next month |
+| `The firewall rule is not in effect yet … Client with IP address 'x' is not allowed` for minutes | Azure sees another address: run again with `--ip x` |
+| `SQL error 0` or a timeout | Your network blocks outgoing port 1433: use another one |
+| `The migrations of the old database are not the first ones of this checkout`, `The columns … differ` | Not the expected database. Nothing was written; report it in #111 |
+| `… has other migrations than this checkout` | Check out the commit that production runs |
+| `The database is still in use` | The app was started again. Try later, or see [Recovery](#recovery) for a lock that was left behind |
 
 ## Changing the data model
 

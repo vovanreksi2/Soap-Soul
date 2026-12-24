@@ -27,6 +27,7 @@ the system), tests, updated documentation, a section in this file, and the owner
 | — | «One of» groups: soap's fragrance or essential oil (#78) | Done |
 | — | Candles without «Декор» and without a weight (#80) | Done |
 | — | Azure SQL → SQLite (#107) | Done |
+| — | Import of the old data from Azure SQL (#111) | The script is ready; the owner runs it |
 
 Baseline before the renewal: `dotnet build` with 0 warnings; 104 tests green (Domain 40, API 51, UI 13).
 
@@ -822,7 +823,7 @@ several waxes are not built (`Wax` stays `Single`). The GitHub issue's body pred
 The free Azure SQL allowance ran out and the database is paused until 1 January, so production was down. The owner's decisions:
 
 - Production moves to one SQLite file, `/home/data/soap.db`, on one App Service instance, without WAL. The old database is not
-  deleted, and its data is not moved without the owner's word (options: `docs/deploy/azure.md`, «Bringing the data over»).
+  deleted, and its data is not moved without the owner's word (how: `docs/deploy/azure.md`, «Bringing the data over»).
 - SQLite on `/home` (a network share) is a known risk: the file uses `journal_mode=DELETE` and `Vfs=unix-dotfile`, and a start removes
   a stale lock. The first deployment is the first real test.
 - The existing SQLite migrations stay as they are; only the SQL Server project and its migrations are removed (last commit with them: `f144ffe`).
@@ -832,3 +833,25 @@ The free Azure SQL allowance ran out and the database is paused until 1 January,
 
 Found on the way: without WAL, a save of a single row failed at once with «database is locked» when it met a read, so every save
 now runs in an explicit transaction, whose commit waits (`docs/architecture/server.md`, «Data»).
+
+## Import of the old data from Azure SQL (24 Dec 2026, #111)
+
+The owner's decisions:
+
+- The source is `soapandsoul-db` (active again), not the older Basic `soapandsoul`, which holds nothing after 6 October.
+- What was entered into SQLite is never overwritten, only added to; the catalog, already seeded, is not doubled.
+- The owner runs the script on their own computer, dry run first, and stays the SQL server's administrator afterwards.
+- The import does not wait for the daily backup: the script makes its own copies. Nothing is deleted in Azure.
+
+What was built: `tools/SoapAndSoul.Import` (a console project next to the app, not published with it) and
+`tools/import-azure-sql.sh` around it. How to run it: `docs/deploy/azure.md`, «Bringing the data over».
+
+- **Copy**: a SQLite file is migrated as far as the old database was (the migrations have the same names), the rows go in as
+  they are, and the remaining migrations run over them, so their data steps happen as they would have in production.
+- **Merge**: into a new file, so a dry run is the same work without the upload. Rows are compared by content, not by `UpdatedAt`:
+  migrations and price refreshes change that date too. The same `CreatedAt` in both means a row was imported earlier and is left
+  alone. A catalog entry counts as untouched when it is not in stock, not to order, not deleted, equals the seed and has only
+  site packs with its own one chosen; it still stays when a recipe entered since uses it and the old one was deleted or in
+  another unit. The result is compared with both inputs row by row before the file appears.
+- **Not verified here**: Azure SQL, the Azure CLI commands and the deployment site's file access were not reachable; they were
+  replaced by stand-ins in a rehearsal of the script, its failures included.
