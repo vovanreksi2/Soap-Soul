@@ -113,6 +113,7 @@ to the screen and every hour, downloads it in the background, then shows «До�
 | `SoapAndSoul.Data` | EF Core: entities, `SoapAndSoulDbContext`, SQLite migrations, supplier catalog, sample data. |
 | `SoapAndSoul.Api` | ASP.NET Core Minimal API (`/api/...`) and MCP server (`/mcp`); also serves the client. Photos go to local disk or Azure Blob Storage (`IImageStorage`); language models behind `ILlmClient`. |
 | `SoapAndSoul.Client` | Blazor WebAssembly PWA implementing the design in `docs/design/` (v4 prototype with the agreed changes from the UX review). |
+| `tools/SoapAndSoul.Import` | One-off import of the old Azure SQL data into SQLite, run by `tools/import-azure-sql.sh` ([how](docs/deploy/azure.md#bringing-the-data-over)). |
 | `tests/*` | xUnit: rules and calculations (Domain), API integration tests on a throwaway SQLite file with the real migrations (Api), Playwright browser tests of the main flows (UI; `HEADED=1` shows the browser). |
 
 Documentation: all docs are indexed in [`docs/README.md`](docs/README.md).

@@ -10,4 +10,7 @@
     <Project Path="tests/SoapAndSoul.Domain.Tests/SoapAndSoul.Domain.Tests.csproj" />
     <Project Path="tests/SoapAndSoul.UI.Tests/SoapAndSoul.UI.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/SoapAndSoul.Import/SoapAndSoul.Import.csproj" />
+  </Folder>
 </Solution>

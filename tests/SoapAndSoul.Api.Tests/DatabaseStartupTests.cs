@@ -194,8 +194,8 @@ public sealed class DatabaseStartupTests : IDisposable
 
 public sealed class UnixFactAttribute : FactAttribute
 {
-    public UnixFactAttribute()
+    public UnixFactAttribute(string reason = "The unix-dotfile VFS exists only on Unix.")
     {
-        if (OperatingSystem.IsWindows()) Skip = "The unix-dotfile VFS exists only on Unix.";
+        if (OperatingSystem.IsWindows()) Skip = reason;
     }
 }
